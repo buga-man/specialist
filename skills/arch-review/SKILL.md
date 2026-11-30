@@ -12,15 +12,20 @@ verdict belongs to qa and the user.
 
 ## Pre-build — the plan against the system spec
 
-1. Read the system spec and the plan; read the decision corpus when one exists.
+1. Read the system spec and the plan. Read the decision corpus when the project keeps
+   one (`docs/decisions/`) — and the spec's own hard-to-reverse decision records count
+   as decisions for this walk even with no corpus on disk.
 2. Walk the spec contract by contract: each appears in the plan **as written** —
-   semantics, error table, compatibility class. A contract a task restates differently
-   is a finding, not a shorthand.
+   semantics, error handling, compatibility class, as far as the spec states them. A
+   contract element the plan restates more weakly than the spec (a dropped header, a
+   missing error row) is a finding. Where the spec's contract is itself silent, nothing
+   is checked there — the incompleteness is an unmade decision, raised, not glossed.
 3. Walk the decisions: no task contradicts a decision record or an Invariant; every
    hard-to-reverse change the plan makes has its ADR (or names the one being superseded).
 4. Ordering: tasks follow the spec's rollout; every interface named in one task is
-   named in its pair (`- Interfaces:` lines); the Review focus survived into the plan
-   header or its drop is justified in writing.
+   named in its pair (`- Interfaces:` lines); the spec's Review focus section survives
+   into the plan (a `## Review focus` section or its items carried by tasks) or its
+   drop is justified in writing in the plan.
 5. Coverage in reverse: a system-spec change no task serves — the plan invented scope
    or silently dropped the spec's.
 
@@ -42,11 +47,20 @@ verdict belongs to qa and the user.
 - Every finding carries: what diverges, from which spec section or ADR, the trigger
   scenario, and the cheapest way back into conformance.
 - Load-bearing findings get an adversarial pass: a fresh scout tries to refute each
-  critical one before it ships (see Scouts; no grant — re-derive it yourself with fresh
-  eyes on the cited evidence).
-- The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — a side report:
-  it never enters the spec chain as a repo spec, and its suffix keeps it out of the
-  resume chain. qa consumes it with the diff; dev consumes the fixes.
+  critical one before it ships (see Scouts; with no grant, re-derive the finding's case
+  from its cited evidence once and mark it `unrefuted` — honest labeling beats a quiet
+  skip).
+- Asked for a yes/no ("may we build?"), the report answers with its findings and the
+  conformance risks that remain — the go/no-go itself is named as qa's and the user's,
+  never claimed here.
+- An earlier `-arch` report for the same plan is an input to supersede, never to trust:
+  its findings re-verify like any claim, and the new report opens with its verdict
+  deltas against it.
+- The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — `<topic>` is the
+  business spec's topic slug, the same slug every artifact of the feature carries, so
+  the chain's one glob (`ls docs/specs/*<topic>*`) finds this report too. The `-arch`
+  suffix keeps plan-context from reading it as a repo spec — the location inside
+  `docs/specs/` is deliberate. qa consumes it with the diff; dev consumes the fixes.
 
 ## Boundaries
 

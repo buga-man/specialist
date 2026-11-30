@@ -16,7 +16,8 @@ a fresh session, a reviewer, or arch-review reads architecture memory from.
 Offer an ADR only when **all three** hold; otherwise the spec's own decision record is
 enough:
 
-1. **Hard to reverse** — outward consumers, migrations, removals of existing behavior.
+1. **Hard to reverse** — outward consumers, migrations, removals of existing behavior;
+   a shape others now build against (an outbox table other systems subscribe to) counts.
 2. **Surprising without context** — a competent reader would want to change it back.
 3. **A real trade-off** — a competitive alternative was rejected for a named reason.
 
@@ -35,20 +36,28 @@ verbatim; it does not → build the comparison first.
 1. Name the decision in one sentence; check the offer rule.
 2. Read the index for a decision this one extends or supersedes — the corpus is
    append-only, supersession is a new record pointing back.
-3. Write `docs/decisions/NNNN-<slug>.md` per the format reference; append a row to the
-   index. Numbers never reuse.
-4. Cross-link both ways: the spec's decision record cites the ADR; the ADR's Spec line
-   names the spec section it graduates from.
+3. Write `docs/decisions/NNNN-<slug>.md` per the format reference (see Format below);
+   append a row to the index. Numbers go in write order and never reuse.
+4. Cross-link: the ADR's Spec line names the section or report it graduated from; a
+   spec's decision record gains the ADR link in return — but only where the source's
+   owning discipline allows the edit (a spec — yes; an executor's report — never: the
+   ADR's Spec line alone carries that pointer).
 
 ## Intake — where candidates come from
 
 - **Spec records the feature outgrew** — the Decisions section flags hard-to-reverse
-  entries; promote them when the feature ships.
+  entries; promote them when the feature ships: restate the record into the template's
+  sections (the rejected alternatives become Alternatives rows; nothing is invented).
 - **Implementation rulings** — dev hit a fork the specs did not decide, chose a path,
   and reported `decision — why — what it costs if wrong`. Grade it against the offer
   rule: holds → ADR; holds not → the ruling stays in the executor's report and the
   spec's Amendments log records the deviation. A ruling that dies with the merge was a
   decision made in secret.
+
+## Format
+
+The full template — the ADR skeleton, the quality bar, and the index shape — lives in
+`references/adr-format.md`; read it at write time.
 
 ## Lifecycle — append-only
 
