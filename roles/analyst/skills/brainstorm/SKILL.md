@@ -42,13 +42,12 @@ Move through the stages in order. **Facts are yours to find** — recon, docs, s
 ## Scouts — parallel recon (stages 2–3)
 
 Stages 2 and 3 are independent research areas (a separate docs repo, several
-subsystems) — a large surface dispatches the `scouts` skill; the grant, the charters,
-and the fan-in rules live there. The specifics: missions are the docs corpus or one
+subsystems) — a large surface dispatches the `scouts` skill (grant first; no grant —
+sequential, same report contract). Missions are the docs corpus or one
 subsystem/flow, never "look at the repo"; the report contract is citable facts with
-`file:line`, ready to become spec sources, uncertainties as a separate list — unchanged
-whether parallel or sequential (denied, unanswered, or unsupported on the host); and
-findings are hypotheses until re-verified in the main context before they feed a
-criterion or a question.
+`file:line`, ready to become spec sources, uncertainties as a separate list. Scout
+findings stay hypotheses until re-verified here before they feed a criterion or a
+question.
 
 ## 4. Ask the human
 
@@ -114,100 +113,19 @@ criterion or a question.
 
 ## Spec format
 
-```markdown
----
-id: <topic>                # unique artifact id — follow the sibling docs' convention
-parent: <id>               # upstream artifact if this spec refines one; else omit
-children: []               # downstream specs — appended by system-thinking / decompositor
-status: draft              # draft / approved
-last-updated: YYYY-MM-DD
----
-
-# <Topic> — business specification
-
-- Date: YYYY-MM-DD
-- Status: draft / approved
-- Source: <link or reference to the original task>
-- Slug: <topic> — every downstream spec, review, and plan of this feature carries it
-  verbatim: YYYY-MM-DD-<topic>[-implementation|-<repo>|-review] in docs/specs/,
-  YYYY-MM-DD-<topic>-<repo> in docs/plans/
-
-## 1. Business summary
-The problem, the desired outcome, and the value, in business prose. A reader
-outside the project must understand what and why from this section alone.
-
-## 2. Scope
-- In scope: ...
-- Out of scope: ... (explicit, to prevent scope creep)
-- Assumptions: the defaults chosen where the input was silent — one line each, reviewable.
-- Constraints & dependencies: deadlines, compliance, other teams, budgets — the outer limits the work must respect.
-
-## 3. Acceptance criteria
-Numbered, verifiable statements; a business person can check each one.
-Mark every criterion's source: [request], [docs], [answer #N].
-Mark each must (the feature fails without it) or should (valuable, negotiable) — plans and reviews lean on the difference.
-The markers and labels are bilingual — must is `(must)`/`(обязательно)`, the should class is `(should)`/`(желательно)`/`(опционально)`/`(необязательно)`, `Проверка:` is `Verify:`, `Недопустимо:` is `Must-not:` (the gates read them all; a should-class marker never reads as must).
-Shape each criterion with an EARS pattern (references/ears-patterns.md) — a fixed stem:
-"When <trigger>, the system shall …" / "While <state>, …" / "If <condition>, … shall not …"
-/ a plain always-true property — so a fresh agent parses it without guessing.
-Every must criterion carries a `Verify:` — the command that decides it, or an honest
-manual check. spec-review runs or inspects exactly that, so the verdict is evidence,
-not impression.
-1. <EARS-shaped statement> (must) — Verify: <exact command → expected result, or "manual — <who observes what>">
-2. ... (should)
-
-## 4. Business cases
-Only cases that are genuinely distinct (happy path + key alternatives and failures),
-each as an actor → action → outcome sequence. Each case carries a priority tier —
-P1 what the value stands on, P2 the important alternatives, P3 the rest — and the
-P1 tier alone is a shippable slice: had nothing else landed, the feature would
-still be worth merging. Priorities are the plan's slicing order.
-
-### Case: <name> (P1)
-1. ...
-
-## 5. Success metrics
-How the outcome is measured after release: metric, baseline, target, when measured.
-What nobody plans to measure is a wish, not a feature.
-
-## 6. Glossary
-Only when domain terms appear in the criteria: term → definition a reader outside the
-project can use; only concepts unique to this context (a general programming concept
-belongs nowhere); rejected synonyms under `Avoid:` at the naming boundaries; written
-inline as terms resolve, never in a burst at the end — a glossary is not a running spec.
-A criterion built on an undefined term is unverifiable, however well shaped.
-
-## 7. Open questions
-| # | Question | Working assumption | Risk if the assumption is wrong | Blocking |
-
-Blocking = yes means downstream skills must not start before it resolves —
-"one coherent picture" is enforced here. More than three blocking rows: the picture
-is not one yet — resolve or split with the user (check-criteria flags it).
-
-## 8. Decisions and rationale
-Key business decisions made during brainstorming and why alternatives were rejected.
-
-## 9. Amendments
-Append-only log of approved changes to this spec (a spec may change — never silently):
-- YYYY-MM-DD: <what and why> (approved by <user>, source: <task or ruling>)
-A change request against an approved spec is classified by impact before it lands:
-wording only → apply as an amendment; touches an acceptance criterion → the user
-re-confirms the criterion — never edited silently; contradicts a recorded decision →
-a conflict, raised and decided, not resolved in place. While the spec sits with an
-external reviewer, edits stop — changes land as amendments after the verdict.
-```
+The full template — frontmatter, the section skeleton, and the rules annotated on
+it (the bilingual criteria markers, the glossary discipline, the blocking rows) —
+lives in `references/spec-format.md`; read it at write time.
 
 ## Rules
 
 - **No code in the spec**: no file paths, APIs, data schemas. Business language only;
   domain terms fine, design not.
 - **Nothing silently assumed**: anything unresolved is visible in Open questions.
-- **Frontmatter is part of the spec**: copy the sibling docs' field set; downstream skills
-  append to this spec's `children` — a parent with downstream docs and an empty `children`
-  is a traceability defect; fix it when you can see it stale.
+- **Frontmatter is part of the spec**: copy the sibling docs' field set — two edits:
+  set `parent`, append the id to the parent's `children`.
 - **Every acceptance criterion is verifiable** by a business person — a must criterion
   names its `Verify:` and follows an EARS pattern (references/ears-patterns.md).
-- Write the spec in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

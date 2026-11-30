@@ -47,13 +47,11 @@ extends here — an incoming report is the least trusted document the session to
 
 ## 2. Dedupe by trigger scenario
 
-The key is the scenario, not the wording (bug-hunt's dedup rule): two items describing
-the same trigger scenario are one defect with two reporters. For feature-shaped items
-the key widens to the **domain concept**: a "night theme" request matches a dark-mode
-defect though no words overlap — match by what the item is about, not the vocabulary
-it arrives in. Sweep the prior reports before filing anything — a duplicate filing
-reopens a closed wound and doubles the queue's noise. Merged items keep both source
-references.
+The report contract's dedup-on-filing rule applies: the key is the trigger scenario,
+not the wording — sweep the prior reports before filing anything, merged items keep
+both source references. For feature-shaped items the key widens to the **domain
+concept**: a "night theme" request matches a dark-mode defect though no words overlap
+— match by what the item is about, not the vocabulary it arrives in.
 
 ## 3. Verify against the code
 
@@ -80,15 +78,12 @@ Every conclusion is scoped to a revision — name the SHA it was reached at.
 ### Scouts — parallel verification (step 3, a large queue)
 
 Queue items are independent by construction — every verdict is per-item and
-per-revision — so a large queue may verify through the `scouts` skill: one scout
-per item (or per prior-report family), each reading its code path at its named
-SHA, hunting its fixing commit, proving ancestry. The grant, the mission
-charter, and the fan-in rules live in `scouts` — and every scout starts with a
-fresh context: no session history travels into a mission. What stays central regardless:
-step 2's dedupe by scenario (pairwise — it precedes any dispatch), aging and
-recurring over the whole queue, blocker surfacing, and every draft reply.
-Without a grant the same verification runs sequentially — the queue table's
-contract does not change.
+per-revision — so a large queue may verify through the `scouts` skill (grant first;
+no grant — sequential; every scout a fresh context): one scout per item (or per
+prior-report family), each reading its code path at its named SHA, hunting its
+fixing commit, proving ancestry. What stays central regardless: step 2's dedupe by
+scenario (pairwise — it precedes any dispatch), aging and recurring over the whole
+queue, blocker surfacing, and every draft reply.
 
 ## 4. Completeness check (external reports)
 
@@ -167,8 +162,6 @@ deferral, not a rejection — it stays open with its age visible.
   amendments to the analyst, decisions to the user.
 - **Nothing is closed silently** — closed rows carry the closing evidence; the report
   is the queue's memory, not chat.
-- Write the report in the team's working language, which may differ from the
-  language of this skill.
 
 ## Next
 

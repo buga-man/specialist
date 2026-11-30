@@ -3,9 +3,20 @@
  * the catalog builder. The full-repo audit itself runs via `npm run compliance`.
  * Run: node --test scripts/compliance.test.mjs
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCatalog, freshContextFindings, parseFrontmatterStrict, validateRouter, validateSkill } from "./compliance.mjs";
+import {
+  buildCatalog,
+  extractConstStatement,
+  freshContextFindings,
+  parseFrontmatterStrict,
+  validateRouter,
+  vagueContractFindings,
+  validateSkill,
+} from "./compliance.mjs";
 
 const fm = (body) => `---\n${body}\n---\n\n# Title\n`;
 
@@ -152,4 +163,50 @@ test("freshContextFindings: a `scouts` dispatch without fresh is flagged — wit
   // "the scouts pin" names the .spec-gate key, not a dispatch — no rule required.
   assert.deepEqual(freshContextFindings("alpha", "the scouts pin answers the question standing"), []);
   assert.deepEqual(freshContextFindings("alpha", "no subagents in this skill"), []);
+});
+
+test("extractConstStatement: single-line and array statements normalize whitespace away", () => {
+  const src = [
+    "const BAND = 5;",
+    "const LIST = [",
+    '  "a",',
+    '  "b c",',
+    "];",
+    "const OTHER = 9;",
+  ].join("\n");
+  assert.equal(extractConstStatement(src, "BAND"), "constBAND=5;");
+  assert.equal(extractConstStatement(src, "LIST"), 'constLIST=["a","bc",];');
+  assert.equal(extractConstStatement(src, "OTHER"), "constOTHER=9;");
+  assert.equal(extractConstStatement(src, "MISSING"), null);
+});
+
+test("extractConstStatement: an unterminated array is absent, not half a contract", () => {
+  assert.equal(extractConstStatement("const LIST = [\n  \"a\",\n", "LIST"), null);
+});
+
+test("vagueContractFindings: agreeing scripts pass, any half of the contract drifting is named", () => {
+  const a = "const VAGUE = [\n  \"fast\",\n];\nconst VAGUE_RE = new RegExp(`x`);\nconst MUST_BAND_LOW = 5;\nconst MUST_BAND_HIGH = 20;";
+  const b = "const VAGUE = [ \"fast\", ];\nconst VAGUE_RE = new RegExp(`x`);\nconst MUST_BAND_LOW = 5;\nconst MUST_BAND_HIGH = 20;";
+  assert.deepEqual(vagueContractFindings("a.mjs", a, "b.mjs", b), []);
+  const drifted = vagueContractFindings("a.mjs", a, "b.mjs", b.replace("5;", "6;"));
+  assert.equal(drifted.length, 1);
+  assert.match(drifted[0], /MUST_BAND_LOW/);
+  assert.match(drifted[0], /drifted/);
+  const missing = vagueContractFindings("a.mjs", a, "b.mjs", "const VAGUE = [ \"fast\", ];");
+  assert.equal(missing.length, 3); // VAGUE_RE and both band constants are absent from b
+  assert.match(missing[0], /not found/);
+});
+
+test("the vague-word contract holds in the real repo pair", () => {
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const read = (rel) => readFileSync(join(repoRoot, rel), "utf8");
+  assert.deepEqual(
+    vagueContractFindings(
+      "skills/brainstorm/scripts/check-criteria.mjs",
+      read("skills/brainstorm/scripts/check-criteria.mjs"),
+      "skills/test-analysis/scripts/probe.mjs",
+      read("skills/test-analysis/scripts/probe.mjs"),
+    ),
+    [],
+  );
 });

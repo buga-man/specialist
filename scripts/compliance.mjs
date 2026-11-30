@@ -350,6 +350,48 @@ export function freshContextFindings(name, text) {
   return [];
 }
 
+/** Extract a top-level `const NAME = …;` statement's source from a module, whitespace-
+ *  normalized. Single-line statements end on their first line (`;` at the end); the
+ *  array form runs to the bare `];` line. Comments between lines are skipped: the
+ *  contract compares the statement, not its prose. Returns null when the statement
+ *  is absent — a missing half of a contract is its own finding. */
+export function extractConstStatement(source, name) {
+  const lines = String(source ?? "").split("\n");
+  const start = lines.findIndex((l) => l.startsWith(`const ${name} =`));
+  if (start === -1) return null;
+  if (/;\s*$/.test(lines[start])) return lines[start].replace(/\s+/g, "");
+  const out = [lines[start]];
+  for (let i = start + 1; i < lines.length; i++) {
+    out.push(lines[i]);
+    if (/^];\s*$/.test(lines[i])) return out.join("").replace(/\s+/g, "");
+  }
+  return null; // unterminated statement — treated as absent
+}
+
+/** The vague-word contract: brainstorm's check-criteria.mjs and test-analysis's
+ *  probe.mjs carry the same VAGUE list, boundary regex and must-band constants.
+ *  They have drifted once — the Russian vague words lived only in probe.mjs, so
+ *  check-criteria's vague check was a silent no-op on Russian specs. The band
+ *  constants ride the same guard: one number moved in one script is the same bug
+ *  class. Returns findings; empty when the two scripts agree. */
+export function vagueContractFindings(aPath, aSource, bPath, bSource) {
+  const findings = [];
+  for (const name of ["VAGUE", "VAGUE_RE", "MUST_BAND_LOW", "MUST_BAND_HIGH"]) {
+    const a = extractConstStatement(aSource, name);
+    const b = extractConstStatement(bSource, name);
+    if (a === null || b === null) {
+      const missing = a === null ? aPath : bPath;
+      findings.push(`${missing}: const ${name} not found — the vague-word contract needs the statement in both criteria scripts`);
+    } else if (a !== b) {
+      findings.push(
+        `the vague-word contract drifted: ${aPath} and ${bPath} disagree on const ${name} — ` +
+          "copy one statement across (whitespace-insensitive comparison)",
+      );
+    }
+  }
+  return findings;
+}
+
 function main() {
   const fix = process.argv.includes("--fix");
   if (process.argv.slice(2).some((a) => !a.startsWith("--"))) {
@@ -387,6 +429,34 @@ function main() {
     } else if (!norm(read(mirrorRel)).includes(norm(read("skills/brainstorm/references/ears-patterns.md")))) {
       findings.push(
         `${mirrorRel} no longer contains brainstorm's references/ears-patterns.md — the ` +
+          "mirror drifted; recopy the original (keep the mirror note at the top)",
+      );
+    }
+  }
+
+  // The vague-word contract between the two criteria scripts (see the function's
+  // comment — the drift already happened once).
+  findings.push(
+    ...vagueContractFindings(
+      "skills/brainstorm/scripts/check-criteria.mjs",
+      read(join("skills", "brainstorm", "scripts", "check-criteria.mjs")),
+      "skills/test-analysis/scripts/probe.mjs",
+      read(join("skills", "test-analysis", "scripts", "probe.mjs")),
+    ),
+  );
+
+  // The report-contract mirror: bug-hunt ships its own copy of code-review's reference
+  // so the findings-report doctrine travels with the audit reports even when
+  // code-review is not installed. Same contract as the EARS mirror: the original's
+  // full text must stay contained in the copy (newline-insensitively).
+  {
+    const norm = (s) => s.replace(/\r\n/g, "\n");
+    const mirrorRel = "skills/bug-hunt/references/report-contract.md";
+    if (!existsSync(join(REPO_ROOT, mirrorRel))) {
+      findings.push(`${mirrorRel} — the report-contract mirror is missing`);
+    } else if (!norm(read(mirrorRel)).includes(norm(read("skills/code-review/references/report-contract.md")))) {
+      findings.push(
+        `${mirrorRel} no longer contains code-review's references/report-contract.md — the ` +
           "mirror drifted; recopy the original (keep the mirror note at the top)",
       );
     }

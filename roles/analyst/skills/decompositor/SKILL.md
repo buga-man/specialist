@@ -49,21 +49,13 @@ implementation.
 ## Scouts — parallel deep recon (stages 2–3)
 
 The deep recon splits into independent areas: the repo's docs and conventions, the
-inventory of the affected area, contract counterparts, the in-repo blast radius. When the
-area is large, dispatch the `scouts` skill — every scout a fresh context, no session
-history traveling into a mission — and keep the mapping (stage 4) in the main
-context. The grant (one question — permission and count), the mission charter, and the
-fan-in rules live there; the specifics of this skill:
-
-- Missions here: "find the counterpart of contract X", "inventory how `<area>` is
-  structured", "who consumes module Y". The `searched:` evidence for anything declared
-  new is collected with the same rigor whether by you or by a scout.
-- **Report contract**: citable facts with `file:line`; reuse/extend candidates explicit;
-  uncertainties as their own list. No prose retelling. The contract applies unchanged
-  whether the missions ran in parallel or — denied, unanswered, or unsupported on the
-  host — sequentially in narrow passes.
-- Scout findings are hypotheses until verified: every change still cites its source, and
-  a scout's word counts as `[found]` only after your check in the main context.
+inventory of the affected area, contract counterparts, the in-repo blast radius. When
+the area is large, dispatch the `scouts` skill (grant first; no grant — sequential;
+every scout a fresh context) and keep the mapping (stage 4) in the main context.
+Missions: "find the counterpart of contract X", "inventory how `<area>` is
+structured", "who consumes module Y". The `searched:` evidence for anything declared
+new is collected with the same rigor whether by you or by a scout; scout findings
+stay hypotheses until your check in the main context.
 
 ## 4. Map the changes
 
@@ -76,7 +68,7 @@ fan-in rules live there; the specifics of this skill:
 
 ## 5. Ask the human
 
-- Batch questions in one message, most critical first (≤10 per round; two rounds is the normal maximum); ask only what would change the spec.
+- Batch questions in one message, most critical first (the analyst question budget); ask only what would change the spec.
 - Repo-level specifics (placement, conventions, edge cases) are fair game. 
 - **Hard rule**: if reality in this repo contradicts the system spec — a contract does not fit, an existing behavior must change, a cross-repo decision looks wrong — stop and raise it. This skill never revises contracts or cross-repo decisions locally; the system spec is updated first.
 
@@ -88,58 +80,9 @@ fan-in rules live there; the specifics of this skill:
 
 ## Spec format
 
-```markdown
----
-id: <topic>-<repo>         # unique artifact id — follow the sibling docs' convention
-parent: <system-spec-id>   # for a multi-page system spec: the package README's id
-children: []               # plans — appended by implementation-plan
-depends-on: []             # sibling specs this one waits for: <id>#<section> — each with a one-line reason
-status: draft              # draft / approved
-last-updated: YYYY-MM-DD
----
-
-# <Topic> — <repo-name> implementation spec
-
-- Date: YYYY-MM-DD
-- Status: draft / approved
-- Business spec: <link> · System spec: <link>
-- Repository: <name>
-- Ambiguity policy: what the implementer does on an ambiguity the specs do not cover —
-  halt and ask (the default), or skip and report; silence is not an option
-
-## 1. Role in the feature
-What this repo contributes and receives; existing modules and patterns
-this builds on (referenced, not guessed).
-Business criteria covered: which business-spec acceptance criteria this
-repo's changes serve — the semantic traceability spec-review verifies against.
-
-## 2. Changes
-Per change: what and why (source: [system spec §N] / [found] / [assumption: why] / [answer #N]),
-where — file paths and modules to add or modify, and the pattern to follow.
-Each change is reuse / extend / new; `new` carries its `searched:` evidence.
-Short illustrative snippets where they pin down intent.
-A change serving a business criterion carries `Verify:` (command → expected, or "manual — what is observed").
-UI changes carry an elements table (element | type | visible when | label | behavior).
-
-## 3. Repo-side contracts
-Each contract from the system spec as seen from this repo: what it
-implements or consumes, key semantics.
-
-## 4. Tests
-What to test and how this repo tests (frameworks, locations, conventions).
-
-## 5. Order and dependencies
-Which other repos' changes this waits for; what waits for this repo.
-
-## 6. Open questions
-| # | Question | Working assumption | Risk if wrong | Blocking |
-
-## 7. Decisions and rationale
-
-## 8. Amendments
-Append-only log of approved changes to this spec (a spec may change — never silently):
-- YYYY-MM-DD: <what and why> (approved by <user>, source: <task or ruling>)
-```
+The full template — frontmatter, the section skeleton, and the per-section rules
+(elements tables, `Verify:` on criterion-bearing changes, the amendments log) — lives
+in `references/spec-format.md`; read it at write time.
 
 ## Rules
 
@@ -147,11 +90,9 @@ Append-only log of approved changes to this spec (a spec may change — never si
 - **Snippets are anchors, not implementations**: signatures, shapes, references to existing code to imitate. If you can paste in a finished function, you have gone too far.
 - **Stay inside the repo**: contracts, cross-repo behavior, and rollout belong to the system spec. Contradictions are raised, never resolved locally.
 - **Traceability**: every change cites its source (`[system spec §N]`, `[found]`, `[answer #N]`).
-- **Metadata is two-way**: when sibling docs carry YAML frontmatter, the repo spec gets it
-  too (copy their field set). Creating it is **two edits** — set its `parent` and append
-  its `id` to the system spec's `children` (for a multi-page system spec, the package
-  README's); a parent with downstream docs and an empty `children` is a traceability defect.
-- Write the spec in the team's working language, which may differ from the language of this skill.
+- **Metadata is two-way**: two edits — set `parent` (for a multi-page system spec, the
+  package README's), append the id to the parent's `children`; walk.mjs names the desync
+  a traceability defect.
 
 ## Next
 

@@ -86,60 +86,10 @@ status, the next step, and open questions live in the plan, never in conversatio
 
 ## Plan format
 
-```markdown
----
-id: <topic>-<repo>         # unique artifact id — follow the sibling docs' convention
-parent: <repo-spec-id>
-children: []               # downstream artifacts (reviews…) — appended as created
-status: draft              # draft / approved
-last-updated: YYYY-MM-DD
----
-
-# <Topic> — implementation plan (<repo-name>)
-
-- Date: YYYY-MM-DD
-- Status: draft / approved
-- Specs: business <link> · system <link> · repo <link>
-- Repository: <name>
-- Branch: <feat/<topic>-<repo>> — created before Task 1, one branch (or worktree) for
-  the whole plan; spec-review diffs it against the base
-- Execution: one task = one commit, in order; each task is executable
-  by a fresh agent holding the repo spec and this task alone.
-- Ambiguity: on an ambiguity the specs do not cover — halt and ask (the default),
-  or skip and report. Silence is not an option.
-
-## Constraints
-Verbatim from the specs — only what shapes the code: versions, conventions,
-API behavior, security rules.
-
-## Tasks
-
-### Task 1: <outcome in one line>
-- Source: [repo spec §N]
-- Files: `src/api/export.ts`, `src/api/export.test.ts`
-- Do:
-  1. <single action>
-  2. <single action>
-- Interfaces: consumes <…> · produces <…>   (only when coupled to another task)
-- Risk: <what makes this task risky>   (optional)
-- Revert: <the one-line undo>   (optional)
-- Criteria: <business criteria this task serves>   (optional)
-- Verify: <exact command> → <expected result>
-- Verify (red): <exact command> → <the failure before the feature exists>   (optional, tests-first)
-- Commit: <message>
-<!-- Do not write a "- Done:" line here: the executor adds it when the task closes,
-     and any Done marker already present makes the spec-gate treat the task as closed. -->
-
-### Task 2: ...
-
-## Decision log   (optional — mid-execution decisions, dated, with rationale)
-- YYYY-MM-DD: <decision> — <rationale>
-
-## Revert   (optional — plans of more than one task or any risky task)
-Undos in reverse execution order, then one post-rollback verify:
-- Task 2: <undo> · Task 1: <undo>
-- After rollback: <verify command → expected>
-```
+The full template — frontmatter, the per-task line set (Source, Files, Do, Interfaces,
+Risk, Revert, Criteria, Verify, Verify (red), Commit), the `- Done:` caveat, and the
+plan-level `## Revert` + full-suite task — lives in `references/plan-format.md`; read
+it at write time. The machine-readable markers stay documented in the Rules below.
 
 ## Rules
 
@@ -147,13 +97,10 @@ Undos in reverse execution order, then one post-rollback verify:
 - **Every Verify is runnable**: exact command, exact expected result — the executor compares output, not impressions.
 - **No placeholders**: "implement the feature" is an anti-pattern; every step is one concrete action.
 - **Traceability both ways**: change → tasks and task → change; unmapped work on either side is a defect.
-- **Metadata is two-way**: when sibling docs carry YAML frontmatter, the plan gets it too
-  (copy their field set); creating it is **two edits** — set its `parent` (the repo spec)
-  and append the plan's `id` to that spec's `children`; a parent with downstream docs and
-  an empty `children` is a traceability defect.
+- **Metadata is two-way**: two edits — set `parent`, append the id to the parent's
+  `children`; walk.mjs names the desync a traceability defect.
 - **Machine-readable markers**: `### Task`, `- Files:`, `- Done:` — the spec-gate hook parses exactly these (English-only markers; the prose around them is the team's language). A long `- Files:` list may wrap — the gate reads the continuation lines as the same scope line; every path in backticks, no blank line inside the list.
 - **A one-task plan is a complete artifact**: for small work it is the whole fast lane — mini-spec in the header, one commit, `- Done:`, spec-review batched later (the qa role; if it is not installed, a fresh review pass before merge); do not inflate it into a full spec chain.
-- Write the plan in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

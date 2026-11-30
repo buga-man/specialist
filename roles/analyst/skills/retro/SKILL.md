@@ -106,7 +106,6 @@ say-so.**
   rule the implementer must recall mid-work.
 - **One candidate, one mechanism** — a friction explained by three causes gets three
   proposals or one honest "unclear", never a bundled guess.
-- Write the report in the team's working language.
 
 ## Boundaries
 

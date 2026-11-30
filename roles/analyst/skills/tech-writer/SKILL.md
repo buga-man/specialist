@@ -180,5 +180,3 @@ node <skill-dir>/scripts/build-manual.mjs docs/manual --no-pdf   # html only
 - **The manual describes verified behavior only** — spec-approved or observed live;
   anything else is marked, not invented.
 - **Audience discipline** — the manual is for users: no internal names, no code paths.
-- Write all content in the team's working language, which may differ from the language
-  of this skill.

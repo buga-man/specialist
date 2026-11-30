@@ -106,14 +106,12 @@ rows; a change here lands there in the same edit, or the two skills drift.
 
 The six mining sources (§4) and the five axes (§5) are independent readers —
 each walks its own surface of the same spec. A wide spec may fan them out
-read-only through the `scouts` skill: one scout per source or per axis, each
-returning its raw candidates — holes as questions, mined criteria with their
-evidence line. The grant, the mission charter, and the fan-in rules live in
-`scouts`. What stays central regardless: the mined-criteria diff and its dedupe
-(strike what the spec already has — one number space), the axis coverage note,
-the formalization pass (§6), and the report. The probe script never fans out.
-Without a grant the same passes run sequentially — the gaps report's contract
-does not change.
+read-only through the `scouts` skill (grant first; no grant — sequential): one
+scout per source or per axis, each returning its raw candidates — holes as
+questions, mined criteria with their evidence line. What stays central
+regardless: the mined-criteria diff and its dedupe (strike what the spec already
+has — one number space), the axis coverage note, the formalization pass (§6),
+and the report. The probe script never fans out.
 
 ## 6. Formalize the vague
 
@@ -155,8 +153,6 @@ A vague criterion does not get deleted — it gets a table:
 - **Proportionality** — the pass scales with the blast radius (system-thinking's
   classes); a small feature gets the probe and the axes, a cross-repo change gets
   every pass.
-- Write the report in the team's working language, which may differ from the
-  language of this skill.
 
 ## Next
 

@@ -53,6 +53,8 @@ dev role's (`root-cause`), the spec gaps go to the analyst as amendments.
   them. Repairs are a separate task in a separate role.
 - Re-verify the previous report before adding to it — a stale finding that no longer
   reproduces is noise.
+- Reports are written in the team's working language, which may differ from the
+  framework's English.
 
 ## This role's tasks — and the rest
 

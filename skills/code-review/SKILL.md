@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a diff for code quality and logic — how well the change is written and whether it does its work efficiently. Use when the user asks to review code quality, readability, structure, naming, or to look for suboptimal logic (needless work, N+1, accidental complexity) on a branch or diff. Reads the diff with the code around each hunk, the repo's CODESTYLE.md and the specs' recorded decisions where present, and the tests; also maps the diff's stale impact on the existing suite (tests to re-run, tests that may now lie, coverage silently removed); produces findings with file:line evidence and severity, persisted as a report that opens with a change map — heart / consequences / glue — and closes it with a Not-reviewed line (no changed file skipped in silence). Spec compliance belongs to spec-review; bugs and security holes belong to bug-hunt. Runs best in a fresh session — the reviewer does not fix.
+description: Review a diff for code quality and logic — readability, structure, naming, needless work (N+1, accidental complexity), and the diff's stale impact on the existing suite (tests to re-run, tests that may now lie, coverage silently removed). Use when the user asks to review code quality or find suboptimal logic on a branch or diff. Findings with file:line evidence and severity, persisted as a report. Spec compliance belongs to spec-review; bugs and security belong to bug-hunt. Runs best in a fresh session — the reviewer does not fix.
 ---
 
 # Code review
@@ -41,8 +41,8 @@ Run in a fresh session when possible; the reviewer does not fix what it reviews.
   mark is a finding.
 - The tests the diff carries: code and tests are reviewed as one judgment, not two.
 - A previous `*-quality` report for the topic (one glob: `ls docs/specs/*<topic>*`) →
-  open by re-verifying its findings (see §5), then review fresh ground. The old report
-  is input, never truth: a finding marked fixed is re-proven, not believed.
+  open by re-verifying its findings under the report contract's rules (§5), then
+  review fresh ground.
 - **A large diff gets a review order before it gets a review.** Rank the touched files
   by churn — `git log --follow` commit frequency — and by centrality (shared modules
   before leaf code): hot widely-imported files get the deep read, cold leaves get
@@ -55,13 +55,11 @@ Run in a fresh session when possible; the reviewer does not fix what it reviews.
 
 The review order above is already a mission split, and re-verifying a prior
 report's findings is per-finding work — both fan out read-only through the
-`scouts` skill: one scout per hot file's deep read (the hunk, its callers, the
-module, the repo's patterns), one per carried finding being re-proven at its
-`file:line`. Grant, charter, and fan-in rules live in
-`scouts`. What stays central regardless: the duplication grep (cross-file by
-definition), the findings table with its pre-report gate, the stale-impact
-lists. Without a grant the same passes run sequentially in this session — the
-report's contract does not change.
+`scouts` skill (grant first; no grant — sequential): one scout per hot file's
+deep read (the hunk, its callers, the module, the repo's patterns), one per
+carried finding being re-proven at its `file:line`. What stays central
+regardless: the duplication grep (cross-file by definition), the findings table
+with its pre-report gate, the stale-impact lists.
 
 ## 2. Quality pass — how it reads
 
@@ -133,9 +131,11 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   — so the next pass and tech-writer's report card can count them.
 - Each finding: location (`file:line`), what and why, a proposed direction — a
   direction, not a patch; the reviewer does not fix.
-- A findings table caps at **50 rows**; the rest collapse into one overflow line —
-  `+N more (X blocker, Y worth fixing, Z note)` — a table nobody finishes protects
-  nothing. Overflow findings still route into the plan.
+- The findings table follows the **report contract** (`references/report-contract.md`):
+  the 50-row cap with its overflow line, dedup on filing, the re-verification trio
+  and its `Re-verified:` header, the `Recurring:` review-memory line, and the
+  source-kind rule — the blocks the `*-quality` and `*-audit` reports carry verbatim
+  while they re-verify each other.
 - **Pre-report gate** — four checks before a finding enters the table; any fail → not
   a finding:
   1. the exact spot can be quoted (`file:line`) — "somewhere in the auth layer" is a
@@ -150,24 +150,16 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   HTTP handler; "too long" aimed at a switch or dispatch table — length is the shape
   there; an N+1 over a fixed or knowingly tiny set; TODO/FIXME in code the diff did
   not touch; crypto-hardening demands on code that moves no secrets; production-grade
-  demands on example, fixture, or doc-snippet code — a finding names its source kind
-  (live / fixture / example / dead), and only live code carries production weight.
+  demands on code the contract's source-kind rule grades as non-live.
 - Severity per finding:
   - **blocker** — unmaintainable as is, or the design will hurt every future change;
   - **worth fixing** — real cost, fixable in the normal flow;
   - **note** — the reader should know; style nits live here.
   - A blocker carries proof: the snippet, its line, the hurt scenario, and why the
     defenses in place — tests, types, middleware — do not catch it. No proof → downgrade.
-- **Re-verification** (when a previous report exists): its carried findings get a
-  status — **closed** (re-proven gone), **not closed**, or **fixed with regression**
-  (old problem gone, a new one opened — a fresh finding, severity one step up).
-  Header line: `Re-verified: N closed, M not closed, K regressions`.
 - The stale-impact lists (§4) close the report — re-run / may-now-lie / no-longer-covered,
   each entry with its Must/Should/Optional tag; an empty pass is written as empty ("the
   diff leaves the existing suite untouched" is a claim the report owns).
-- The report ends with `Recurring: <class>[, <class>…]` — the finding classes shared with
-  the previous report (`none` when empty); tech-writer aggregates them into CODESTYLE.md
-  anti-pattern proposals.
 - **Spec silence is not permission**: unnamed behavior is graded by its effect on a
   reasonable user, not waved through because no criterion mentions it — the spec chain's
   `unrequested` class routes on it. Grading a finding Minor because the spec was silent
@@ -194,8 +186,6 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   re-description.
 - **The reviewer does not fix**: fixes return to the plan and the executor. **Severity
   honesty**: a style nit inflated to a blocker burns the trust the next report needs.
-- Write the report in the team's working language, which may differ from the language of
-  this skill.
 
 ## Next
 
