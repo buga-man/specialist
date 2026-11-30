@@ -132,16 +132,14 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
 - A large or risky target may be hunted in parallel: independent hunters, each with one
   checklist focus (e.g. one — concurrency and resources, one — authz and data flows,
   one — error paths and boundaries), plus the coordinator's own pass. Dispatch through
-  the `scouts` skill — the grant, the mission charter, and the fan-in rules live there;
-  this skill extends its one question with the loop count (how many hunt→fix→hunt
-  iterations, recommended ≤3 — a default is named in the question, never assumed).
-  Without subagents (denied, unanswered, or unsupported) the same foci run
-  sequentially in one session. The fix inside the loop belongs to the dev role when
-  roles are pinned (the hunter does not fix); without a pin the same session fixes
-  between hunts.
-- The coordinator deduplicates by scenario, not by location: two hunters naming the
-  same trigger scenario is one finding. Disagreement (one calls it a bug, the other
-  does not) is resolved by building the scenario out, never by vote.
+  the `scouts` skill (grant first; no grant — sequential) — this skill extends the same
+  question with the loop count (how many hunt→fix→hunt iterations, recommended ≤3).
+  Without subagents the same foci run sequentially in one session; the fix inside the
+  loop belongs to the dev role when roles are pinned (the hunter does not fix); without
+  a pin the same session fixes between hunts.
+- The coordinator deduplicates by scenario (the report contract's rule); disagreement
+  (one calls it a bug, the other does not) is resolved by building the scenario out,
+  never by vote.
 
 ## Rules
 

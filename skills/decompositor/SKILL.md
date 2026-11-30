@@ -49,21 +49,13 @@ implementation.
 ## Scouts — parallel deep recon (stages 2–3)
 
 The deep recon splits into independent areas: the repo's docs and conventions, the
-inventory of the affected area, contract counterparts, the in-repo blast radius. When the
-area is large, dispatch the `scouts` skill — every scout a fresh context, no session
-history traveling into a mission — and keep the mapping (stage 4) in the main
-context. The grant (one question — permission and count), the mission charter, and the
-fan-in rules live there; the specifics of this skill:
-
-- Missions here: "find the counterpart of contract X", "inventory how `<area>` is
-  structured", "who consumes module Y". The `searched:` evidence for anything declared
-  new is collected with the same rigor whether by you or by a scout.
-- **Report contract**: citable facts with `file:line`; reuse/extend candidates explicit;
-  uncertainties as their own list. No prose retelling. The contract applies unchanged
-  whether the missions ran in parallel or — denied, unanswered, or unsupported on the
-  host — sequentially in narrow passes.
-- Scout findings are hypotheses until verified: every change still cites its source, and
-  a scout's word counts as `[found]` only after your check in the main context.
+inventory of the affected area, contract counterparts, the in-repo blast radius. When
+the area is large, dispatch the `scouts` skill (grant first; no grant — sequential;
+every scout a fresh context) and keep the mapping (stage 4) in the main context.
+Missions: "find the counterpart of contract X", "inventory how `<area>` is
+structured", "who consumes module Y". The `searched:` evidence for anything declared
+new is collected with the same rigor whether by you or by a scout; scout findings
+stay hypotheses until your check in the main context.
 
 ## 4. Map the changes
 

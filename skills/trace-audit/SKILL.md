@@ -99,13 +99,12 @@ as passed. What the script cannot see is §3's work.
 ### Scouts — parallel chain walks (§3, a wide tree)
 
 The judgment checks walk feature chains that are independent of each other. A
-wide tree may fan §3 out read-only through the `scouts` skill: one scout per
-feature chain, each reading its reports in date order for findings that never
-closed and recurring classes; the untriaged-queue and approval-honesty checks
-stay with the lead (they read the whole tree, not one chain). The mechanical
-half never fans out — walk.mjs is already tree-wide and fast. The grant, the
-mission charter, and the fan-in rules live in `scouts`. Without a grant the
-same checks run sequentially — the findings table's contract does not change.
+wide tree may fan §3 out read-only through the `scouts` skill (grant first; no
+grant — sequential): one scout per feature chain, each reading its reports in
+date order for findings that never closed and recurring classes; the
+untriaged-queue and approval-honesty checks stay with the lead (they read the
+whole tree, not one chain). The mechanical half never fans out — walk.mjs is
+already tree-wide and fast.
 
 ## 4. Route the findings
 

@@ -42,13 +42,12 @@ Move through the stages in order. **Facts are yours to find** — recon, docs, s
 ## Scouts — parallel recon (stages 2–3)
 
 Stages 2 and 3 are independent research areas (a separate docs repo, several
-subsystems) — a large surface dispatches the `scouts` skill; the grant, the charters,
-and the fan-in rules live there. The specifics: missions are the docs corpus or one
+subsystems) — a large surface dispatches the `scouts` skill (grant first; no grant —
+sequential, same report contract). Missions are the docs corpus or one
 subsystem/flow, never "look at the repo"; the report contract is citable facts with
-`file:line`, ready to become spec sources, uncertainties as a separate list — unchanged
-whether parallel or sequential (denied, unanswered, or unsupported on the host); and
-findings are hypotheses until re-verified in the main context before they feed a
-criterion or a question.
+`file:line`, ready to become spec sources, uncertainties as a separate list. Scout
+findings stay hypotheses until re-verified here before they feed a criterion or a
+question.
 
 ## 4. Ask the human
 

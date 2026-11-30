@@ -71,24 +71,20 @@ convenience.
 
 ## Scouts — parallel repo recon (stage 3)
 
-Repo recon splits naturally by repository: one read-only scout per repo, identical mission
-shape. When the change touches several repos — or one repo with a wide blast radius —
-dispatch the `scouts` skill — every scout a fresh context, no session history traveling
-into a mission — and keep the analysis (stage 4) in the main context. The grant
-(one question — permission and count), the mission charter, and the fan-in rules live
-there; the specifics of this skill:
+Repo recon splits naturally by repository: one read-only scout per repo. When the
+change touches several repos — or one repo with a wide blast radius — dispatch the
+`scouts` skill (grant first; no grant — sequential; every scout a fresh context) and
+keep the analysis (stage 4) in the main context. The specifics:
 
-- Missions here, per repo: what exists today in the affected area, where the change
-  lands, the blast radius (upstream callers, downstream dependencies), and the work the
-  spec never mentioned (frontend, migrations, compatibility). An existing service,
+- Missions per repo: what exists today in the affected area, where the change lands,
+  the blast radius (upstream callers, downstream dependencies), and the work the spec
+  never mentioned (frontend, migrations, compatibility); an existing service,
   endpoint, or job that could replace a "new build" is called out explicitly.
 - **Report contract**: findings tagged `[found]` with `file:line`; reuse candidates and
   unmentioned work as their own lists; uncertainties separately. The tags survive into
-  the spec — traceability does not break on delegation. The contract applies unchanged
-  whether the missions ran in parallel or — denied, unanswered, or unsupported on the
-  host — sequentially.
-- Stage 4 stays yours — scouts supply material, not conclusions (the fan-in rules
-  of `scouts` apply unchanged).
+  the spec — traceability does not break on delegation.
+- Stage 4 stays yours — scouts supply material, not conclusions (the fan-in rules of
+  `scouts` apply unchanged).
 
 ## 4. Critical analysis
 
