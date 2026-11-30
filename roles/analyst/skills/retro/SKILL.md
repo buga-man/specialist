@@ -32,6 +32,10 @@ advice ("remember to…") has produced a wish list, not a retro.
   silently broken is the finding, not a reinvention proposal — a linter present but not
   in edit-guard's order, a `.suite-gate` commented out, a CODESTYLE rule nothing scans
   for, a `cases.mjs check` nobody runs before handoff.
+- **A repo with no guardrail is itself a finding**: an area where the session's
+  mistake was possible because nothing executes there (no check, no gate, no
+  convention) is proposed as wiring, even when this session got lucky — the absence
+  is the candidate, not the absence's consequences.
 - **The no-op hunt**: an instruction the session followed that changed nothing versus
   the default — in steering files, skill text, or plans. The test is model-relative:
   would *this* executor behave differently without the line? Settle it by comparing

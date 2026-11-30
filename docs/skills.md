@@ -797,6 +797,9 @@ happen the same way again.
 - **The candidates that come first:** unwired checks (present but not connected — a
   linter outside edit-guard, a commented-out `.suite-gate`) and no-ops (instructions
   that change nothing versus the default — settled by comparing behavior, not wording).
+  An area with no guardrail at all is itself a candidate: the session's mistake was
+  possible because nothing executes there — proposed as wiring even when this session
+  got lucky.
 - **Boundaries:** the retro proposes and records; the user wires. Relaxing a guard or a
   linter config is outside it (config-guard's block is correct); product code is
   root-cause's.
