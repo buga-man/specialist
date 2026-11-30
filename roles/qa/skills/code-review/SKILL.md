@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a diff for code quality and logic — how well the change is written and whether it does its work efficiently. Use when the user asks to review code quality, readability, structure, naming, or to look for suboptimal logic (needless work, N+1, accidental complexity) on a branch or diff. Reads the diff with the code around each hunk, the repo's CODESTYLE.md and the specs' recorded decisions where present, and the tests; also maps the diff's stale impact on the existing suite (tests to re-run, tests that may now lie, coverage silently removed); produces findings with file:line evidence and severity, persisted as a report that opens with a change map — heart / consequences / glue — and closes it with a Not-reviewed line (no changed file skipped in silence). Spec compliance belongs to spec-review; bugs and security holes belong to bug-hunt. Runs best in a fresh session — the reviewer does not fix.
+description: Review a diff for code quality and logic — readability, structure, naming, needless work (N+1, accidental complexity), and the diff's stale impact on the existing suite (tests to re-run, tests that may now lie, coverage silently removed). Use when the user asks to review code quality or find suboptimal logic on a branch or diff. Findings with file:line evidence and severity, persisted as a report. Spec compliance belongs to spec-review; bugs and security belong to bug-hunt. Runs best in a fresh session — the reviewer does not fix.
 ---
 
 # Code review
