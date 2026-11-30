@@ -99,7 +99,7 @@ keep the analysis (stage 4) in the main context. The specifics:
 
 ## 5. Ask the human
 
-- Questions are welcome here — batch them in one message, most critical first (≤10 per round; two rounds is the normal maximum, leftovers go to Open questions).
+- Questions are welcome here — batch them in one message, most critical first (the analyst question budget).
 - Ask only what would change the result; for the rest, propose an assumption to confirm.
 - **Hard rule**: if a change alters existing behavior, breaks a contract, or requires a
   non-trivial architectural decision, stop and discuss it with the user. Present the
@@ -124,10 +124,8 @@ The full template — frontmatter, the section skeleton, and the rules annotated
 - **Architecture and behavior changes are always explicit**: discussed with the user and listed in Impact, never slipped into a changes list.
 - **Traceability**: every change cites its source (`[spec]`, `[found]`, `[assumption: why]`, `[answer]`); a change with no source is a new decision — surface it as such. Certainty is part of the citation: `[found]` carries `file:line`, an inference carries its reason, an unresolved point stays `[ambiguous]` and visible.
 - **Dependencies are typed**: when this spec needs an output of a sibling spec, record it in `depends-on` (`<id>#<section>`) with a reason — a silent cross-spec need is how integration surprises happen.
-- **Metadata is two-way**: when sibling docs carry YAML frontmatter, the new spec gets it
-  too (copy their field set). Creating it is **two edits** — set its `parent` (the business
-  spec) and append its `id` to that spec's `children`; a parent with downstream docs and
-  an empty `children` is a traceability defect.
+- **Metadata is two-way**: two edits — set `parent`, append the id to the parent's
+  `children`; walk.mjs names the desync a traceability defect.
 - **Cross-repo order matters**: state rollout and migration dependencies explicitly.
 
 ## Next

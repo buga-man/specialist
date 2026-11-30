@@ -122,9 +122,8 @@ lives in `references/spec-format.md`; read it at write time.
 - **No code in the spec**: no file paths, APIs, data schemas. Business language only;
   domain terms fine, design not.
 - **Nothing silently assumed**: anything unresolved is visible in Open questions.
-- **Frontmatter is part of the spec**: copy the sibling docs' field set; downstream skills
-  append to this spec's `children` — a parent with downstream docs and an empty `children`
-  is a traceability defect; fix it when you can see it stale.
+- **Frontmatter is part of the spec**: copy the sibling docs' field set — two edits:
+  set `parent`, append the id to the parent's `children`.
 - **Every acceptance criterion is verifiable** by a business person — a must criterion
   names its `Verify:` and follows an EARS pattern (references/ears-patterns.md).
 

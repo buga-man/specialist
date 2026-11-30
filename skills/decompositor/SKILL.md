@@ -68,7 +68,7 @@ stay hypotheses until your check in the main context.
 
 ## 5. Ask the human
 
-- Batch questions in one message, most critical first (≤10 per round; two rounds is the normal maximum); ask only what would change the spec.
+- Batch questions in one message, most critical first (the analyst question budget); ask only what would change the spec.
 - Repo-level specifics (placement, conventions, edge cases) are fair game. 
 - **Hard rule**: if reality in this repo contradicts the system spec — a contract does not fit, an existing behavior must change, a cross-repo decision looks wrong — stop and raise it. This skill never revises contracts or cross-repo decisions locally; the system spec is updated first.
 
@@ -90,10 +90,9 @@ in `references/spec-format.md`; read it at write time.
 - **Snippets are anchors, not implementations**: signatures, shapes, references to existing code to imitate. If you can paste in a finished function, you have gone too far.
 - **Stay inside the repo**: contracts, cross-repo behavior, and rollout belong to the system spec. Contradictions are raised, never resolved locally.
 - **Traceability**: every change cites its source (`[system spec §N]`, `[found]`, `[answer #N]`).
-- **Metadata is two-way**: when sibling docs carry YAML frontmatter, the repo spec gets it
-  too (copy their field set). Creating it is **two edits** — set its `parent` and append
-  its `id` to the system spec's `children` (for a multi-page system spec, the package
-  README's); a parent with downstream docs and an empty `children` is a traceability defect.
+- **Metadata is two-way**: two edits — set `parent` (for a multi-page system spec, the
+  package README's), append the id to the parent's `children`; walk.mjs names the desync
+  a traceability defect.
 
 ## Next
 
