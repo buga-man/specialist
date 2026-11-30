@@ -86,6 +86,19 @@ appears, its aspect moves out of the document into that table.
   have changed, what it cost; "it would be better if" does not clear the bar. A
   candidate composable from existing skills does not get a new skill — every skill is
   permanent maintenance surface.
+- **The clean room is an A/B, not a solo show** (2026-11-30, from anthropics'
+  skill-creator evals): the with-skill run and the baseline run spawn in the same
+  turn, both fresh contexts on the same task; the baseline is the skill snapshotted
+  out of the tree before the runs, so the delta proves the skill, not the intent
+  (§12's baseline-first names the failure the skill answers — the A/B proves it
+  moved). Assertions must be **discriminating**: pass when the skill genuinely
+  succeeds, fail when it does not — an assertion both runs pass grades nothing
+  (a non-discriminating assertion), high run-to-run variance is a flaky eval, and a
+  case that passes without the skill but fails with it is the **skill-hurts** signal —
+  the loudest finding there is. Grade from the transcripts, not from the runs'
+  self-reports; surface compliance is a fail (the assertion satisfied, the outcome
+  wrong); the burden of proof to pass is on the expectation; there is no partial
+  credit.
 
 ## 7. Comments and language
 
@@ -131,6 +144,12 @@ appears, its aspect moves out of the document into that table.
   (`hooks/lib/vuln-core.mjs:9` — "Design decisions (agreed 2026-11-08)"), the reason a
   workaround exists (`skills/codestyle/scripts/lib/codestyle-core.mjs:103` — the local-date
   note). Deleting one is losing the reason the code looks like this.
+- Skill scripts are black boxes to the session (2026-11-30, from anthropics'
+  webapp-testing): run the documented command (or `--help`) first — do not read the
+  script's source to learn what it does. The SKILL.md names the command and its
+  contract; the source is read only when the documented contract failed, and the
+  failure is itself a finding. A script ingested into context defeats the cap §10
+  exists for.
 
 ## 11. Writing for agents
 
@@ -180,3 +199,9 @@ The doctrine for writing the skills themselves — the input to §6's clean room
 - **Self-evaluation is not evidence**: "did you violate any rules?" always answers no.
   A gate demands the concrete artifact — the file list, the command output, the
   importer grep — because the investigation itself is what changes the answer.
+- **The description carries its negative space** (2026-11-30, from anthropics'
+  skill doctrine): the description is the trigger surface — pushy positives with the
+  enumerated contexts, and an explicit boundary naming the neighbor where the space
+  is crowded ("X belongs to `<neighbor-skill>`"). In a 29-skill framework the
+  unpushed negative is how two skills co-trigger on one request; write the boundary
+  where the crowding is real, not everywhere.
