@@ -94,7 +94,6 @@ in `references/spec-format.md`; read it at write time.
   too (copy their field set). Creating it is **two edits** — set its `parent` and append
   its `id` to the system spec's `children` (for a multi-page system spec, the package
   README's); a parent with downstream docs and an empty `children` is a traceability defect.
-- Write the spec in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

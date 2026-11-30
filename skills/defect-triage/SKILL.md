@@ -162,8 +162,6 @@ deferral, not a rejection — it stays open with its age visible.
   amendments to the analyst, decisions to the user.
 - **Nothing is closed silently** — closed rows carry the closing evidence; the report
   is the queue's memory, not chat.
-- Write the report in the team's working language, which may differ from the
-  language of this skill.
 
 ## Next
 

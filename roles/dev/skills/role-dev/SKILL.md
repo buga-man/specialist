@@ -54,6 +54,8 @@ the acceptance verdict is not — that is qa's.
   silenced signal was the lead.
 - Write code the way the repo already writes it — `codestyle` first in a repo you do not
   know, the session-start reminder keeps CODESTYLE.md honest.
+- Artifacts this role writes are written in the team's working language, which may
+  differ from the framework's English.
 
 ## This role's tasks — and the rest
 

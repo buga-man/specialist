@@ -1,6 +1,6 @@
 ---
 name: stand-acceptance
-description: Feature acceptance on a project's local docker stand — dev login to the shell, token minting, API and UI checks in the browser, logs and DB, service rebuild after edits. Use when a feature needs live acceptance — e.g. a spec-review verdict "unverifiable — check on a live environment" — when checking how a change behaves in the running system, or when the user says "check on the stand", "accept on the stand". The content is written in the team's working language; the stand is a local docker compose of a concrete project. Container, service and DB names are placeholders `<project>`/`<service>`/`<db>`.
+description: Feature acceptance on a project's local docker stand — dev login to the shell, token minting, API and UI checks in the browser, logs and DB, service rebuild after edits. Use when a feature needs live acceptance — e.g. a spec-review verdict "unverifiable — check on a live environment" — when checking how a change behaves in the running system, or when the user says "check on the stand", "accept on the stand". The stand is a local docker compose of a concrete project. Container, service and DB names are placeholders `<project>`/`<service>`/`<db>`.
 ---
 
 # Acceptance on the stand (docker compose, project `<project>`)

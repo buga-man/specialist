@@ -186,8 +186,6 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   re-description.
 - **The reviewer does not fix**: fixes return to the plan and the executor. **Severity
   honesty**: a style nit inflated to a blocker burns the trust the next report needs.
-- Write the report in the team's working language, which may differ from the language of
-  this skill.
 
 ## Next
 

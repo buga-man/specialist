@@ -127,7 +127,6 @@ lives in `references/spec-format.md`; read it at write time.
   is a traceability defect; fix it when you can see it stale.
 - **Every acceptance criterion is verifiable** by a business person — a must criterion
   names its `Verify:` and follows an EARS pattern (references/ears-patterns.md).
-- Write the spec in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

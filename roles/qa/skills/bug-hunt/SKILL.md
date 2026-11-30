@@ -149,8 +149,6 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
 - **Layers, not substitutes**: vuln-guard and secrets-guard catch the moment of commit;
   this skill audits the code itself. Passing one layer has never meant much for the
   next.
-- Write the report in the team's working language, which may differ from the language of
-  this skill.
 
 ## Next
 

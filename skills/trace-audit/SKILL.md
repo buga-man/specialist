@@ -138,5 +138,3 @@ picturesque:
 - **Silence is a finding's absence, not evidence of health**: a check with nothing to
   walk (no plans directory, no reports yet) is reported as "nothing to check", never as
   "passed".
-- Write the report in the team's working language, which may differ from the language
-  of this skill.

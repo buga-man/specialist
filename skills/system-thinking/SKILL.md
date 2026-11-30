@@ -129,7 +129,6 @@ The full template — frontmatter, the section skeleton, and the rules annotated
   spec) and append its `id` to that spec's `children`; a parent with downstream docs and
   an empty `children` is a traceability defect.
 - **Cross-repo order matters**: state rollout and migration dependencies explicitly.
-- Write the spec in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

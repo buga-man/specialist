@@ -153,8 +153,6 @@ A vague criterion does not get deleted — it gets a table:
 - **Proportionality** — the pass scales with the blast radius (system-thinking's
   classes); a small feature gets the probe and the axes, a cross-repo change gets
   every pass.
-- Write the report in the team's working language, which may differ from the
-  language of this skill.
 
 ## Next
 

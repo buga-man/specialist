@@ -178,7 +178,6 @@ not the rows).
   you review destroys the independence that makes the review worth anything.
 - **A failure is not negotiable silently**: if the user overrides a failed criterion,
   record it as an accepted deviation — never reclassify it as passed.
-- Write the report in the team's working language, which may differ from the language of this skill.
 
 ## Next
 

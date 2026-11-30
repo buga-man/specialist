@@ -169,8 +169,6 @@ file downstream.
   gets its cases inside the quick plan, not this artifact.
 - **The artifact never invents criteria** — a case exercising behavior no criterion
   names is a finding for test-analysis (a missed criterion), not a silent row.
-- Write the artifact in the team's working language, which may differ from the
-  language of this skill.
 
 ## Next
 

@@ -82,5 +82,3 @@ When the repository already carries specs or design docs outside the structure:
 - **Never overwrite**: an existing file is diffed in the proposal, and only the user
   applies the change.
 - **No commits, no pushes** — outward operations run on the user's explicit command.
-- Write the report in the team's working language, which may differ from the language
-  of this skill.

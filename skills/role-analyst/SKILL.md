@@ -39,6 +39,8 @@ mini-spec). Everything downstream reads those files — their quality is this ro
   rollout steps are.
 - A criterion a wrong implementation could still pass is a trap — sharpen it (the
   shape-checks lesson from brainstorm's quality bar).
+- Artifacts this role writes are written in the team's working language, which may
+  differ from the framework's English.
 
 ## This role's tasks — and the rest
 
