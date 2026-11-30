@@ -65,7 +65,7 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `lazy` *(cross-cutting)* | a behavioral overlay for any coding: the minimal complete change, the reuse ladder, no deliberation loops |
 | `scouts` *(cross-cutting)* | the subagent protocol behind every fan-out — parallel read-only recon and verification under an explicit grant: one question asks permission and count (`.spec-gate`'s `scouts: <N>` answers it standing), the granted count is the hard budget, no answer or no host support → the same missions sequentially; mission charters (one mission per scout, artifact paths not pastes, never pre-judged), fan-in (reports are hypotheses until re-verified, dedup by scenario, a silent scout is chased), read-only, no recursion |
 | `bootstrap` *(cross-cutting)* | repository → framework-ready: surveys what exists, proposes and creates the confirmed pieces (`.spec-gate`, `docs/specs/` + `docs/plans/`, `CODESTYLE.md` via codestyle, optional `.suite-gate` / `.kbindex/`); legacy documentation migrates under the port-never-rewrite rule (pilot first, the user reviews); idempotent, confirm-before-create, no commits |
-| `retro` *(cross-cutting)* | a session / feature run / release → environment improvements: mechanical friction → a deterministic check (build-first — a check the repo runs beats a rule the agent must remember), judgement friction → a CODESTYLE convention; an existing-but-unwired check is the finding; the no-op hunt; the user picks from the proposal table, wiring lands where it executes — the mistake cannot happen the same way again |
+| `retro` *(cross-cutting)* | a session / feature run / release → environment improvements: mechanical friction → a deterministic check (build-first — a check the repo runs beats a rule the agent must remember), judgement friction → a CODESTYLE convention; an existing-but-unwired check is the finding; a repo with no guardrail over an area is itself a finding; the no-op hunt and check-pruning keep the steering surface shrinking; the user picks from the proposal table, wiring lands where it executes — the mistake cannot happen the same way again |
 
 **Roles.** The same pipeline ships as four skills-only role plugins — `specialist-analyst`,
 `specialist-architect`, `specialist-dev`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
@@ -394,7 +394,11 @@ written from scratch — no donor text, code, or skills ship here.
 - [Clean Code for AI Agents](https://akitaonrails.com/en/2026/04/20/clean-code-for-ai-agents/)
   — code's primary reader is an agent: why-comments, headless tests, agent readability (v0.29.0)
 - [mattpocock/skills](https://github.com/mattpocock/skills) — the interview frontier, the
-  red-capable-loop diagnosis gates, tracer-bullet tickets (v0.41.0)
+  red-capable-loop diagnosis gates, tracer-bullet tickets (v0.41.0); retro's
+  no-guardrail-is-a-finding rule (v0.46.0)
+- [anthropics/skills](https://github.com/anthropics/skills) — the A/B skill-evaluation
+  protocol (same-turn baseline, discriminating assertions, the skill-hurts signal),
+  the grader doctrine, negative triggers in descriptions (v0.46.0)
 - [obra/superpowers](https://github.com/obra/superpowers) — the subagent dispatch doctrine
   (v0.38.0); the authority ladder, the ruling intake, the plan's Review focus (v0.45.0)
 - [danielvm-git/bigpowers](https://github.com/danielvm-git/bigpowers) — the ADR offer rule,

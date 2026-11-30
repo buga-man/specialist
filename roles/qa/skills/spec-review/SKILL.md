@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs — criterion by criterion, with verdicts and evidence. Use when work done via the spec pipeline needs acceptance (a branch or diff is ready) and the user asks to review, check, or accept the implementation. Reads the specs, the plan, the diff, and the executor's report; produces per-criterion verdicts passed / failed / unverifiable plus a deviations list. Runs best in a fresh session — the author of the code should not be its reviewer.
+description: Review an implementation against its specs — criterion by criterion, with verdicts and evidence. Use when work done via the spec pipeline needs acceptance (a branch or diff is ready) and the user asks to review, check, or accept the implementation. Reads the specs, the plan, the diff, and the executor's report; produces per-criterion verdicts passed / failed / unverifiable plus a deviations list. Design conformance is arch-review's pass; bugs belong to root-cause and bug-hunt. Runs best in a fresh session — the author of the code should not be its reviewer.
 ---
 
 # Spec review
