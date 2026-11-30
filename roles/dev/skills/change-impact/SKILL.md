@@ -55,6 +55,12 @@ gets an explicit "not touched", not silence.
   green, asserting yesterday's subject — is the dangerous one. Name both.
 - The before-list lives where the change's paper trail already lives — the plan task,
   the report — never a side channel.
+- Irreversible changes — a breaking contract, a migration, a removal of existing
+  behavior — carry three before-list entries or the change does not start: the rollback
+  condition (what triggers going back), the recovery steps (who does what, in order),
+  and the compatibility window (how long old and new coexist). A missing entry is a
+  blocker — raise it, never proceed on an assumed answer, and never execute the
+  rollback on the user's behalf.
 
 ## Boundaries
 

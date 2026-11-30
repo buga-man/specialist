@@ -152,10 +152,11 @@ export function specChainBlock(projectDir) {
   // decompositor runs on a system spec, and a file with a chain of its own is that
   // chain's head, not someone's repo spec.
   const hasSystem = (T) => specs.some((s) => s.rest === `${T}-implementation`);
-  // Side review reports (code-review's -quality, bug-hunt's -audit) are not chain
-  // links: only spec-review's -review closes a chain, and a report is not a repo spec
-  // either — the repo/plans counts must not count it.
-  const sideReport = (s) => s.rest.endsWith("-quality") || s.rest.endsWith("-audit");
+  // Side review reports (code-review's -quality, bug-hunt's -audit, arch-review's
+  // -arch) are not chain links: only spec-review's -review closes a chain, and a report
+  // is not a repo spec either — the repo/plans counts must not count it.
+  const sideReport = (s) =>
+    s.rest.endsWith("-quality") || s.rest.endsWith("-audit") || s.rest.endsWith("-arch");
   const suffixed = (s) =>
     s.rest.endsWith("-review") || s.rest.endsWith("-implementation") || sideReport(s);
   const candidates = specs.filter((s) => !suffixed(s));

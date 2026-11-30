@@ -43,20 +43,32 @@ that resurfaces in implementation as the dev role's guess:
   unaffected)
 - Verified by: the repository that owns the contract test — a contract nobody tests is a wish, not a contract
 
-## 4. Data migration and rollback
+## 4. Invariants (optional — large and cross-repo specs)
+Numbered MUST/NEVER statements the whole change must preserve — truths a reviewer can
+check against code mechanically, not intentions. Each invariant names its source:
+`[found]` with file:line, or the decision record that created it. An invariant with no
+checking path (a test, a contract test, arch-review) is a wish — mark who checks it.
+
+## 5. Data migration and rollback
 - Migration per repo: what changes for stored data, in which order, over which compatibility window.
 - Rollback: what reverts what (flag / revert / migration-down) and what is irreversible — irreversibility is part of the approval discussion, never a footnote.
 
-## 5. Impact and risks
+## 6. Impact and risks
 - Behavior changes visible to users or consumers — each listed explicitly with its approved decision
 - Blast radius: what else depends on the changed pieces
 - Observability and operations: what must be visible when this misbehaves — logs, metrics, alerts
 - Security and permissions: what the change grants, exposes, or tightens
 
-## 6. Open questions
+## 7. Review focus (optional)
+The failure modes this spec implies but no acceptance criterion exercises — the seams
+qa and the plan watch even though nothing tests them yet. Each entry names its owning
+downstream artifact (a test-design case, a plan task's extra check) or is marked
+unowned. Empty is honest; missing is not.
+
+## 8. Open questions
 | # | Question | Working assumption | Risk if wrong | Blocking |
 
-## 7. Decisions and rationale
+## 9. Decisions and rationale
 Architectural decisions — each discussed with the user — recorded as decision records in
 a fixed shape: **context → decision → alternatives rejected (with the reason each lost)
 → consequences**. A decision without compared alternatives is not a decision but a
@@ -73,8 +85,11 @@ with no alternative weighed: **deliberate deviations** from the obvious path (th
 stops the next reader from "fixing" the deliberate — and names the simpler alternative
 it beat and why that fails; no alternative named, not justified) and **constraints not
 visible in the code** (a license window, a residency rule).
+Hard-to-reverse records the feature outlives graduate into the decision corpus (`adr`)
+at ship time — the record gains an ADR link in place, the corpus becomes the durable
+home.
 
-## 8. Amendments
+## 10. Amendments
 Append-only log of approved changes to this spec (a spec may change — never silently):
 - YYYY-MM-DD: <what and why> (approved by <user>, source: <task or ruling>)
 - An amendment changing an existing contract or public interface carries its

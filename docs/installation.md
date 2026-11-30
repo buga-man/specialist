@@ -149,18 +149,18 @@ Complementing the layer, the host's own knobs: the model roles (`modelRoles` in
 config.yml — `@task` for fan-out workers, `@judge` for typed verdicts, `@advisor` for
 the WATCHDOG reviewers) are host config, the plugin only references them.
 
-## Roles — analyst / developer / QA
+## Roles — analyst / architect / developer / QA
 
-The framework installs as one full plugin or as three skills-only role plugins
-(`specialist-analyst`, `specialist-dev`, `specialist-qa`) — install one role and the
-session carries only that role's skills (the role sets do not overlap; every role also
-carries `dispatch`, the classifier/routing entry point, and its own `role-*` entry skill).
-Role switching mid-session is governed by `dispatch`: only with the user's explicit
-consent — switch here / a new session with the role / a role subagent / stay and record
-the task for the other role.
+The framework installs as one full plugin or as four skills-only role plugins
+(`specialist-analyst`, `specialist-architect`, `specialist-dev`, `specialist-qa`) —
+install one role and the session carries only that role's skills (the role sets do not
+overlap; every role also carries `dispatch`, the classifier/routing entry point, and its
+own `role-*` entry skill). Role switching mid-session is governed by `dispatch`: only
+with the user's explicit consent — switch here / a new session with the role / a role
+subagent / stay and record the task for the other role.
 
 - **Claude Code** — `/plugin install specialist-qa@specialist` (the same marketplace);
-  **ZCode** — the marketplace page lists all four plugins. Switching roles day-to-day =
+  **ZCode** — the marketplace page lists all five plugins. Switching roles day-to-day =
   enabling/disabling the installed plugins.
 - **pi / skills-only** — `bash scripts/copy-skills.sh <target> --role qa` copies only
   that role's skills (`pi` for pi, `omp` for oh-my-pi).
@@ -195,7 +195,7 @@ the plugin):
 
 | File | Who reads it | Values | Default |
 |---|---|---|---|
-| `.spec-gate` | spec-gate, skill-gate | a single word — `soft` / `hard` / `fast` / `off`; or one directive per line: `mode:` (same values) and `role: analyst|dev|qa` (pins the session to one role — skill-gate blocks the other roles' skills until the user consents to a switch) | `soft`, no role (the gate is active only with an open plan) |
+| `.spec-gate` | spec-gate, skill-gate | a single word — `soft` / `hard` / `fast` / `off`; or one directive per line: `mode:` (same values) and `role: analyst|architect|dev|qa` (pins the session to one role — skill-gate blocks the other roles' skills until the user consents to a switch) | `soft`, no role (the gate is active only with an open plan) |
 | `.vuln-guard` | vuln-guard | `commit` / `always` (a synonym of `edit`) / `off` | `commit` (a scan only on commit); `off` disables the hook entirely |
 | `.suite-gate` | suite-gate | the first line is the test command (`npm test`, …); the rest are notes; `off` / empty — disabled | absent (the gate is opt-in: no file — nothing runs) |
 | `.secrets-allow` | secrets-guard | one regexp per line; `#` — a comment | absent |

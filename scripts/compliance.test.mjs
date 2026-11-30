@@ -17,8 +17,14 @@ import {
   vagueContractFindings,
   validateSkill,
 } from "./compliance.mjs";
+import { roleNames } from "./roles.mjs";
 
 const fm = (body) => `---\n${body}\n---\n\n# Title\n`;
+
+/** Every entry skill the real roles map knows, backtick-quoted — router-test fixtures
+ *  track the map instead of hardcoding a role list that drifts on the next role. */
+const allEntrySkills = () => roleNames().map((r) => `\`role-${r}\``).join(", ");
+const allEntrySkillNames = () => roleNames().map((r) => `role-${r}`);
 
 test("strict frontmatter: plain and quoted scalars parse, quoting is stripped", () => {
   const ok = parseFrontmatterStrict(fm('name: alpha\ndescription: "Do things: fast"\n'));
@@ -137,8 +143,8 @@ test("buildCatalog: alphabetical rows, role column, links, pipes escaped", () =>
 
 test("validateRouter: a backticked reference to a non-skill is a lie the router cannot tell", () => {
   const text =
-    "Entries: `role-analyst`, `role-dev`, `role-qa`. Use `spec-implementation` and `phantom-skill`.";
-  const findings = validateRouter(text, ["spec-implementation", "role-analyst", "role-dev", "role-qa"]);
+    `Entries: ${allEntrySkills()}. Use \`spec-implementation\` and \`phantom-skill\`.`;
+  const findings = validateRouter(text, ["spec-implementation", ...allEntrySkillNames()]);
   assert.equal(findings.length, 1);
   assert.match(findings[0], /phantom-skill/);
   assert.match(findings[0], /router that lies/);
@@ -147,14 +153,17 @@ test("validateRouter: a backticked reference to a non-skill is a lie the router 
 test("validateRouter: plugin names, host terms and non-kebab tokens are skipped by shape", () => {
   const text =
     "Install `specialist-qa` or the full `specialist`; see `.spec-gate` and `feat/topic` — " +
-    "entries: `role-analyst`, `role-dev`, `role-qa`.";
-  assert.deepEqual(validateRouter(text, ["role-analyst", "role-dev", "role-qa"]), []);
+    `entries: ${allEntrySkills()}.`;
+  assert.deepEqual(validateRouter(text, allEntrySkillNames()), []);
 });
 
 test("validateRouter: a forgotten role-entry skill is named", () => {
-  const findings = validateRouter("Entries: `role-analyst`, `role-dev`.", ["role-analyst", "role-dev"]);
+  const known = allEntrySkillNames();
+  const forgotten = known[known.length - 1];
+  const text = `Entries: ${allEntrySkills().replace(/,\s*`[^`]+`$/, "")}.`;
+  const findings = validateRouter(text, known);
   assert.equal(findings.length, 1);
-  assert.match(findings[0], /role-qa/);
+  assert.match(findings[0], new RegExp(forgotten));
 });
 
 test("freshContextFindings: a `scouts` dispatch without fresh is flagged — with fresh, a plain pin mention, or no scouts, it passes", () => {

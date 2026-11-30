@@ -119,6 +119,13 @@ not the rows).
 - Grep the diff's new symbols against the repo: code duplicating existing functionality is
   a finding even when the spec ordered it — the spec's `searched:` failed; propose the
   amendment (extend the existing piece instead), never pass it silently.
+- **Architectural changes carry their record**: a diff touching a public contract, a
+  schema, a migration, or a documented boundary is checked against the decision corpus
+  (`docs/decisions/`, when the project keeps one) and the system spec's hard-to-reverse
+  list. An architectural change with no record behind it is a finding naming the record
+  that must exist — the `adr` skill writes it, this review never edits the corpus; the
+  deeper design-conformance pass itself is `arch-review`'s, this line only catches the
+  missing record.
 
 ## 4. Audit the executor's report
 

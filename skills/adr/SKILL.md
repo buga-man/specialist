@@ -1,0 +1,73 @@
+---
+name: adr
+description: Record an architecture decision that must outlive the feature as an ADR in docs/decisions/ — offered only when the change is hard to reverse, surprising without context, and a real trade-off. Use when a spec decision should survive the feature, when implementation escalates a design ruling mid-build, or when the user asks to record, promote, or supersede a decision.
+---
+
+# ADR — decisions that outlive the feature
+
+A feature spec holds its own decision records (its Decisions section). A decision that
+outlives the feature — a public contract, a schema, a framework choice, a deliberate
+deviation others will try to "fix" — graduates into the decision corpus:
+`docs/decisions/NNNN-<slug>.md` with a `README.md` index. This corpus is the one place
+a fresh session, a reviewer, or arch-review reads architecture memory from.
+
+## The offer rule — all three or no ADR
+
+Offer an ADR only when **all three** hold; otherwise the spec's own decision record is
+enough:
+
+1. **Hard to reverse** — outward consumers, migrations, removals of existing behavior.
+2. **Surprising without context** — a competent reader would want to change it back.
+3. **A real trade-off** — a competitive alternative was rejected for a named reason.
+
+A record without compared alternatives is a default, not a decision — weigh the
+alternatives before writing. The spec's record already carries them → promote it
+verbatim; it does not → build the comparison first.
+
+## Consent
+
+- Ask before initializing `docs/decisions/` — the corpus is opt-in per project.
+- Ask before writing each ADR — one line naming the decision; the user's "yes" admits
+  it. A decision record without the user's decision behind it is fiction.
+
+## Flow
+
+1. Name the decision in one sentence; check the offer rule.
+2. Read the index for a decision this one extends or supersedes — the corpus is
+   append-only, supersession is a new record pointing back.
+3. Write `docs/decisions/NNNN-<slug>.md` per the format reference; append a row to the
+   index. Numbers never reuse.
+4. Cross-link both ways: the spec's decision record cites the ADR; the ADR's Spec line
+   names the spec section it graduates from.
+
+## Intake — where candidates come from
+
+- **Spec records the feature outgrew** — the Decisions section flags hard-to-reverse
+  entries; promote them when the feature ships.
+- **Implementation rulings** — dev hit a fork the specs did not decide, chose a path,
+  and reported `decision — why — what it costs if wrong`. Grade it against the offer
+  rule: holds → ADR; holds not → the ruling stays in the executor's report and the
+  spec's Amendments log records the deviation. A ruling that dies with the merge was a
+  decision made in secret.
+
+## Lifecycle — append-only
+
+`proposed` → `accepted` (the user decides) → `superseded by ADR-MMMM` — a new record
+that references the old one and names why the trade-off flipped; the old file keeps its
+place in history, never edited away. `deprecated` when the decision stops mattering and
+nothing replaces it.
+
+## Boundaries
+
+- **Can do autonomously** — read the corpus, grade a ruling against the offer rule,
+  draft a record for review.
+- **Requires confirmation** — initializing the corpus; writing, accepting, or
+  superseding a record (each is a user-approved decision).
+- **Will not do** — feature-scoped decisions (the spec's own decision section owns
+  them); code changes (spec-implementation edits, arch-review reports, this skill
+  records); reversing a decision in place (supersession only).
+
+## Next
+
+`arch-review` checks plans and branches against this corpus; `tech-writer` audits it
+when auditing docs; a fresh session starts here when architectural context is missing.

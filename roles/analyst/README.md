@@ -1,6 +1,6 @@
 # specialist-analyst
 
-The analyst role of the specialist framework — a raw task to business, system, and per-repository specs, and documentation that stays true to the code. Skills-only plugin; the guards ship with the full specialist bundle.
+The analyst role of the specialist framework — a raw task to a business spec and documentation that stays true to the code. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
@@ -8,8 +8,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `brainstorm`
-- `system-thinking`
-- `decompositor`
 - `kb-index`
 - `tech-writer`
 - `trace-audit`

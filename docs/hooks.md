@@ -141,7 +141,7 @@ single bare word is the legacy form of the mode):
   explanation: a small task goes through fast lane (a mini-spec in the header of a
   one-task plan), while an explicit user request is served by temporarily switching the
   profile to `soft`.
-- `role: analyst|dev|qa` pins the session to one role plugin: the other roles' skills are
+- `role: analyst|architect|dev|qa` pins the session to one role plugin: the other roles' skills are
   blocked until the user consents to a switch — the block message points to the dispatch
   protocol (switch here / a new session with the role / a role subagent / stay and record
   the task for the other role). Always allowed: the active role's skills, `dispatch`
@@ -383,7 +383,7 @@ resume/compact).
 
 With the `fast` profile (`.spec-gate`), it also injects the profile block — **even without
 an open plan**: fast lane is the default for small tasks; stage skills only on the user's
-explicit request. The same goes for a role pin (`role: <analyst|dev|qa>`): the pin line is
+explicit request. The same goes for a role pin (`role: <analyst|architect|dev|qa>`): the pin line is
 announced up front — otherwise its first symptom would be a mid-work skill-gate block. The
 pin gates skills, not files, so its line speaks even in mode `off` (as the only line).
 

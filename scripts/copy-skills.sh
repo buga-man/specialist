@@ -2,7 +2,7 @@
 # Copies skills from skills/ into the skills directory of one of the programs — without installing the plugin.
 #
 # Usage:
-#   ./scripts/copy-skills.sh <target> [--role analyst|dev|qa]
+#   ./scripts/copy-skills.sh <target> [--role analyst|architect|dev|qa]
 #
 # Targets:
 #   claude   ~/.claude/skills     — personal Claude Code skills (also read by OpenCode)
@@ -13,7 +13,7 @@
 #   opencode ~/.config/opencode/skills — global OpenCode skills
 #   <path>   an arbitrary directory (e.g. .claude/skills or .codex/skills inside a project)
 #
-# --role copies only the skills of that role plugin (analyst / dev / qa): the list
+# --role copies only the skills of that role plugin (analyst / architect / dev / qa): the list
 # comes from scripts/roles.mjs — the same map the role plugins are generated from.
 # Without --role every skills/*/ directory that contains a SKILL.md is copied.
 # Skills that already exist are not overwritten without confirmation.
@@ -32,7 +32,7 @@ ROLE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --role)
-      if [ $# -lt 2 ]; then echo "Error: --role needs a value (analyst|dev|qa)" >&2; exit 2; fi
+      if [ $# -lt 2 ]; then echo "Error: --role needs a value (analyst|architect|dev|qa)" >&2; exit 2; fi
       ROLE="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *)

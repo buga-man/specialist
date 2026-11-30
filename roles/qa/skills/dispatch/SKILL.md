@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: The specialist framework's entry point — classify the task by role (analyst / developer / QA) before any work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, a new session, a role subagent, or stay and record). Use when a task starts and the role is unclear, when the task seems to belong to another role, or when the user asks to switch roles.
+description: The specialist framework's entry point — classify the task by role (analyst / architect / developer / QA) before any work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, a new session, a role subagent, or stay and record). Use when a task starts and the role is unclear, when the task seems to belong to another role, or when the user asks to switch roles.
 ---
 
 # Dispatch — which role takes this task
@@ -13,10 +13,14 @@ verdicts without evidence, plans nobody asked for. Classify first, then load the
 
 Read the task and name the role:
 
-- **analyst** — understanding and specifying. Raw task → business spec → system spec →
-  per-repository specs; documentation audits and the user manual. Signals: "what should
-  we build", "write a spec", "decompose across repos", "docs are stale",
-  "audit the pipeline's artifacts".
+- **analyst** — understanding and specifying the business side. Raw task → business
+  spec; documentation audits and the user manual. Signals: "what should we build",
+  "write a spec", "docs are stale", "audit the pipeline's artifacts".
+- **architect** — turning business truth into system truth. Business spec → system spec
+  (repositories, contracts, blast radius) → per-repository specs; decision records;
+  design-conformance review. Signals: "how should we build this", "which repositories
+  change", "define the contract", "record this decision", "does the plan honor the
+  architecture", "decompose across repos".
 - **dev** — making it. Repo spec → plan → code, fixes, refactors, conventions. Signals:
   "implement", "fix", "refactor", "add a dependency", "make it work".
 - **qa** — proving it. Probing the specs for holes and missed criteria, test design,
@@ -28,12 +32,12 @@ Read the task and name the role:
   Say so in one line and just do the work; no role skill is needed.
 
 Announce the verdict in one line ("this is a QA task — entering the qa role") and load
-the entry skill of the role: `role-analyst` / `role-dev` / `role-qa`.
+the entry skill of the role: `role-analyst` / `role-architect` / `role-dev` / `role-qa`.
 
 - The role's entry skill is not visible → that role is not installed. Name the plugin to
-  install (`specialist-analyst` / `specialist-dev` / `specialist-qa`, or the full
-  `specialist` bundle) or suggest a session with that role — do not approximate the
-  role's work with the skills at hand.
+  install (`specialist-analyst` / `specialist-architect` / `specialist-dev` /
+  `specialist-qa`, or the full `specialist` bundle) or suggest a session with that role —
+  do not approximate the role's work with the skills at hand.
 - Unclear between two roles → ask the user one short question; do not guess.
 
 ## 2. Switching roles — only with explicit consent
@@ -70,7 +74,11 @@ even if the producing role's skills are not installed on that side.
 
 | Transition | The artifact |
 |---|---|
-| analyst → dev | the repo specs (`docs/specs/*-<repo>.md`): changes, patterns, criteria |
+| analyst → architect | the business spec (`docs/specs/YYYY-MM-DD-<topic>.md`): intent, acceptance criteria, open questions |
+| architect → dev | the system and repository specs (`...-implementation.md`, `...-<repo>.md`) plus the decision corpus (`docs/decisions/`) when one exists |
+| architect → qa | the Review focus: the failure modes the specs imply but no task tests |
+| dev → architect | ruling candidates — `decision — why — what it costs if wrong` for the forks the specs did not decide |
+| qa → architect | contract violations and drift findings, inside the same report |
 | dev → qa | the executed plan — tasks with `Verify:` commands — plus the executor's report with its touched-surface map (what the change reaches beyond the diff, where regression risk sits) |
 | qa → dev | the findings report (`*-review` / `-quality` / `-audit`): every finding with a trigger scenario; the cases artifact (`docs/tests/*-cases.md`) — every command-graded case is a red-test candidate for the implementing task |
 | qa → analyst | proposed amendments (spec gaps) inside the same report — the user approves them |
@@ -91,7 +99,9 @@ The pipeline spans sessions; when a phase ends or the context fills, choose the 
 Every move but Continue turns this phase's thinking from a primary source into a
 **secondary** one — a fresh session confidently wrong about a decision the summary
 flattened is the failure to avoid. Adjacent planning phases (spec → plan) run in one
-context: the plan should not have to fetch the spec back.
+context when one session holds both roles; across the architect → dev relay the
+handoff artifacts are the primary source — the plan must not have to re-derive what
+the specs already decided.
 
 ## Nuances
 

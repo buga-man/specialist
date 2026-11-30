@@ -56,6 +56,10 @@ status, the next step, and open questions live in the plan, never in conversatio
 - **The capture rule**: anything the executor would have to search the codebase for is
   captured in the plan now — the anchor snippet, the pattern name, the config location;
   a plan that makes the executor re-explore has shifted its own work downstream.
+- When the system spec carries a Review focus section, the plan carries it forward — a
+  `## Review focus` section after Constraints: the failure modes the specs imply but no
+  task tests (qa and arch-review read it; the gate ignores it). A plan that drops the
+  spec's review focus says so in writing.
 - **The steps are a brief, not coordinates**: name the behavior and the outcome a step must produce — "the export rejects an empty dataset with a field-level error" — not the file, line, and keystroke that gets there. Paths go stale between writing and executing; the Files line is the mechanical scope, the steps are the durable intent, and a step that says "open X and change line N" rots before the executor reads it.
 - Optional per-task lines, when they earn their place: `- Risk:` (supports the ordering rule and gives spec-review something to audit), `- Revert:` (the one-line undo), `- Criteria:` (the business criteria this task serves), `- Verify (red):` (tests-first tasks — the exact command showing the failure the unimplemented feature must produce; the task's `Verify:` then flips it green). The spec-gate hook ignores every line it does not parse — these are for the executor and the reviewer.
 - Plans of more than one task — or with any risky task — end with two plan-level sections, written after the last task (the gate reads `## ...` headers as task boundaries, so plan-level sections must not sit between tasks): `## Revert` — the per-task undos in reverse execution order plus one post-rollback verify command — and a final full-suite task (`### Task N: full suite green`, `Verify: <full test command> → exit 0, no previously-passing test regressed`). Per-task `Verify:` commands alone do not guarantee the whole suite is green.
@@ -74,6 +78,9 @@ status, the next step, and open questions live in the plan, never in conversatio
   (see Scouts) and returns only the places a wrong guess would matter, ranked — each is
   resolved before approval ("a default the reader never heard is one they could not reject").
 - Reuse: a task creating something new cites the repo spec's `searched:` evidence; no citation — raise it, the plan does not invent duplicates.
+- Conflicts: every pair of tasks sharing a file or an interface is ruled — same-file
+  pairs land in one stated order, shared-interface pairs name the contract both sides
+  use; an unruled conflict is a finding.
 - Ordering: no verification depends on a later task; coupled tasks name their interface; every `- Blocked by:` names a real, earlier task — the frontier only works when the edges are honest.
 - Rollback: multi-task plans carry `## Revert` and the full-suite gate task; every task's `Verify (red)` really fails before the implementation exists.
 - Proportionality: the plan stays roughly proportional to the repo spec.

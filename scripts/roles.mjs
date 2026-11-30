@@ -22,12 +22,17 @@ export const ROLE_MAP = {
   roles: {
     analyst: [
       "brainstorm",
-      "system-thinking",
-      "decompositor",
       "kb-index",
       "tech-writer",
       "trace-audit",
       "role-analyst",
+    ],
+    architect: [
+      "system-thinking",
+      "decompositor",
+      "adr",
+      "arch-review",
+      "role-architect",
     ],
     dev: [
       "implementation-plan",
@@ -56,9 +61,15 @@ export const ROLE_MAP = {
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a raw task to business, system, and " +
-    "per-repository specs, and documentation that stays true to the code. Skills-only " +
-    "plugin; the guards ship with the full specialist bundle.",
+    "The analyst role of the specialist framework — a raw task to a business spec and " +
+    "documentation that stays true to the code. Skills-only plugin; the guards ship with " +
+    "the full specialist bundle.",
+  architect:
+    "The architect role of the specialist framework — the business spec to system truth: " +
+    "implementation specs (repositories, contracts, blast radius), per-repository specs, " +
+    "decision records for what outlives the feature, and design-conformance review. The " +
+    "business spec binds the architect; the system and repo specs bind dev; the plan is " +
+    "its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
   dev:
     "The developer role of the specialist framework — a repo spec to spec-driven code: " +
     "implementation plans, tests-first minimal implementation, conventions, bug " +

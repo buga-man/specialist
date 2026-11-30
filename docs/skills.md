@@ -1,4 +1,4 @@
-# Skills: what each of the twenty-six does
+# Skills: what each of the twenty-nine does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -19,9 +19,13 @@ task → brainstorm → business spec
                   repo spec → implementation-plan → a task plan for an agent
                         plan → change-impact → blast radius before the edit · diff vs promised scope after
                         plan → spec-implementation → code (tests-first, the spec is the oracle)
-                              code → spec-review → acceptance (criterion by criterion)
+                                    code → spec-review → acceptance (criterion by criterion)
                                     unverifiable → stand-acceptance (live acceptance on the stand)
                                     deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
+
+the design side (the architect role):
+      decisions that outlive the feature → adr → the decision corpus
+      plan or branch → arch-review → design-conformance findings
 
 the spec side of QA (shift left):
       spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
@@ -41,17 +45,18 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 
 ## Roles: how the skills ship
 
-The same pipeline installs as one full plugin or as three skills-only role plugins —
+The same pipeline installs as one full plugin or as four skills-only role plugins —
 install a role and the session carries only that role's skills. `dispatch`, `scouts`,
 `bootstrap`, and `retro` ride in every plugin — the router classifies a task by role
 before any work starts, the protocol governs every fan-out, the primer sets a repository
-up, the retro improves the environment after real work; `role-analyst` / `role-dev` /
-`role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
+up, the retro improves the environment after real work; `role-analyst` / `role-architect` /
+`role-dev` / `role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
 consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to specs and true documentation | brainstorm, system-thinking, decompositor, kb-index, tech-writer, trace-audit, `role-analyst` |
+| `specialist-analyst` | a raw task to a business spec and true documentation | brainstorm, kb-index, tech-writer, trace-audit, `role-analyst` |
+| `specialist-architect` | the business spec to system truth — specs, decisions, conformance | system-thinking, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, `role-dev` |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
@@ -165,6 +170,24 @@ UI changes carry an elements table (element | type | visible when | label | beha
 the verifiable shape of UI requirements, walked element by element in spec-review.
 - **When:** "split by repository", "decomposition", "what changes in this repo".
 
+## adr — decisions that outlive the feature
+
+**Why:** a decision buried in a feature spec is architecture memory lost at merge time.
+The decision corpus (`docs/decisions/NNNN-<slug>.md` + a `README.md` index) is the one
+place a fresh session, a reviewer, or arch-review reads architecture memory from.
+
+- **Input → output:** a decision (from the spec's hard-to-reverse records or a dev
+  implementation ruling — `decision — why — what it costs if wrong`) → an ADR file + an
+  index row + two-way cross-links with the spec section it graduated from.
+- **The offer rule — all three or no ADR:** hard to reverse, surprising without context,
+  a real trade-off weighed against named alternatives. Otherwise the spec's own decision
+  record is enough.
+- **Key rule:** append-only. `proposed → accepted → superseded by ADR-MMMM` — a new
+  record referencing the old one; nothing is edited away or deleted. Two consent gates:
+  initializing the corpus and writing every record are the user's decisions.
+- **When:** "record this decision", "this choice will outlive the feature", "why did we
+  pick X — is it written anywhere".
+
 ## implementation-plan — repo spec → a task plan for an agent
 
 **Why:** the plan is written for an executor with fresh context: task + repo spec = all it
@@ -236,6 +259,29 @@ restore the behavior — it turns green. A test that was never red verifies noth
   specs did not cover; ambiguous readings (the one place a
   human is genuinely needed); rulings; spec amendments; unproven tests; self-review notes.
 - **When:** "implement", "execute the plan", "implement per the spec".
+
+## arch-review — design-conformance findings
+
+**Why:** qa reviews work against the repo specs for acceptance and quality; nobody
+between the specs and the merge checked whether the build **honored the architecture** —
+or whether it quietly renegotiated it. This skill is that design-side pass.
+
+- **Input → output:** an implementation plan or a landed branch (+ the system spec, the
+  decision corpus) → `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — findings with
+  evidence, never a merge verdict (the verdict belongs to spec-review and the user).
+- **Pre-build:** the plan against the system spec — contracts appear as written
+  (semantics, error table, compatibility class), rollout order kept, no task contradicts
+  a decision record or an Invariant, hard-to-reverse changes carry ADRs, interfaces
+  named in both coupled tasks, Review focus carried or its drop justified.
+- **Post-build:** the branch against the decisions — drift (a contract implemented with
+  other semantics, a boundary the spec did not open, a violated Invariant) and
+  undocumented architectural changes, each finding naming the record that must exist
+  (`adr` writes it; this skill never edits the corpus).
+- **Key rule:** findings are for qa and dev; load-bearing findings get an adversarial
+  pass (a fresh scout tries to refute each critical one). The `-arch` suffix keeps the
+  report out of the spec chain.
+- **When:** "does the plan honor the architecture", "check the branch for architectural
+  drift", "are the decisions recorded".
 
 ## test-analysis — spec → gaps report
 
@@ -760,15 +806,27 @@ happen the same way again.
 
 ## role-analyst — enter the analyst role
 
-The analyst's entry skill: mission (understanding, written down — specs a business person
-can verify and a developer implements without guessing), the working cycle
-(brainstorm → system-thinking → decompositor, kb-index to navigate, tech-writer after
-merge), and the role's principles — no code and no implementation decisions, at most 10
-  questions before the spec, every criterion EARS-shaped with its `Verify:` and
-  `Must-not:`, the
-blast radius named. Out of role: writing/fixing code, verdicts, bug hunting — use the
-dispatch switching protocol. On hosts with the skill-gate, activation offers to pin
-`role: analyst` in `.spec-gate`.
+The analyst's entry skill: mission (understanding, written down — a business spec a
+business person can verify), the working cycle (brainstorm for the spec, kb-index to
+navigate, tech-writer after merge), and the role's principles — no code and no
+implementation or architecture decisions (system truth is the architect role's), at
+most 10 questions before the spec, every criterion EARS-shaped with its `Verify:` and
+`Must-not:`. Out of role: system specs and decomposition (architect), writing/fixing
+code, verdicts, bug hunting — use the dispatch switching protocol. On hosts with the
+skill-gate, activation offers to pin `role: analyst` in `.spec-gate`.
+
+## role-architect — enter the architect role
+
+The architect's entry skill: mission (system truth, written down — repositories,
+contracts, blast radius; decisions that outlive the feature), the working cycle
+(system-thinking for the implementation spec, decompositor for the repo specs, adr for
+the decision corpus, arch-review for conformance), and the role's principles — the
+authority ladder made explicit (the business spec binds the architect; the system and
+repo specs bind dev; the plan is its argument), no code, architecture changes always
+explicit with at least two real approaches compared, invariants written as numbered
+MUST/NEVER, rulings graded not absorbed. Out of role: business intent (analyst), code
+(dev), quality verdicts and acceptance (qa) — the dispatch protocol. Activation offers
+`role: architect` in `.spec-gate`.
 
 ## role-dev — enter the developer role
 

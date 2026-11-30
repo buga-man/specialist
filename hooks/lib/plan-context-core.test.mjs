@@ -300,6 +300,24 @@ test("spec chain: -quality and -audit reports do not close the chain — only -r
   );
 });
 
+test("spec chain: arch-review's -arch side report is neither a repo spec nor acceptance", () => {
+  const dir = project({
+    "docs/specs/2026-11-01-dark-mode.md": spec("approved"),
+    "docs/specs/2026-11-03-dark-mode-implementation.md": spec("approved"),
+    "docs/specs/2026-11-04-dark-mode-api.md": spec("approved"),
+    "docs/plans/2026-11-05-dark-mode-api.md": "# plan\n",
+    "docs/specs/2026-11-06-dark-mode-api-arch.md": spec("approved"),
+  });
+  const text = buildPlanContext(dir);
+  assert.match(text, /plan\(s\) executed/);
+  assert.match(
+    text,
+    /next: spec-review/,
+    "arch-review's -arch report is a side report: 1 repo spec, acceptance still open",
+  );
+  assert.doesNotMatch(text, /2 repo spec/);
+});
+
 test("spec chain: open plan tasks win — the plan orientation is the current signal", () => {
   const dir = project({
     "docs/specs/2026-11-01-dark-mode.md": spec("approved"),

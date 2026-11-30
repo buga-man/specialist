@@ -103,7 +103,9 @@ keep the analysis (stage 4) in the main context. The specifics:
 - Ask only what would change the result; for the rest, propose an assumption to confirm.
 - **Hard rule**: if a change alters existing behavior, breaks a contract, or requires a
   non-trivial architectural decision, stop and discuss it with the user. Present the
-  alternatives with trade-offs and your recommendation. Architecture and behavior changes
+  alternatives with trade-offs and your recommendation — an architecture-class decision
+  carries at least two real approaches; a single-option presentation is a default
+  wearing a decision's clothes. Architecture and behavior changes
   are always explicit decisions — never silent defaults, never buried in Open questions.
 
 ## 6. Write the spec — only when everything forms one picture
@@ -111,6 +113,9 @@ keep the analysis (stage 4) in the main context. The specifics:
 - If a decision is still open and it blocks the design, the spec is not ready: say exactly what is missing.
 - Save as `docs/specs/YYYY-MM-DD-<topic>-implementation.md` next to the business spec; cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
+- At ship time, the spec's hard-to-reverse decision records that the feature outlives
+  graduate into the decision corpus (`adr`) — offer the promotion; the spec keeps the
+  record and gains an ADR link.
 
 ## Spec format
 

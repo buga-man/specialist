@@ -89,8 +89,8 @@ test("host manifests: names are aligned and referenced paths exist", () => {
   // The role plugins: skills-only siblings of the full bundle, generated from the
   // roles map into roles/<role>/ (compliance flags drift; this checks the wiring —
   // the marketplace entry resolves to a directory with a plugin manifest).
-  const roles = ["analyst", "dev", "qa"];
-  assert.equal(marketplace.plugins.length, 1 + roles.length, "the bundle + three role plugins");
+  const roles = ["analyst", "architect", "dev", "qa"];
+  assert.equal(marketplace.plugins.length, 1 + roles.length, "the bundle + four role plugins");
   marketplace.plugins.slice(1).forEach((entry, i) => {
     const role = roles[i];
     assert.equal(entry.name, `specialist-${role}`, `marketplace entry ${i + 1}`);
@@ -194,7 +194,7 @@ test("versions: every manifest field carries the same version (the version-sync 
   };
   // The role plugins' generated manifests ride the same version (compliance rebuilds
   // them from package.json — this keeps the rule honest after a bump).
-  for (const role of ["analyst", "dev", "qa"]) {
+  for (const role of ["analyst", "architect", "dev", "qa"]) {
     versions[`roles/${role}/plugin.json`] = readJSON(`roles/${role}/plugin.json`).version;
     versions[`roles/${role}/.claude-plugin/plugin.json`] = readJSON(
       `roles/${role}/.claude-plugin/plugin.json`,
