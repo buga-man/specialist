@@ -23,7 +23,12 @@ const MUST_BAND_LOW = 5;
 const MUST_BAND_HIGH = 20;
 
 /** Subjective words that need a number, an example, or an oracle around them.
- *  ASCII words use \w tails; Cyrillic needs its own class — \w is ASCII-only. */
+ *  ASCII words use \w tails; Cyrillic needs its own class — \w is ASCII-only.
+ *  The boundary is a lookaround, not a consumed class: the match is the bare word,
+ *  never its neighboring character. The vague-word contract: this list and the
+ *  boundary below must stay identical to brainstorm/scripts/check-criteria.mjs's —
+ *  compliance.mjs keeps the two in sync (they have drifted once: the Russian words
+ *  lived only here). */
 const VAGUE = [
   "quick\\w*", "fast", "user-friendly", "robust\\w*", "seamless\\w*", "properly",
   "\\bcorrect(ly)?\\b", "efficient\\w*", "reliabl\\w*", "scalable", "flexible",
@@ -33,7 +38,7 @@ const VAGUE = [
   "стабильн[а-яё]*", "правильн[а-яё]*", "гибк[а-яё]*", "оптимальн[а-яё]*",
   "значительн[а-яё]*",
 ];
-const VAGUE_RE = new RegExp(`(?:\\b|(?:^|[^а-яёa-z]))(?:${VAGUE.join("|")})(?:\\b|(?=$|[^а-яёa-z]))`, "i");
+const VAGUE_RE = new RegExp(`(?:\\b|(?<![а-яёa-z]))(?:${VAGUE.join("|")})(?:\\b|(?![а-яёa-z]))`, "i");
 
 /** Keywords of the hole axes; a criterion section that never touches an axis raises a
  *  signal. ASCII keywords use \b word boundaries; Cyrillic stems are matched as

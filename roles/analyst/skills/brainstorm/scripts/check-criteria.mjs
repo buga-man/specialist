@@ -27,14 +27,23 @@ import { readFileSync } from "node:fs";
 const MUST_BAND_LOW = 5;
 const MUST_BAND_HIGH = 20;
 
-/** Subjective words that need a number, an example, or an oracle around them. */
+/** Subjective words that need a number, an example, or an oracle around them.
+ *  ASCII words use \w tails; Cyrillic needs its own class — \w is ASCII-only, so a
+ *  bare \b never fires around a Cyrillic letter and a Russian spec's vague wording
+ *  would slip past. The boundary is a lookaround, not a consumed class: the match
+ *  is the bare word, never its neighboring character. The vague-word contract:
+ *  this list and the boundary below must stay identical to
+ *  test-analysis/scripts/probe.mjs's — compliance.mjs keeps the two in sync. */
 const VAGUE = [
   "quick\\w*", "fast", "user-friendly", "robust\\w*", "seamless\\w*", "properly",
   "\\bcorrect(ly)?\\b", "efficient\\w*", "reliabl\\w*", "scalable", "flexible",
   "intuitive", "\\boptimal\\b", "significant(ly)?", "\\bbetter\\b", "appropriate",
   "adequate", "reasonable",
+  "быстр[а-яё]*", "удобн[а-яё]*", "корректн[а-яё]*", "над[её]жн[а-яё]*",
+  "стабильн[а-яё]*", "правильн[а-яё]*", "гибк[а-яё]*", "оптимальн[а-яё]*",
+  "значительн[а-яё]*",
 ];
-const VAGUE_RE = new RegExp(`\\b(?:${VAGUE.join("|")})\\b`, "i");
+const VAGUE_RE = new RegExp(`(?:\\b|(?<![а-яёa-z]))(?:${VAGUE.join("|")})(?:\\b|(?![а-яёa-z]))`, "i");
 
 /** EARS stems — a criterion not starting with one is info, not an error. */
 const STEM_RE = /^(?:when |while |if |where |the system (?:shall|should) |untrusted )/i;
