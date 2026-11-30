@@ -1,6 +1,6 @@
 ---
 name: spec-implementation
-description: Execute an implementation plan or spec — task by task, tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it ("implement", "execute the plan", "implement per the spec", "do it quickly", "a small fix") — the final stage of the spec pipeline. Covers the feature/fix path (failing tests first) and the refactor path (characterization tests that must stay green). Fast lane — one repo, ≤5 files, 1–3 criteria, no contracts or migrations — write the mini-spec and the one-task plan, then execute; that file is the change's documentation. Not for bugs — root-cause owns the diagnosis; this skill takes over once the fix is planned work.
+description: Execute an implementation plan or spec — task by task, tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it ("implement", "execute the plan", "implement per the spec", "execute in parallel", "do it quickly", "a small fix") — the final stage of the spec pipeline. Serial default; parallel on the user's explicit choice. Covers the feature/fix path (failing tests first) and the refactor path (characterization tests that must stay green). Fast lane — one repo, ≤5 files, 1–3 criteria, no contracts or migrations — write the mini-spec and the one-task plan, then execute; that file is the change's documentation. Not for bugs — root-cause owns the diagnosis.
 ---
 
 # Spec implementation
@@ -31,6 +31,18 @@ for each task, in plan order:
   → 5 prove tests fail → 6 verify against the plan & commit
 after the last task: full suite → self-review → final report
 ```
+
+## Execution profiles
+
+The user picks; the skill never decides alone. **Serial (default)** — this file as
+written: one executor, in plan order; silence, a small plan, or a host without
+subagents and worktrees all mean serial. **Parallel (explicit user choice only)** —
+offered at execution start when the frontier has two or more tasks
+(`frontier.mjs frontier <plan>`) and the host supports subagents and worktrees:
+worktree-isolated implementer subagents under a user-named budget, the lead merges
+in dependency order. Protocol — budget, conflict pre-flight, the merger's scope
+check, the composed report — in
+`references/parallel-profile.md`; read it at write time. The task loop below runs unchanged inside every executor.
 
 ## Task loop
 
@@ -105,7 +117,8 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 
 ## Plan-level rules
 
-- One task at a time, in plan order; do not start a task whose prerequisites are not done.
+- Serial: one task at a time, in plan order, prerequisites first. (Parallel:
+  the reference above.)
 - **Stop and ask the user** before destructive operations, security-sensitive changes, or
   outward side effects (push, deploy, migrations on shared environments) — and when a task
   cannot be executed as written or needs a decision the specs do not make. Commands and
