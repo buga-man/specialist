@@ -79,8 +79,10 @@ status, the next step, and open questions live in the plan, never in conversatio
   resolved before approval ("a default the reader never heard is one they could not reject").
 - Reuse: a task creating something new cites the repo spec's `searched:` evidence; no citation — raise it, the plan does not invent duplicates.
 - Conflicts: every pair of tasks sharing a file or an interface is ruled — same-file
-  pairs land in one stated order, shared-interface pairs name the contract both sides
-  use; an unruled conflict is a finding.
+  pairs get an explicit `- Blocked by:` edge (not just prose order: the plan must be
+  executable in the parallel profile, which refuses unedged same-file pairs), and
+  shared-interface pairs name the contract both sides use; an unruled conflict is a
+  finding.
 - Ordering: no verification depends on a later task; coupled tasks name their interface; every `- Blocked by:` names a real, earlier task — the frontier only works when the edges are honest.
 - Rollback: multi-task plans carry `## Revert` and the full-suite gate task; every task's `Verify (red)` really fails before the implementation exists.
 - Proportionality: the plan stays roughly proportional to the repo spec.

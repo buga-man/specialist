@@ -258,7 +258,13 @@ restore the behavior — it turns green. A test that was never red verifies noth
   paths and where regression risk sits (the reviewer's starting map); then decisions the
   specs did not cover; ambiguous readings (the one place a
   human is genuinely needed); rulings; spec amendments; unproven tests; self-review notes.
-- **When:** "implement", "execute the plan", "implement per the spec".
+- **Execution profiles:** serial (default — one executor, plan order) or parallel
+  (explicit user choice): worktree-isolated implementer subagents on the plan's
+  frontier under a user-named budget, the lead merges in dependency order with a
+  mechanical scope check (`frontier.mjs` computes frontier, conflicts, task scope).
+  The task loop is identical inside every executor.
+- **When:** "implement", "execute the plan", "implement per the spec", "execute in
+  parallel".
 
 ## arch-review — design-conformance findings
 

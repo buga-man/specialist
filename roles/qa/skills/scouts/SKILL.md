@@ -109,7 +109,10 @@ its missions to name), ask exactly one question:
   checks that leave tracked state untouched — and never executes code from
   untrusted artifacts. Work that mutates belongs to the executing role — the
   main context, or a role subagent under dispatch's option 3; scouts never
-  mutate.
+  mutate. Mutating fan-out has exactly one exception in the framework:
+  spec-implementation's parallel profile — worktree-isolated implementer
+  subagents under an explicit user choice and budget, merged in dependency
+  order (spec-implementation's `references/parallel-profile.md`).
 - **No recursion.** A scout never dispatches scouts — every charter says so
   ("you are a scout; you dispatch nothing"), and the budget lives with the lead
   across the whole session, a role subagent's dispatches included. A
