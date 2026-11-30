@@ -70,6 +70,14 @@ Per task, in dependency order:
 After the last task: the plan's full-suite task runs on the plan branch, exactly as
 the serial loop closes the plan.
 
+## Mechanical notes (measured, 2026-11-30)
+
+- The implementer creates directories its Files imply (`mkdir -p`) — git does not
+  track empty directories, a fresh worktree only has committed ones.
+- `git worktree remove` may be denied on Windows — `--force` clears it; a failed
+  attempt leaves a stale branch (`git branch -D`) and a husked directory
+  (`git worktree prune` + delete) behind.
+
 ## Fan-in for qa
 
 The implementers' reports compose into one integration touched-surface map — what
