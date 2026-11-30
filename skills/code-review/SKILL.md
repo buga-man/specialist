@@ -57,7 +57,7 @@ The review order above is already a mission split, and re-verifying a prior
 report's findings is per-finding work — both fan out read-only through the
 `scouts` skill: one scout per hot file's deep read (the hunk, its callers, the
 module, the repo's patterns), one per carried finding being re-proven at its
-`file:line`. The grant, the mission charter, and the fan-in rules live in
+`file:line`. Grant, charter, and fan-in rules live in
 `scouts`. What stays central regardless: the duplication grep (cross-file by
 definition), the findings table with its pre-report gate, the stale-impact
 lists. Without a grant the same passes run sequentially in this session — the
@@ -68,7 +68,8 @@ report's contract does not change.
 - **Intent vs naming**: do the names say what the code does? A reader should not need
   the body to trust the name.
 - **Structure**: one job per function or module; nesting and branch counts a reader can
-  hold in their head; long parameter lists; mixed abstraction levels.
+  hold in their head; long parameter lists; mixed abstraction levels; module borders get
+  the deep-modules lens (`references/structure-lenses.md`).
 - **Duplication**: grep the diff's new symbols against the repo — code duplicating
   existing functionality is a finding even when the plan ordered it; the fix goes back
   into the plan, not in here.
@@ -110,7 +111,7 @@ the existing suite and produce three lists:
 
 Tag each entry **Must / Should / Optional** by what it protects: a lying test on a hot
 path is a Must; a leaf's coverage gap is Optional. The three lists ride in the report
-(§5) next to the findings — they are the suite's half of the review.
+(§5) next to the findings.
 
 ## 5. Findings and report
 
@@ -134,7 +135,7 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   direction, not a patch; the reviewer does not fix.
 - A findings table caps at **50 rows**; the rest collapse into one overflow line —
   `+N more (X blocker, Y worth fixing, Z note)` — a table nobody finishes protects
-  nothing. Overflow findings still route into the plan; they just do not scroll.
+  nothing. Overflow findings still route into the plan.
 - **Pre-report gate** — four checks before a finding enters the table; any fail → not
   a finding:
   1. the exact spot can be quoted (`file:line`) — "somewhere in the auth layer" is a
@@ -198,6 +199,6 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
 
 ## Next
 
-Findings go to the dev role as fix work (the reviewer does not fix); a re-review after
+Findings go to the dev role as fix work; a re-review after
 fixes reads the diff against the same before-list. Zero findings → the verdict is clean —
 say so and stop.
