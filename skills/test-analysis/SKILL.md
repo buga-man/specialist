@@ -1,6 +1,6 @@
 ---
 name: test-analysis
-description: The spec-side adversarial pass of QA — attack the specification the way bug-hunt attacks code. Finds holes (undefined behavior, missing error paths, contradictions, undefined terms), mines important but missed acceptance criteria (contract error rows, UI element rows, data invariants, NFRs), enumerates corner-case axes systematically (boundaries, state transitions, dual modes, permissions, concurrency), and formalizes vague wording into decision tables and grader-typed Verify entries (command / stand / manual / model). Runs on a draft spec before planning — a hole in text costs minutes, the same hole in code costs days. Use when the user asks to probe requirements, find spec gaps, check acceptance criteria for completeness, or before implementation planning on a nontrivial feature.
+description: The spec-side adversarial pass of QA — attack the specification the way bug-hunt attacks code — holes (undefined behavior, missing error paths, contradictions), missed acceptance criteria, corner-case axes, vague wording formalized into decision tables and grader-typed Verify entries. Use when the user asks to probe requirements, find spec gaps, or check acceptance criteria for completeness — on a draft spec, before planning. Findings land as a gaps report with ready-to-paste proposed amendments. The spec-side twin of `bug-hunt` (code belongs there); accepted criteria become cases in `test-design`.
 ---
 
 # Test analysis (probing the specification)
