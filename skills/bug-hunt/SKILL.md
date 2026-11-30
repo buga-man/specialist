@@ -57,28 +57,25 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
   submits, rapid repeats) — the author tested the happy path, not the clumsy or the
   hurried.
 - **Off-by-one**: `<` vs `<=`, slicing ends, pagination, inclusive ranges.
-- **Error paths**: partial failure midway — what state remains? Swallowed errors; retry
-  without idempotency; cleanup skipped on throw.
-- **Concurrency**: shared state, check-then-act, TOCTOU, unawaited promises, callbacks
-  after teardown.
+- **Error paths**: partial failure midway — what state remains? Swallowed errors and
+  silent fallbacks; retry without idempotency; cleanup skipped on throw.
+- **Concurrency**: shared state, check-then-act, TOCTOU, the async race (the state
+  changed between the check and the use), two competing updates of the same state,
+  unawaited promises, callbacks after teardown.
 - **Resources**: handles not closed on the error path, timers and listeners not
   removed, unbounded caches and queues.
 - **Invariants the code assumes but never asserts** — note which ones hold by luck.
 - **Time**: parsing and rounding, duration vs timestamp arithmetic, clock skew.
-- **Second pass — where hidden bugs live**: after the checklist, sweep the target once
-  more by named symptom — a re-aim of the pass above, not a replacement:
-  - **Async race** — the state changed between the check and the use; two competing
-    updates of the same state.
-  - **Stale state** — a cache, closure, or subscription still holds the value the
-    source has since replaced.
-  - **Missing state transition** — a state enterable but never left, or the reverse —
-    hunt the incomplete transition table.
-  - **Swallowed error** — an empty or generic catch turns the error into a silent
-    fallback; follow the error branch, it must lead somewhere.
-  - **Cross-boundary reset** — a shared reset or cleanup reaches into another module,
-    session, or page.
-  - **Conditional dead path** — a condition makes a branch unreachable — a typo in the
-    comparison, a swapped operator, an always-false guard.
+- **Stale state** — a cache, closure, or subscription still holds the value the
+  source has since replaced.
+- **Missing state transition** — a state enterable but never left, or the reverse —
+  hunt the incomplete transition table.
+- **Swallowed error** — an empty or generic catch turns the error into a silent
+  fallback; follow the error branch, it must lead somewhere.
+- **Cross-boundary reset** — a shared reset or cleanup reaches into another module,
+  session, or page.
+- **Conditional dead path** — a condition makes a branch unreachable — a typo in the
+  comparison, a swapped operator, an always-false guard.
 
 ## 3. Security — the attacker's checklist
 
