@@ -49,8 +49,9 @@ its missions to name), ask exactly one question:
   non-empty, the mission's artifacts exist — a bad input fails in front of the lead,
   not inside two scouts.
 
-- A mission names its scope boundary the way a charter does: what to walk, where
-  to stop. "Look at the repo" is not a mission.
+- A mission names its scope boundary and time-box the way a charter does: what to walk,
+  where to stop, and — when the box ends — the report is written with what is in hand:
+  an honest partial beats a silent overrun. "Look at the repo" is not a mission.
 - **Distinct missions by assignment.** The lead assigns each scout its focus —
   parallel scouts do not self-differentiate. Two scouts on one mission is a
   coordinator defect, not redundancy.

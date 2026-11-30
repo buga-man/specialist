@@ -38,8 +38,8 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
   protects), the scope boundary (in / out), and a time-box — 25 minutes for a focused
   area, 45 for a diff, 90 for a branch. The box forces the trade the sketch already
   aims: depth on the assets, breadth elsewhere. When it ends, the report is written
-  with what is in hand — an honest partial beats a silent overrun; follow-ups become
-  the next charter, not overtime.
+  with what is in hand; follow-ups become the next charter, not overtime (the scouts
+  charter carries the principle).
 - **Installed analyzers are inputs**: where installed, run the project's semgrep rules
   and linters over the target — their findings are leads to verify like any other, never
   verdicts (tools propose, the hunter verifies); a lead that cannot earn a trigger

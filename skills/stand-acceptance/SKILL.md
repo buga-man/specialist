@@ -132,14 +132,13 @@ goes back into the plan — never into silence.
 ## Exploratory charters (a mode of this skill)
 
 Scripted checks (the `stand`-graded rows of the cases artifact) prove what was written
-down; a charter hunts what was not. One charter per session: **mission** (what this
-pass protects — an asset, a flow), **scope** (in / out), **time-box** (25–45 minutes on
-the stand), then explore within it, logging every observation as a one-line note with
-the command/URL that produced it. When the box ends, the report is written with what is
-in hand — an honest partial beats an overrun. Findings land as PASS/FAIL + evidence
-lines like any other acceptance line; FAIL routes to `defect-triage`, and the debrief's
-two lines (what the charter got right, where the next one should aim) ride along — the
-next charter inherits the aim, not just the findings.
+down; a charter hunts what was not. The charter shape — mission / scope / time-box —
+is the scouts charter (bug-hunt's numbers: 25–45 minutes on the stand). Explore within
+it, logging every observation as a one-line note with the command/URL that produced
+it. Findings land as PASS/FAIL + evidence lines like any other acceptance line; FAIL
+routes to `defect-triage`, and the debrief's two lines (what the charter got right,
+where the next one should aim) ride along — the next charter inherits the aim, not
+just the findings.
 
 ---
 
