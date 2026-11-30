@@ -1,6 +1,6 @@
 {
   "name": "specialist",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "description": "The specialist plugin: a full-cycle feature development framework (skills, hooks, extensions)",
   "keywords": [
     "pi-package"
@@ -27,6 +27,7 @@
     ],
     "commands": [
       "./omp/commands/role-analyst.ts",
+      "./omp/commands/role-architect.ts",
       "./omp/commands/role-dev.ts",
       "./omp/commands/role-qa.ts",
       "./omp/commands/dispatch.ts"

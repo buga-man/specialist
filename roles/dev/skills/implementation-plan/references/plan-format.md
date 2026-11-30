@@ -30,6 +30,10 @@ last-updated: YYYY-MM-DD
 Verbatim from the specs — only what shapes the code: versions, conventions,
 API behavior, security rules.
 
+## Review focus   (optional — carried from the system spec)
+Failure modes the specs imply but no task tests — for qa and arch-review;
+a plan that drops the spec's review focus says so here in writing.
+
 ## Tasks
 
 ### Task 1: <outcome in one line>
@@ -52,6 +56,8 @@ API behavior, security rules.
 
 ## Decision log   (optional — mid-execution decisions, dated, with rationale)
 - YYYY-MM-DD: <decision> — <rationale>
+<!-- These lines are the ruling candidates the architect role grades into the
+     decision corpus (adr): decision — why — what it costs if wrong. -->
 
 ## Revert   (optional — plans of more than one task or any risky task)
 Undos in reverse execution order, then one post-rollback verify:

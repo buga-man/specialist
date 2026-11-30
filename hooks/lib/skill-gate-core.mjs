@@ -5,7 +5,7 @@
  *   - mode "fast" — the full-pipeline stage skills (brainstorm, system-thinking,
  *     decompositor) are blocked from autonomous runs: the block message says how to
  *     run the fast lane instead (the user can still invoke them explicitly);
- *   - role <analyst|dev|qa> — the session is pinned to one role plugin: the other
+ *   - role <analyst|architect|dev|qa> — the session is pinned to one role plugin: the other
  *     roles' skills are blocked until the user consents to a switch (the message
  *     points to the dispatch protocol). Always allowed: the active role's skills,
  *     `dispatch` (shared, rides in every plugin), every `role-*` entry skill —

@@ -18,6 +18,10 @@ task → brainstorm → business spec
                                     unverifiable → stand-acceptance (live acceptance on the stand)
                                     deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
 
+the design side (the architect role):
+      decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
+      plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
+
 the spec side of QA (shift left):
       spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
@@ -41,9 +45,11 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `brainstorm` | raw task → business spec (no code; the frontier interview — every askable question in one batch, recomputed each round, ≤10 per round ordered by what they move — scope > security/privacy > UX > technical detail, assumptions proposed below that line; every must criterion carries its `Verify:` and a `Must-not:` boundary — check-criteria enforces; business cases as P1/P2/P3 slices where the P1 tier alone is shippable; ≤3 blocking open questions or the picture is not one yet) |
 | `system-thinking` | business spec → system spec (which repositories change, contracts, blast radius; architecture changes are always explicit; contracts carry a completeness checklist and breaking/additive classification) |
 | `decompositor` | system spec → repo spec (change sites, repo patterns, anchor snippets) |
+| `adr` | decisions that outlive the feature → the corpus `docs/decisions/NNNN-<slug>.md` + index (the offer rule — all three: hard to reverse, surprising without context, a real trade-off, weighed against named alternatives; the lifecycle proposed → accepted → superseded-by, append-only; two consent gates — corpus init and every record; intake: the spec records the feature outgrew and dev's implementation rulings — a ruling that dies with the merge was a decision made in secret) |
 | `implementation-plan` | repo spec → task plan for the agent (vertical slices demoable on their own, Verify "command → expected result", one task = one commit; `- Blocked by:` edges worked as a frontier; a wide refactor sequences expand–contract — green batches, the contract last) |
 | `change-impact` | planned change → blast radius before the edit (six questions in order — code, data, interfaces, tests, docs, release; a written before-list) · diff vs promised scope after (outside it — justify or revert; a silently dropped before-item is a finding) |
 | `spec-implementation` | plan → code (tests first, the spec as the oracle: spec > test > code; three-tier deviations; receiving review findings is its own discipline — verify before implementing, unclear stops all; a self-review pass against the reviewers' checklists, and merge evidence — the test that failed before and passes after, the one-way/two-way door named) |
+| `arch-review` | plan or branch → design-conformance findings `*-arch.md` (pre-build: the plan against the system spec — contracts as written, rollout order, decisions and Invariants not contradicted, interfaces named in both coupled tasks, Review focus carried; post-build: the branch against the decisions — drift, undocumented architectural changes each naming the ADR that must exist; an adversarial pass on load-bearing findings; findings for qa and dev — never a merge verdict) |
 | `spec-review` | code → acceptance against the specs (criterion by criterion: passed/failed/unverifiable with evidence; every failure carries a gap class — missing/partial/contradicts/unrequested, the axis the fix routes by; a green run is not evidence by itself — the assertion must match the criterion, its expectation an independent literal; non-functional criteria need criterion + method + threshold + environment; terminology drift against the glossary; a violated CODESTYLE MUST principle is changes required; the loop ends in `Converged: pass N` or names what is open; best in a fresh session) |
 | `test-analysis` | spec → gaps report `docs/qa/*-gaps.md` (the spec-side adversarial pass: holes — undefined behavior, missing error paths, contradictions; missed-criteria mining from contract error rows, UI element tables, data invariants, NFRs; corner-case axes — boundaries, state transitions, dual modes, permissions, concurrency; vague wording formalized into decision tables; every proposed criterion grader-typed: command / stand / manual / model; the probe script catches what needs no judgment) |
 | `test-design` | accepted criteria → the cases artifact `docs/tests/*-cases.md` (TEST-ID'd rows — stable, append-only, retired never reused; a scenario matrix main/alternate/exception per business case; boundary rows per data element; decision and state tables; a regression section sourced from prior defects; a grader on every case — command by default; expected values are independent literals — never derived by the algorithm under test — and the mutation check names the production change each case must catch; one artifact three skills consume: spec-review walks it case by case, spec-implementation mines it for red tests, stand-acceptance runs its stand rows; the `cases.mjs check` script enforces the contract, the append-only order, and the coverage both ways) |
@@ -61,14 +67,14 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `bootstrap` *(cross-cutting)* | repository → framework-ready: surveys what exists, proposes and creates the confirmed pieces (`.spec-gate`, `docs/specs/` + `docs/plans/`, `CODESTYLE.md` via codestyle, optional `.suite-gate` / `.kbindex/`); legacy documentation migrates under the port-never-rewrite rule (pilot first, the user reviews); idempotent, confirm-before-create, no commits |
 | `retro` *(cross-cutting)* | a session / feature run / release → environment improvements: mechanical friction → a deterministic check (build-first — a check the repo runs beats a rule the agent must remember), judgement friction → a CODESTYLE convention; an existing-but-unwired check is the finding; the no-op hunt; the user picks from the proposal table, wiring lands where it executes — the mistake cannot happen the same way again |
 
-**Roles.** The same pipeline ships as three skills-only role plugins — `specialist-analyst`,
-`specialist-dev`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
-task by role before any work starts; `role-analyst` / `role-dev` / `role-qa` are the
+**Roles.** The same pipeline ships as four skills-only role plugins — `specialist-analyst`,
+`specialist-architect`, `specialist-dev`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
+task by role before any work starts; `role-analyst` / `role-architect` / `role-dev` / `role-qa` are the
 roles' entry skills (mission, working cycle, principles, switching); dispatch also owns
 the context-boundary call at phase ends (continue → clear session → role subagent →
 compact with an instruction — decided at the boundary, never mid-phase); `.spec-gate`
 can pin the session to one role (`role: qa`) — the skill-gate then blocks out-of-role
-skills until the user consents to a switch. [Installation by role](#roles-analyst--developer--qa).
+skills until the user consents to a switch. [Installation by role](#roles-analyst--architect--developer--qa).
 
 Each spec is the contract input of the next skill; decisions are made and recorded at
 the top, everything below only executes. Specs are living documents: deviations during
@@ -81,7 +87,8 @@ range and a rebuild of the user manual from the updated specs.
 **Feature artifact navigation**: all specs, acceptances, and plans live in the target
 repository's `docs/specs/` and `docs/plans/` and carry the topic slug from the business
 spec — `YYYY-MM-DD-<topic>*` (`-implementation`, `-<repo>`, `-<repo>-review` for specs,
-`-<repo>-quality` / `-<repo>-audit` for code-review / bug-hunt reports, `<repo>` for
+`-<repo>-quality` / `-<repo>-audit` / `-<repo>-arch` for code-review / bug-hunt /
+arch-review reports, `<repo>` for
 plans). The whole chain of one feature is one glob away:
 `ls docs/specs/*<topic>* docs/plans/*<topic>*`; in addition, the header of each spec
 carries direct links to its parent specs. Spec YAML metadata (`id`/`parent`/`children`)
@@ -94,14 +101,14 @@ traceability defect — spec-review and tech-writer check for it.
 
 ```
 .claude-plugin/plugin.json       Claude Code plugin manifest
-.claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the three role plugins (source "roles/<role>") — what /plugin install lists
+.claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the four role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
-roles/                           the three role plugins (specialist-analyst / specialist-dev / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
+roles/                           the four role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
 skills/                          pipeline skills (the same ones for every host); each is self-contained — its CLI and domain cores live in skills/<name>/scripts/
 rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/specs and docs/plans, and /prompts: templates — vibe-build, the review loop, a WATCHDOG.yml advisor roster
-omp/commands/                    four omp-only slash commands (/role-analyst, /role-dev, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
+omp/commands/                    five omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
 hooks/                           the hooks: hooks.json registers them in Claude Code, hooks-codex.json in Codex; the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
 extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, kb-gate.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
@@ -123,7 +130,7 @@ API — [extensions/README.md](extensions/README.md).
 | Hook | When | What it does |
 |---|---|---|
 | `spec-gate` | before Edit/Write | blocks code edits outside the files of **open** tasks of a `docs/plans/` plan; a plan authorizes code edits only with `status: approved` in its frontmatter — the user approves before code starts, a draft plan gates every code edit (docs stay editable), and the status flip is a boundary edit the diff shows. Modes — the `.spec-gate` file at the project root: `soft` (default; active only with an active plan), `hard` (blocks code even without a plan — run the pipeline first), `fast` (the file gate as in `soft` + the process profile: fast lane by default), `off` |
-| `skill-gate` | skill invocation (Skill) | in the `fast` profile blocks autonomous launch of brainstorm / system-thinking / decompositor — small tasks go through the fast lane (a mini-spec in the header of a one-task plan); an explicit user request — via temporarily switching the profile to `soft`. With `.spec-gate` pinning `role: <analyst/dev/qa>` — blocks the other roles' skills until the user consents to a switch (the block points to the dispatch protocol); silent otherwise |
+| `skill-gate` | skill invocation (Skill) | in the `fast` profile blocks autonomous launch of brainstorm / system-thinking / decompositor — small tasks go through the fast lane (a mini-spec in the header of a one-task plan); an explicit user request — via temporarily switching the profile to `soft`. With `.spec-gate` pinning `role: <analyst/architect/dev/qa>` — blocks the other roles' skills until the user consents to a switch (the block points to the dispatch protocol); silent otherwise |
 | `secrets-guard` | before Bash | blocks `git add` of sensitive files (`.env`, keys, credentials; `git add .`/`-A`, bare directories and wildcard paths are checked against the index with untracked files expanded, quoted non-ASCII paths unescaped, `.env.example` is allowed) and `git commit`/`git push` with secrets in the diff (two pattern tiers: definite/likely; a push without an upstream — the first push of a branch — scans the commits the remote does not hold); legitimate fixtures — a regex in `.secrets-allow` at the root; a finding never echoes the secret's value; `git -C <dir>` is checked against the given directory |
 | `vuln-guard` | before Bash (git commit) | semgrep over the commit's staged files — findings block; no semgrep on PATH — silent. `.vuln-guard` at the root: `always`/`edit` = scan edits too (inside edit-guard), `off` = the hook is fully off; false positives — `# nosemgrep:` / `.vuln-allow` |
 | `suite-gate` | before Bash (git commit) | the project's own test command from `.suite-gate` (first line) runs at the commit boundary — a non-zero exit blocks with the tail of the output; spawn error/timeout — no block (fail-safe). Opt-in: no `.suite-gate` — the hook is silent; `off`/empty — disabled |
@@ -164,7 +171,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 - [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all twenty-six skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all twenty-nine skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all thirteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -226,7 +233,7 @@ blocking `session_stop` stop hook (with a settle budget: the first refusal plus 
 retry, then silence); the other extensions run unchanged.
 
 omp also gets an omp-only layer the other hosts never see: the `/role-analyst`,
-`/role-dev`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
+`/role-architect`, `/role-dev`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
 manifest key alone), a plan-discipline rule injected when docs/specs or docs/plans are
 edited, and `/prompts:` templates — vibe-build, the review loop, a WATCHDOG.yml advisor
 roster (details: [docs/installation.md](docs/installation.md)).
@@ -259,14 +266,15 @@ skills work on their own: `bash scripts/copy-skills.sh opencode` (→
 `~/.config/opencode/skills`); the compatibility sources `~/.claude/skills` and
 `~/.agents/skills` are picked up automatically.
 
-### Roles (analyst / developer / QA)
+### Roles (analyst / architect / developer / QA)
 
-The framework ships as three skills-only role plugins alongside the full bundle — install
+The framework ships as four skills-only role plugins alongside the full bundle — install
 one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from a raw task to specs and true documentation | `brainstorm`, `system-thinking`, `decompositor`, `kb-index`, `tech-writer`, `trace-audit`, `role-analyst` |
+| `specialist-analyst` | from a raw task to a business spec and true documentation | `brainstorm`, `kb-index`, `tech-writer`, `trace-audit`, `role-analyst` |
+| `specialist-architect` | from the business spec to system truth — specs, decisions, conformance | `system-thinking`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `role-dev` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `test-design`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa` |
 
@@ -279,7 +287,7 @@ environment-improving retrospective. The role rows above name each role's own sk
 the four shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
-  `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all four.
+  `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all five.
   Switching roles day-to-day = enabling/disabling the installed plugins.
 - **Codex CLI** — `codex plugin add specialist-qa@specialist`.
 - **pi / skills-only** — `bash scripts/copy-skills.sh <target> --role qa` copies only
@@ -387,9 +395,13 @@ written from scratch — no donor text, code, or skills ship here.
   — code's primary reader is an agent: why-comments, headless tests, agent readability (v0.29.0)
 - [mattpocock/skills](https://github.com/mattpocock/skills) — the interview frontier, the
   red-capable-loop diagnosis gates, tracer-bullet tickets (v0.41.0)
-- [obra/superpowers](https://github.com/obra/superpowers) — the subagent dispatch doctrine (v0.38.0)
+- [obra/superpowers](https://github.com/obra/superpowers) — the subagent dispatch doctrine
+  (v0.38.0); the authority ladder, the ruling intake, the plan's Review focus (v0.45.0)
+- [danielvm-git/bigpowers](https://github.com/danielvm-git/bigpowers) — the ADR offer rule,
+  the decision corpus, Invariants as numbered MUST/NEVER (v0.45.0)
 - [affaan-m/ecc](https://github.com/affaan-m/ecc) — issue-review, eval-harness graders,
-  TEST-ID collaboration (v0.32.0, v0.37.0, v0.38.0)
+  TEST-ID collaboration (v0.32.0, v0.37.0, v0.38.0); the ADR lifecycle and the
+  reviewer-flags-missing-record rule, the irreversible-change blocker (v0.45.0)
 - [github/spec-kit](https://github.com/github/spec-kit) — gap classes, the convergence
   contract, question budgets, the versioned principles (v0.39.0)
 - [backnotprop/plannotator](https://github.com/backnotprop/plannotator) — the change map,
