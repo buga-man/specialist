@@ -112,7 +112,6 @@ keep the analysis (stage 4) in the main context. The specifics:
 - Save as `docs/specs/YYYY-MM-DD-<topic>-implementation.md` next to the business spec; cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
 
-
 ## Spec format
 
 The full template — frontmatter, the section skeleton, and the rules annotated on it
