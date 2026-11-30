@@ -47,13 +47,11 @@ extends here — an incoming report is the least trusted document the session to
 
 ## 2. Dedupe by trigger scenario
 
-The key is the scenario, not the wording (bug-hunt's dedup rule): two items describing
-the same trigger scenario are one defect with two reporters. For feature-shaped items
-the key widens to the **domain concept**: a "night theme" request matches a dark-mode
-defect though no words overlap — match by what the item is about, not the vocabulary
-it arrives in. Sweep the prior reports before filing anything — a duplicate filing
-reopens a closed wound and doubles the queue's noise. Merged items keep both source
-references.
+The report contract's dedup-on-filing rule applies: the key is the trigger scenario,
+not the wording — sweep the prior reports before filing anything, merged items keep
+both source references. For feature-shaped items the key widens to the **domain
+concept**: a "night theme" request matches a dark-mode defect though no words overlap
+— match by what the item is about, not the vocabulary it arrives in.
 
 ## 3. Verify against the code
 

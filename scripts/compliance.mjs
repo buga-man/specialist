@@ -445,6 +445,23 @@ function main() {
     ),
   );
 
+  // The report-contract mirror: bug-hunt ships its own copy of code-review's reference
+  // so the findings-report doctrine travels with the audit reports even when
+  // code-review is not installed. Same contract as the EARS mirror: the original's
+  // full text must stay contained in the copy (newline-insensitively).
+  {
+    const norm = (s) => s.replace(/\r\n/g, "\n");
+    const mirrorRel = "skills/bug-hunt/references/report-contract.md";
+    if (!existsSync(join(REPO_ROOT, mirrorRel))) {
+      findings.push(`${mirrorRel} — the report-contract mirror is missing`);
+    } else if (!norm(read(mirrorRel)).includes(norm(read("skills/code-review/references/report-contract.md")))) {
+      findings.push(
+        `${mirrorRel} no longer contains code-review's references/report-contract.md — the ` +
+          "mirror drifted; recopy the original (keep the mirror note at the top)",
+      );
+    }
+  }
+
   // Directory and file names go into regexes below; a name with regex metacharacters
   // must match literally, not bend the pattern.
   const headingRe = (word) =>

@@ -45,8 +45,8 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
   verdicts (tools propose, the hunter verifies); a lead that cannot earn a trigger
   scenario is dropped as a false positive with one line of why.
 - A previous `*-audit` report for the topic (one glob: `ls docs/specs/*<topic>*`) → the
-  hunt opens by re-verifying its findings (see §4), then hunts fresh ground. The old
-  report is input, never truth: a finding marked fixed is re-proven, not believed.
+  hunt opens by re-verifying its findings under the report contract's rules (§4), then
+  hunts fresh ground.
 
 ## 2. Bugs — the destroyer's checklist
 
@@ -103,38 +103,19 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
   - Bugs: a reproduction sketch — concrete inputs, observed vs expected outcome.
   - Security: an exploitation sketch — who can send what, and what it yields.
   - Severity: **critical** / **high** / **medium** / **low** — impact × plausibility.
-  - A findings table caps at **50 rows**; the rest collapse into one overflow line —
-    `+N more (critical/high/medium/low)` — a table nobody finishes protects nothing.
-    Overflow findings still route into the plan; they just do not scroll.
   - **Fix criteria**: what observation proves the bug fixed — the dev role's acceptance
     check, written so the fixer needs no further conversation to know they are done
     ("the retry dialog appears at most once per failure", not "fix the dialog").
 - **No scenario, no finding**: a suspicious pattern without a way to trigger it is a
   note, never a finding.
-- **A finding names its source kind** — live code, or a fixture / an example in docs
-  or README / a demo / dead code. A structural finding in a non-live source is a
-  note at most, never a table row — the table is the product's real exposure, and
-  an example is not it. Substance outranks the source: a real-format secret in an
-  example is still a finding, downgraded one step; a fake on its face
-  (`example`/`sk-ant-…` placeholder) is not a finding at all.
-- **Dedup on filing** — search, compare, create. Before a finding enters the table,
-  sweep the prior `*-audit` reports (this topic's, and the neighboring areas when they
-  overlap): the same trigger scenario already open there → link that finding and carry
-  its status forward, never a duplicate row. Re-verification (below) re-proves what
-  this report inherited; the dedup sweep is what stops the same bug being "found"
-  twice. Two reports, one scenario, one finding — with both locations named.
-- **Re-verification** (when a previous report exists): its carried findings get a
-  status — **closed** (re-proven: the scenario no longer triggers), **not closed**, or
-  **fixed with regression** (the old scenario is gone, a new one opened — a fresh
-  finding, severity one step up). The header line: `Re-verified: N closed, M not
-  closed, K regressions`.
+- The findings table follows the **report contract** (`references/report-contract.md`):
+  the 50-row cap with its overflow line, dedup on filing (the key is the trigger
+  scenario), the re-verification trio and its `Re-verified:` header, the `Recurring:`
+  review-memory line, and the source-kind rule — the blocks the `*-audit` and
+  `*-quality` reports carry verbatim while they re-verify each other.
 - Critical security findings are reported to the user immediately, not only in the file.
 - The report never contains live secret values — a finding names the secret's location,
   not its content.
-- The report ends with `Recurring: <class>[, <class>…]` — the finding classes this
-  report shares with its predecessor (`Recurring: none` when empty). That line is the
-  pipeline's review memory: tech-writer aggregates these into CODESTYLE.md
-  anti-pattern proposals.
 - A two-line **debrief** closes it: what the charter got right or wrong, and where a
   follow-up hunt should aim first — the next hunter inherits the aim, not just the
   findings.
