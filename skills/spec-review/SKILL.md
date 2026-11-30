@@ -66,9 +66,9 @@ review there is.
   asserts less than the criterion demands (checks the status code, not the payload the
   criterion names; checks the happy path, not the error contract) is a passed run over
   an uncovered criterion — verdict unverifiable, and the gap becomes a proposed
-  amendment sharpening the test, not a quiet pass. The expectation side gets the same
-  scrutiny (test-design's rule): an expected value recomputed by the same algorithm the
-  code runs agrees by construction — such a pass verifies nothing.
+  amendment sharpening the test, not a quiet pass. The expectation side gets
+  test-design's rule — an expectation recomputed by the algorithm the implementation
+  runs verifies nothing by construction.
 - **Non-functional criteria must be measurable to be verifiable**: performance,
   availability, capacity, resilience criteria carry **criterion + measurement method +
   threshold + environment** (e.g. "p95 response ≤ 500 ms — k6 load test, 100 concurrent
@@ -153,9 +153,8 @@ not the rows).
   pipeline owes, visible until paid. An accepted clarification appends to the spec's
   session-dated journal (`- Q: <question> → A: <answer>`) and the touched section is
   edited atomically — no obsolete contradictory text survives next to the answer. An
-  amendment that changes an existing contract or
-  public interface carries its blast-radius class — **breaking** (some existing
-  consumer breaks; a migration note is part of the amendment) or **additive** — so the
+  amendment that changes an existing contract or public interface carries its
+  blast-radius class — breaking / additive, the owning spec's contract rules — so the
   user decides on the blast radius, not just the wording.
 - **Changes required** items go back into the plan as tasks; a finding that is a plain
   bug rather than a spec deviation goes to root-cause (a known failing case — the dev
