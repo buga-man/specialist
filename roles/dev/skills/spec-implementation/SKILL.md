@@ -123,7 +123,7 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
   fresh session; there is no conversation to remember.
 - Deviations come in three tiers. **Local** — a different way within the task, same
   behavior and contracts: make the minimal deviation and record a ruling in the report,
-  `what — why — cost if wrong`; the specs stay untouched. **Behavior, contract, or scope
+  `decision — why — what it costs if wrong`; the specs stay untouched. **Behavior, contract, or scope
   changes** — stop and propose an amendment to the user: what changes, why, what it
   breaks. After approval, update the owning spec with an Amendment line (system spec for
   contracts and architecture, repo spec for placement, business spec for intent), adjust

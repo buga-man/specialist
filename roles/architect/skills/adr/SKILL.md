@@ -23,7 +23,8 @@ enough:
 
 A record without compared alternatives is a default, not a decision — weigh the
 alternatives before writing. The spec's record already carries them → promote it
-verbatim; it does not → build the comparison first.
+(restated into the template's sections, nothing invented); it does not → build the
+comparison first.
 
 ## Consent
 
