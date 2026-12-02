@@ -10,6 +10,7 @@ import {
   buildRecord,
   buildSections,
   compareIndex,
+  computeHash,
   dependencyCycles,
   didYouMean,
   extractAnchor,
@@ -188,6 +189,33 @@ test("resolver: an ambiguous reference is not guessed", () => {
   assert.equal(out.ambiguous, 1);
   assert.equal(out.refs["docs/c.md"][0].resolved, null);
   assert.deepEqual(out.refs["docs/c.md"][0].candidates.sort(), ["x/a.md", "y/b.md"]);
+});
+
+test("resolver: same-domain candidate wins over cross-domain duplicates", () => {
+  // Two product domains number their ids independently; a bare id in one
+  // domain must resolve inside that domain, not stay ambiguous.
+  const records = [
+    { path: "okk-documentation/context/BR-014-plu-card.md", id: "BR-014" },
+    { path: "r&d-documentation/context/BR-014-tasting.md", id: "BR-014" },
+    { path: "okk-documentation/req/spec-plu.md", id: "SPEC-1", parent: "BR-014" },
+    { path: "r&d-documentation/req/spec-tasting.md", id: "SPEC-2", parent: "BR-014" },
+  ];
+  const out = resolveRefs(records, ["parent"]);
+  assert.equal(out.resolved, 2);
+  assert.equal(out.ambiguous, 0);
+  assert.equal(out.refs["okk-documentation/req/spec-plu.md"][0].resolved, "okk-documentation/context/BR-014-plu-card.md");
+  assert.equal(out.refs["r&d-documentation/req/spec-tasting.md"][0].resolved, "r&d-documentation/context/BR-014-tasting.md");
+});
+
+test("resolver: same-directory preference still beats domain scoping", () => {
+  const records = [
+    { path: "okk-documentation/br/BR-001.md", id: "BR-001" },
+    { path: "okk-documentation/req/SPEC-001.md", id: "SPEC-001", parent: "BR-001" },
+    { path: "other/BR-001-alt.md", id: "BR-001" },
+  ];
+  const out = resolveRefs(records, ["parent"]);
+  assert.equal(out.resolved, 1);
+  assert.equal(out.refs["okk-documentation/req/SPEC-001.md"][0].resolved, "okk-documentation/br/BR-001.md");
 });
 
 test("resolver: free text does not count as a reference", () => {
@@ -887,4 +915,13 @@ test("terms: stop words of both languages are not stored", () => {
   assert.equal(terms["и"], undefined);
   assert.equal(terms["в"], undefined);
   assert.equal(terms["pallets"], 1);
+});
+
+test("computeHash: line endings are normalized — a git recheckout does not move the fingerprint", () => {
+  const lf = "# Title\n\nBody line.\n";
+  const crlf = "# Title\r\n\r\nBody line.\r\n";
+  const cr = "# Title\r\rBody line.\r";
+  assert.equal(computeHash(crlf), computeHash(lf));
+  assert.equal(computeHash(cr), computeHash(lf));
+  assert.notEqual(computeHash(lf), computeHash("# Title\n\nAnother body.\n"));
 });

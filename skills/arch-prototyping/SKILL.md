@@ -15,7 +15,9 @@ prototype discarded.
 It serves `system-thinking`'s hard rule — an architecture decision is discussed with at
 least two real approaches. When the discussion stalls because nobody knows what the
 trade-off actually costs, the cost is measured here, and the discussion resumes with
-numbers.
+numbers. (The user-facing twin lives in `brainstorm`: a decision that resists prose
+gets a throwaway artifact the user reacts to — reaction as the evidence. Here the
+evidence is a measurement; nobody reacts to a latency number.)
 
 ## When to prototype — and when not
 
