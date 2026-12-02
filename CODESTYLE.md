@@ -202,6 +202,6 @@ The doctrine for writing the skills themselves — the input to §6's clean room
 - **The description carries its negative space** (2026-11-30, from anthropics'
   skill doctrine): the description is the trigger surface — pushy positives with the
   enumerated contexts, and an explicit boundary naming the neighbor where the space
-  is crowded ("X belongs to `<neighbor-skill>`"). In a 29-skill framework the
+  is crowded ("X belongs to `<neighbor-skill>`"). In a framework this size the
   unpushed negative is how two skills co-trigger on one request; write the boundary
   where the crowding is real, not everywhere.
