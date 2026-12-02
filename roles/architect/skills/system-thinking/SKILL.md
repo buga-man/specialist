@@ -1,14 +1,15 @@
 ---
 name: system-thinking
-description: Turn an approved business specification into an implementation specification — which repositories change, which contracts connect them, what breaks. Use when a spec or requirements exist and the user asks how to implement them, asks for system analysis or a repo-by-repo work breakdown, or wants API contracts defined. Analysis is critical — verify the spec against docs and code, hunt for work it never mentions (frontend, migrations, compatibility), and always discuss architectural or behavior-affecting decisions with the user before writing them down. The output contains no code.
+description: Turn an approved business specification into an implementation specification — which repositories change, which contracts connect them, what breaks. Use when a spec or requirements exist and the user asks how to implement them, asks for the system specification or a repo-by-repo work breakdown, or wants API contracts defined. Analysis is critical — verify the spec against docs and code, hunt for work it never mentions (frontend, migrations, compatibility), and always discuss architectural or behavior-affecting decisions with the user before writing them down. The output contains no code.
 ---
 
 # System thinking
 
 Turn a business specification into an **implementation specification**: which repositories
 change, what changes in each, which contracts connect them, and what breaks. Act as an
-experienced systems analyst — assume the spec is incomplete, verify everything in code,
-and keep every architectural decision explicit.
+experienced systems designer — assume the spec is incomplete, verify everything in code,
+and keep every architectural decision explicit; the analysis of what is lives in the
+analyst role (`system-analysis`).
 
 The spec answers **where and how the system changes**: repositories, subsystems, contracts,
 rollout order. It still contains no code.
@@ -49,6 +50,10 @@ convenience.
 ## 1. Read the spec
 
 - Read the whole business spec. Its Open questions are your lead list — resolving them is part of this work.
+- The spec's System context (when `system-analysis` hardened it) is the analyst's verified
+  as-is picture — trust it as the best available ground truth about today, re-verify its
+  load-bearing rows in code (stage 2–3), and bounce a failed row back as an amendment
+  proposal, never a silent rewrite.
 - If the input is a raw task without a business spec, stop: run the brainstorm skill first.
 
 ## 2. Study documentation and code

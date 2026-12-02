@@ -14,12 +14,16 @@ verdicts without evidence, plans nobody asked for. Classify first, then load the
 Read the task and name the role:
 
 - **analyst** — understanding and specifying the business side. Raw task → business
-  spec; documentation audits and the user manual. Signals: "what should we build",
-  "write a spec", "docs are stale", "audit the pipeline's artifacts".
+  spec; the as-is system picture behind a spec (`system-analysis`); documentation
+  audits and the user manual. Signals: "what should we build", "write a spec",
+  "analyze the system behind this", "system analysis", "docs are stale",
+  "audit the pipeline's artifacts".
 - **architect** — turning business truth into system truth. Business spec → system spec
   (repositories, contracts, blast radius) → per-repository specs; decision records;
+  feasibility prototypes for forks analysis cannot settle (`arch-prototyping`);
   design-conformance review. Signals: "how should we build this", "which repositories
-  change", "define the contract", "record this decision", "does the plan honor the
+  change", "define the contract", "record this decision", "prototype this fork",
+  "spike both approaches", "does the plan honor the
   architecture", "decompose across repos".
 - **dev** — making it. Repo spec → plan → code, fixes, refactors, conventions. Signals:
   "implement", "fix", "refactor", "add a dependency", "make it work".

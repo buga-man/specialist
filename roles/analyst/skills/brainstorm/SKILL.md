@@ -38,6 +38,9 @@ Move through the stages in order. **Facts are yours to find** — recon, docs, s
   design — contracts, blast radius, and change placement are system-thinking's job.
 - Record findings as citable facts: "the system already does X in subsystem Y".
 - Several subsystems to map split cleanly into scout missions (see Scouts).
+- Load-bearing claims about today's behavior are `system-analysis`'s material — this
+  stage stays reconnaissance; the deep as-is pass runs there when the spec bets on the
+  present system.
 
 ## Scouts — parallel recon (stages 2–3)
 
@@ -129,6 +132,8 @@ lives in `references/spec-format.md`; read it at write time.
 
 ## Next
 
-The approved spec moves to `system-thinking` — which repositories change, which contracts
+The approved spec moves to `system-analysis` when its system picture is load-bearing — the
+as-is claims verified, the System context written back — then to `system-thinking` —
+which repositories change, which contracts
 connect them, what breaks — and, on a nontrivial feature, through `test-analysis` first
 (holes, missed criteria, corner-case axes). Nothing downstream starts from an unaccepted spec.
