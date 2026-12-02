@@ -65,7 +65,10 @@ the decision corpus → 6 discard the prototype
   comparison is a rigged one. Full parity too costly → prototype the riskiest slice of
   each approach, and say so in the verdict.
 - The prototype lives outside the feature's work — a scratch branch or a throwaway
-  workspace. No tests, no polish, no production concerns beyond the measured dimension.
+  workspace. When the project runs spec-gate `hard`, or a plan with open tasks exists,
+  that means a **worktree outside the project**: the gate blocks unplanned edits to
+  tracked files, and the prototype is exactly that — the spike moves out, the gate is
+  never fought. No tests, no polish, no production concerns beyond the measured dimension.
   It is evidence, not a first draft: the first honest version of the product is not
   this skill's business.
 - Building stays in the main context; recon for the spike's inputs is read-only work.

@@ -189,7 +189,7 @@ export function specChainBlock(projectDir) {
       line =
         status === "draft"
           ? 'business spec is a draft — finish it and get the user\'s approval, then system-thinking'
-          : "business spec approved — next: system-thinking (system analysis)";
+          : "business spec approved — next: system-thinking (the implementation spec)";
     } else if (!repos.length) {
       const status = specStatus(join(specsDir, sys.file));
       line =

@@ -6,7 +6,7 @@ description: Turn a raw task description into a business specification before an
 # Business brainstorm
 
 Turn a raw task into a **business specification** — the foundation for all further work
-(system analysis, planning, implementation). Tasks arrive as a few lines that hide most of
+(hardening, planning, implementation). Tasks arrive as a few lines that hide most of
 the real requirements; this process surfaces them.
 
 The spec answers **what and why**. It never answers how at the code level.

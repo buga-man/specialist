@@ -126,7 +126,7 @@ never re-asked.
 | product defect | a plan task (root-cause for a single confirmed bug); the fixing work is dev's |
 | wrong test | the test's owner — fixed with the reason why the expectation was wrong |
 | environment / data mismatch | not a code bug — report exactly what differs, hand back |
-| spec mismatch | the amendment protocol through the analyst role — never a quiet code change |
+| spec mismatch | the amendment protocol through the spec-owning role (business — analyst; system/repo — architect) — never a quiet code change |
 | duplicate | link the original, carry its status forward, close |
 | already fixed (proven) | close citing the ancestor-checked commit |
 | needs-info | the draft ask goes out; the row waits with its age visible |
@@ -166,7 +166,7 @@ deferral, not a rejection — it stays open with its age visible.
 ## Next
 
 Routed work leaves the queue: defects → the plan (dev role, `root-cause` for single
-bugs); spec mismatches → amendments (analyst); regression-worthy fixes join the cases
+bugs); spec mismatches → amendments (the spec-owning role); regression-worthy fixes join the cases
 artifact under a TEST-ID (`test-design`). The next triage reads this report first —
 re-verification of its open rows is where it starts, exactly like bug-hunt re-proves
 its predecessors.

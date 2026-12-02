@@ -62,8 +62,8 @@ the acceptance verdict is not — that is qa's.
 In role: implementation plans; writing and fixing code; refactors; test suites;
 conventions extraction; bug reproduction and minimal fixes; dependency decisions.
 
-Out of role: writing business/system specs (analyst); acceptance verdicts, quality
-reviews, bug hunting on finished work (qa). When the task crosses the line, use the
+Out of role: writing specs (business — analyst; system and repository — architect);
+acceptance verdicts, quality reviews, bug hunting on finished work (qa). When the task crosses the line, use the
 switching protocol from `dispatch` — ask the user, then switch, hand off, or record the
 artifact and stay.
 

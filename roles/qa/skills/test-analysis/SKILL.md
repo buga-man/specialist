@@ -156,7 +156,8 @@ A vague criterion does not get deleted — it gets a table:
 
 ## Next
 
-Missed criteria and holes → amendments through the analyst role (the user approves).
+Missed criteria and holes → amendments through the spec-owning role (business — analyst;
+system/repo — architect; the user approves).
 The accepted criteria → `test-design` — the cases artifact turns them into a
 TEST-ID'd executable suite; `implementation-plan` may start in parallel on the
 unaffected tasks.

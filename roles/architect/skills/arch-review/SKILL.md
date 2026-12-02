@@ -41,13 +41,16 @@ verdict belongs to qa and the user.
    this skill never edits the corpus).
 4. The spec's `Verified by:` promises: each contract has the test it named, in the repo
    that owns it.
+5. The promotion walk: each hard-to-reverse decision the system spec records carries
+   its ADR link — a record with none is named for promotion (`adr` graduates it; this
+   skill never writes the corpus).
 
 ## Findings, not verdicts
 
 - Every finding carries: what diverges, from which spec section or ADR, the trigger
   scenario, and the cheapest way back into conformance.
 - Load-bearing findings get an adversarial pass: a fresh scout tries to refute each
-  critical one before it ships (see Scouts; with no grant, re-derive the finding's case
+  critical one before it ships (see the `scouts` skill; with no grant, re-derive the finding's case
   from its cited evidence once and mark it `unrefuted` — honest labeling beats a quiet
   skip).
 - Asked for a yes/no ("may we build?"), the report answers with its findings and the

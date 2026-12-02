@@ -12,7 +12,7 @@ what gets skipped — silently. This skill walks the artifact tree and reports e
 broken promise; it is the pipeline auditing itself.
 
 The auditor reports. Fixes belong to their owning roles: spec defects → amendments
-(analyst), missing reviews → a qa task, stuck plans → dev. Nothing is edited here.
+(the spec-owning role), missing reviews → a qa task, stuck plans → dev. Nothing is edited here.
 
 ## Flow
 
@@ -111,8 +111,8 @@ already tree-wide and fast.
 Every finding names its owner in the report — the audit ends actionable, not
 picturesque:
 
-- spec defects (orphan criteria, desync, status) → amendments through the analyst
-  role;
+- spec defects (orphan criteria, desync, status) → amendments through the
+  spec-owning role (business — analyst; system/repo — architect);
 - missing reviews → a qa task (spec-review in a fresh session);
 - open and stale findings → the owning plan (dev role) or root-cause for single bugs;
 - recurring classes → a CODESTYLE.md anti-pattern proposal for tech-writer.

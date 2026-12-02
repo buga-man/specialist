@@ -63,8 +63,9 @@ TEST-ID'd cases artifact); acceptance against the specs; live-stand acceptance; 
 and logic reviews; bug and security audits; defect triage; findings reports with
 evidence.
 
-Out of role: fixing what was found (dev — `root-cause`); rewriting specs (analyst —
-amendments); implementing improvements suggested by a review. When the task crosses the
+Out of role: fixing what was found (dev — `root-cause`); rewriting specs (amendments —
+the spec-owning role: analyst for the business spec, architect for system and repo
+specs); implementing improvements suggested by a review. When the task crosses the
 line, use the switching protocol from `dispatch` — ask the user, then switch, hand off,
 or record the artifact and stay.
 

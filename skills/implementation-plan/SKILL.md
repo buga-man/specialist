@@ -25,7 +25,7 @@ status, the next step, and open questions live in the plan, never in conversatio
 ## 1. Read the specs
 
 - The repo spec is the source of record: its Changes section is the entire task universe. The system spec supplies contracts and rollout order; the business spec supplies intent and acceptance criteria.
-- No repo spec → stop: run decompositor first (the analyst role; if it is not installed, ask the user for the spec rather than sketching one yourself).
+- No repo spec → stop: run decompositor first (the architect role — the system spec it cuts is theirs; if the role is not installed, ask the user for the spec rather than sketching one yourself).
 - An existing plan for this topic with unchecked tasks → stop and ask the user; never overwrite work that may be mid-build.
 
 ## 2. Map changes to tasks
@@ -75,7 +75,7 @@ status, the next step, and open questions live in the plan, never in conversatio
 - Executability: every task has Files, single-action steps, runnable Verify, Commit; no step says "implement the feature".
 - Authority: no task requires a decision the specs do not make. If one surfaces, stop and raise it — the plan translates decisions, never invents them.
 - Builder check: a fresh scout reads the plan as a builder who cannot ask the author
-  (see Scouts) and returns only the places a wrong guess would matter, ranked — each is
+  (see the `scouts` skill) and returns only the places a wrong guess would matter, ranked — each is
   resolved before approval ("a default the reader never heard is one they could not reject").
 - Reuse: a task creating something new cites the repo spec's `searched:` evidence; no citation — raise it, the plan does not invent duplicates.
 - Conflicts: every pair of tasks sharing a file or an interface is ruled — same-file
