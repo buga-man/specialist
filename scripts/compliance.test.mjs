@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCatalog,
+  mirrorFindings,
   dirtySkillFiles,
   extractConstStatement,
   freshContextFindings,
@@ -220,6 +221,31 @@ test("the vague-word contract holds in the real repo pair", () => {
     ),
     [],
   );
+});
+
+test("mirrorFindings: a consistent mirror passes; missing and drifted mirrors are named", () => {
+  const mirrors = [{ mirrorRel: "m/mirror.md", sourceRel: "s/source.md", label: "test" }];
+  const original = "line A\nline B";
+  const consistent = `note\n\n---\n\n${original}\n`;
+  assert.deepEqual(mirrorFindings(mirrors, (rel) => (rel === "m/mirror.md" ? consistent : original)), []);
+  const drifted = mirrorFindings(mirrors, (rel) => (rel === "m/mirror.md" ? "note\n\n---\n\nline A only\n" : original));
+  assert.equal(drifted.length, 1);
+  assert.match(drifted[0], /no longer contains s\/source\.md/);
+  const missing = mirrorFindings(mirrors, () => {
+    throw new Error("no file");
+  });
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /the test mirror is missing/);
+});
+
+test("mirrorFindings: the real mirrors hold — EARS, bug-hunt's and arch-review's report contracts", () => {
+  // Guarded against drift by the same run that regenerates the roles trees.
+  const mirrors = [
+    { mirrorRel: "skills/spec-review/references/ears-patterns.md", sourceRel: "skills/brainstorm/references/ears-patterns.md", label: "EARS" },
+    { mirrorRel: "skills/bug-hunt/references/report-contract.md", sourceRel: "skills/code-review/references/report-contract.md", label: "report-contract" },
+    { mirrorRel: "skills/arch-review/references/report-contract.md", sourceRel: "skills/code-review/references/report-contract.md", label: "report-contract" },
+  ];
+  assert.deepEqual(mirrorFindings(mirrors), []);
 });
 
 test("wip guard: only a fix over a dirty skills/ is refused; --force and clean trees pass", () => {

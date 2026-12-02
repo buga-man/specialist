@@ -63,6 +63,9 @@ stay hypotheses until your check in the main context.
 - Add short illustrative snippets where they pin down intent: a signature, a data shape, a reference to the existing pattern to imitate. When a behaviour is subtle (edge cases, ordering, error shapes), pin the change with a 2-3 row example table (input → expected outcome) — examples are the contract the implementer cannot misread.
 - For UI changes, pin the visible surface as an elements table — element | type | visible when | label | behavior. Prose UI requirements cannot be verified element by element; the table is what spec-review walks and the implementer builds against.
 - Note the tests this repo will need, in its conventions.
+- Carry the system spec's Invariants this repo upholds (each restated with its
+  repo-side check) and this repo's slice of its Review focus; a spec invariant no
+  repo upholds is raised upstream, never dropped silently.
 - Include the repo's own docs the change invalidates (README, architecture notes, guides) — updating them is part of the change and becomes ordinary plan tasks, not an afterthought.
 - Note ordering: which other repos' changes this one waits for.
 

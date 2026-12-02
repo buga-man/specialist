@@ -24,7 +24,7 @@ The auditor reports. Fixes belong to their owning roles: spec defects → amendm
 ## 1. Gather the artifact tree
 
 - All specs in `docs/specs/` (business, `-implementation`, `-<repo>`, reports
-  `*-quality` / `*-audit` / `*-review`), all plans in `docs/plans/`, the cases
+  `*-quality` / `*-audit` / `*-arch` / `*-review`), all plans in `docs/plans/`, the cases
   artifacts in `docs/tests/` and the QA reports in `docs/qa/` (`*-gaps`,
   `*-triage`). One `ls` each; where `.kbindex/` exists, its index is a cross-check,
   not a source.

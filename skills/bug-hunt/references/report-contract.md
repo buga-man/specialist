@@ -9,17 +9,20 @@ then the original verbatim.
 
 # The report contract — findings reports that re-verify each other
 
-The findings reports run in a loop: a `*-quality` report (code-review) and an
-`*-audit` report (bug-hunt) open by re-verifying their predecessors; defect-triage's
-queue rows carry the same statuses. This file is the one doctrine for the blocks
-those reports carry verbatim; the skills keep their unique parts (code-review: the
-change map, the pre-report gate, the known false positives; bug-hunt: the threat
-sketch, the session charter, the severity scale, fix criteria).
+The findings reports run in a loop: a `*-quality` report (code-review), an
+`*-audit` report (bug-hunt), and an `*-arch` report (arch-review) open by
+re-verifying their predecessors; defect-triage's queue rows carry the same
+statuses. This file is the one doctrine for the blocks those reports carry
+verbatim; the skills keep their unique parts (code-review: the change map, the
+pre-report gate, the known false positives; bug-hunt: the threat sketch, the
+session charter, the severity scale, fix criteria; arch-review: the
+contract-by-contract walk and the promotion walk).
 
-code-review holds the canonical copy; bug-hunt mirrors it beside the hunter so the
-contract travels with the audit reports even when code-review is not installed.
-compliance.mjs guards the mirror: it must contain the original verbatim
-(newline-insensitively) — the same contract as the EARS mirror.
+code-review holds the canonical copy; bug-hunt and arch-review mirror it beside
+their reports so the contract travels with the audit and design-conformance
+reports even when code-review is not installed. compliance.mjs guards the
+mirrors: each must contain the original verbatim (newline-insensitively) — the
+same contract as the EARS mirror.
 
 ## The findings table caps at 50 rows
 
@@ -69,3 +72,6 @@ at most, never a table row — the table is the product's real exposure. Substan
 outranks the source: a real-format secret in an example is still a finding,
 downgraded one step; a fake on its face (`example`/`sk-ant-…` placeholder) is not
 a finding at all.
+
+arch-review's findings live on the artifact side — the plan and the spec it walks
+are always live; the rule is a code-side one and does not apply to them.

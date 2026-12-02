@@ -90,6 +90,10 @@ status, the next step, and open questions live in the plan, never in conversatio
   (a task balancing three risks is two tasks)? Are the `- Blocked by:` edges correct and
   complete? Should any two tasks merge, or one split further? This skill ends at the
   approved plan; execution is separate work.
+- **Design conformance, before any task executes**: when the system spec is standard
+  or large/cross-repo (its blast-radius class), hand the approved plan to
+  `arch-review` — its findings return as plan restatements. A trivial or small spec
+  folds the check into this skill's self-review.
 
 ## Plan format
 
@@ -112,5 +116,6 @@ it at write time. The machine-readable markers stay documented in the Rules belo
 ## Next
 
 A nontrivial task opens with `change-impact` (the before-list), then runs in
-`spec-implementation`; fast-lane-sized work goes straight to `spec-implementation`. The
-last task closed there hands the branch to `spec-review`.
+`spec-implementation`; fast-lane-sized work goes straight to `spec-implementation`. A
+plan of a standard or large system spec passes through `arch-review` first (design
+conformance). The last task closed there hands the branch to `spec-review`.

@@ -40,9 +40,14 @@ comparison first.
 3. Write `docs/decisions/NNNN-<slug>.md` per the format reference (see Format below);
    append a row to the index. Numbers go in write order and never reuse.
 4. Cross-link: the ADR's Spec line names the section or report it graduated from; a
-   spec's decision record gains the ADR link in return — but only where the source's
-   owning discipline allows the edit (a spec — yes; an executor's report — never: the
-   ADR's Spec line alone carries that pointer).
+   spec's decision record gains the ADR link in return — the spec's `decisions:`
+   frontmatter lists the ADR id (check-corpus walks the link both ways) — but only
+   where the source's owning discipline allows the edit (a spec — yes; an executor's
+   report — never: the ADR's Spec line alone carries that pointer).
+5. Run `node "<skill-dir>/scripts/check-corpus.mjs"` after writing — the corpus's
+   internal consistency is mechanical: index ↔ files, supersession targets, number
+   order, the two-way `decisions:` links; fix what it names before handing the
+   corpus on.
 
 ## Intake — where candidates come from
 

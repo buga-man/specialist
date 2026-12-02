@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { auditArtifacts, openQuestionNumbers, parseFrontmatter } from "./walk.mjs";
+import { auditArtifacts, contractNames, openQuestionNumbers, parseFrontmatter } from "./walk.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WALK = join(HERE, "walk.mjs");
@@ -228,4 +228,73 @@ test("dead citations: a task Source citing a section the parent spec does not ca
   const dead = r.findings.filter((f) => f.check === "dead citation");
   assert.equal(dead.length, 1);
   assert.match(dead[0].finding, /§9/);
+});
+
+test("contract divergence: a repo-side contract the system spec does not carry is a finding", () => {
+  const docs = happy();
+  docs.specs[1] = {
+    name: "2026-11-01-payments-api.md",
+    text: [
+      "---",
+      "id: payments-api",
+      "parent: payments-impl",
+      "status: approved",
+      "---",
+      "# Repo spec",
+      "",
+      "## 3. Repo-side contracts",
+      "- `POST /pay`: the checkout contract",
+      "- `GET /bonus`: a contract renegotiated below the system spec",
+    ].join("\n"),
+  };
+  docs.specs.push({
+    name: "2026-11-01-payments-implementation.md",
+    text: [
+      "---",
+      "id: payments-impl",
+      "parent: payments",
+      "status: approved",
+      "---",
+      "# System spec",
+      "",
+      "## 3. Contracts",
+      "- `POST /pay`: parties, purpose",
+    ].join("\n"),
+  });
+  const r = auditArtifacts(docs);
+  const div = r.findings.filter((f) => f.check === "contract divergence");
+  assert.equal(div.length, 1);
+  assert.match(div[0].finding, /GET \/bonus/);
+  assert.match(div[0].finding, /payments-implementation/);
+});
+
+test("contract divergence: a repo spec restating the system contract walks clean; no system parent — nothing fires", () => {
+  const docs = happy();
+  docs.specs[1] = {
+    name: "2026-11-01-payments-api.md",
+    text: [
+      "---",
+      "id: payments-api",
+      "parent: payments-impl",
+      "status: approved",
+      "---",
+      "# Repo spec",
+      "",
+      "## 3. Repo-side contracts",
+      "- POST /pay: as the system spec declares",
+    ].join("\n"),
+  };
+  docs.specs.push({
+    name: "2026-11-01-payments-implementation.md",
+    text: ["---", "id: payments-impl", "parent: payments", "status: approved", "---", "# System spec", "", "## 3. Contracts", "- POST /pay: parties", ""].join("\n"),
+  });
+  assert.equal(auditArtifacts(docs).findings.filter((f) => f.check === "contract divergence").length, 0);
+  // the happy() fixture's repo spec points at the business spec — no -implementation parent, nothing fires
+  assert.equal(auditArtifacts(happy()).findings.filter((f) => f.check === "contract divergence").length, 0);
+});
+
+test("contractNames: bilingual heading, backticks and emphasis stripped, cut at the colon, file case kept", () => {
+  const text = "## Контракты\n- `POST /заказы`: выгрузка\n- **Лента**: строка\n\n## 4. Tests\n- Not a contract bullet";
+  assert.deepEqual(contractNames(text), ["POST /заказы", "Лента"]);
+  assert.deepEqual(contractNames("# no contracts\n"), []);
 });

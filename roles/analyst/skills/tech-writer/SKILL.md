@@ -62,8 +62,9 @@ is not a verdict — same bar as spec-review.
   date in days, derived from the slug file names (the same derivation as spec-review's
   cycle line, aggregated). A metric that costs no state: if acceptance starts taking
   longer, the table shows it before anyone complains.
-- **Review memory → CODESTYLE:** collect the `Recurring:` lines from the `*-quality`
-  and `*-audit` reports in the audited range; a finding class recurring in two or more
+- **Review memory → CODESTYLE:** collect the `Recurring:` lines from the `*-quality`,
+  `*-audit`, and `*-arch`
+  reports in the audited range; a finding class recurring in two or more
   reports is a candidate anti-pattern — propose a ready-to-paste rule for
   `CODESTYLE.md`'s Anti-patterns section (evidence: the findings' `file:line`s),
   applied only after the user's approval. That loop — review findings become
@@ -88,6 +89,12 @@ is not a verdict — same bar as spec-review.
   reports, by status — accepted / rejected / still proposed with their age; an
   amendment proposed in one review and still `proposed` in the next is re-raised to the
   user by name: the pipeline's undecided debts, not lost in old files.
+- **Architect card** — per completed feature chain: the plan's Decision-log rulings
+  and the executor report's ambiguous readings (how many decisions the specs left to
+  dev — the design side's own metric), the spec Amendments applied after approval,
+  and the hard-to-reverse records vs `docs/decisions/` (quote `adr`'s
+  `check-corpus.mjs` when the project keeps a corpus). A chain that left dev guessing
+  is the finding this card makes visible.
 - Present the findings to the user. Approved amendments go into the owning spec's
   **Amendments** section — the writer proposes, the user approves, nothing is silent.
   Unowned features go back upstream: the user decides between a brainstorm run and

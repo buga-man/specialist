@@ -316,6 +316,23 @@ test("spec chain: arch-review's -arch side report is neither a repo spec nor acc
     "arch-review's -arch report is a side report: 1 repo spec, acceptance still open",
   );
   assert.doesNotMatch(text, /2 repo spec/);
+  assert.doesNotMatch(
+    text,
+    /arch-review/,
+    "the design pass is done — its hint is gone",
+  );
+});
+
+test("spec chain: an executed plan of an unreviewed chain hints the design pass until an -arch report lands", () => {
+  const without = project({
+    "docs/specs/2026-11-01-dark-mode.md": spec("approved"),
+    "docs/specs/2026-11-03-dark-mode-implementation.md": spec("approved"),
+    "docs/specs/2026-11-04-dark-mode-api.md": spec("approved"),
+    "docs/plans/2026-11-05-dark-mode-api.md": "# plan\n",
+  });
+  const text = buildPlanContext(without);
+  assert.match(text, /next: spec-review/);
+  assert.match(text, /arch-review/, "no -arch report yet — the pointer names the design pass");
 });
 
 test("spec chain: open plan tasks win — the plan orientation is the current signal", () => {

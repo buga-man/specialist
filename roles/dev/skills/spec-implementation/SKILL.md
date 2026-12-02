@@ -98,7 +98,10 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 - Run the task's Verify commands from the plan and compare actual output with the expected
   result. A mismatch → debug the code or rule the plan wrong; record the ruling either way.
 - Run the repo's full test suite — a green new test is not a green suite. Any failure is
-  reported by name before moving on.
+  reported by name before moving on. When the project opts into `.suite-gate`, the hook
+  runs that suite at the commit: run the touched test files and the cheap checks here,
+  and let the gate's run be the full-suite pass — the same suite twice in one task is
+  minutes spent on nothing.
 - Commit with the plan's message. One task = one commit. Close the task in the plan
   file — add `- Done: <commit hash>` in its section (a `- [x]` checkbox is progress,
   not closure) — so progress survives the session, then take the next task.
@@ -152,45 +155,16 @@ surface.
 ## Receiving review findings
 
 Findings arrive from spec-review, code-review, and bug-hunt — receiving them is its own
-discipline, not a to-do dump:
-
-- **Verify before implementing**: read the finding's `file:line` at the current revision
-  and confirm the problem is real. A finding that does not reproduce goes back with the
-  evidence — not into a fix commit.
-- **Unclear stops all**: one finding you cannot interpret stops every fix — partial
-  understanding produces wrong implementations. Ask; never guess an intent.
-- **No performative agreement**: "you're absolutely right" and thanks add nothing —
-  actions speak. Fix it, or push back with specifics.
-- **YAGNI check**: before "implementing properly", grep what exists — the repo may
-  already carry the answer the finding asks for.
-- **Pushback is legitimate and one round**: a wrong finding is answered with evidence;
-  a lost pushback is conceded in one line and fixed.
+discipline, not a to-do dump. The protocol lives in `references/receiving-findings.md`;
+read it when the first findings arrive: verify before implementing, unclear stops all.
 
 ## Final report
 
-State what was implemented (tasks, commits), then the review points — a human or the next
-session reads only this list:
-
-- **Touched surface** — what the change reaches beyond its obvious paths, and where
-  regression risk now sits: shared modules and helpers touched, contracts their
-  consumers depend on, fixtures/config/data the change moved. The reviewer's starting
-  map — so a fresh session starts at the deep end, not by re-discovering the blast
-  radius. Empty is a claim too: "the change reaches nothing beyond its diff".
-- **Merge evidence** — show, don't claim: the exact test that failed before the change
-  and passes after (execution evidence outranks a screenshot; a screenshot outranks
-  prose), and one line of merge safety — the change is a one-way door (hard to roll
-  back) or a two-way one (cheap), with the blast radius named (the touched surface
-  above is that map).
-- **Decisions the specs did not cover** — behavior you added, and why.
-- **Ambiguous readings** — where a spec admits several readings: which one you implemented,
-  and what the alternative was. This is the one place a human is genuinely needed: the
-  oracle is the author's intent, not your reading of it.
-- **Deviations from the plan** — the rulings.
-- **Spec amendments** — changes made to the specs mid-implementation, each with its
-  approval trail.
-- **Unproven tests and deferred items** — tests that could not be proven falsifiable, and why.
-- **Self-review notes** — the spots the self-review pass could not resolve; the
-  reviewer's starting points, so a fresh session is not spent rediscovering them.
+State what was implemented (tasks, commits), then the review points — a human or the
+next session reads only that list. The section set lives in
+`references/final-report.md`: the touched surface, merge evidence, decisions the specs
+did not cover, ambiguous readings, deviations, amendments, unproven tests, self-review
+notes.
 
 ## Next
 

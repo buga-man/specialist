@@ -79,12 +79,14 @@ even if the producing role's skills are not installed on that side.
 | Transition | The artifact |
 |---|---|
 | analyst → architect | the business spec (`docs/specs/YYYY-MM-DD-<topic>.md`): intent, acceptance criteria, open questions |
+| analyst → qa | the approved business spec of a nontrivial feature — `test-analysis` probes it for holes before planning |
 | architect → dev | the system and repository specs (`...-implementation.md`, `...-<repo>.md`) plus the decision corpus (`docs/decisions/`) when one exists |
-| architect → qa | the Review focus: the failure modes the specs imply but no task tests |
+| architect → qa | the Review focus: the failure modes the specs imply but no task tests; the system and repo specs of a nontrivial feature — `test-analysis`'s second pass runs before planning |
+| architect → analyst | amendment proposals — claims of the business spec the present system contradicts (a System-context row that failed re-verification, a criterion today's system already satisfies) |
 | dev → architect | ruling candidates — `decision — why — what it costs if wrong` for the forks the specs did not decide |
 | qa → architect | contract violations and drift findings, inside the same report |
 | dev → qa | the executed plan — tasks with `Verify:` commands — plus the executor's report with its touched-surface map (what the change reaches beyond the diff, where regression risk sits) |
-| qa → dev | the findings report (`*-review` / `-quality` / `-audit`): every finding with a trigger scenario; the cases artifact (`docs/tests/*-cases.md`) — every command-graded case is a red-test candidate for the implementing task |
+| qa → dev | the findings report (`*-review` / `-quality` / `-audit` / `*-arch`): every finding with a trigger scenario; the cases artifact (`docs/tests/*-cases.md`) — every command-graded case is a red-test candidate for the implementing task |
 | qa → analyst | proposed amendments (spec gaps) inside the same report — the user approves them |
 | any → user | decisions only a human makes: changed intent, risk, scope |
 

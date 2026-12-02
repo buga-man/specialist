@@ -340,7 +340,8 @@ criteria, vague wording. A hole found in text costs minutes; the same hole in co
 costs days. The spec-side twin of `bug-hunt`: it assumes the spec is incomplete, not
 the code broken (there is no code yet).
 
-- **Input → output:** the spec chain (business primary, system/repo as context) →
+- **Input → output:** the spec chain, one tier per run (business first — before
+  system-thinking; system/repo specs second — before implementation-plan) →
   `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — holes (the unnamed case, as a question),
   missed criteria (ready to paste: EARS shape, must/should, a grader-typed `Verify:`),
   contradictions (both sides quoted), vague wording (the proposed decision table

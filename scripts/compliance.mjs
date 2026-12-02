@@ -398,6 +398,39 @@ export function vagueContractFindings(aPath, aSource, bPath, bSource) {
   return findings;
 }
 
+/** The reference mirrors ({mirrorRel, sourceRel, label}): a mirror is a derived
+ *  artifact — the original's full text must stay contained in the copy, or the
+ *  copy has silently drifted (compared newline-insensitively, like the roles
+ *  trees). Reads from disk when `readText` is not supplied; the tests inject
+ *  fixtures. */
+export function mirrorFindings(mirrors, readText) {
+  const read = readText ?? ((rel) => readFileSync(join(REPO_ROOT, rel), "utf8"));
+  const norm = (s) => s.replace(/\r\n/g, "\n");
+  const findings = [];
+  for (const { mirrorRel, sourceRel, label } of mirrors) {
+    let mirror, source;
+    try {
+      mirror = read(mirrorRel);
+    } catch {
+      findings.push(`${mirrorRel} — the ${label} mirror is missing`);
+      continue;
+    }
+    try {
+      source = read(sourceRel);
+    } catch {
+      findings.push(`${sourceRel} — the ${label} mirror's original is missing`);
+      continue;
+    }
+    if (!norm(mirror).includes(norm(source))) {
+      findings.push(
+        `${mirrorRel} no longer contains ${sourceRel} — the ` +
+          "mirror drifted; recopy the original (keep the mirror note at the top)",
+      );
+    }
+  }
+  return findings;
+}
+
 /** Uncommitted changes under skills/, as porcelain lines; null when git is unavailable
  *  or this is not a checkout — there is nothing to guard there. */
 export function dirtySkillFiles(root = REPO_ROOT) {
@@ -464,22 +497,32 @@ function main() {
     findings.push(...freshContextFindings(name, read(join("skills", name, "SKILL.md"))));
   }
 
-  // The EARS mirror: spec-review ships its own copy of brainstorm's reference so the
-  // quality bar travels with the qa plugin (which carries no brainstorm). The mirror
-  // is a derived artifact — the original's full text must stay contained in it, or the
-  // copy has silently drifted (compared newline-insensitively, like the roles trees).
-  {
-    const norm = (s) => s.replace(/\r\n/g, "\n");
-    const mirrorRel = "skills/spec-review/references/ears-patterns.md";
-    if (!existsSync(join(REPO_ROOT, mirrorRel))) {
-      findings.push(`${mirrorRel} — the EARS mirror is missing`);
-    } else if (!norm(read(mirrorRel)).includes(norm(read("skills/brainstorm/references/ears-patterns.md")))) {
-      findings.push(
-        `${mirrorRel} no longer contains brainstorm's references/ears-patterns.md — the ` +
-          "mirror drifted; recopy the original (keep the mirror note at the top)",
-      );
-    }
-  }
+  // The reference mirrors: a skill ships its own copy of another skill's
+  // reference so the doctrine travels with the role plugin that has no donor
+  // (spec-review carries the EARS bar without brainstorm; bug-hunt and
+  // arch-review carry the findings-report contract without code-review).
+  // A mirror is a derived artifact — the original's full text must stay
+  // contained in the copy, or it has silently drifted (compared
+  // newline-insensitively, like the roles trees).
+  findings.push(
+    ...mirrorFindings([
+      {
+        mirrorRel: "skills/spec-review/references/ears-patterns.md",
+        sourceRel: "skills/brainstorm/references/ears-patterns.md",
+        label: "EARS",
+      },
+      {
+        mirrorRel: "skills/bug-hunt/references/report-contract.md",
+        sourceRel: "skills/code-review/references/report-contract.md",
+        label: "report-contract",
+      },
+      {
+        mirrorRel: "skills/arch-review/references/report-contract.md",
+        sourceRel: "skills/code-review/references/report-contract.md",
+        label: "report-contract",
+      },
+    ]),
+  );
 
   // The vague-word contract between the two criteria scripts (see the function's
   // comment — the drift already happened once).
@@ -491,23 +534,6 @@ function main() {
       read(join("skills", "test-analysis", "scripts", "probe.mjs")),
     ),
   );
-
-  // The report-contract mirror: bug-hunt ships its own copy of code-review's reference
-  // so the findings-report doctrine travels with the audit reports even when
-  // code-review is not installed. Same contract as the EARS mirror: the original's
-  // full text must stay contained in the copy (newline-insensitively).
-  {
-    const norm = (s) => s.replace(/\r\n/g, "\n");
-    const mirrorRel = "skills/bug-hunt/references/report-contract.md";
-    if (!existsSync(join(REPO_ROOT, mirrorRel))) {
-      findings.push(`${mirrorRel} — the report-contract mirror is missing`);
-    } else if (!norm(read(mirrorRel)).includes(norm(read("skills/code-review/references/report-contract.md")))) {
-      findings.push(
-        `${mirrorRel} no longer contains code-review's references/report-contract.md — the ` +
-          "mirror drifted; recopy the original (keep the mirror note at the top)",
-      );
-    }
-  }
 
   // Directory and file names go into regexes below; a name with regex metacharacters
   // must match literally, not bend the pattern.

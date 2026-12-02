@@ -201,7 +201,10 @@ export function specChainBlock(projectDir) {
     } else if (topicPlans.length < repos.length) {
       line = `plans cover ${topicPlans.length}/${repos.length} repo spec(s) — continue with implementation-plan`;
     } else {
-      line = "plan(s) executed — next: spec-review (acceptance)";
+      const arch = specs.some((s) => s.rest.startsWith(`${T}-`) && s.rest.endsWith("-arch"));
+      line = arch
+        ? "plan(s) executed — next: spec-review (acceptance)"
+        : "plan(s) executed — next: spec-review (acceptance); a standard or cross-repo spec also gets arch-review's design pass";
     }
     const entry = { date: b.date, line: `spec-chain "${T}": ${line}.` };
     if (!newest || entry.date > newest.date) newest = entry;
