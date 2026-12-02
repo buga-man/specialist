@@ -1,4 +1,4 @@
-# Skills: what each of the twenty-nine does
+# Skills: what each of the thirty-one does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -14,6 +14,7 @@ decision to make.
 
 ```
 task → brainstorm → business spec
+      business spec (as-is claims load-bearing) → system-analysis → hardened spec (System context)
       business spec → system-thinking → system spec (repos, contracts, rollout)
             system spec → decompositor → repo spec
                   repo spec → implementation-plan → a task plan for an agent
@@ -25,6 +26,7 @@ task → brainstorm → business spec
 
 the design side (the architect role):
       decisions that outlive the feature → adr → the decision corpus
+      a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings
 
 the spec side of QA (shift left):
@@ -55,8 +57,8 @@ consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to a business spec and true documentation | brainstorm, kb-index, tech-writer, trace-audit, `role-analyst` |
-| `specialist-architect` | the business spec to system truth — specs, decisions, conformance | system-thinking, decompositor, adr, arch-review, `role-architect` |
+| `specialist-analyst` | a raw task to a business spec, its as-is picture, and true documentation | brainstorm, system-analysis, kb-index, tech-writer, trace-audit, `role-analyst` |
+| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, `role-dev` |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
@@ -78,7 +80,7 @@ out-of-role skills are then blocked until the user consents to a switch.
 - **The reviewer does not fix, the writer does not edit silently** — role independence
   matters more than speed.
 - **Scouts by explicit permission.** Skills whose stages split into independent
-  read-only missions — the recon trio (brainstorm, system-thinking, decompositor),
+  read-only missions — the recon quartet (brainstorm, system-analysis, system-thinking, decompositor),
   bug-hunt's parallel hunters, and the wide-pass consumers (spec-review, code-review,
   test-analysis, defect-triage, trace-audit) — parallelize through the `scouts`
   skill: one question asks permission and the count (`.spec-gate`'s `scouts: <N>`
@@ -86,7 +88,7 @@ out-of-role skills are then blocked until the user consents to a switch.
   or no host support means the same missions run sequentially. Scouts read — never
   edit; their reports are hypotheses until re-verified in the main context.
 - **Slug navigation.** All artifacts of a feature carry its slug: `docs/specs/YYYY-MM-DD-<topic>*`
-  (business spec, `-implementation`, `-<repo>`, `-<repo>-review`; review reports —
+  (business spec, `-implementation`, `-<repo>`, `-<repo>-review`, `-context`; review reports —
   `-<repo>-quality`, `-<repo>-audit`) and `docs/plans/YYYY-MM-DD-<topic>-<repo>.md`. The
   whole chain is one glob: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.
 - Content is written in the team's working language; the skills themselves are in English.
@@ -126,6 +128,30 @@ proposed instead of a question), and turns it all into a business spec.
 - **When:** any new task/feature; phrases "gather requirements", "make a spec".
 - **Not for:** bugs — those belong to root-cause.
 
+## system-analysis — business spec → the hardened as-is picture
+
+**Why:** the spec's claims about today's system are hypotheses, and a criterion that
+silently assumes today's behavior is a trap the acceptance stage springs later. The
+skill verifies the draft against how the system behaves now — in the business's lens:
+actors, business flows, data the business owns, integrations, constraints — and writes
+the picture back into the spec's System context, each row cited. Contradictions
+between the spec and the found behavior are the product: each becomes a sharpened
+criterion, a scope correction, or a question. The business-lens twin of
+system-thinking's unmentioned-work hunt — found here, it costs a question; found
+there, it costs a rework.
+
+- **Input → output:** a drafted business spec → the same spec, hardened (System context
+  filled, criteria sharpened; an oversized picture earns
+  `docs/specs/YYYY-MM-DD-<topic>-context.md`, cross-linked both ways)
+- **Key rule:** as-is only — no repositories, no contracts, no change placement, no
+  technology choices; a solution idea found mid-analysis is recorded as a finding for
+  system-thinking, never designed here. The citation discipline is the architect's,
+  reused verbatim (`[found]`/`[assumption: why]`/`[ambiguous]`).
+- **When:** the spec bets on the present system — several subsystems, data migration,
+  integration-heavy, NFR-sensitive; "system analysis", "analyze the system behind the
+  spec".
+- **Not for:** what and why (brainstorm), how to change it (system-thinking).
+
 ## system-thinking — business spec → system spec
 
 **Why:** the main value is finding work the spec is silent about: a frontend for a
@@ -139,6 +165,8 @@ recon fans out through the `scouts` skill — one scout per repo under the share
 grant-and-charter protocol (sanitized prompts, artifacts never conversations).
 
 - **Input → output:** business spec → `docs/specs/YYYY-MM-DD-<topic>-implementation.md`
+  (the spec's System context — system-analysis's verified as-is picture — is re-verified
+  at repo level here; a failed row bounces back as an amendment proposal)
 - **Key rule:** architectural decisions and behavior changes are **always** discussed with
   the user explicitly (alternatives + trade-offs + a recommendation) — never slipped in as
   a "default". Decisions are recorded in a fixed shape — context → decision →
@@ -150,7 +178,7 @@ grant-and-charter protocol (sanitized prompts, artifacts never conversations).
   separate sub-list in Decisions — each with the date, the rejected reversible
   alternative, and the revert cost; they outlive the feature and are read first
   downstream.
-- **When:** "system analysis", "how do we implement this", "which repositories are affected".
+- **When:** "the system spec", "how do we implement this", "which repositories are affected".
 
 ## decompositor — system spec → repo specs
 
@@ -187,6 +215,28 @@ place a fresh session, a reviewer, or arch-review reads architecture memory from
   initializing the corpus and writing every record are the user's decisions.
 - **When:** "record this decision", "this choice will outlive the feature", "why did we
   pick X — is it written anywhere".
+
+## arch-prototyping — an unsettled design fork → a measured verdict
+
+**Why:** some forks do not yield to analysis — two real approaches survive, the
+trade-offs are real on both sides, and no document decides it. Opinion is not
+evidence: the skill builds the smallest honest prototype of each approach to the same
+depth, measures the deciding dimension against a losing condition written before
+building, and records the verdict where the decision lives. Serves system-thinking's
+hard rule (an architecture decision carries at least two real approaches) when the
+discussion stalls on what the trade-off actually costs.
+
+- **Input → output:** an open design fork → a verdict in the spec's decision section or
+  `docs/decisions/` (the prototype's numbers are the evidence)
+- **Key rule:** the prototype is evidence, never product — scratch branch, no tests, no
+  polish, never merges; the branch is discarded once the verdict is recorded. Both
+  approaches losing to the bar is also a result — the constraint that killed them goes
+  back to the user with the fork.
+- **When:** feasibility, performance, migration behavior, integration cost — empirical
+  questions docs and code cannot answer; "prototype this fork", "spike both
+  approaches".
+- **Not for:** preference questions (ask the user), cheap forks (recommend and move
+  on), the first honest version of the product (spec-implementation's business).
 
 ## implementation-plan — repo spec → a task plan for an agent
 

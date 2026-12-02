@@ -1,6 +1,6 @@
 # specialist-architect
 
-The architect role of the specialist framework — the business spec to system truth: implementation specs (repositories, contracts, blast radius), per-repository specs, decision records for what outlives the feature, and design-conformance review. The business spec binds the architect; the system and repo specs bind dev; the plan is its argument. Skills-only plugin; the guards ship with the full specialist bundle.
+The architect role of the specialist framework — the business spec to system truth: implementation specs (repositories, contracts, blast radius), per-repository specs, decision records for what outlives the feature, feasibility prototyping for the forks analysis cannot settle, and design-conformance review. The business spec binds the architect; the system and repo specs bind dev; the plan is its argument. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
@@ -8,6 +8,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `system-thinking`
+- `arch-prototyping`
 - `decompositor`
 - `adr`
 - `arch-review`

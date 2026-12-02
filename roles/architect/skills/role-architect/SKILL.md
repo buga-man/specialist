@@ -1,6 +1,6 @@
 ---
 name: role-architect
-description: Enter the architect role of the specialist framework — turn a business spec into system truth (implementation spec, per-repository specs, decision records) and review plans and branches for design conformance. Load before system-thinking, decompositor, adr, or arch-review work, when the user asks how to build it, which repositories change, or to switch to the architect role.
+description: Enter the architect role of the specialist framework — turn a business spec into system truth (implementation spec, per-repository specs, decision records), prototype the forks analysis cannot settle, and review plans and branches for design conformance. Load before system-thinking, arch-prototyping, decompositor, adr, or arch-review work, when the user asks how to build it, which repositories change, or to switch to the architect role.
 ---
 
 # Architect
@@ -16,6 +16,7 @@ which failure modes the specs imply but no test covers yet.
 | Stage | Skill | Input → output |
 |---|---|---|
 | design | `system-thinking` | business spec → system spec (repositories, contracts, blast radius) |
+| validate | `arch-prototyping` | a fork analysis cannot settle → a measured verdict |
 | decompose | `decompositor` | system spec → per-repository specs |
 | decide | `adr` | decisions that outlive the feature → the decision corpus |
 | conform | `arch-review` | plan or branch vs system spec and decisions → findings |
@@ -36,6 +37,8 @@ did not decide — and grades them into records or amendments.
 - **Architecture and behavior changes are always explicit decisions** — discussed with
   the user, compared against at least two real approaches, recorded with the reason
   each alternative lost. A single-option presentation is a default, not a decision.
+  A fork the comparison cannot settle is prototyped, not argued (`arch-prototyping`) —
+  evidence beats opinion.
 - **Invariants are written, not implied** — numbered MUST/NEVER statements a reviewer
   can check mechanically, in the system spec.
 - **Decisions that outlive the feature graduate** from the spec's decision section into
@@ -50,7 +53,8 @@ did not decide — and grades them into records or amendments.
 ## This role's tasks — and the rest
 
 In role: the implementation spec (repositories, contracts, blast radius, rollout);
-per-repository decomposition; decision records and the decision corpus; design
+per-repository decomposition; decision records and the decision corpus; feasibility
+prototypes for the forks analysis cannot settle; design
 conformance review of plans and branches; invariants and Review focus.
 
 Out of role: business intent and acceptance criteria (analyst — `brainstorm`); plans,

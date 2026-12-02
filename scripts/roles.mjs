@@ -22,6 +22,7 @@ export const ROLE_MAP = {
   roles: {
     analyst: [
       "brainstorm",
+      "system-analysis",
       "kb-index",
       "tech-writer",
       "trace-audit",
@@ -29,6 +30,7 @@ export const ROLE_MAP = {
     ],
     architect: [
       "system-thinking",
+      "arch-prototyping",
       "decompositor",
       "adr",
       "arch-review",
@@ -61,13 +63,14 @@ export const ROLE_MAP = {
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a raw task to a business spec and " +
-    "documentation that stays true to the code. Skills-only plugin; the guards ship with " +
-    "the full specialist bundle.",
+    "The analyst role of the specialist framework — a raw task to a business spec, the " +
+    "as-is system picture behind it (system analysis), and documentation that stays true " +
+    "to the code. Skills-only plugin; the guards ship with the full specialist bundle.",
   architect:
     "The architect role of the specialist framework — the business spec to system truth: " +
     "implementation specs (repositories, contracts, blast radius), per-repository specs, " +
-    "decision records for what outlives the feature, and design-conformance review. The " +
+    "decision records for what outlives the feature, feasibility prototyping for the " +
+    "forks analysis cannot settle, and design-conformance review. The " +
     "business spec binds the architect; the system and repo specs bind dev; the plan is " +
     "its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
   dev:

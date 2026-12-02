@@ -10,6 +10,7 @@ and the skills can be used without installing the plugin.
 
 ```
 task → brainstorm → business spec
+      business spec (as-is claims load-bearing) → system-analysis → hardened spec (System context)
       business spec → system-thinking → system spec (repositories, contracts, rollout)
             system spec → decompositor → repo spec (files, patterns, tests, repo docs)
                   repo spec → implementation-plan → task plan (tasks for the agent)
@@ -20,6 +21,7 @@ task → brainstorm → business spec
 
 the design side (the architect role):
       decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
+      a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
 
 the spec side of QA (shift left):
@@ -43,9 +45,11 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | Skill | Input → Output |
 |---|---|
 | `brainstorm` | raw task → business spec (no code; the frontier interview — every askable question in one batch, recomputed each round, ≤10 per round ordered by what they move — scope > security/privacy > UX > technical detail, assumptions proposed below that line; every must criterion carries its `Verify:` and a `Must-not:` boundary — check-criteria enforces; business cases as P1/P2/P3 slices where the P1 tier alone is shippable; ≤3 blocking open questions or the picture is not one yet) |
+| `system-analysis` | drafted business spec → the hardened spec (the as-is picture — actors, business flows, data the business owns, integrations, constraints — written back into System context, each row cited; contradictions become sharpened criteria, scope corrections, or questions; as-is only — repositories, contracts, and change placement belong to system-thinking) |
 | `system-thinking` | business spec → system spec (which repositories change, contracts, blast radius; architecture changes are always explicit; contracts carry a completeness checklist and breaking/additive classification) |
 | `decompositor` | system spec → repo spec (change sites, repo patterns, anchor snippets) |
 | `adr` | decisions that outlive the feature → the corpus `docs/decisions/NNNN-<slug>.md` + index (the offer rule — all three: hard to reverse, surprising without context, a real trade-off, weighed against named alternatives; the lifecycle proposed → accepted → superseded-by, append-only; two consent gates — corpus init and every record; intake: the spec records the feature outgrew and dev's implementation rulings — a ruling that dies with the merge was a decision made in secret) |
+| `arch-prototyping` | an unsettled design fork → a measured verdict (the smallest honest prototype of each approach to the same depth; the losing condition written before building; the verdict into the spec's decisions or `docs/decisions/`, the prototype's numbers as the evidence; the prototype never merges — scratch branch, discarded after the verdict) |
 | `implementation-plan` | repo spec → task plan for the agent (vertical slices demoable on their own, Verify "command → expected result", one task = one commit; `- Blocked by:` edges worked as a frontier; a wide refactor sequences expand–contract — green batches, the contract last) |
 | `change-impact` | planned change → blast radius before the edit (six questions in order — code, data, interfaces, tests, docs, release; a written before-list) · diff vs promised scope after (outside it — justify or revert; a silently dropped before-item is a finding) |
 | `spec-implementation` | plan → code (tests first, the spec as the oracle: spec > test > code; three-tier deviations; receiving review findings is its own discipline — verify before implementing, unclear stops all; a self-review pass against the reviewers' checklists, and merge evidence — the test that failed before and passes after, the one-way/two-way door named) |
@@ -93,7 +97,7 @@ plans). The whole chain of one feature is one glob away:
 `ls docs/specs/*<topic>* docs/plans/*<topic>*`; in addition, the header of each spec
 carries direct links to its parent specs. Spec YAML metadata (`id`/`parent`/`children`)
 is bidirectional: the skill creating a downstream artifact immediately appends its id to
-the parent's `children` (for multi-leaf system analysis — to the `children` of the
+the parent's `children` (for multi-leaf system specs — to the `children` of the
 package's README page); `children: []` on a parent that has child documents is a
 traceability defect — spec-review and tech-writer check for it.
 
@@ -171,7 +175,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 - [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all twenty-nine skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-one skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all thirteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -273,8 +277,8 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from a raw task to a business spec and true documentation | `brainstorm`, `kb-index`, `tech-writer`, `trace-audit`, `role-analyst` |
-| `specialist-architect` | from the business spec to system truth — specs, decisions, conformance | `system-thinking`, `decompositor`, `adr`, `arch-review`, `role-architect` |
+| `specialist-analyst` | from a raw task to a business spec, its as-is picture, and true documentation | `brainstorm`, `system-analysis`, `kb-index`, `tech-writer`, `trace-audit`, `role-analyst` |
+| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `role-dev` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `test-design`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa` |
 
