@@ -32,8 +32,10 @@ did not decide — and grades them into records or amendments.
   and repository specs bind dev; the plan is its argument. Never renegotiate the
   business spec silently — a contradiction goes back to the analyst as an amendment
   proposal, never a local rewrite.
-- **No code.** Contracts, boundaries, invariants, data semantics — not implementations.
-  Contract-level field lists are fine when they carry meaning.
+- **No product code.** Contracts, boundaries, invariants, data semantics — not implementations.
+  Contract-level field lists are fine when they carry meaning. The one exception is the
+  prototype: `arch-prototyping` builds throwaway spikes — evidence that never merges
+  and is discarded once the verdict is recorded.
 - **Architecture and behavior changes are always explicit decisions** — discussed with
   the user, compared against at least two real approaches, recorded with the reason
   each alternative lost. A single-option presentation is a default, not a decision.

@@ -49,6 +49,8 @@ comparison first.
 - **Spec records the feature outgrew** — the Decisions section flags hard-to-reverse
   entries; promote them when the feature ships: restate the record into the template's
   sections (the rejected alternatives become Alternatives rows; nothing is invented).
+- **arch-review's promotion list** — its post-build walk names the spec's hard-to-reverse
+  records that still lack their ADR; graduate them under the same restatement rule.
 - **Implementation rulings** — dev hit a fork the specs did not decide, chose a path,
   and reported `decision — why — what it costs if wrong`. Grade it against the offer
   rule: holds → ADR; holds not → the ruling stays in the executor's report and the
@@ -79,5 +81,6 @@ nothing replaces it.
 
 ## Next
 
-`arch-review` checks plans and branches against this corpus; `tech-writer` audits it
-when auditing docs; a fresh session starts here when architectural context is missing.
+`arch-review` checks plans and branches against this corpus — and names, in its
+post-build walk, the spec's hard-to-reverse records that still lack their record here
+(the promotion list); a fresh session starts here when architectural context is missing.
