@@ -317,9 +317,14 @@ export function extractAnchor(body) {
   return best;
 }
 
-/** sha1 of a text, hex — the fingerprint of a document. */
+/** sha1 of a text, hex — the fingerprint of a document. Line endings are normalized
+ *  before hashing: git autocrlf rewrites LF to CRLF on checkout on Windows, and a
+ *  fingerprint that moves with the checkout marks the whole corpus stale after every
+ *  branch switch. The content is the contract, not its line endings. */
 export function computeHash(content) {
-  return createHash("sha1").update(String(content ?? ""), "utf8").digest("hex");
+  return createHash("sha1")
+    .update(String(content ?? "").replace(/\r\n?/g, "\n"), "utf8")
+    .digest("hex");
 }
 
 /** The directory of a posix path; "" for a file in the project root. */

@@ -10,6 +10,7 @@ import {
   buildRecord,
   buildSections,
   compareIndex,
+  computeHash,
   dependencyCycles,
   didYouMean,
   extractAnchor,
@@ -914,4 +915,13 @@ test("terms: stop words of both languages are not stored", () => {
   assert.equal(terms["и"], undefined);
   assert.equal(terms["в"], undefined);
   assert.equal(terms["pallets"], 1);
+});
+
+test("computeHash: line endings are normalized — a git recheckout does not move the fingerprint", () => {
+  const lf = "# Title\n\nBody line.\n";
+  const crlf = "# Title\r\n\r\nBody line.\r\n";
+  const cr = "# Title\r\rBody line.\r";
+  assert.equal(computeHash(crlf), computeHash(lf));
+  assert.equal(computeHash(cr), computeHash(lf));
+  assert.notEqual(computeHash(lf), computeHash("# Title\n\nAnother body.\n"));
 });
