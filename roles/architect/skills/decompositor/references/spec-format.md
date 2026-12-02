@@ -9,6 +9,7 @@ id: <topic>-<repo>         # unique artifact id — follow the sibling docs' con
 parent: <system-spec-id>   # for a multi-page system spec: the package README's id
 children: []               # plans — appended by implementation-plan
 depends-on: []             # sibling specs this one waits for: <id>#<section> — each with a one-line reason
+decisions: []              # ADR ids graduated from this spec — kept in sync with docs/decisions/
 status: draft              # draft / approved
 last-updated: YYYY-MM-DD
 ---
@@ -40,18 +41,31 @@ UI changes carry an elements table (element | type | visible when | label | beha
 Each contract from the system spec as seen from this repo: what it
 implements or consumes, key semantics.
 
-## 4. Tests
-What to test and how this repo tests (frameworks, locations, conventions).
+## 4. Invariants this repo upholds (optional)
+The system spec's numbered MUST/NEVER statements this repo's changes must
+preserve — each restated repo-locally with its checking path (a test, a
+contract test — name it, the same bar the system spec holds). An invariant
+no repo upholds, or one with no repo-side check, is raised upstream — never
+absorbed silently.
 
-## 5. Order and dependencies
+## 5. Tests
+What to test and how this repo tests (frameworks, locations, conventions);
+a test per invariant this spec carries.
+
+## 6. Order and dependencies
 Which other repos' changes this waits for; what waits for this repo.
 
-## 6. Open questions
+## 7. Review focus (optional — carried from the system spec)
+The failure modes this repo's seams carry from the system spec's Review
+focus — each naming its owning downstream artifact (a test-design case, a
+plan task's extra check) or marked unowned. Empty is honest; missing is not.
+
+## 8. Open questions
 | # | Question | Working assumption | Risk if wrong | Blocking |
 
-## 7. Decisions and rationale
+## 9. Decisions and rationale
 
-## 8. Amendments
+## 10. Amendments
 Append-only log of approved changes to this spec (a spec may change — never silently):
 - YYYY-MM-DD: <what and why> (approved by <user>, source: <task or ruling>)
 ```

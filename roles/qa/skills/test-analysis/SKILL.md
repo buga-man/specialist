@@ -12,10 +12,12 @@ it is a gaps report: named holes, criteria the spec should have but does not, an
 corner cases nobody wrote down — each as a ready-to-paste criterion the analyst can
 accept as an amendment.
 
-Runs best on a draft or freshly approved spec, before implementation-plan. Works on
-the business spec (criteria, cases) with the system/repo specs as context (contracts,
-element tables). A trivial fix skips this skill (the fast lane); a cross-repo contract
-change never does.
+Runs twice in a feature's life, once per spec tier: on the **business spec** after
+brainstorm and before `system-thinking` (criteria, business cases, glossary), and on
+the **system and repo specs** before `implementation-plan` (contract error tables,
+elements tables, repo-side seams). The passes share the probe and the axes; the second
+works the mining surfaces the first did not have. A trivial fix skips this skill (the
+fast lane); a cross-repo contract change never does.
 
 ## Flow
 
@@ -26,11 +28,12 @@ change never does.
 
 ## 1. Read the chain
 
-- The business spec is the primary target: criteria, business cases, open questions.
-- The system/repo specs supply the mining surface (contract error tables, field lists,
-  UI elements tables) and the checks of the formal pass: contradictions between
-  documents, an error row no criterion covers, a term used but never defined in the
-  glossary.
+- The target is the tier this run is for (see above): the business spec — criteria,
+  business cases, open questions — on the first run; the system and repo specs —
+  contract error tables, field lists, UI elements tables — on the second.
+- The rest of the chain is context and the formal pass's check surface:
+  contradictions between documents, an error row no criterion covers, a term used
+  but never defined in the glossary.
 - A `docs/tests/*-cases.md` artifact for this topic, when one exists, joins the
   surface — the gaps report and the cases artifact must not disagree about coverage.
 
@@ -106,7 +109,8 @@ rows; a change here lands there in the same edit, or the two skills drift.
 
 The six mining sources (§4) and the five axes (§5) are independent readers —
 each walks its own surface of the same spec. A wide spec may fan them out
-read-only through the `scouts` skill (grant first; no grant — sequential): one
+read-only through the `scouts` skill (grant first; no grant — sequential;
+every scout a fresh context): one
 scout per source or per axis, each returning its raw candidates — holes as
 questions, mined criteria with their evidence line. What stays central
 regardless: the mined-criteria diff and its dedupe (strike what the spec already

@@ -46,6 +46,14 @@ const BLOCKED_BY_RE = /^(\s*-\s*Blocked by:\s*open question #(\d+) in (.+?)\s*)$
 const PLAN_SOURCE_RE = /^-\s*Source:\s*\[(?:repo|system|business) spec §(\d+)\]/i;
 const SECTION_HEADING_RE = /^#{2,4}\s+(\d+)\.\s/;
 
+/** The Contracts section heading, bilingual — the same bar as the criteria
+ *  heading: prefix stems, not \b. A qualifier before the word is tolerated
+ *  ("Repo-side contracts"); sections live at ## or deeper (an H1 ending in
+ *  "contracts" is a title, not the section). Cyrillic branches stay prefix
+ *  stems (ASCII \b). */
+const CONTRACTS_HEADING_RE =
+  /^#{2,6}\s*(?:\d+[.\s]*)?\s*(?:.*\s)?(?:contracts\b|контракт[а-яё]*)/i;
+
 /** The §N numbers a plan's task Source lines cite. */
 export function citedSections(planText) {
   const nos = [];
@@ -54,6 +62,25 @@ export function citedSections(planText) {
     if (m) nos.push(Number(m[1]));
   }
   return nos;
+}
+
+/** The contract names a spec's Contracts section declares: the heads of the
+ *  top-level `- ` bullets, cut at the first colon, emphasis stripped — in the
+ *  file's own case (the comparison lowercases, the report quotes). [] when
+ *  the section is absent or empty. */
+export function contractNames(text) {
+  const section = sectionLines(String(text ?? "").split(/\r?\n/), CONTRACTS_HEADING_RE);
+  if (section === null) return [];
+  const names = [];
+  for (const line of section) {
+    const m = /^- (.+)$/.exec(line);
+    if (!m) continue;
+    const head = m[1];
+    const cut = head.search(/[:：]/);
+    const name = (cut === -1 ? head : head.slice(0, cut)).replace(/[*`_]/g, "").trim();
+    if (name) names.push(name);
+  }
+  return names;
 }
 
 /** The numbered section headings a spec actually carries. */
@@ -195,6 +222,21 @@ export function auditArtifacts(docs) {
   for (const spec of docs.specs) {
     for (const no of mustsWithoutVerify(spec.text)) {
       say(spec.name, "orphan criteria", `criterion ${no} (must) has no Verify — it can never produce an evidence-backed verdict`);
+    }
+  }
+
+  // Contract divergence: a repo spec declaring a contract the system spec
+  // (its parent) does not carry is a contract renegotiated below the level
+  // that owns contracts — decompositor's own rule, made mechanical.
+  for (const file of chain) {
+    const upstream = file.fm.parent ? byId.get(file.fm.parent) : null;
+    if (!upstream || !/-implementation/.test(base(upstream.name))) continue;
+    const systemNames = new Set(contractNames(upstream.text).map((n) => n.toLowerCase()));
+    if (!systemNames.size) continue;
+    for (const name of contractNames(file.text)) {
+      if (!systemNames.has(name.toLowerCase())) {
+        say(file.name, "contract divergence", `repo-side contract "${name}" has no counterpart in the system spec ${upstream.name} — a contract renegotiated below the level that owns contracts`);
+      }
     }
   }
 

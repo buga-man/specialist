@@ -116,6 +116,10 @@ keep the analysis (stage 4) in the main context. The specifics:
 ## 6. Write the spec — only when everything forms one picture
 
 - If a decision is still open and it blocks the design, the spec is not ready: say exactly what is missing.
+- The mechanical half of the contract bar runs before saving:
+  `node "<skill-dir>/scripts/check-contracts.mjs" <spec-path>` — the contract
+  checklist, breaking-without-migration, invariant sources and checking paths;
+  fix what it names.
 - Save as `docs/specs/YYYY-MM-DD-<topic>-implementation.md` next to the business spec; cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
 - At ship time, the spec's hard-to-reverse decision records that the feature outlives
