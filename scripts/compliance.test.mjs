@@ -10,12 +10,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCatalog,
+  dirtySkillFiles,
   extractConstStatement,
   freshContextFindings,
   parseFrontmatterStrict,
   validateRouter,
   vagueContractFindings,
   validateSkill,
+  wipGuardFindings,
 } from "./compliance.mjs";
 import { roleNames } from "./roles.mjs";
 
@@ -218,4 +220,21 @@ test("the vague-word contract holds in the real repo pair", () => {
     ),
     [],
   );
+});
+
+test("wip guard: only a fix over a dirty skills/ is refused; --force and clean trees pass", () => {
+  const dirty = [" M skills/alpha/SKILL.md", "?? skills/beta/"];
+  assert.deepEqual(wipGuardFindings(false, false, dirty), []);
+  assert.deepEqual(wipGuardFindings(true, false, []), []);
+  assert.deepEqual(wipGuardFindings(true, false, null), []);
+  assert.deepEqual(wipGuardFindings(true, true, dirty), []);
+  const refused = wipGuardFindings(true, false, dirty);
+  assert.equal(refused.length, 4);
+  assert.match(refused[0], /2 uncommitted change/);
+  assert.match(refused.at(-1), /--force/);
+});
+
+test("wip guard: dirtySkillFiles sees this checkout's skills/ without throwing", () => {
+  const lines = dirtySkillFiles();
+  assert.ok(lines === null || Array.isArray(lines));
 });
