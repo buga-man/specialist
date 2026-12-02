@@ -12,9 +12,17 @@ verdict belongs to qa and the user.
 
 ## Pre-build — the plan against the system spec
 
+The pass scales with the system spec's blast-radius class (system-thinking's):
+**standard** and **large/cross-repo** specs run it in full, the plan is checked
+before Task 1; a **small** spec runs the contract-and-decisions rows only; a
+**trivial** spec's plan skips the walk — the fast lane owns such work.
+`implementation-plan` hands the plan over when the class calls for it.
+
 1. Read the system spec and the plan. Read the decision corpus when the project keeps
    one (`docs/decisions/`) — and the spec's own hard-to-reverse decision records count
-   as decisions for this walk even with no corpus on disk.
+   as decisions for this walk even with no corpus on disk. Run system-thinking's
+   `check-contracts.mjs` over the spec first — its findings are the incompleteness
+   list made mechanical; quote them.
 2. Walk the spec contract by contract: each appears in the plan **as written** —
    semantics, error handling, compatibility class, as far as the spec states them. A
    contract element the plan restates more weakly than the spec (a dropped header, a
@@ -49,6 +57,16 @@ verdict belongs to qa and the user.
 
 - Every finding carries: what diverges, from which spec section or ADR, the trigger
   scenario, and the cheapest way back into conformance.
+- Findings live in a table — `location | class | severity | source` — severity on the
+  review scale (blocker / worth fixing / note): a violated Invariant or a renegotiated
+  contract is a blocker, the rest by their hurt. The table follows the **report
+  contract** (`references/report-contract.md`): the 50-row cap with its overflow
+  line, dedup on filing (the key is the divergence), the re-verification trio and
+  its `Re-verified:` header, the `Recurring:` memory line — the same blocks the
+  `-quality` and `-audit` reports carry while they re-verify each other.
+- **The walk converges or says so**: a re-walk of a fixed plan or branch that adds
+  no findings is terminal — `Converged: walk N` in the header; filler findings to
+  look busy have stopped the review. Until then every report names what is open.
 - Load-bearing findings get an adversarial pass: a fresh scout tries to refute each
   critical one before it ships (see the `scouts` skill; with no grant, re-derive the finding's case
   from its cited evidence once and mark it `unrefuted` — honest labeling beats a quiet
