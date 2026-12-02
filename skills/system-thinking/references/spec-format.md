@@ -9,6 +9,7 @@ id: <topic>                # unique artifact id — follow the sibling docs' con
 parent: <business-spec-id>
 children: []               # repo specs — appended by decompositor
 depends-on: []             # lateral needs: <sibling-id>#<section> — each with a one-line reason in prose
+decisions: []              # ADR ids graduated from this spec — kept in sync with docs/decisions/ (check-corpus walks it both ways)
 status: draft              # draft / approved
 last-updated: YYYY-MM-DD
 ---
