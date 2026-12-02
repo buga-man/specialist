@@ -88,7 +88,9 @@ question.
   until it sharpens.
 - **A decision that resists prose gets a prototype**: a throwaway artifact the user reacts
   to beats a paragraph they puzzle over. It lives on a throwaway branch, never in the
-  spec — the spec records the verdict and links the branch as the decision's primary source.
+  spec — the spec records the verdict and links the branch as the decision's primary
+  source. The architect-side twin is `arch-prototyping` — a design fork is prototyped
+  for measurement, not for reaction.
 - **The builder check before saving**: hand the draft to a fresh scout (see Scouts) reading
   it as a builder who cannot ask the author — only "places you would have to guess, and a
   wrong guess would matter" come back, ranked; answer them or convert them to explicit

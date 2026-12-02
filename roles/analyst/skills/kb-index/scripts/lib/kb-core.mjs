@@ -317,9 +317,14 @@ export function extractAnchor(body) {
   return best;
 }
 
-/** sha1 of a text, hex — the fingerprint of a document. */
+/** sha1 of a text, hex — the fingerprint of a document. Line endings are normalized
+ *  before hashing: git autocrlf rewrites LF to CRLF on checkout on Windows, and a
+ *  fingerprint that moves with the checkout marks the whole corpus stale after every
+ *  branch switch. The content is the contract, not its line endings. */
 export function computeHash(content) {
-  return createHash("sha1").update(String(content ?? ""), "utf8").digest("hex");
+  return createHash("sha1")
+    .update(String(content ?? "").replace(/\r\n?/g, "\n"), "utf8")
+    .digest("hex");
 }
 
 /** The directory of a posix path; "" for a file in the project root. */
@@ -561,7 +566,16 @@ export function resolveRefs(records, keys) {
           }
           const dir = dirOf(record.path);
           const here = candidates.filter((candidate) => dirOf(candidate) === dir);
-          const winner = here.length === 1 ? here[0] : candidates.length === 1 ? candidates[0] : null;
+          // Domain scoping (2026-12-01): two product domains (okk-documentation,
+          // r&d-documentation) number their BR/UC/SPEC ids independently, so a
+          // bare "BR-014" yields one candidate per domain. Prefer the candidate
+          // from the referrer's own top-level domain before falling back to the
+          // global single-candidate case.
+          const domain = record.path.split(/[\\/]/)[0];
+          const sameDomain = candidates.filter((candidate) => candidate.split(/[\\/]/)[0] === domain);
+          let pool = here.length > 0 ? here : candidates;
+          if (pool.length > 1 && sameDomain.length === 1) pool = sameDomain;
+          const winner = pool.length === 1 ? pool[0] : null;
 
           if (winner) {
             resolved++;
@@ -574,7 +588,7 @@ export function resolveRefs(records, keys) {
               key,
               value,
               resolved: null,
-              candidates: (here.length > 1 ? here : candidates).sort(),
+              candidates: pool.sort(),
             });
           }
         }
