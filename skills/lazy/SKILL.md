@@ -1,6 +1,6 @@
 ---
 name: lazy
-description: Lazy senior developer discipline — the smallest change that fully satisfies the spec, maximal reuse, and no deliberation loops. Use for any coding task (writing, fixing, refactoring, choosing dependencies) and when the user says "be lazy", "simplest", "yagni" — or complains about over-engineering, bloat, or the agent burning tokens on thinking that produces nothing.
+description: Lazy senior developer discipline — the smallest change that fully satisfies the spec, maximal reuse, and no deliberation loops. Use for any coding task (writing, fixing, refactoring inside a task, choosing dependencies) and when the user says "be lazy", "simplest", "yagni" — or complains about over-engineering, bloat, or the agent burning tokens on thinking that produces nothing. A standalone structural improvement with no plan or spec belongs to `refactor`.
 ---
 
 # Lazy
