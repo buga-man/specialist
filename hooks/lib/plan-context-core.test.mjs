@@ -365,6 +365,18 @@ test("spec chain: a fast-lane quick plan and unrelated specs do not join chains"
   assert.match(text, /business spec approved/); // "other-thing" is not dark-mode's plan
 });
 
+test("spec chain: a standalone refactor plan does not count as the topic's task plan", () => {
+  const dir = project({
+    "docs/specs/2026-11-01-dark-mode.md": spec("approved"),
+    "docs/specs/2026-11-01-dark-mode-implementation.md": spec("approved"),
+    "docs/specs/2026-11-01-dark-mode-web.md": spec("approved"),
+    "docs/plans/2026-11-02-dark-mode-refactor.md": "# refactor\n",
+  });
+  const text = buildPlanContext(dir);
+  // the refactor plan is not a task plan — the chain still asks for implementation-plan
+  assert.match(text, /next: implementation-plan/);
+});
+
 test("spec chain: an uppercase .MD suffix is still a slug — a Windows filesystem makes it real", () => {
   const dir = project({ "docs/specs/2026-11-01-dark-mode.MD": spec("approved") });
   const text = buildPlanContext(dir);
