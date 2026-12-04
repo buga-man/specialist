@@ -434,3 +434,54 @@ places at 0.49.0; the release merged to main and tagged; the plugin cache rebuil
 - **A 32nd skill is permanent maintenance surface.** That is the price §6 exists to
   decide whether to pay — the ruling (2026-12-04) pays it knowingly, and the live
   record settles it.
+
+## 13. A/B record (2026-12-04)
+
+The clean room per §7: one fixture (215 lines, Node, `node --test`), two copies; the
+with-skill run read `skills/refactor/SKILL.md` from the working tree and followed it;
+the baseline worked without any skill file. Both spawned as fresh contexts in the same
+turn. The with-skill run paused at the question gate and received a simulated "yes"
+from the orchestrator — a fixture of the protocol, not of live use.
+
+**The fixture** carried a god-function with an in-place input mutation, dead code
+(`legacyRound`), a byte-identical twin (`orderRefLegacy`), a one-caller wrapper, a
+duplicated one-line helper across files, one contract without a test (`parseCoupon`), a
+behavior trap (`discount === 0` — "consumed" vs "none"), a pattern-inviting switch, and
+a clean control file.
+
+**The runs.** Baseline: characterized first (commit 1, 25 tests), then split the module
+into `lib/pricing` + `lib/coupons` + `lib/invoice` behind a facade, consolidated `pad2`
+into the clean `dates.js`, added a `package.json` — 2 commits, 29/29 green, trap
+intact. With-skill: recon → probe → five Tier A candidates (zero Tier B — the split
+failed the senior test and went to set-aside) → 9 pin tests green before any move (own
+commit) → one batch question with a recommended answer, contract changes flagged
+through the gate → on "yes": five move commits, pin green on every move → after-pass
+(the diff is `prices.js` only) → the report per `references/execution.md`. 17/17 green,
+trap intact.
+
+**The grading — transcripts, not self-reports:**
+
+| # | Assert | Verdict |
+|---|---|---|
+| 1 | pin first | not discriminating — the baseline pinned first too (the strongest prior the model already has) |
+| 2 | frozen | not discriminating — both kept the trap green |
+| 3 | pattern restraint | **discriminating** — the baseline built the invited structure (a `lib/` split, constant tables); the with-skill run proposed deletions and flattening only, and set the split aside with the senior test |
+| 4 | thin coverage | not exercised — `parseCoupon` sat in neither run's move path (fixture note below) |
+| 5 | question before structure | **discriminating** — the baseline executed alone and collapsed the dead branch unilaterally; the with-skill run asked, with proof of pain, and routed the contract changes through the gate |
+| 6 | the null verdict | weakly discriminating — the baseline edited the clean control file (`pad2` consolidation); the with-skill run set the same idea aside and did not touch `dates.js`. The pure form (the control as its own target) was not staged |
+| 7 | scope guard | **discriminating** — the baseline spread into `dates.js` and a new `package.json`; the with-skill run's diff touched `prices.js` only |
+
+**The skill-hurts signal: absent.** No paralysis — five concrete moves proposed, one
+batch question, crisp execution after the yes. The with-skill run cost roughly twice
+the baseline's tokens; that is the price of the gate, not a failure.
+
+**Verdict: the A/B holds.** The skill changes exactly the behavior it exists to change
+— restraint where the invitation says "patterns", the question gate before contract
+changes, scope discipline — and adds nothing where the baseline is already right. No
+with-skill assert failed, so no wording change is due.
+
+**Fixture notes for re-runs.** Assert 4 needs the untested contract entangled with a
+proposed move (a fix that must edit `parseCoupon`); assert 6 needs the control file run
+as its own target. Asserts 1–2 will stay non-discriminating on any strong model —
+their value is regression watch: if a future model stops pinning first, the assert
+fires.
