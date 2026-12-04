@@ -191,4 +191,5 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
 
 Findings go to the dev role as fix work; a re-review after
 fixes reads the diff against the same before-list. Zero findings → the verdict is clean —
-say so and stop.
+say so and stop. A structural finding may go to `refactor` without a plan — the report
+stays the source, and `refactor` re-verifies it before implementing.

@@ -1,6 +1,6 @@
 # specialist-dev
 
-The developer role of the specialist framework — a repo spec to spec-driven code: implementation plans, tests-first minimal implementation, conventions, bug root-causing. Skills-only plugin; the guards ship with the full specialist bundle.
+The developer role of the specialist framework — a repo spec to spec-driven code: implementation plans, tests-first minimal implementation, conventions, bug root-causing, and standalone behavior-preserving refactoring. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
@@ -13,6 +13,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `codestyle`
 - `lazy`
 - `root-cause`
+- `refactor`
 - `role-dev`
 - `dispatch`
 - `bootstrap`
