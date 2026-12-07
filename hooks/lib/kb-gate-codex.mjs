@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
  * Codex Stop hook: the kb-gate twin for Codex. Keeps the documentation index in sync
- * with the disk: when a document changed, was added or removed after the last build,
- * the end of the turn is blocked with a rebuild command (naming the worst offenders).
- * Codex Stop reads the block decision from stdout JSON ({"decision": "block",
- * "reason": "…"}) — Claude Code uses exit 2 with stderr, hence this dedicated adapter.
- * The reconcile itself is kb-gate-core.mjs, shared with the Claude Code gate.
+ * with the disk and the digests of the required namespaces below their contract: when
+ * the index diverges or a required digest drifted, the end of the turn is blocked with
+ * one block carrying both halves and the way forward. Codex Stop reads the block
+ * decision from stdout JSON ({"decision": "block", "reason": "…"}) — Claude Code uses
+ * exit 2 with stderr, hence this dedicated adapter. The verdicts and the block text
+ * are kb-gate-core.mjs, shared with the Claude Code gate — no message is assembled here.
  *
  * Protocol: hook JSON on stdin; block = the JSON above on stdout; allow = exit 0
  * silently. Fail-safe: any internal error → exit 0. A project without an index is left
  * alone — nothing is created there.
  */
+import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { codexContext, KB_CLI, readHookPayload, resolveProjectDir } from "./hook-kit.mjs";
-import { indexStaleness, stalenessDetail } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, indexStaleness } from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
@@ -26,21 +29,15 @@ try {
   }
 
   const projectDir = resolveProjectDir(payload);
-  const staleness = indexStaleness(projectDir);
-  if (!staleness) process.exit(0);
+  if (!readIndex(projectDir)) process.exit(0); // nothing to trust — nothing is created
 
-  const parts = [
-    staleness.changed.length ? `changed: ${stalenessDetail(staleness.changed)}` : null,
-    staleness.added.length ? `added: ${stalenessDetail(staleness.added)}` : null,
-    staleness.missing.length ? `removed: ${stalenessDetail(staleness.missing)}` : null,
-  ].filter(Boolean);
+  const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
+  const staleness = indexStaleness(projectDir, paths);
+  const digests = digestStaleness(projectDir, paths);
+  if (!staleness && !digests) process.exit(0);
+
   console.log(
-    JSON.stringify({
-      decision: "block",
-      reason:
-        `kb-index: documentation index is stale (${parts.join("; ")}). ` +
-        `Rebuild it: node "${KB_CLI}" build --project "${projectDir}"`,
-    }),
+    JSON.stringify({ decision: "block", reason: gateMessage({ staleness, digests }, KB_CLI, projectDir) }),
   );
 } catch {
   /* fail-safe: never block on hook errors */

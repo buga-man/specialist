@@ -2,11 +2,13 @@
  * kb-gate — extension for pi agent and oh-my-pi (omp), twin of the Claude Code Stop
  * hook (hooks/lib/kb-gate.mjs).
  *
- * Keeps the documentation index in sync with the disk: when a run settles and the
- * index in .kbindex/ diverges from the markdown corpus, the gate surfaces the same
- * message the Claude Code Stop gate produces ("kb-index: documentation index is stale
- * (...). Rebuild it: node "<KB_CLI>" build --project "<dir>""). The reconcile is
- * kb-gate-core.mjs — the same verdict the Codex gate and the git-watch signal use.
+ * Keeps the documentation index in sync with the disk, and the digests of the
+ * required namespaces below their contract: when a run settles and the index in
+ * .kbindex/ diverges from the markdown corpus, or a required digest drifted, the
+ * gate surfaces the same one block the Claude Code Stop gate produces — the stale
+ * index, the digests below the contract, and the way forward (refresh each digest,
+ * then rebuild once). The verdicts and the block text are kb-gate-core.mjs — the
+ * same ones the Codex gate uses.
  *
  * The settle boundary is spelled differently per host (omp is a pi fork):
  *
@@ -47,8 +49,9 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { KB_CLI } from "../hooks/lib/hook-kit.mjs";
-import { indexStaleness, stalenessDetail } from "../hooks/lib/kb-gate-core.mjs";
-import { gitRoot } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
+import { digestStaleness, gateMessage, indexStaleness } from "../hooks/lib/kb-gate-core.mjs";
+import { selectPaths } from "../skills/kb-index/scripts/lib/kb-core.mjs";
+import { gitRoot, listMarkdownFiles, readConfig, readIndex } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 /** The project directory of a session: the git root of the cwd, else the cwd. */
 function resolveProjectDir(cwd: string): string {
@@ -66,25 +69,22 @@ const OMP_ONLY_MEMBERS = [
 ] as const;
 
 /** The omp settle budget: consecutive blocks per continuation chain (the first
- *  refusal plus one retry for the index rebuild). A clean settle or an abort resets
- *  the chain; after the budget the gate goes silent — bounded, never a loop. */
+ *  refusal plus one retry). A clean settle or an abort resets the chain; after the
+ *  budget the gate goes silent — bounded, never a loop. The one retry covers the
+ *  digest refresh and the rebuild together: the Stop block names both in one
+ *  message, so a single continuation can finish both. */
 const SETTLE_BUDGET = 2;
 
-/** The stale-index verdict message, or null when there is no index or it matches
- *  the disk — the same text on every host. */
+/** The gate verdict — the stale index and the digests below the contract in one
+ *  block — or null when both pass (or there is no index): the same text on every
+ *  host, assembled in kb-gate-core.mjs and never here. */
 function staleMessage(projectDir: string): string | null {
-  const staleness = indexStaleness(projectDir);
-  if (!staleness) return null; // no index, or the index matches the disk — leave alone
-
-  const parts = [
-    staleness.changed.length ? `changed: ${stalenessDetail(staleness.changed)}` : null,
-    staleness.added.length ? `added: ${stalenessDetail(staleness.added)}` : null,
-    staleness.missing.length ? `removed: ${stalenessDetail(staleness.missing)}` : null,
-  ].filter(Boolean);
-  return (
-    `kb-index: documentation index is stale (${parts.join("; ")}). ` +
-    `Rebuild it: node "${KB_CLI}" build --project "${projectDir}"`
-  );
+  if (!readIndex(projectDir)) return null; // nothing to trust — leave alone
+  const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
+  const staleness = indexStaleness(projectDir, paths);
+  const digests = digestStaleness(projectDir, paths);
+  if (!staleness && !digests) return null;
+  return gateMessage({ staleness, digests }, KB_CLI, projectDir);
 }
 
 export default function (pi: ExtensionAPI) {
