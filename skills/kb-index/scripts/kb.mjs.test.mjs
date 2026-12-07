@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeHash } from "./lib/kb-core.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KB = join(HERE, "kb.mjs");
@@ -548,4 +549,54 @@ test("build: after the shape bump the previous index is not reused", () => {
   assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
   const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
   assert.deepEqual(rebuilt.records[0].aliases, []);
+});
+
+// A digest document: the body carries the §Scope heading the fact cites; the
+// stamp is passed in ("" — no digest-of line at all).
+const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+const digestDoc = (stamp) =>
+  [
+    "---",
+    "id: DG-1",
+    "title: Point",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    ...(stamp ? [`digest-of: ${stamp}`] : []),
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+
+test("build: the report counts the digest states", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  const out = kb(dir, "build");
+  assert.match(out, /digest: 1 fresh, 1 stale, 1 unverified, 1 none/);
+});
+
+test("build: a shape-2 index without the digest fields is not reused", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  // A shape-2 record has no digest, no stamp, no body hash — a record predating
+  // the digest fields must not leak forward: the first shape-3 build refuses it.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) {
+    delete record.digest;
+    delete record.digestOf;
+    delete record.bodyHash;
+    delete record.digestIssues;
+  }
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  assert.deepEqual(rebuilt.records[0].digest, []);
+  assert.equal(rebuilt.records[0].digestOf, "");
+  assert.deepEqual(rebuilt.records[0].digestIssues, []);
+  assert.match(rebuilt.records[0].bodyHash, /^[0-9a-f]{40}$/);
 });

@@ -327,6 +327,93 @@ export function computeHash(content) {
     .digest("hex");
 }
 
+// ---- the digest: the middle layer between the face and the body ----
+
+/** The limits of a digest. Constants, not configuration: the contract must not
+ *  move with a project's config. minFacts is authoring guidance — the contract
+ *  holds a document to the cap and the length only. */
+export const DIGEST_LIMITS = { minFacts: 3, maxFacts: 8, factMaxChars: 240 };
+
+/**
+ * The digest facts of a frontmatter map. `digest` is a list of facts; a single
+ * string counts as one fact; non-string and empty items are dropped.
+ *
+ * @param {Record<string, unknown>} data — the frontmatter of a document.
+ * @returns {string[]} the facts, each trimmed.
+ */
+export function parseDigest(data) {
+  const raw = data && typeof data === "object" ? data.digest : undefined;
+  if (typeof raw === "string") return raw.trim() ? [raw.trim()] : [];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => typeof item === "string" && item.trim() !== "")
+    .map((item) => item.trim());
+}
+
+/** The ATX headings of a body, outside fenced code: the exact texts an anchor
+ *  may name (D4 — anchors are headings, never line numbers). */
+function bodyHeadings(body) {
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
+  const headings = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const match = /^(#{1,6})\s+(.*)$/.exec(stripCr(lines[i]));
+    if (match) headings.add(match[2].trim());
+  }
+  return headings;
+}
+
+/**
+ * The contract issues of a digest over a body: a fact with no anchor at its
+ * end, an anchor whose heading the body does not carry, a fact over the
+ * length limit, more facts than the cap.
+ *
+ * @param {string[]} digest — the facts.
+ * @param {string} body — the body of the document.
+ * @returns {string[]} one line per issue, empty when the digest holds.
+ */
+export function digestIssues(digest, body) {
+  const facts = Array.isArray(digest) ? digest : [];
+  const issues = [];
+  const headings = bodyHeadings(body);
+  for (let i = 0; i < facts.length; i++) {
+    const fact = String(facts[i] ?? "");
+    const n = i + 1;
+    if (!/\[§[^\]]+\]\s*$/.test(fact)) {
+      issues.push(`fact ${n}: no [§heading] anchor at the end`);
+      continue;
+    }
+    for (const match of fact.matchAll(/\[§([^\]]+)\]/g)) {
+      const heading = match[1].trim();
+      if (!headings.has(heading)) {
+        issues.push(`fact ${n}: anchor §${heading} is not a heading of the body`);
+      }
+    }
+    if (fact.length > DIGEST_LIMITS.factMaxChars) {
+      issues.push(`fact ${n}: ${fact.length} characters, over the ${DIGEST_LIMITS.factMaxChars} limit`);
+    }
+  }
+  if (facts.length > DIGEST_LIMITS.maxFacts) {
+    issues.push(`digest holds ${facts.length} facts, over the cap of ${DIGEST_LIMITS.maxFacts}`);
+  }
+  return issues;
+}
+
+/**
+ * The verdict over one document's digest: none — no digest, unverified — a
+ * digest without a stamp, stale — the stamp differs from the body hash,
+ * fresh — equal.
+ *
+ * @param {{ digest: unknown, digestOf: unknown, bodyHash: unknown }} input
+ * @returns {"none" | "unverified" | "stale" | "fresh"}
+ */
+export function digestState({ digest, digestOf, bodyHash }) {
+  if (!Array.isArray(digest) || digest.length === 0) return "none";
+  if (typeof digestOf !== "string" || digestOf === "") return "unverified";
+  return digestOf === bodyHash ? "fresh" : "stale";
+}
+
 /** The directory of a posix path; "" for a file in the project root. */
 function dirOf(p) {
   const dir = posix.dirname(p);
@@ -429,6 +516,13 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     anchor: anchor
       ? { heading: anchor.heading, line: bodyStartLine + anchor.line - 1, chars: anchor.chars }
       : null,
+    // The digest — what the document knows (the middle layer). An excluded
+    // document gives it up with the rest of its body, but keeps the body hash:
+    // the stamp is provenance, not content.
+    digest: excluded ? [] : parseDigest(data),
+    digestOf: excluded ? "" : str(data["digest-of"]),
+    bodyHash: computeHash(body),
+    digestIssues: excluded ? [] : digestIssues(parseDigest(data), body),
     links: excluded ? [] : extractLinks(body, path, knownPaths),
     refs: [],
     hash: computeHash(content),
@@ -790,8 +884,9 @@ function wordWeight(record, word) {
  *  (a new field such as `aliases`, the stop-word filter, splitting, limits):
  *  the CLI folds it into the config fingerprint, so an incremental rebuild
  *  never reuses artifacts produced by an older shape.
- *  2 — the `aliases` field and the stop-word filter. */
-export const INDEX_SHAPE_VERSION = 2;
+ *  2 — the `aliases` field and the stop-word filter.
+ *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`). */
+export const INDEX_SHAPE_VERSION = 3;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);

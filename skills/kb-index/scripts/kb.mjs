@@ -38,6 +38,7 @@ import {
   computeHash,
   cut,
   dependencyCycles,
+  digestState,
   didYouMean,
   hubDocuments,
   INDEX_SHAPE_VERSION,
@@ -245,6 +246,9 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
 
   const duplicated = [...ids.values()].filter((count) => count > 1).length;
 
+  const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
+  for (const record of records) digests[digestState(record)]++;
+
   const lines = [
     `kb-index: ${records.length} documents, ${dirs} directories`,
     `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
@@ -252,6 +256,7 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     `id: ${ids.size} unique, ${duplicated} duplicated`,
     `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
     `sections: ${sectionCount} (body search)`,
+    `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
   ];
   if (reused > 0) lines.push(`incremental: ${reused} of ${records.length} documents reused from the previous index`);
   return lines.join("\n");

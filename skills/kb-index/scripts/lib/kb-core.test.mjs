@@ -12,6 +12,9 @@ import {
   compareIndex,
   computeHash,
   dependencyCycles,
+  digestIssues,
+  digestState,
+  DIGEST_LIMITS,
   didYouMean,
   extractAnchor,
   extractGist,
@@ -20,6 +23,7 @@ import {
   extractLinks,
   extractSections,
   isExcluded,
+  parseDigest,
   parseFrontmatter,
   relatedOf,
   renderMap,
@@ -924,4 +928,130 @@ test("computeHash: line endings are normalized — a git recheckout does not mov
   assert.equal(computeHash(crlf), computeHash(lf));
   assert.equal(computeHash(cr), computeHash(lf));
   assert.notEqual(computeHash(lf), computeHash("# Title\n\nAnother body.\n"));
+});
+
+// ---- the digest: the middle layer (design D2, D5, D6) ----
+
+const DIGEST_BODY = [
+  "# REQ-015",
+  "",
+  "## Scope",
+  "Vehicles under 3.5 t only.",
+  "",
+  "## Service level",
+  "Answer within 20 minutes.",
+].join("\n");
+
+test("digest: parseDigest reads a list and a single string, drops the rest", () => {
+  assert.deepEqual(parseDigest({ digest: ["one [§Scope]", "two [§Service level]"] }), [
+    "one [§Scope]",
+    "two [§Service level]",
+  ]);
+  assert.deepEqual(parseDigest({ digest: "a single fact [§Scope]" }), ["a single fact [§Scope]"]);
+  assert.deepEqual(parseDigest({}), []);
+  assert.deepEqual(parseDigest({ digest: [] }), []);
+  assert.deepEqual(parseDigest({ digest: ["good [§Scope]", 42, "", null] }), ["good [§Scope]"]);
+});
+
+test("digest: a fact with live anchors raises no issue", () => {
+  assert.deepEqual(digestIssues(["Serves light vehicles. [§Scope]"], DIGEST_BODY), []);
+  assert.deepEqual(
+    digestIssues(["Two claims. [§Scope] [§Service level]"], DIGEST_BODY),
+    [],
+  );
+});
+
+test("digest: no anchor and a dead heading are issues", () => {
+  const issues = digestIssues(
+    ["No anchor at all.", "Points nowhere. [§Nowhere]", "Points at a live heading. [§Scope]"],
+    DIGEST_BODY,
+  );
+  assert.equal(issues.length, 2);
+  assert.match(issues[0], /fact 1/);
+  assert.match(issues[0], /anchor/);
+  assert.match(issues[1], /fact 2/);
+  assert.match(issues[1], /Nowhere/);
+});
+
+test("digest: a heading inside a code fence is not an anchor target", () => {
+  const body = ["## Real", "text", "", "```md", "## Fake", "```"].join("\n");
+  const issues = digestIssues(["Claims it. [§Fake]"], body);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /Fake/);
+});
+
+test("digest: a fact over the length limit is an issue", () => {
+  const long = `${"x".repeat(DIGEST_LIMITS.factMaxChars + 1)} [§Scope]`;
+  const issues = digestIssues([long], DIGEST_BODY);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /limit/);
+});
+
+test("digest: more facts than the cap is one issue", () => {
+  const many = Array.from({ length: DIGEST_LIMITS.maxFacts + 1 }, (_, i) => `fact ${i} [§Scope]`);
+  const issues = digestIssues(many, DIGEST_BODY);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /cap/);
+});
+
+test("digest: digestState — the four states", () => {
+  const bodyHash = computeHash(DIGEST_BODY);
+  assert.equal(digestState({ digest: [], digestOf: "", bodyHash }), "none");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: "", bodyHash }), "unverified");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: "deadbeef", bodyHash }), "stale");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: bodyHash, bodyHash }), "fresh");
+});
+
+test("record: a document with a digest carries the four fields", () => {
+  const content = [
+    "---",
+    "id: REQ-015",
+    "title: Pass-through point",
+    "digest:",
+    '  - "Serves vehicles under 3.5 t. [§Scope]"',
+    "digest-of: 147d1d94fceb",
+    "---",
+    "",
+    DIGEST_BODY,
+  ].join("\n");
+  const r = buildRecord({ path: "docs/req-015.md", content, knownPaths: new Set(), mtime: 1 });
+  assert.deepEqual(r.digest, ["Serves vehicles under 3.5 t. [§Scope]"]);
+  assert.equal(r.digestOf, "147d1d94fceb");
+  assert.equal(r.bodyHash, computeHash(parseFrontmatter(content).body));
+  assert.deepEqual(r.digestIssues, []);
+  assert.equal(digestState(r), "stale");
+});
+
+test("record: a metadata edit keeps the body hash, a body edit moves it", () => {
+  const front = ["---", "id: REQ-015", "status: draft", "---", ""].join("\n");
+  const flipped = ["---", "id: REQ-015", "status: approved", "---", ""].join("\n");
+  const r1 = buildRecord({ path: "d.md", content: `${front}${DIGEST_BODY}`, knownPaths: new Set(), mtime: 1 });
+  const r2 = buildRecord({ path: "d.md", content: `${flipped}${DIGEST_BODY}`, knownPaths: new Set(), mtime: 2 });
+  assert.equal(r1.bodyHash, r2.bodyHash);
+  const r3 = buildRecord({
+    path: "d.md",
+    content: `${front}${DIGEST_BODY}\nappended line`,
+    knownPaths: new Set(),
+    mtime: 3,
+  });
+  assert.notEqual(r1.bodyHash, r3.bodyHash);
+});
+
+test("record: an excluded document gives up the digest but keeps its body hash", () => {
+  const content = [
+    "---",
+    "id: SEC-1",
+    "digest:",
+    '  - "Fact. [§Scope]"',
+    "digest-of: abcdef",
+    "---",
+    "",
+    DIGEST_BODY,
+  ].join("\n");
+  const r = buildRecord({ path: "docs/secret.md", content, knownPaths: new Set(), mtime: 1, excluded: true });
+  assert.deepEqual(r.digest, []);
+  assert.equal(r.digestOf, "");
+  assert.deepEqual(r.digestIssues, []);
+  assert.equal(r.bodyHash, computeHash(parseFrontmatter(content).body));
+  assert.equal(digestState(r), "none");
 });
