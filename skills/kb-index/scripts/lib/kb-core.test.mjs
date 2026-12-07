@@ -9,6 +9,7 @@ import {
   buildMaps,
   buildRecord,
   buildSections,
+  chainFindings,
   compareIndex,
   computeHash,
   dependencyCycles,
@@ -26,6 +27,7 @@ import {
   parseDigest,
   parseFrontmatter,
   relatedOf,
+  RELATION_FIELDS,
   renderMap,
   resolveRefs,
   resolveTarget,
@@ -1054,4 +1056,68 @@ test("record: an excluded document gives up the digest but keeps its body hash",
   assert.deepEqual(r.digestIssues, []);
   assert.equal(r.bodyHash, computeHash(parseFrontmatter(content).body));
   assert.equal(digestState(r), "none");
+});
+
+// ---- the supersedes edge: a typed link, audited both ways ----
+
+test("supersedes: the resolver reads the edge by id and by slug", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded" },
+    { path: "docs/twin.md", id: "" },
+    { path: "docs/new.md", id: "NEW-1", supersedes: ["OLD-1", "twin"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(out.refs["docs/new.md"].map((entry) => entry.token), ["OLD-1", "twin"]);
+  assert.deepEqual(out.refs["docs/new.md"].map((entry) => entry.resolved), ["docs/old.md", "docs/twin.md"]);
+});
+
+test("supersedes: chainFindings — the two findings, and the passing pair", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded by ADR-0002" },
+    { path: "docs/x/dup.md", id: "DUP-9", status: "superseded" },
+    { path: "docs/y/dup.md", id: "DUP-9", status: "superseded" },
+    { path: "docs/draft.md", id: "DRAFT-1", status: "draft" },
+    { path: "docs/new.md", id: "NEW-1", supersedes: "OLD-1" }, // passes — the old one says superseded
+    { path: "docs/eager.md", id: "EAGER-1", supersedes: "DRAFT-1" }, // resolved, but not superseded
+    { path: "docs/lost.md", id: "LOST-1", supersedes: "GHOST-7" }, // the resolver drops the token
+    { path: "docs/vague.md", id: "VAGUE-1", supersedes: "DUP-9" }, // several documents
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  const findings = chainFindings(records, refs);
+  assert.equal(findings.length, 3);
+  assert.ok(findings.some((f) => f.startsWith("docs/eager.md") && f.includes("DRAFT-1") && f.includes("docs/draft.md")));
+  assert.ok(findings.some((f) => f.startsWith("docs/lost.md") && f.includes("GHOST-7")));
+  assert.ok(
+    findings.some(
+      (f) => f.startsWith("docs/vague.md") && f.includes("DUP-9") && f.includes("docs/x/dup.md") && f.includes("docs/y/dup.md"),
+    ),
+  );
+  assert.ok(!findings.some((f) => f.startsWith("docs/new.md")));
+});
+
+test("supersedes: a free-text token in another relation field is no finding", () => {
+  const records = [
+    { path: "docs/a.md", id: "A", parent: "GHOST-7" },
+    { path: "docs/b.md", id: "B" },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  assert.deepEqual(chainFindings(records, refs), []);
+});
+
+test("supersedes: the graph carries the edge both ways", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded", links: [], refs: [] },
+    {
+      path: "docs/new.md",
+      id: "NEW-1",
+      links: [],
+      refs: [{ key: "supersedes", value: "OLD-1", token: "OLD-1", resolved: "docs/old.md", candidates: [] }],
+    },
+  ];
+  const related = relatedOf("docs/new.md", buildGraph(records));
+  assert.equal(related.length, 1);
+  assert.deepEqual(related[0].relations, [{ dir: "out", kind: "ref", key: "supersedes" }]);
+  const back = relatedOf("docs/old.md", buildGraph(records));
+  assert.deepEqual(back[0].relations, [{ dir: "in", kind: "ref", key: "supersedes" }]);
 });

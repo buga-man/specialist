@@ -35,6 +35,7 @@ import {
   buildRecord,
   buildSections,
   brokenLinks,
+  chainFindings,
   compareIndex,
   computeHash,
   cut,
@@ -625,6 +626,10 @@ function auditReport(projectDir) {
       .map((ref) => ({ path, key: ref.key, value: ref.value, candidates: ref.candidates })),
   );
 
+  // The supersedes chain — a structural contract, reported beside the broken
+  // links and independent of any namespace.
+  const supersession = chainFindings(records, refs);
+
   // Dead cross-references: link targets that resolve to no known document AND do not
   // exist on disk (a link to an image or a directory is not a dead document reference;
   // a `<placeholder>` target is template prose, not a reference).
@@ -674,6 +679,7 @@ function auditReport(projectDir) {
     withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
     duplicateIds: duplicates,
     ambiguousRefs: ambiguous,
+    supersession,
     brokenLinks: broken,
     orphans,
     staleDraftDays: DRAFT_STALE_DAYS,
@@ -697,6 +703,9 @@ function renderAudit(report) {
   for (const { path, key, value, candidates } of report.ambiguousRefs) {
     lines.push(`  ${path} — ${key}: ${value} → ${candidates.join(", ")}`);
   }
+
+  lines.push(`supersession: ${report.supersession.length}`);
+  for (const finding of report.supersession.slice(0, 20)) lines.push(`  ${finding}`);
 
   lines.push(`broken links: ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);

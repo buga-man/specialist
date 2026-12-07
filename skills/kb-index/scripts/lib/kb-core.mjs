@@ -473,7 +473,7 @@ export function brokenLinks(body, fromPath, knownPaths) {
 }
 
 /** The frontmatter fields that hold relations between documents. */
-export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us"];
+export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", "supersedes"];
 
 /**
  * Builds the index record of a document.
@@ -616,7 +616,7 @@ export function isExcluded(path, config) {
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {string[]} keys — the relation fields to read.
  * @returns {{ resolved: number, ambiguous: number, freeText: number,
- *   refs: Record<string, Array<{ key: string, value: string, resolved: string | null, candidates: string[] }>> }}
+ *   refs: Record<string, Array<{ key: string, value: string, token: string, resolved: string | null, candidates: string[] }>> }}
  */
 export function resolveRefs(records, keys) {
   const byId = new Map();
@@ -674,13 +674,14 @@ export function resolveRefs(records, keys) {
           if (winner) {
             resolved++;
             if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({ key, value, resolved: winner, candidates: [] });
+            refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
           } else {
             ambiguous++;
             if (!refs[record.path]) refs[record.path] = [];
             refs[record.path].push({
               key,
               value,
+              token,
               resolved: null,
               candidates: pool.sort(),
             });
@@ -691,6 +692,61 @@ export function resolveRefs(records, keys) {
   }
 
   return { resolved, ambiguous, freeText, refs };
+}
+
+/**
+ * The chain contract over the `supersedes` edges, both ways (D8): a token that
+ * resolves to no document or to several, and a resolved target whose `status`
+ * does not start with `superseded`. An unresolved token of `supersedes` is a
+ * finding, where the same token in any other relation field is free text that
+ * `resolveRefs` discards — so the tokens the resolver dropped are taken from
+ * the raw records, and the ones it kept are judged through its refs.
+ *
+ * @param {Record<string, unknown>[]} records — every record of the corpus.
+ * @param {{ refs: Record<string, Array<{ key: string, value: string, token: string, resolved: string | null, candidates: string[] }>> }} refs —
+ *   the resolveRefs output computed over the same records.
+ * @returns {string[]} one line per finding, naming the record, the token and the target.
+ */
+export function chainFindings(records, refs) {
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const findings = [];
+  const judged = new Set(); // "path\u0000value\u0000token" — already carried by a ref entry
+
+  for (const [path, list] of Object.entries(refs?.refs ?? {})) {
+    for (const ref of list) {
+      if (ref.key !== "supersedes") continue;
+      judged.add(`${path}\u0000${ref.value}\u0000${ref.token}`);
+      if (ref.resolved === null) {
+        findings.push(`${path} — supersedes "${ref.token}" matches several documents: ${ref.candidates.join(", ")}`);
+        continue;
+      }
+      const target = byPath.get(ref.resolved);
+      const status = target && typeof target.status === "string" ? target.status : "";
+      if (!status.startsWith("superseded")) {
+        findings.push(
+          `${path} — supersedes "${ref.token}" → ${ref.resolved} whose status is "${status || "none"}", not superseded`,
+        );
+      }
+    }
+  }
+
+  // The tokens resolveRefs dropped as free text. For a supersedes edge a token
+  // must name a real document — the dropped ones come back as findings.
+  for (const record of records) {
+    const raw = record.supersedes;
+    if (raw === undefined || raw === null) continue;
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      if (typeof value !== "string") continue;
+      for (const token of value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || []) {
+        if (/^\d+$/.test(token) || token.length < 3) continue;
+        if (judged.has(`${record.path}\u0000${value}\u0000${token}`)) continue;
+        findings.push(`${record.path} — supersedes "${token}" resolves to no document`);
+      }
+    }
+  }
+
+  return findings;
 }
 
 /** Escapes the pipes of a markdown table cell. */
@@ -885,7 +941,8 @@ function wordWeight(record, word) {
  *  the CLI folds it into the config fingerprint, so an incremental rebuild
  *  never reuses artifacts produced by an older shape.
  *  2 — the `aliases` field and the stop-word filter.
- *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`). */
+ *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`);
+ *      the ref entries carry their token. */
 export const INDEX_SHAPE_VERSION = 3;
 
 export function searchIndex(records, query) {

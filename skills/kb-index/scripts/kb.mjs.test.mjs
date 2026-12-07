@@ -691,3 +691,30 @@ test("search: a fresh digest carries the digest tag, a document without one does
   assert.match(plain, /REQ-001/);
   assert.doesNotMatch(plain, /digest/);
 });
+
+// ---- the supersedes edge ----
+
+const SUP_OLD = ["---", "id: SUP-OLD", "status: superseded by SUP-NEW", "---", "", "## S", "text"].join("\n");
+const SUP_NEW = ["---", "id: SUP-NEW", "supersedes: SUP-OLD", "---", "", "## S", "text"].join("\n");
+
+test("related: the supersedes edge prints with its arrow", () => {
+  const dir = project({ "docs/sup-old.md": SUP_OLD, "docs/sup-new.md": SUP_NEW });
+  const out = kb(dir, "related", "docs/sup-new.md");
+  assert.match(out, /→ supersedes: docs\/sup-old\.md/);
+});
+
+test("audit: --json carries the supersession findings", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.ok(Array.isArray(parsed.supersession));
+  assert.deepEqual(parsed.supersession, []);
+});
+
+test("audit: a supersedes finding is reported next to the broken links", () => {
+  const draft = ["---", "id: DRAFT-1", "status: draft", "---", "", "## S", "text"].join("\n");
+  const eager = ["---", "id: EAGER-1", "supersedes: DRAFT-1", "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/draft.md": draft, "docs/eager.md": eager });
+  const out = kb(dir, "audit");
+  assert.match(out, /^supersession: 1$/m);
+  assert.match(out, /^ {2}docs\/eager\.md — supersedes "DRAFT-1" → docs\/draft\.md/m);
+});
