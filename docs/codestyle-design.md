@@ -1,3 +1,12 @@
+---
+digest:
+  - "Staleness is derived entirely from git — the condition is 30 code commits since the frontmatter base, or 30 days since generation; no state file exists. [§6. The freshness check]"
+  - "The reminder hook never blocks: index staleness is a proven hash mismatch, codestyle staleness is possible outdatedness — regenerating is the user's call. [§6. The freshness check]"
+  - "Generate never reads the previous CODESTYLE.md (anti-echo), and a rule without file:line evidence does not survive the held-out verification pass. [§4. Generation method]"
+  - "codestyle.mjs status prints the verdict as JSON — one source of truth shared by the hook and the skill's verify mode. [§6. The freshness check]"
+  - "A config-covered aspect (eslint, prettier, editorconfig) goes to the Sources section and leaves the body — linter configs are the primary source. [§4. Generation method]"
+digest-of: 07696f3f8837d139335593b43f4ef2b56935527d
+---
 # codestyle — CODESTYLE.md: repository conventions for the agent
 
 The skill and the hook are part of the repository's single plugin (`specialist`).

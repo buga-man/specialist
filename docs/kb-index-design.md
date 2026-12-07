@@ -1,3 +1,13 @@
+---
+digest:
+  - "The search is two-tier: by the document's face (id, title, gist, anchor, path) first, then by BM25 over body sections for the words absent from the face. [§7. Search]"
+  - "The index is scanned in full in 2–3 ms, so a separate search engine is unnecessary. [§7. Search]"
+  - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; a project without an index is left alone — nothing is created there. [§8. The hook]"
+  - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
+  - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
+  - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
+digest-of: d402ea5eaf6e955a2011b916b22a2733a94bac1f
+---
 # kb-index — a map of documentation for agents
 
 The skill and the hook are part of the repository's single plugin (`specialist`).

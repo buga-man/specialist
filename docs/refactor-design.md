@@ -1,3 +1,12 @@
+---
+digest:
+  - "The oracle is the current behavior, the suspect is the structure: a bug is pinned and routed to root-cause, never fixed here; faster is not this skill's promise. [§3. The doctrine — three executors, three oracles]"
+  - "Candidates come in two tiers — A: simplification (delete, inline, flatten, extract, rename), B: structure (abstraction, pattern, signature, move); the default direction is simplification, patterns come last. [§4.5 Two tiers of candidates]"
+  - "A characterization test gone red means the move changed behavior: revert the move, never the test; one move is one commit, and the pin lands before move 1. [§4.9 Execution]"
+  - "The baseline session was waived by ruling (2026-12-04): build now — the debt is paid when the first live sessions return findings, graded by the same sheet. [§6. The bar — waived for the build, paid in live work]"
+  - "If the live record shows the skill hurts more than it helps, the rollback is a branch revert — one skill directory and five one-line boundaries. [§6. The bar — waived for the build, paid in live work]"
+digest-of: 256fb1e0434af8cebc0c03deebae13a39e8e4be8
+---
 # refactor — behavior-preserving structural work as its own skill (0.49.0 proposal)
 
 Origin: the user's idea (2026-12-04) to split implementation from refactoring — "writing
