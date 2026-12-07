@@ -718,3 +718,95 @@ test("audit: a supersedes finding is reported next to the broken links", () => {
   assert.match(out, /^supersession: 1$/m);
   assert.match(out, /^ {2}docs\/eager\.md — supersedes "DRAFT-1" → docs\/draft\.md/m);
 });
+
+// ---- health: the knowledge contract ----
+
+const healthConfig = (dir, patterns) =>
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns }));
+
+test("health: no configuration — nothing required, verdict n/a", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const out = kb(dir, "health"); // exit 0 — execFileSync would throw otherwise
+  assert.match(out, /digestRequired is not configured — nothing to hold to the contract/);
+  assert.match(out, /verdict: n\/a/);
+});
+
+test("health: each state counts under its contract", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  healthConfig(dir, ["docs/*.md"]);
+  const out = kb(dir, "health");
+  assert.match(out, /digestRequired: docs\/\*\.md — 4 documents/);
+  assert.match(out, /coverage: fresh 1 of 4, none 1, unverified 1/);
+  assert.match(out, /freshness: 1 stale/);
+  assert.match(out, /^ {2}docs\/none\.md — none$/m);
+  assert.match(out, /^ {2}docs\/stale\.md — stale$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a dead heading counts under grounding", () => {
+  const doc = [
+    "---",
+    "id: DG-3",
+    "digest:",
+    '  - "Gone. [§Nowhere]"',
+    `digest-of: ${computeHash(DIGEST_BODY)}`,
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+  const dir = project({ "docs/gone.md": doc });
+  healthConfig(dir, ["docs/*.md"]);
+  const out = kb(dir, "health");
+  assert.match(out, /grounding: 1 with issues/);
+  assert.match(out, /^ {2}docs\/gone\.md — fresh, 1 issue:$/m);
+  assert.match(out, /^ {4}fact 1: anchor §Nowhere is not a heading of the body$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a record made stale on disk after the build is re-read, not trusted", () => {
+  const dir = project({ "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)) });
+  healthConfig(dir, ["docs/*.md"]);
+  kb(dir, "build");
+  // The record says fresh; the body moved after the build — the stat gate must
+  // send it to a re-read, and the re-read must say stale.
+  writeFileSync(join(dir, "docs", "fresh.md"), `${digestDoc(computeHash(DIGEST_BODY))}\nappended`);
+  const out = kb(dir, "health");
+  assert.match(out, /freshness: 1 stale/);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a required path that is also excluded fails the verdict", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/source-briefs/brief.md": DOC,
+  });
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["**/source-briefs/**"], digestRequired: ["docs/*.md", "**/source-briefs/**"] }),
+  );
+  const out = kb(dir, "health");
+  assert.match(out, /excluded \(required, but excluded by the configuration\): 1/);
+  assert.match(out, /^ {2}docs\/source-briefs\/brief\.md$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: --json is one object", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/none.md": DOC,
+  });
+  healthConfig(dir, ["docs/*.md"]);
+  const parsed = JSON.parse(kb(dir, "health", "--json"));
+  assert.equal(parsed.configured, true);
+  assert.deepEqual(parsed.patterns, ["docs/*.md"]);
+  assert.equal(parsed.documents, 2);
+  assert.deepEqual(parsed.coverage.map((entry) => entry.path), ["docs/none.md"]);
+  assert.deepEqual(parsed.freshness, []);
+  assert.deepEqual(parsed.excluded, []);
+  assert.equal(parsed.below.length, 1);
+  assert.equal(parsed.verdict, "fail");
+});

@@ -146,6 +146,51 @@ export function readDigest(projectDir, relPath) {
   };
 }
 
+/** The stat of a corpus file, or null when it cannot be read. */
+function statOf(projectDir, relPath) {
+  try {
+    return statSync(join(projectDir, ...String(relPath).split("/")));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The two-stage digest verdict: a record whose mtime and size still match the
+ * file is trusted — the verdict is read from the record's four fields; a
+ * suspect (the file changed after the build, the record predates the digest
+ * fields — a shape older than 3 — or there is no record at all) is re-read
+ * from the file with `readDigest`.
+ *
+ * @param {string} projectDir
+ * @param {string} relPath
+ * @param {Record<string, unknown> | null} record — the index record, when there is one.
+ * @returns {{ digest: string[], digestOf: string, bodyHash: string, issues: string[], state: string }}
+ */
+export function digestVerdict(projectDir, relPath, record) {
+  const stat = statOf(projectDir, relPath);
+  if (
+    record &&
+    Array.isArray(record.digest) &&
+    typeof record.digestOf === "string" &&
+    Array.isArray(record.digestIssues) &&
+    stat &&
+    Number.isFinite(record.mtime) &&
+    record.mtime > 0 &&
+    record.mtime === stat.mtimeMs &&
+    record.bytes === stat.size
+  ) {
+    return {
+      digest: record.digest,
+      digestOf: record.digestOf,
+      bodyHash: record.bodyHash,
+      issues: record.digestIssues,
+      state: digestState(record),
+    };
+  }
+  return readDigest(projectDir, relPath);
+}
+
 /** The whole index artifact (records plus the build metadata), or null. */
 export function readIndexMeta(projectDir) {
   try {
@@ -160,12 +205,12 @@ export function readIndexMeta(projectDir) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], gistMaxChars: 120, bodySearch: true };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {

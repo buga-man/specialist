@@ -9,6 +9,7 @@
  *                       [--updated-since <date>] [--json]
  *   node kb.mjs map     <dir> [--project <dir>] [--json]
  *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
+ *   node kb.mjs health  [--project <dir>] [--json]
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
@@ -45,6 +46,7 @@ import {
   hubDocuments,
   INDEX_SHAPE_VERSION,
   isExcluded,
+  matchesPattern,
   relatedOf,
   RELATION_FIELDS,
   resolveRefs,
@@ -55,6 +57,7 @@ import {
   snippetOf,
 } from "./lib/kb-core.mjs";
 import {
+  digestVerdict,
   indexDir,
   listMarkdownFiles,
   readConfig,
@@ -486,6 +489,88 @@ function cmdDigest(projectDir, arg, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** The knowledge contract over the required namespaces (D7): coverage
+ *  (none, unverified), freshness (stale), grounding (issues). Every document
+ *  in a `digestRequired` namespace is judged with the two-stage verdict; a
+ *  required path that the exclude patterns also match contradicts the
+ *  configuration and fails the verdict. The verdict is the output — the
+ *  command always exits 0. */
+function cmdHealth(projectDir, options = {}) {
+  const config = readConfig(projectDir);
+  const patterns = config.digestRequired || [];
+
+  if (!patterns.length) {
+    if (options.json) {
+      out(`${JSON.stringify({ configured: false, verdict: "n/a" })}\n`);
+    } else {
+      out("digestRequired is not configured — nothing to hold to the contract\nverdict: n/a\n");
+    }
+    return;
+  }
+
+  const records = recordsOf(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const inScope = files.filter((path) => patterns.some((pattern) => matchesPattern(pattern, path)));
+
+  const entries = [];
+  for (const path of inScope) {
+    if (isExcluded(path, config)) {
+      entries.push({ path, state: "excluded", issues: [] }); // the configuration contradicts itself
+      continue;
+    }
+    const verdict = digestVerdict(projectDir, path, byPath.get(path));
+    entries.push({ path, state: verdict.state, issues: verdict.issues });
+  }
+
+  const coverage = entries.filter((entry) => entry.state === "none" || entry.state === "unverified");
+  const freshness = entries.filter((entry) => entry.state === "stale");
+  const grounding = entries.filter((entry) => entry.issues.length > 0);
+  const excludedOnes = entries.filter((entry) => entry.state === "excluded");
+  const below = entries.filter((entry) => entry.state !== "fresh" || entry.issues.length > 0);
+  const verdict = below.length === 0 ? "pass" : "fail";
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        configured: true,
+        patterns,
+        documents: entries.length,
+        coverage,
+        freshness,
+        grounding,
+        excluded: excludedOnes.map((entry) => entry.path),
+        below,
+        verdict,
+      })}\n`,
+    );
+    return;
+  }
+
+  const freshCount = entries.length - coverage.length - freshness.length - excludedOnes.length;
+  const lines = [
+    `digestRequired: ${patterns.join(", ")} — ${entries.length} document${entries.length === 1 ? "" : "s"}`,
+    `coverage: fresh ${freshCount} of ${entries.length}, none ${coverage.filter((entry) => entry.state === "none").length}, unverified ${coverage.filter((entry) => entry.state === "unverified").length}`,
+    `freshness: ${freshness.length} stale`,
+    `grounding: ${grounding.length} with issues`,
+  ];
+  if (excludedOnes.length) {
+    lines.push(`excluded (required, but excluded by the configuration): ${excludedOnes.length}`);
+    for (const entry of excludedOnes) lines.push(`  ${entry.path}`);
+  }
+  for (const entry of below) {
+    if (entry.state === "excluded") continue; // already listed under the excluded head
+    if (!entry.issues.length) {
+      lines.push(`  ${entry.path} — ${entry.state}`);
+      continue;
+    }
+    lines.push(`  ${entry.path} — ${entry.state}, ${entry.issues.length} issue${entry.issues.length === 1 ? "" : "s"}:`);
+    for (const issue of entry.issues) lines.push(`    ${issue}`);
+  }
+  lines.push(`verdict: ${verdict}`);
+  out(`${lines.join("\n")}\n`);
+}
+
 /** Builds the index when it is absent; returns the records. The same config fingerprint
  *  cmdBuild writes rides along: without it an auto-built index would cost the next
  *  explicit build its incremental reuse. */
@@ -797,9 +882,9 @@ function main(argv) {
   if (args.help || !command) {
     note(
       [
-        "usage: kb.mjs build|search|map|digest|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
+        "usage: kb.mjs build|search|map|digest|health|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|digest|related|path|audit [--json]",
+        "        map|digest|health|related|path|audit [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
@@ -807,6 +892,8 @@ function main(argv) {
         "  map <dir>          — print the map of a directory",
         "  digest <path|id>   — the live verdict over one document's digest and its",
         "                       body hash — the stamp to paste into digest-of",
+        "  health             — the knowledge contract over the digestRequired",
+        "                       namespaces: coverage, freshness, grounding",
         "  related <path|id>  — the documents linked to and from one document",
         "  path <a> <b>       — the shortest chain of documents between two documents",
         "  status             — the index-vs-disk divergence, without the gate",
@@ -855,6 +942,9 @@ function main(argv) {
       cmdDigest(args.project, target, { json: args.json });
       break;
     }
+    case "health":
+      cmdHealth(args.project, { json: args.json });
+      break;
     case "related": {
       const target = args._[1];
       if (!target) {
