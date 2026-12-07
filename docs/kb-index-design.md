@@ -6,7 +6,7 @@ digest:
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
   - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
-digest-of: d402ea5eaf6e955a2011b916b22a2733a94bac1f
+digest-of: 00076dd0faef5c90c514047baa0d5efe00c75715
 ---
 # kb-index — a map of documentation for agents
 
@@ -530,3 +530,25 @@ spend the budget the index exists to save — the tag points at `kb.mjs digest`)
 A mandatory verbatim quote per fact waits for evidence: a fact proves that its
 section exists, not that the claim is true — the grounding watch decides whether
 quotes become a contract.
+
+**The A/B record (2026-12-07).** The digest against the raw documents: two fresh
+agents, the same prompt, six questions over the design notes — the branch tip (with
+digests) and `main` (baseline), each graded from its artifacts (answers.md, reads.log),
+not from self-reports; the read cost is reads.log bytes (self-reported — the runs'
+transcripts were not settled against it). Numbers: the with-run read 105,608
+design-note bytes, the baseline 95,645; the cost assertion (less than half) is not
+discriminated — the raw number favors the baseline by ~10%, and most of that is a
+confound the run did not cause: the branch's own kb-index-design note is ~6.7 KB
+larger here (this Evolution entry), and both runs read the notes essentially in full.
+Grounding: the with-run's quotes verify as whitespace-normalized substrings of the
+named sections 5 of 6; the baseline 6 of 6 — the one miss is a quote stitched from
+four non-adjacent rows of the not-adopted table (each row verbatim, the composite not
+a substring). Anchors: 6 of 6 with-run places resolve. Regression guard: both runs
+answer at least five of six with a grounded quote — nothing caught; the with-run's
+grounding miss is the skill-hurts signal at its lowest plausible setting. Verdict:
+weak — for these six questions the middle layer did not pay for itself: they asked
+for evidence-grade detail (exact timings, the waiver sheet, the not-adopted table)
+that a digest legitimately carries as a pointer, not as the answer. The pilot stays
+at four documents; the digests stay (their cost is write-time only) and the watch
+continues — verbatim quotes become a digest contract if the grounding watch sees
+stitched or invented facts again.
