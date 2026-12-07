@@ -4,9 +4,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { computeHash } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { activePlanInfo } from "./spec-core.mjs";
 import { buildPlanContext } from "./plan-context-core.mjs";
 
@@ -437,4 +440,100 @@ test("a draft beside an active approved plan — the draft opens nothing, the ap
   assert.match(text, /its tasks open nothing/);
   // The "every code edit blocks" claim would lie here — the approved plan's scope is open.
   assert.doesNotMatch(text, /code edits stay blocked/);
+});
+
+// --- the digest contract: the open plan's cited documents are judged ---
+
+const CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "kb-index", "scripts", "kb.mjs");
+
+/** The index is built by the real CLI — the same artifact the live hook reads. */
+function buildIndex(dir) {
+  execFileSync(process.execPath, [CLI, "build", "--project", dir], { encoding: "utf8" });
+}
+
+const CITE_BODY = "# Note\n\n## Scope\nVehicles under 3.5 t only.";
+const noteMd = (stamp) =>
+  [
+    "---",
+    "digest:",
+    '  - "Fact. [§Scope]"',
+    ...(stamp ? [`digest-of: ${stamp}`] : []),
+    "---",
+    CITE_BODY,
+  ].join("\n");
+
+const CITE_PLAN = [
+  "---",
+  "status: approved",
+  "---",
+  "",
+  "# Plan",
+  "",
+  "### Task 1: Update the notes",
+  "- Files: `docs/note.md`",
+].join("\n");
+
+test("digest citation: a cited stale document is named — read the body, not the digest", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": CITE_PLAN,
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.match(text, /kb-index: the open plan cites 1 document\(s\) below the digest contract/);
+  assert.match(text, /— docs\/note\.md \(stale\): read their bodies, not their digests\./);
+  assert.ok(
+    text.indexOf("kb-index: the open plan cites") < text.indexOf("plan-context:"),
+    "the digest line precedes the plan orientation",
+  );
+});
+
+test("digest citation: the same document fresh — no line", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": CITE_PLAN,
+    "docs/note.md": noteMd(computeHash(CITE_BODY)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.ok(text, "the plan orientation stands");
+  assert.doesNotMatch(text, /below the digest contract/);
+});
+
+test("digest citation: a cited document outside the required namespaces — no line", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": CITE_PLAN,
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/req/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.ok(text);
+  assert.doesNotMatch(text, /below the digest contract/);
+});
+
+test("digest citation: no index — no line, and none is built", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": CITE_PLAN,
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  const text = buildPlanContext(dir);
+  assert.ok(text, "the plan orientation stands without an index");
+  assert.doesNotMatch(text, /below the digest contract/);
+  assert.equal(existsSync(join(dir, ".kbindex")), false, "the hook never builds an index");
+});
+
+test("digest citation: an unapproved plan — no line even with a stale citation", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": "---\nstatus: draft\n---\n\n# Plan\n\n### Task 1: X\n- Files: `docs/note.md`\n",
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.ok(text);
+  assert.match(text, /not approved/);
+  assert.doesNotMatch(text, /below the digest contract/);
 });
