@@ -14,9 +14,10 @@
  */
 import { statSync } from "node:fs";
 import { join } from "node:path";
-import { compareIndex, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { compareIndex, isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import {
   computeHash,
+  digestVerdict,
   listMarkdownFiles,
   readConfig,
   readDoc,
@@ -27,15 +28,19 @@ import {
  * The staleness verdict, or null when there is no index or it matches the disk.
  * Returns the diverging paths in full (changed/added/missing) — the callers show
  * counts and the top few names.
+ *
+ * @param {string} projectDir
+ * @param {string[]} [paths] — the corpus paths, when the caller has already
+ *   listed them (the Stop hook lists once for both verdicts).
  */
-export function indexStaleness(projectDir) {
+export function indexStaleness(projectDir, paths) {
   const index = readIndex(projectDir);
   if (!index) return null;
   const config = readConfig(projectDir);
-  const paths = selectPaths(listMarkdownFiles(projectDir), config);
+  const corpus = paths || selectPaths(listMarkdownFiles(projectDir), config);
 
   const byPath = new Map(index.map((record) => [record.path, record]));
-  const disk = paths.map((path) => {
+  const disk = corpus.map((path) => {
     const record = byPath.get(path);
     if (record && !unchanged(projectDir, path, record)) {
       // mtime+size drifted (or the record predates them) — re-hash to be sure.
@@ -47,6 +52,77 @@ export function indexStaleness(projectDir) {
   const { changed, added, missing } = compareIndex(index, disk);
   if (!changed.length && !added.length && !missing.length) return null;
   return { changed, added, missing };
+}
+
+/**
+ * The digest half of the Stop verdict: the required documents below the
+ * contract — not fresh, carrying issues, or excluded by the configuration
+ * that also requires them. Null when every required document passes, when
+ * there is no `digestRequired`, or when there is no index to trust.
+ *
+ * @param {string} projectDir
+ * @param {string[]} [paths] — the corpus paths, when the caller has already
+ *   listed them (the Stop hook runs `git ls-files` once for both verdicts).
+ * @returns {Array<{ path: string, state: string, issues: string[] }> | null}
+ */
+export function digestStaleness(projectDir, paths) {
+  const config = readConfig(projectDir);
+  const patterns = config.digestRequired || [];
+  if (!patterns.length) return null;
+  const index = readIndex(projectDir);
+  if (!index) return null;
+
+  const corpus = paths || selectPaths(listMarkdownFiles(projectDir), config);
+  const byPath = new Map(index.map((record) => [record.path, record]));
+  const below = [];
+  for (const path of corpus) {
+    if (!patterns.some((pattern) => matchesPattern(pattern, path))) continue;
+    if (isExcluded(path, config)) {
+      below.push({ path, state: "excluded", issues: [] });
+      continue;
+    }
+    const verdict = digestVerdict(projectDir, path, byPath.get(path) || null);
+    if (verdict.state !== "fresh" || verdict.issues.length > 0) {
+      below.push({ path, state: verdict.state, issues: verdict.issues });
+    }
+  }
+  return below.length ? below : null;
+}
+
+/**
+ * The one Stop block: the stale-index sentence (unchanged), then the digest
+ * verdict and the whole way forward — refresh each digest (the digest command
+ * prints what is wrong and the stamp), then rebuild once, because the
+ * refreshed frontmatter changes the documents. The plugin blocks once per
+ * turn, so both halves ride in the same message.
+ *
+ * @param {{ staleness: object | null, digests: Array<{ path: string, state: string, issues: string[] }> | null }} verdicts
+ * @param {string} cliPath — the path of kb.mjs, for the commands.
+ * @param {string} projectDir
+ * @returns {string} the block text; empty when both verdicts are null.
+ */
+export function gateMessage({ staleness, digests }, cliPath, projectDir) {
+  const lines = [];
+  if (staleness) {
+    const parts = [
+      staleness.changed.length ? `changed: ${stalenessDetail(staleness.changed)}` : null,
+      staleness.added.length ? `added: ${stalenessDetail(staleness.added)}` : null,
+      staleness.missing.length ? `removed: ${stalenessDetail(staleness.missing)}` : null,
+    ].filter(Boolean);
+    lines.push(
+      `kb-index: documentation index is stale (${parts.join("; ")}). ` +
+        `Rebuild it: node "${cliPath}" build --project "${projectDir}"`,
+    );
+  }
+  if (digests) {
+    lines.push(`kb-index: digests below the contract: ${digests.length}`);
+    for (const entry of digests.slice(0, 20)) lines.push(`  ${entry.path} — ${entry.state}`);
+    lines.push(
+      `Refresh each digest — node "${cliPath}" digest "<document>" prints what is wrong and the stamp — ` +
+        `then rebuild once: node "${cliPath}" build --project "${projectDir}"`,
+    );
+  }
+  return lines.join("\n");
 }
 
 /** True when the file on disk still has the mtime and size the index recorded —

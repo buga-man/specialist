@@ -6,13 +6,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(HERE, "kb-gate.mjs");
+const KB_CLI = join(HERE, "..", "..", "skills", "kb-index", "scripts", "kb.mjs");
 const dirs = [];
 process.on("exit", () => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
@@ -34,6 +36,31 @@ function project(files = {}) {
 function indexFile(records) {
   return JSON.stringify({ schema: 1, records });
 }
+
+/** An index built from the real file stats, the way the skill does — so the
+ *  stat gate can trust the records and only the digests need judging. */
+function indexFromStats(dir, paths) {
+  const records = paths.map((rel) => {
+    const stat = statSync(join(dir, ...rel.split("/")));
+    return { path: rel, hash: "x", bytes: stat.size, mtime: stat.mtimeMs };
+  });
+  writeIndex(dir, records, { config: "test" });
+}
+
+function requireIn(dir, patterns, exclude = []) {
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns, exclude }));
+}
+
+const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+const digestMd = (stamp) =>
+  [
+    "---",
+    "digest:",
+    '  - "Fact. [§Scope]"',
+    ...(stamp ? [`digest-of: ${stamp}`] : []),
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
 
 function runHook(payload, cwd) {
   return spawnSync(process.execPath, [HOOK], {
@@ -79,4 +106,71 @@ test("hook: the index matches the disk — silence", () => {
   const dir = project({ "a.md": "# a", ".kbindex/index.json": indexFile([{ path: "a.md", hash }]) });
   const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
   assert.equal(r.status, 0);
+});
+
+// ---- the digest half of the Stop block ----
+
+test("hook: no digestRequired — the stale-index message is byte-for-byte today's", () => {
+  const dir = project({ "docs/a.md": "# a", ".kbindex/index.json": indexFile([{ path: "docs/a.md", hash: "stale" }]) });
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.equal(
+    r.stderr,
+    `kb-index: documentation index is stale (changed: 1 (docs/a.md)). Rebuild it: node "${KB_CLI}" build --project "${dir}"\n`,
+  );
+});
+
+test("hook: a stale digest under a fresh index — exit 2 with the digest sentence", () => {
+  const dir = project({
+    "docs/fresh.md": digestMd(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestMd("0".repeat(40)),
+  });
+  requireIn(dir, ["docs/*.md"]);
+  indexFromStats(dir, ["docs/fresh.md", "docs/stale.md"]); // fresh index — records predate the digest fields
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /kb-index: digests below the contract: 1/);
+  assert.match(r.stderr, /^ {2}docs\/stale\.md — stale$/m);
+  assert.match(r.stderr, /digest "<document>"/);
+  assert.match(r.stderr, /then rebuild once/);
+  assert.doesNotMatch(r.stderr, /documentation index is stale/);
+});
+
+test("hook: both stale — one message, the digest sentence before the rebuild command", () => {
+  const dir = project({
+    "docs/moved.md": "# a changed",
+    "docs/stale.md": digestMd("0".repeat(40)),
+  });
+  // Only the stale digest is required — the moved document is outside the
+  // contract, so the digest half carries exactly one name.
+  requireIn(dir, ["docs/st*.md"]);
+  writeIndex(dir, [{ path: "docs/moved.md", hash: "old", bytes: 1, mtime: 1 }], { config: "test" });
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  const indexAt = r.stderr.indexOf("documentation index is stale");
+  const digestAt = r.stderr.indexOf("digests below the contract: 1");
+  const rebuildAt = r.stderr.indexOf("then rebuild once");
+  assert.ok(indexAt !== -1);
+  assert.ok(digestAt !== -1);
+  assert.ok(rebuildAt !== -1);
+  assert.ok(digestAt < rebuildAt);
+});
+
+test("hook: all fresh — silence", () => {
+  const dir = project({ "docs/a.md": digestMd(computeHash(DIGEST_BODY)) });
+  requireIn(dir, ["docs/*.md"]);
+  indexFromStats(dir, ["docs/a.md"]);
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, "");
+});
+
+test("hook: a required document that is excluded — blocked", () => {
+  const dir = project({ "docs/source-briefs/b.md": "# B\n" });
+  requireIn(dir, ["**/source-briefs/**"], ["**/source-briefs/**"]);
+  indexFromStats(dir, ["docs/source-briefs/b.md"]);
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /digests below the contract: 1/);
+  assert.match(r.stderr, /^ {2}docs\/source-briefs\/b\.md — excluded$/m);
 });
