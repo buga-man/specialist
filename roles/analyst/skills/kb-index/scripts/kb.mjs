@@ -8,6 +8,8 @@
  *                       [--status <s>] [--type <t>] [--service <s>]
  *                       [--updated-since <date>] [--json]
  *   node kb.mjs map     <dir> [--project <dir>] [--json]
+ *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
+ *   node kb.mjs health  [--project <dir>] [--json]
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
@@ -34,14 +36,17 @@ import {
   buildRecord,
   buildSections,
   brokenLinks,
+  chainFindings,
   compareIndex,
   computeHash,
   cut,
   dependencyCycles,
+  digestState,
   didYouMean,
   hubDocuments,
   INDEX_SHAPE_VERSION,
   isExcluded,
+  matchesPattern,
   relatedOf,
   RELATION_FIELDS,
   resolveRefs,
@@ -52,10 +57,12 @@ import {
   snippetOf,
 } from "./lib/kb-core.mjs";
 import {
+  digestVerdict,
   indexDir,
   listMarkdownFiles,
   readConfig,
   readDoc,
+  readDigest,
   readIndex,
   readIndexMeta,
   readSections,
@@ -245,6 +252,9 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
 
   const duplicated = [...ids.values()].filter((count) => count > 1).length;
 
+  const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
+  for (const record of records) digests[digestState(record)]++;
+
   const lines = [
     `kb-index: ${records.length} documents, ${dirs} directories`,
     `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
@@ -252,6 +262,7 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     `id: ${ids.size} unique, ${duplicated} duplicated`,
     `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
     `sections: ${sectionCount} (body search)`,
+    `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
   ];
   if (reused > 0) lines.push(`incremental: ${reused} of ${records.length} documents reused from the previous index`);
   return lines.join("\n");
@@ -331,6 +342,11 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     options.updatedSince,
   );
   const { face, body } = searchWithBody(records, readSections(projectDir), query);
+  // The paths whose digest is fresh — the middle layer exists there, and the
+  // tag says so; a hit without the tag never mentions the digest.
+  const freshDigests = new Set(
+    records.filter((record) => digestState(record) === "fresh").map((record) => record.path),
+  );
 
   if (options.json) {
     // The same economy as the text mode: --limit bounds both tiers, and the
@@ -343,9 +359,10 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       `${JSON.stringify({
         query,
         filters: { ...(options.face || {}), ...(options.updatedSince ? { updatedSince: options.updatedSince } : {}) },
-        face: cutFace,
+        face: cutFace.map((hit) => (freshDigests.has(hit.path) ? { ...hit, digest: true } : hit)),
         body: cutBody.map((hit, index) => ({
           ...hit,
+          ...(freshDigests.has(hit.path) ? { digest: true } : {}),
           snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
         })),
         ...(total === 0 ? { didYouMean: didYouMean(records, query) } : {}),
@@ -376,7 +393,10 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     // The pipeline state rides on the face: "draft" before a read saves the agent
     // a wasted read; docType says which kind of document answered. A body hit
     // is marked `~` — the match is weaker there, and the agent should know.
-    const tags = [hit.status, hit.docType].filter(Boolean).join("/");
+    // "digest" joins the tags when the middle layer is fresh — read it, not the body.
+    const tags = [hit.status, hit.docType, freshDigests.has(hit.path) ? "digest" : ""]
+      .filter(Boolean)
+      .join("/");
     const tier = index >= face.length ? "~ " : "";
     const head = `${tier}${hit.id}  ${hit.path}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
     lines.push(head);
@@ -435,11 +455,126 @@ function cmdMap(projectDir, dir, options = {}) {
   out(found.content);
 }
 
+/** The live verdict of one document's digest. Read from the file, not from the
+ *  index: the index may lag an edit, and the stamp must reflect the current
+ *  body. The last line is always the body hash — the stamp to paste into
+ *  `digest-of` once the facts are refreshed. A relative path is used as is
+ *  when the file exists; anything else resolves through the index. */
+function cmdDigest(projectDir, arg, options = {}) {
+  let path = String(arg).replace(/\\/g, "/");
+  if (!existsSync(join(projectDir, ...path.split("/")))) {
+    path = targetOf(recordsOf(projectDir), arg);
+  }
+  const verdict = readDigest(projectDir, path);
+
+  if (options.json) {
+    out(`${JSON.stringify({ path, ...verdict })}\n`);
+    return;
+  }
+
+  const short = (hash) => String(hash || "").slice(0, 8);
+  const wordings = {
+    fresh: `fresh — digest-of ${short(verdict.digestOf)} matches the body`,
+    stale: `STALE — the body changed after the digest was written (digest-of ${short(verdict.digestOf)}, body ${short(verdict.bodyHash)})`,
+    unverified: "unverified — the digest carries no digest-of stamp",
+    none: "none — the document carries no digest",
+  };
+  const lines = [path, `digest: ${wordings[verdict.state]}`];
+  verdict.digest.forEach((fact, index) => lines.push(`  ${index + 1}. ${fact}`));
+  if (verdict.issues.length) {
+    lines.push(`issues: ${verdict.issues.length}`);
+    for (const issue of verdict.issues) lines.push(`  ${issue}`);
+  }
+  lines.push(`body hash: ${verdict.bodyHash}`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** The knowledge contract over the required namespaces (D7): coverage
+ *  (none, unverified), freshness (stale), grounding (issues). Every document
+ *  in a `digestRequired` namespace is judged with the two-stage verdict; a
+ *  required path that the exclude patterns also match contradicts the
+ *  configuration and fails the verdict. The verdict is the output — the
+ *  command always exits 0. */
+function cmdHealth(projectDir, options = {}) {
+  const config = readConfig(projectDir);
+  const patterns = config.digestRequired || [];
+
+  if (!patterns.length) {
+    if (options.json) {
+      out(`${JSON.stringify({ configured: false, verdict: "n/a" })}\n`);
+    } else {
+      out("digestRequired is not configured — nothing to hold to the contract\nverdict: n/a\n");
+    }
+    return;
+  }
+
+  const records = recordsOf(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const inScope = files.filter((path) => patterns.some((pattern) => matchesPattern(pattern, path)));
+
+  const entries = [];
+  for (const path of inScope) {
+    if (isExcluded(path, config)) {
+      entries.push({ path, state: "excluded", issues: [] }); // the configuration contradicts itself
+      continue;
+    }
+    const verdict = digestVerdict(projectDir, path, byPath.get(path));
+    entries.push({ path, state: verdict.state, issues: verdict.issues });
+  }
+
+  const coverage = entries.filter((entry) => entry.state === "none" || entry.state === "unverified");
+  const freshness = entries.filter((entry) => entry.state === "stale");
+  const grounding = entries.filter((entry) => entry.issues.length > 0);
+  const excludedOnes = entries.filter((entry) => entry.state === "excluded");
+  const below = entries.filter((entry) => entry.state !== "fresh" || entry.issues.length > 0);
+  const verdict = below.length === 0 ? "pass" : "fail";
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        configured: true,
+        patterns,
+        documents: entries.length,
+        coverage,
+        freshness,
+        grounding,
+        excluded: excludedOnes.map((entry) => entry.path),
+        below,
+        verdict,
+      })}\n`,
+    );
+    return;
+  }
+
+  const freshCount = entries.length - coverage.length - freshness.length - excludedOnes.length;
+  const lines = [
+    `digestRequired: ${patterns.join(", ")} — ${entries.length} document${entries.length === 1 ? "" : "s"}`,
+    `coverage: fresh ${freshCount} of ${entries.length}, none ${coverage.filter((entry) => entry.state === "none").length}, unverified ${coverage.filter((entry) => entry.state === "unverified").length}`,
+    `freshness: ${freshness.length} stale`,
+    `grounding: ${grounding.length} with issues`,
+  ];
+  if (excludedOnes.length) {
+    lines.push(`excluded (required, but excluded by the configuration): ${excludedOnes.length}`);
+    for (const entry of excludedOnes) lines.push(`  ${entry.path}`);
+  }
+  for (const entry of below) {
+    if (entry.state === "excluded") continue; // already listed under the excluded head
+    if (!entry.issues.length) {
+      lines.push(`  ${entry.path} — ${entry.state}`);
+      continue;
+    }
+    lines.push(`  ${entry.path} — ${entry.state}, ${entry.issues.length} issue${entry.issues.length === 1 ? "" : "s"}:`);
+    for (const issue of entry.issues) lines.push(`    ${issue}`);
+  }
+  lines.push(`verdict: ${verdict}`);
+  out(`${lines.join("\n")}\n`);
+}
+
 /** Builds the index when it is absent; returns the records. The same config fingerprint
  *  cmdBuild writes rides along: without it an auto-built index would cost the next
  *  explicit build its incremental reuse. */
-function recordsOf(projectDir) {
-  let records = readIndex(projectDir);
+function recordsOf(projectDir) {  let records = readIndex(projectDir);
   if (!records) {
     const built = buildIndex(projectDir);
     writeIndex(projectDir, built.records, { config: built.configFingerprint });
@@ -576,6 +711,10 @@ function auditReport(projectDir) {
       .map((ref) => ({ path, key: ref.key, value: ref.value, candidates: ref.candidates })),
   );
 
+  // The supersedes chain — a structural contract, reported beside the broken
+  // links and independent of any namespace.
+  const supersession = chainFindings(records, refs);
+
   // Dead cross-references: link targets that resolve to no known document AND do not
   // exist on disk (a link to an image or a directory is not a dead document reference;
   // a `<placeholder>` target is template prose, not a reference).
@@ -625,6 +764,7 @@ function auditReport(projectDir) {
     withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
     duplicateIds: duplicates,
     ambiguousRefs: ambiguous,
+    supersession,
     brokenLinks: broken,
     orphans,
     staleDraftDays: DRAFT_STALE_DAYS,
@@ -648,6 +788,9 @@ function renderAudit(report) {
   for (const { path, key, value, candidates } of report.ambiguousRefs) {
     lines.push(`  ${path} — ${key}: ${value} → ${candidates.join(", ")}`);
   }
+
+  lines.push(`supersession: ${report.supersession.length}`);
+  for (const finding of report.supersession.slice(0, 20)) lines.push(`  ${finding}`);
 
   lines.push(`broken links: ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
@@ -739,14 +882,18 @@ function main(argv) {
   if (args.help || !command) {
     note(
       [
-        "usage: kb.mjs build|search|map|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
+        "usage: kb.mjs build|search|map|digest|health|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|related|path|audit [--json]",
+        "        map|digest|health|related|path|audit [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
         "                       the corpus before the search",
         "  map <dir>          — print the map of a directory",
+        "  digest <path|id>   — the live verdict over one document's digest and its",
+        "                       body hash — the stamp to paste into digest-of",
+        "  health             — the knowledge contract over the digestRequired",
+        "                       namespaces: coverage, freshness, grounding",
         "  related <path|id>  — the documents linked to and from one document",
         "  path <a> <b>       — the shortest chain of documents between two documents",
         "  status             — the index-vs-disk divergence, without the gate",
@@ -786,6 +933,18 @@ function main(argv) {
       cmdMap(args.project, dir, { json: args.json });
       break;
     }
+    case "digest": {
+      const target = args._[1];
+      if (!target) {
+        note("kb-index: digest needs a document path or an id\n");
+        process.exit(2);
+      }
+      cmdDigest(args.project, target, { json: args.json });
+      break;
+    }
+    case "health":
+      cmdHealth(args.project, { json: args.json });
+      break;
     case "related": {
       const target = args._[1];
       if (!target) {

@@ -1,6 +1,6 @@
 ---
 name: kb-index
-description: "Find documentation fast in a large corpus. Use when the user asks where something is documented (\"where is X documented\", \"find the document about …\", \"what is there on …\"), asks for the documents around a topic (\"which documents relate to …\", \"what depends on …\"), or asks to refresh the documentation index (\"refresh the index\", \"rebuild the map\"). Searches the index of document faces (id, title, gist, anchor) first, then the document bodies section by section (BM25), and can walk the graph of links and relations between documents. Never reads whole documents to decide whether they matter."
+description: "Find documentation fast in a large corpus. Use when the user asks where something is documented (\"where is X documented\", \"find the document about …\"), asks for the documents around a topic (\"which documents relate to …\", \"what depends on …\"), or asks to refresh the documentation index (\"refresh the index\"). Also use when the user asks what a document says or knows (\"what does REQ-015 require\", \"summarize the service level of …\") — a document with a fresh digest answers from its 3 to 8 grounded facts without opening the body; and when the user asks whether the documentation's knowledge is fresh or which digests are stale (\"is the documentation up to date\", \"health check\"). Searches the index of document faces (id, title, gist, anchor) first, then the document bodies section by section (BM25), and can walk the graph of links and relations between documents. Never reads whole documents to decide whether they matter."
 ---
 
 # kb-index
@@ -57,10 +57,55 @@ The scripts live in the skill itself: the CLI is `<skill-dir>/scripts/kb.mjs`.
    the index says how long the section is (`anchor.chars` in `index.json`).
    Do not read a whole document to decide whether it matters.
 
+## The digest — the middle layer
+
+A search hit whose record is fresh carries a `digest` tag beside the status
+and the type (`[draft digest]`) — the document holds a **digest**: 3 to 8
+facts in its frontmatter, each ending in a `[§<heading>]` anchor, stamped by
+`digest-of` against the body. The tag means the middle layer exists and is
+readable — start there instead of the body:
+
+```bash
+node "<skill-dir>/scripts/kb.mjs" digest "docs/<document>.md"
+```
+
+The output is the live verdict (read from the file, not from the index — it
+may lag an edit): the state (`fresh`, `STALE`, `unverified`, `none`), the
+numbered facts, the grounding issues under `issues:` when there are any, and
+— always last — the `body hash`, the stamp to paste into `digest-of`. When a
+fact answers the question, you are done; open the body only to quote at the
+anchor the fact carries. The authoring rules and the write-time workflow live
+in [references/digest.md](references/digest.md).
+
+## Health — the knowledge contract
+
+A project may hold some namespaces to the digest contract (`digestRequired`
+in `.kbindex.json`): every document there must be `fresh` with no issues.
+The corpus verdict:
+
+```bash
+node "<skill-dir>/scripts/kb.mjs" health
+```
+
+It prints the three contracts — **coverage** (documents without a digest or a
+stamp), **freshness** (`stale` bodies), **grounding** (dead anchors, facts
+over the limits) — lists the documents below the contract with their states
+and issues, and ends with `verdict: pass | fail` (exit code stays 0; the
+verdict is the output; without `digestRequired` it is `verdict: n/a`).
+
+When a project is held to the contract, the Stop gate names both halves in
+one block, in this order: the stale index first (rebuild it), then the
+digests below the contract — refresh **each** digest with the `digest`
+command (it prints what is wrong and the stamp), then rebuild **once**,
+because the refreshed frontmatter changes the documents.
+
 ## How to walk the graph
 
 The index holds the links between documents: markdown links and the resolved
-relation fields (`parent`, `depends_on`, `children`, `br`, `us`).
+relation fields (`parent`, `depends_on`, `children`, `br`, `us`,
+`supersedes`). `supersedes` is the chain edge — the new document names the old
+one, and `audit` reports an edge whose target is missing, ambiguous, or not
+marked `superseded`.
 
 - Neighbours of a document — what it points at and what points at it, each
   with its gist on the line below:
@@ -92,6 +137,11 @@ section texts. A miss usually means the wording differs:
 - look at the map of the top-level directory — it lists the subdirectories.
 
 ## After editing a document
+
+Inside a required namespace the duty is: edit the body, then refresh the
+digest — `digest <document>` prints what is wrong and the stamp; refresh the
+facts, paste the hash into `digest-of` — and rebuild once. Details in
+[references/digest.md](references/digest.md).
 
 ```bash
 node "<skill-dir>/scripts/kb.mjs" build
@@ -140,6 +190,7 @@ The project may hold a `.kbindex.json` in its root:
   "roots": ["docs"],
   "include": ["*.md"],
   "exclude": ["**/source-briefs/**"],
+  "digestRequired": ["docs/*-design.md"],
   "gistMaxChars": 120,
   "bodySearch": true
 }
@@ -150,6 +201,9 @@ The project may hold a `.kbindex.json` in its root:
 - `exclude` — the paths that are indexed **without their body**: no gist, no anchor,
   no links, no section terms. Use it for the material of the customer — the plugin
   copies nothing of it, neither to `index.json` nor to `sections.json`;
+- `digestRequired` — the namespaces held to the digest contract (the same glob
+  syntax as `exclude`): every document there must carry a `fresh`, grounded
+  digest — `health` judges it, the Stop gate asks for it;
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the
   search stays face-only. On by default.

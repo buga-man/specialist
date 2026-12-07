@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { listMarkdownFiles, readDoc, computeHash, readConfig, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -79,14 +79,22 @@ test("maps: written following the path mirror, the root goes to maps/INDEX.md", 
 
 test("config: .kbindex.json is read, without it — the defaults", () => {
   const dir = project();
-  assert.deepEqual(readConfig(dir), { roots: [], include: [], exclude: [], gistMaxChars: 120, bodySearch: true });
+  assert.deepEqual(readConfig(dir), {
+    roots: [],
+    include: [],
+    exclude: [],
+    digestRequired: [],
+    gistMaxChars: 120,
+    bodySearch: true,
+  });
   writeFileSync(
     join(dir, ".kbindex.json"),
-    JSON.stringify({ roots: ["docs"], exclude: ["**/source-briefs/**"], gistMaxChars: 80 }),
+    JSON.stringify({ roots: ["docs"], exclude: ["**/source-briefs/**"], digestRequired: ["docs/*.md"], gistMaxChars: 80 }),
   );
   const config = readConfig(dir);
   assert.deepEqual(config.roots, ["docs"]);
   assert.deepEqual(config.exclude, ["**/source-briefs/**"]);
+  assert.deepEqual(config.digestRequired, ["docs/*.md"]);
   assert.equal(config.gistMaxChars, 80);
   assert.equal(config.bodySearch, true);
 });
@@ -95,4 +103,65 @@ test("index: the directory ignores itself", () => {
   const dir = project({ "a.md": "# a" });
   writeIndex(dir, [{ path: "a.md", id: "X" }]);
   assert.equal(readDoc(dir, ".kbindex/.gitignore").trim(), "*");
+});
+
+test("readDigest: the live verdict — fresh over the file, none for a missing file", () => {
+  const body = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+  const doc = [
+    "---",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    `digest-of: ${computeHash(body)}`,
+    "---",
+    body,
+  ].join("\n");
+  const dir = project({ "docs/a.md": doc });
+  const fresh = readDigest(dir, "docs/a.md");
+  assert.equal(fresh.state, "fresh");
+  assert.equal(fresh.bodyHash, computeHash(body));
+  assert.deepEqual(fresh.digest, ["Serves light vehicles. [§Scope]"]);
+  assert.deepEqual(fresh.issues, []);
+
+  const stale = readDigest(dir, "docs/missing.md");
+  assert.equal(stale.state, "none");
+  assert.equal(stale.digestOf, "");
+  assert.deepEqual(stale.digest, []);
+});
+
+test("digestVerdict: a matching record is trusted, a suspect file is re-read", () => {
+  const body = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+  const doc = [
+    "---",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    `digest-of: ${computeHash(body)}`,
+    "---",
+    body,
+  ].join("\n");
+  const dir = project({ "docs/a.md": doc });
+
+  // no record at all — the file is read
+  assert.equal(digestVerdict(dir, "docs/a.md", null).state, "fresh");
+
+  // a record whose mtime and size match — trusted, its four fields are the verdict
+  const stat = statSync(join(dir, "docs", "a.md"));
+  const record = {
+    path: "docs/a.md",
+    digest: ["Serves light vehicles. [§Scope]"],
+    digestOf: computeHash(body),
+    bodyHash: computeHash(body),
+    digestIssues: [],
+    mtime: stat.mtimeMs,
+    bytes: stat.size,
+  };
+  assert.equal(digestVerdict(dir, "docs/a.md", record).state, "fresh");
+
+  // a shape-2 record without the digest fields — re-read, not trusted (trusting
+  // it would read "none" from the missing fields)
+  const shape2 = { mtime: stat.mtimeMs, bytes: stat.size };
+  assert.equal(digestVerdict(dir, "docs/a.md", shape2).state, "fresh");
+
+  // the file changed after the build — the record is a suspect
+  writeFileSync(join(dir, "docs", "a.md"), `${doc}\nappended`);
+  assert.equal(digestVerdict(dir, "docs/a.md", record).state, "stale");
 });

@@ -9,9 +9,13 @@ import {
   buildMaps,
   buildRecord,
   buildSections,
+  chainFindings,
   compareIndex,
   computeHash,
   dependencyCycles,
+  digestIssues,
+  digestState,
+  DIGEST_LIMITS,
   didYouMean,
   extractAnchor,
   extractGist,
@@ -20,8 +24,10 @@ import {
   extractLinks,
   extractSections,
   isExcluded,
+  parseDigest,
   parseFrontmatter,
   relatedOf,
+  RELATION_FIELDS,
   renderMap,
   resolveRefs,
   resolveTarget,
@@ -924,4 +930,194 @@ test("computeHash: line endings are normalized — a git recheckout does not mov
   assert.equal(computeHash(crlf), computeHash(lf));
   assert.equal(computeHash(cr), computeHash(lf));
   assert.notEqual(computeHash(lf), computeHash("# Title\n\nAnother body.\n"));
+});
+
+// ---- the digest: the middle layer (design D2, D5, D6) ----
+
+const DIGEST_BODY = [
+  "# REQ-015",
+  "",
+  "## Scope",
+  "Vehicles under 3.5 t only.",
+  "",
+  "## Service level",
+  "Answer within 20 minutes.",
+].join("\n");
+
+test("digest: parseDigest reads a list and a single string, drops the rest", () => {
+  assert.deepEqual(parseDigest({ digest: ["one [§Scope]", "two [§Service level]"] }), [
+    "one [§Scope]",
+    "two [§Service level]",
+  ]);
+  assert.deepEqual(parseDigest({ digest: "a single fact [§Scope]" }), ["a single fact [§Scope]"]);
+  assert.deepEqual(parseDigest({}), []);
+  assert.deepEqual(parseDigest({ digest: [] }), []);
+  assert.deepEqual(parseDigest({ digest: ["good [§Scope]", 42, "", null] }), ["good [§Scope]"]);
+});
+
+test("digest: a fact with live anchors raises no issue", () => {
+  assert.deepEqual(digestIssues(["Serves light vehicles. [§Scope]"], DIGEST_BODY), []);
+  assert.deepEqual(
+    digestIssues(["Two claims. [§Scope] [§Service level]"], DIGEST_BODY),
+    [],
+  );
+});
+
+test("digest: no anchor and a dead heading are issues", () => {
+  const issues = digestIssues(
+    ["No anchor at all.", "Points nowhere. [§Nowhere]", "Points at a live heading. [§Scope]"],
+    DIGEST_BODY,
+  );
+  assert.equal(issues.length, 2);
+  assert.match(issues[0], /fact 1/);
+  assert.match(issues[0], /anchor/);
+  assert.match(issues[1], /fact 2/);
+  assert.match(issues[1], /Nowhere/);
+});
+
+test("digest: a heading inside a code fence is not an anchor target", () => {
+  const body = ["## Real", "text", "", "```md", "## Fake", "```"].join("\n");
+  const issues = digestIssues(["Claims it. [§Fake]"], body);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /Fake/);
+});
+
+test("digest: a fact over the length limit is an issue", () => {
+  const long = `${"x".repeat(DIGEST_LIMITS.factMaxChars + 1)} [§Scope]`;
+  const issues = digestIssues([long], DIGEST_BODY);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /limit/);
+});
+
+test("digest: more facts than the cap is one issue", () => {
+  const many = Array.from({ length: DIGEST_LIMITS.maxFacts + 1 }, (_, i) => `fact ${i} [§Scope]`);
+  const issues = digestIssues(many, DIGEST_BODY);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /cap/);
+});
+
+test("digest: digestState — the four states", () => {
+  const bodyHash = computeHash(DIGEST_BODY);
+  assert.equal(digestState({ digest: [], digestOf: "", bodyHash }), "none");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: "", bodyHash }), "unverified");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: "deadbeef", bodyHash }), "stale");
+  assert.equal(digestState({ digest: ["a [§S]"], digestOf: bodyHash, bodyHash }), "fresh");
+});
+
+test("record: a document with a digest carries the four fields", () => {
+  const content = [
+    "---",
+    "id: REQ-015",
+    "title: Pass-through point",
+    "digest:",
+    '  - "Serves vehicles under 3.5 t. [§Scope]"',
+    "digest-of: 147d1d94fceb",
+    "---",
+    "",
+    DIGEST_BODY,
+  ].join("\n");
+  const r = buildRecord({ path: "docs/req-015.md", content, knownPaths: new Set(), mtime: 1 });
+  assert.deepEqual(r.digest, ["Serves vehicles under 3.5 t. [§Scope]"]);
+  assert.equal(r.digestOf, "147d1d94fceb");
+  assert.equal(r.bodyHash, computeHash(parseFrontmatter(content).body));
+  assert.deepEqual(r.digestIssues, []);
+  assert.equal(digestState(r), "stale");
+});
+
+test("record: a metadata edit keeps the body hash, a body edit moves it", () => {
+  const front = ["---", "id: REQ-015", "status: draft", "---", ""].join("\n");
+  const flipped = ["---", "id: REQ-015", "status: approved", "---", ""].join("\n");
+  const r1 = buildRecord({ path: "d.md", content: `${front}${DIGEST_BODY}`, knownPaths: new Set(), mtime: 1 });
+  const r2 = buildRecord({ path: "d.md", content: `${flipped}${DIGEST_BODY}`, knownPaths: new Set(), mtime: 2 });
+  assert.equal(r1.bodyHash, r2.bodyHash);
+  const r3 = buildRecord({
+    path: "d.md",
+    content: `${front}${DIGEST_BODY}\nappended line`,
+    knownPaths: new Set(),
+    mtime: 3,
+  });
+  assert.notEqual(r1.bodyHash, r3.bodyHash);
+});
+
+test("record: an excluded document gives up the digest but keeps its body hash", () => {
+  const content = [
+    "---",
+    "id: SEC-1",
+    "digest:",
+    '  - "Fact. [§Scope]"',
+    "digest-of: abcdef",
+    "---",
+    "",
+    DIGEST_BODY,
+  ].join("\n");
+  const r = buildRecord({ path: "docs/secret.md", content, knownPaths: new Set(), mtime: 1, excluded: true });
+  assert.deepEqual(r.digest, []);
+  assert.equal(r.digestOf, "");
+  assert.deepEqual(r.digestIssues, []);
+  assert.equal(r.bodyHash, computeHash(parseFrontmatter(content).body));
+  assert.equal(digestState(r), "none");
+});
+
+// ---- the supersedes edge: a typed link, audited both ways ----
+
+test("supersedes: the resolver reads the edge by id and by slug", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded" },
+    { path: "docs/twin.md", id: "" },
+    { path: "docs/new.md", id: "NEW-1", supersedes: ["OLD-1", "twin"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(out.refs["docs/new.md"].map((entry) => entry.token), ["OLD-1", "twin"]);
+  assert.deepEqual(out.refs["docs/new.md"].map((entry) => entry.resolved), ["docs/old.md", "docs/twin.md"]);
+});
+
+test("supersedes: chainFindings — the two findings, and the passing pair", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded by ADR-0002" },
+    { path: "docs/x/dup.md", id: "DUP-9", status: "superseded" },
+    { path: "docs/y/dup.md", id: "DUP-9", status: "superseded" },
+    { path: "docs/draft.md", id: "DRAFT-1", status: "draft" },
+    { path: "docs/new.md", id: "NEW-1", supersedes: "OLD-1" }, // passes — the old one says superseded
+    { path: "docs/eager.md", id: "EAGER-1", supersedes: "DRAFT-1" }, // resolved, but not superseded
+    { path: "docs/lost.md", id: "LOST-1", supersedes: "GHOST-7" }, // the resolver drops the token
+    { path: "docs/vague.md", id: "VAGUE-1", supersedes: "DUP-9" }, // several documents
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  const findings = chainFindings(records, refs);
+  assert.equal(findings.length, 3);
+  assert.ok(findings.some((f) => f.startsWith("docs/eager.md") && f.includes("DRAFT-1") && f.includes("docs/draft.md")));
+  assert.ok(findings.some((f) => f.startsWith("docs/lost.md") && f.includes("GHOST-7")));
+  assert.ok(
+    findings.some(
+      (f) => f.startsWith("docs/vague.md") && f.includes("DUP-9") && f.includes("docs/x/dup.md") && f.includes("docs/y/dup.md"),
+    ),
+  );
+  assert.ok(!findings.some((f) => f.startsWith("docs/new.md")));
+});
+
+test("supersedes: a free-text token in another relation field is no finding", () => {
+  const records = [
+    { path: "docs/a.md", id: "A", parent: "GHOST-7" },
+    { path: "docs/b.md", id: "B" },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  assert.deepEqual(chainFindings(records, refs), []);
+});
+
+test("supersedes: the graph carries the edge both ways", () => {
+  const records = [
+    { path: "docs/old.md", id: "OLD-1", status: "superseded", links: [], refs: [] },
+    {
+      path: "docs/new.md",
+      id: "NEW-1",
+      links: [],
+      refs: [{ key: "supersedes", value: "OLD-1", token: "OLD-1", resolved: "docs/old.md", candidates: [] }],
+    },
+  ];
+  const related = relatedOf("docs/new.md", buildGraph(records));
+  assert.equal(related.length, 1);
+  assert.deepEqual(related[0].relations, [{ dir: "out", kind: "ref", key: "supersedes" }]);
+  const back = relatedOf("docs/old.md", buildGraph(records));
+  assert.deepEqual(back[0].relations, [{ dir: "in", kind: "ref", key: "supersedes" }]);
 });
