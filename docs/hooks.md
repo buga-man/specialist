@@ -25,7 +25,7 @@ protocol, the Codex hook (the same stdin; JSON output where Codex differs —
 | `config-guard` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | — (not wired) | — (not wired) |
 | `edit-guard` | ✅ failures return to the agent | ✅ failures return to the agent | ✅ findings via `additionalContext` | ✅ failures flag the result | ✅ failures throw |
 | `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output |
-| `plan-context` | ✅ session start | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session |
+| `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session |
 | `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation |
 | `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) |
 | `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) |
@@ -74,9 +74,9 @@ six hosts (oh-my-pi counts through the pi column — the note under the table).
 | `config-guard` | PreToolUse: Edit/Write/MultiEdit/NotebookEdit | — | an edit of an existing linter/formatter config or its ignore file — blocked; creation allowed | Node | — |
 | `git-watch` | PostToolUse: Bash | `tool_result` bash | after tree-changing git operations, a signal about stale derived artifacts | Node, git | — |
 | `edit-guard` | PostToolUse: Edit/Write/MultiEdit | `tool_result` edit/write | after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order | Node + the project's prettier/eslint/ruff/ktlint | — |
-| `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan | Node | — |
+| `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; names the open plan's cited documents below the digest contract | Node | — |
 | `codestyle-reminder` | SessionStart (startup/resume/clear/compact) | `session_start` | reminds about a stale CODESTYLE.md | Node, git | — |
-| `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk — blocked until rebuilt | Node | — |
+| `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk, or a digest of a `digestRequired` namespace sits below the contract — one block: refresh each digest, then rebuild | Node | — |
 
 All hooks are **fail-safe**: a hook failure, garbage in the config, a missing dependency →
 the work is skipped, not blocked. Messages are in English (the model's language); plan and
@@ -393,6 +393,14 @@ the gap. The opt-in marker is the mere presence of `.spec-gate`: without it, oth
 repositories are left untouched. A missing artifact is incomplete onboarding, not an error,
 so the hook does not block.
 
+The digest contract: when an approved plan has open tasks and the project holds an index
+with `digestRequired`, the hook names the documents the open plan files cite in backticks
+(`.md` paths, outside code fences) that sit in a required namespace and are below the
+contract — one line, at most three names: "read their bodies, not their digests." The
+plan's citations are the session's reading list; the drifted ones must be read in full.
+The hook never builds an index — without one the line is absent. An unapproved plan
+authorizes nothing, so with one present the line stays silent.
+
 The spec chain: when no plan has open tasks, the hook looks at `docs/specs/` and reports
 the newest **incomplete** feature chain in one line — where it stopped and which skill
 resumes it ("business spec approved — next: system-thinking", "plans cover 1/2 repo
@@ -443,6 +451,26 @@ the whole hook about 0.3 s.
 ```
 kb-index: documentation index is stale (2 changed, 1 added, 0 removed). Rebuild it: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
 ```
+
+**The digest half:** when the project holds namespaces to the digest contract
+(`digestRequired` in `.kbindex.json`), the same block also names the documents below the
+contract — not `fresh`, carrying grounding issues, or required-but-excluded — judged from
+the disk, not from the index (a record whose mtime and size still match is trusted, a
+suspect is re-read). The block is one because the plugin blocks once per turn: a verdict
+that waited for a fresh index would never fire (`stop_hook_active` skips the next check).
+The way forward is one sequence — refresh each digest with `kb.mjs digest <document>`
+(it prints what is wrong and the stamp), then rebuild once, because the refreshed
+frontmatter changes the documents:
+
+```
+kb-index: digests below the contract: 1
+  docs/<document>.md — stale
+Refresh each digest — node "<plugin>/skills/kb-index/scripts/kb.mjs" digest "<document>" prints what is wrong and the stamp — then rebuild once: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
+```
+
+A project without `digestRequired` gets the message of today, byte for byte. The same
+block text is `gateMessage` in `kb-gate-core.mjs` — no message is assembled in an
+adapter.
 
 The project directory is given explicitly: a rebuild from a subdirectory would create the
 index somewhere other than where the hook looks for it, and the block would repeat until

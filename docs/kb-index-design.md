@@ -442,3 +442,81 @@ The record gains one field — `aliases` (§4) — everything else is behavior:
 6. Stop words of both languages leave `sections.json`; `INDEX_SHAPE_VERSION` rides
    in the config fingerprint, so an incremental rebuild never reuses records of an
    older shape (the `aliases` bump proved the need).
+
+**Evolution 2026-12-07 (0.50.0). Knowledge control.** The digest — a middle layer
+between the face and the body: what a document *knows*, checked for freshness and
+grounding, not only stored. Index → what the document knows → the body.
+
+1. **Three layers.** The index holds a document's face (id, title, gist, anchor).
+   The digest holds what the document knows — 3 to 8 facts. The body stays the raw
+   layer. An agent answers from the digest and opens the body only at an anchor, to
+   quote.
+2. **The grammar.** `digest` lives in the frontmatter: a list of facts; a single
+   string counts as one fact. Each fact is one claim, ends with at least one anchor
+   `[§<heading>]`, and is at most 240 characters long. The limits are constants in
+   the core (`DIGEST_LIMITS`), not configuration.
+3. **The stamp.** `digest-of` is the hash of the body — the text after the
+   frontmatter, line endings normalized. The body and not the whole file, for two
+   reasons: the digest is part of the file, so a whole-file hash would go stale on
+   every rewrite of the digest; and a metadata edit (a status flip, an alias) leaves
+   the body intact, so the digest stays valid. The stamp does not depend on the
+   digest text — "edit the body → ask for the stamp → write the facts" works in any
+   order.
+4. **Anchors are headings, never line numbers.** A `§heading:line` anchor would rot
+   silently: growing the frontmatter shifts every absolute line while the body hash
+   stays equal, so the digest would read fresh over dead anchors. A heading moves
+   only when the body changes, and a changed body is stale by definition.
+5. **The record.** Four fields join the record: `digest`, `digestOf`, `bodyHash`,
+   `digestIssues`; `INDEX_SHAPE_VERSION` is 3. An excluded document records
+   `digest: []` and keeps its `bodyHash`. The digest is harvested from every
+   document that carries one; only the contract — `health`, the gate, the
+   consumer — is scoped by `digestRequired`.
+6. **The commands.** `kb.mjs digest <path|id> [--json]` prints the verdict of one
+   document, read live from the file rather than from the index: the index may lag
+   an edit, and the stamp must reflect the current body. `kb.mjs health [--json]`
+   prints the contract over the required namespaces — coverage (`none`,
+   `unverified`), freshness (`stale`), grounding (issues) — and a
+   `verdict: pass | fail`; it exits 0, the verdict is the output. A search hit of
+   a document with a fresh digest carries a `digest` tag, or the agent never learns
+   that the middle layer exists.
+7. **The chain.** `supersedes` joins the relation fields: the resolver, the graph,
+   `related` and `path` read it like any relation, and `audit` reports the chain
+   findings next to the broken links — a token that resolves to no document or to
+   several, and a superseded document whose `status` does not start with
+   `superseded`. The chain contract is structural and does not depend on a
+   namespace.
+8. **The consumer.** When an approved plan has open tasks, `plan-context` names the
+   documents the open plan files cite in backticks that sit in a required namespace
+   and are below the contract — one line, at most three names: read their bodies,
+   not their digests. The first hook to read the index as the API §13 promised.
+9. **The gate.** The Stop block carries the digest verdict in the same message as
+   the stale index, because the plugin blocks once per turn: a verdict that waits
+   for a fresh index would never fire (`stop_hook_active` skips the next check).
+   The verdict judges every required document from the disk, not from the index —
+   a record whose mtime and size still match is trusted, a suspect is re-read. The
+   way forward is one sequence: refresh each digest (`kb.mjs digest <document>`
+   prints what is wrong and the stamp), then rebuild once — the refreshed
+   frontmatter changes the documents. Claude Code (exit 2), Codex (the block JSON)
+   and pi/omp (the extension) print the same block from `gateMessage`; no message
+   is assembled in an adapter.
+10. **The pilot.** The gate comes second: the contract is built and reported before
+    it blocks, and a namespace is required only when its documents carry digests.
+    The pilot is `docs/*-design.md` — four documents. `docs/skills.md` and
+    `docs/hooks.md` stay outside on purpose: a digest per release is a tax, not
+    knowledge.
+
+Not adopted: a new skill (the contract lives in `kb.mjs` and the kb-index skill —
+a 33rd skill is permanent maintenance surface for a capability the analyst role
+already owns); an LLM in the check (the model writes digests at write time, it
+never grades them — a checker that is not deterministic cannot gate a turn);
+automatically detected contradictions between digests (a semantic comparison is the
+vector search ruled out on 2026-12-03 — a `contradicts` edge is data a person
+draws, not a machine inference); a separate store or the hub (the control runs on
+the repository's own `.kbindex/`; the four record fields are shaped so a hub
+snapshot can carry them unchanged); topic-level syntheses across documents (a
+digest of several documents goes stale when any of them changes — per-document
+digests first); the digest text in `search` output (eight facts per hit would
+spend the budget the index exists to save — the tag points at `kb.mjs digest`).
+A mandatory verbatim quote per fact waits for evidence: a fact proves that its
+section exists, not that the claim is true — the grounding watch decides whether
+quotes become a contract.

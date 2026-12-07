@@ -47,14 +47,17 @@ automatically.
 - **codestyle-reminder.ts** — on `session_start` stores one persistent line when
   CODESTYLE.md may be stale (the same verdict and line the Claude Code hook injects).
   Logic: `../hooks/lib/git-watch-host.mjs` + `codestyle-core.mjs`.
-- **kb-gate.ts** — when the documentation index diverged from the disk, forces a
-  continuation turn carrying the rebuild command — the pi analog of the Claude Code
+- **kb-gate.ts** — when the documentation index diverged from the disk, or a digest of
+  a `digestRequired` namespace sits below the contract, forces a continuation turn
+  carrying the one block (the stale index, the digests below the contract, refresh
+  each digest then rebuild once) — the pi analog of the Claude Code
   Stop block (aborted runs are never continued). The wiring is per host: pi — a
   follow-up message from `agent_settled` (`triggerTurn`), one continuation per settle,
   no loop; oh-my-pi — a `{ decision: "block" }` refusal from the blocking
   `session_stop` stop hook (omp has no `agent_settled`), with a settle budget: up to
   two consecutive blocks per chain (the host's `stop_hook_active` fuse marks the
-  chain; a clean settle or an abort resets it). Logic:
+  chain; a clean settle or an abort resets it — the one retry covers the digest
+  refresh and the rebuild together). Logic:
   `../hooks/lib/kb-gate-core.mjs`.
 
 After installing/editing extensions: `/reload` inside pi; `/reload-plugins` inside

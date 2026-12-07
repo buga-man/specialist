@@ -742,19 +742,35 @@ not the whole file.
   path, related and audit into machine output for other hooks;
   `kb.mjs map <directory>` — the composition of a directory.
 - **Graph:** `kb.mjs related <path|id>` — a document's neighbors (incoming/outgoing links
-  and resolved `parent`/`depends_on`/… relations) with the gist of each neighbor — the
+  and resolved `parent`/`depends_on`/`supersedes`/… relations) with the gist of each neighbor — the
   follow-up decision comes without opening them; `kb.mjs path <A> <B>` — the shortest
   chain of documents. Arguments resolve without guessing: an ambiguous `id` returns
-  candidates.
+  candidates. `supersedes` is the chain edge — the new document names the old one;
+  `audit` reports an edge whose target is missing, ambiguous, or not marked `superseded`.
+- **Digest (the middle layer):** `kb.mjs digest <path|id>` — what a document *knows*:
+  3 to 8 facts from its frontmatter, each ending in a `[§<heading>]` anchor, judged
+  live from the file — the state (`fresh`/`STALE`/`unverified`/`none`), the facts,
+  the grounding issues, and the `body hash` (the stamp to paste into `digest-of`).
+  A search hit of a document with a fresh digest carries a `digest` tag — read the
+  digest first, open the body only to quote at an anchor. The authoring guide is the
+  skill's `references/digest.md`.
 - **Health:** `kb.mjs status` — the index-vs-disk divergence on demand (what the Stop
-  gate would block on, without blocking); `kb.mjs audit` — the quality report: duplicate
-  `id`s, ambiguous relations, broken links, orphan documents, dependency cycles,
+  gate would block on, without blocking); `kb.mjs health` — the knowledge contract
+  over the `digestRequired` namespaces: coverage (`none`, `unverified`), freshness
+  (`stale`), grounding (issues), and `verdict: pass | fail` (exit 0 — the verdict is
+  the output); `kb.mjs audit` — the quality report: duplicate
+  `id`s, ambiguous relations, supersedes findings, broken links, orphan documents, dependency cycles,
   hub documents, stale drafts, content drift; `--json` for machine consumers.
 - **Config:** `.kbindex.json` at the project root — `roots`, `include`, `exclude`,
-  `gistMaxChars`, `bodySearch`. `exclude` sets privacy: paths enter the index without a body
+  `digestRequired`, `gistMaxChars`, `bodySearch`. `exclude` sets privacy: paths enter the index without a body
   (no gist, no anchor, no links, no sections) — for example, client briefs.
+  `digestRequired` holds namespaces to the digest contract: every document there must
+  be `fresh` with no issues — `health` judges it, the Stop gate asks for it (one
+  block: refresh each digest, then rebuild once).
 - **When:** "where is X documented", "find the document about X", "what exists on X",
-  "which documents relate to X", "refresh the index", "rebuild the map".
+  "which documents relate to X", "refresh the index", "rebuild the map", "what does
+  document X say or know" (a fresh digest answers without the body), "is the
+  documentation's knowledge fresh", "which digests are stale".
 - **Key rule:** the index is a derivative; the source of truth is the files. No gist →
   add an intro paragraph to the document, not to the index; the plugin's gates (Stop in
   Claude Code and Codex, a settle-time follow-up in pi) do not let a turn finish with a
