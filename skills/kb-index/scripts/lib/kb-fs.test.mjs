@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { listMarkdownFiles, readDoc, computeHash, readConfig, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -95,4 +95,27 @@ test("index: the directory ignores itself", () => {
   const dir = project({ "a.md": "# a" });
   writeIndex(dir, [{ path: "a.md", id: "X" }]);
   assert.equal(readDoc(dir, ".kbindex/.gitignore").trim(), "*");
+});
+
+test("readDigest: the live verdict — fresh over the file, none for a missing file", () => {
+  const body = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+  const doc = [
+    "---",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    `digest-of: ${computeHash(body)}`,
+    "---",
+    body,
+  ].join("\n");
+  const dir = project({ "docs/a.md": doc });
+  const fresh = readDigest(dir, "docs/a.md");
+  assert.equal(fresh.state, "fresh");
+  assert.equal(fresh.bodyHash, computeHash(body));
+  assert.deepEqual(fresh.digest, ["Serves light vehicles. [§Scope]"]);
+  assert.deepEqual(fresh.issues, []);
+
+  const stale = readDigest(dir, "docs/missing.md");
+  assert.equal(stale.state, "none");
+  assert.equal(stale.digestOf, "");
+  assert.deepEqual(stale.digest, []);
 });

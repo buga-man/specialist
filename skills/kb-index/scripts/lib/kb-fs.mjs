@@ -14,8 +14,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
+import { computeHash, digestIssues, digestState, parseDigest, parseFrontmatter } from "./kb-core.mjs";
 
-export { computeHash } from "./kb-core.mjs";
+export { computeHash };
 
 /** Directories that never hold documents of the corpus. */
 const SKIP_DIRS = new Set([".git", "node_modules", ".kbindex", "dist", "build", "vendor", ".claude"]);
@@ -120,6 +121,29 @@ export function readDoc(projectDir, relPath) {
 /** The records of the index, or null when there is no usable index. */
 export function readIndex(projectDir) {
   return readIndexMeta(projectDir)?.records ?? null;
+}
+
+/**
+ * The live digest verdict of one document, read from the file rather than from
+ * the index: the index may lag an edit, and the stamp must reflect the current
+ * body. A missing file or one without frontmatter reads as state "none".
+ *
+ * @param {string} projectDir
+ * @param {string} relPath
+ * @returns {{ digest: string[], digestOf: string, bodyHash: string, issues: string[], state: string }}
+ */
+export function readDigest(projectDir, relPath) {
+  const { data, body } = parseFrontmatter(readDoc(projectDir, relPath));
+  const digest = parseDigest(data);
+  const digestOf = typeof data["digest-of"] === "string" ? data["digest-of"] : "";
+  const bodyHash = computeHash(body);
+  return {
+    digest,
+    digestOf,
+    bodyHash,
+    issues: digestIssues(digest, body),
+    state: digestState({ digest, digestOf, bodyHash }),
+  };
 }
 
 /** The whole index artifact (records plus the build metadata), or null. */

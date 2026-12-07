@@ -8,6 +8,7 @@
  *                       [--status <s>] [--type <t>] [--service <s>]
  *                       [--updated-since <date>] [--json]
  *   node kb.mjs map     <dir> [--project <dir>] [--json]
+ *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
@@ -57,6 +58,7 @@ import {
   listMarkdownFiles,
   readConfig,
   readDoc,
+  readDigest,
   readIndex,
   readIndexMeta,
   readSections,
@@ -336,6 +338,11 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     options.updatedSince,
   );
   const { face, body } = searchWithBody(records, readSections(projectDir), query);
+  // The paths whose digest is fresh — the middle layer exists there, and the
+  // tag says so; a hit without the tag never mentions the digest.
+  const freshDigests = new Set(
+    records.filter((record) => digestState(record) === "fresh").map((record) => record.path),
+  );
 
   if (options.json) {
     // The same economy as the text mode: --limit bounds both tiers, and the
@@ -348,9 +355,10 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       `${JSON.stringify({
         query,
         filters: { ...(options.face || {}), ...(options.updatedSince ? { updatedSince: options.updatedSince } : {}) },
-        face: cutFace,
+        face: cutFace.map((hit) => (freshDigests.has(hit.path) ? { ...hit, digest: true } : hit)),
         body: cutBody.map((hit, index) => ({
           ...hit,
+          ...(freshDigests.has(hit.path) ? { digest: true } : {}),
           snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
         })),
         ...(total === 0 ? { didYouMean: didYouMean(records, query) } : {}),
@@ -381,7 +389,10 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     // The pipeline state rides on the face: "draft" before a read saves the agent
     // a wasted read; docType says which kind of document answered. A body hit
     // is marked `~` — the match is weaker there, and the agent should know.
-    const tags = [hit.status, hit.docType].filter(Boolean).join("/");
+    // "digest" joins the tags when the middle layer is fresh — read it, not the body.
+    const tags = [hit.status, hit.docType, freshDigests.has(hit.path) ? "digest" : ""]
+      .filter(Boolean)
+      .join("/");
     const tier = index >= face.length ? "~ " : "";
     const head = `${tier}${hit.id}  ${hit.path}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
     lines.push(head);
@@ -440,11 +451,44 @@ function cmdMap(projectDir, dir, options = {}) {
   out(found.content);
 }
 
+/** The live verdict of one document's digest. Read from the file, not from the
+ *  index: the index may lag an edit, and the stamp must reflect the current
+ *  body. The last line is always the body hash — the stamp to paste into
+ *  `digest-of` once the facts are refreshed. A relative path is used as is
+ *  when the file exists; anything else resolves through the index. */
+function cmdDigest(projectDir, arg, options = {}) {
+  let path = String(arg).replace(/\\/g, "/");
+  if (!existsSync(join(projectDir, ...path.split("/")))) {
+    path = targetOf(recordsOf(projectDir), arg);
+  }
+  const verdict = readDigest(projectDir, path);
+
+  if (options.json) {
+    out(`${JSON.stringify({ path, ...verdict })}\n`);
+    return;
+  }
+
+  const short = (hash) => String(hash || "").slice(0, 8);
+  const wordings = {
+    fresh: `fresh — digest-of ${short(verdict.digestOf)} matches the body`,
+    stale: `STALE — the body changed after the digest was written (digest-of ${short(verdict.digestOf)}, body ${short(verdict.bodyHash)})`,
+    unverified: "unverified — the digest carries no digest-of stamp",
+    none: "none — the document carries no digest",
+  };
+  const lines = [path, `digest: ${wordings[verdict.state]}`];
+  verdict.digest.forEach((fact, index) => lines.push(`  ${index + 1}. ${fact}`));
+  if (verdict.issues.length) {
+    lines.push(`issues: ${verdict.issues.length}`);
+    for (const issue of verdict.issues) lines.push(`  ${issue}`);
+  }
+  lines.push(`body hash: ${verdict.bodyHash}`);
+  out(`${lines.join("\n")}\n`);
+}
+
 /** Builds the index when it is absent; returns the records. The same config fingerprint
  *  cmdBuild writes rides along: without it an auto-built index would cost the next
  *  explicit build its incremental reuse. */
-function recordsOf(projectDir) {
-  let records = readIndex(projectDir);
+function recordsOf(projectDir) {  let records = readIndex(projectDir);
   if (!records) {
     const built = buildIndex(projectDir);
     writeIndex(projectDir, built.records, { config: built.configFingerprint });
@@ -744,14 +788,16 @@ function main(argv) {
   if (args.help || !command) {
     note(
       [
-        "usage: kb.mjs build|search|map|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
+        "usage: kb.mjs build|search|map|digest|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|related|path|audit [--json]",
+        "        map|digest|related|path|audit [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
         "                       the corpus before the search",
         "  map <dir>          — print the map of a directory",
+        "  digest <path|id>   — the live verdict over one document's digest and its",
+        "                       body hash — the stamp to paste into digest-of",
         "  related <path|id>  — the documents linked to and from one document",
         "  path <a> <b>       — the shortest chain of documents between two documents",
         "  status             — the index-vs-disk divergence, without the gate",
@@ -789,6 +835,15 @@ function main(argv) {
         process.exit(2);
       }
       cmdMap(args.project, dir, { json: args.json });
+      break;
+    }
+    case "digest": {
+      const target = args._[1];
+      if (!target) {
+        note("kb-index: digest needs a document path or an id\n");
+        process.exit(2);
+      }
+      cmdDigest(args.project, target, { json: args.json });
       break;
     }
     case "related": {

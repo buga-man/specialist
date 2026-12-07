@@ -600,3 +600,94 @@ test("build: a shape-2 index without the digest fields is not reused", () => {
   assert.deepEqual(rebuilt.records[0].digestIssues, []);
   assert.match(rebuilt.records[0].bodyHash, /^[0-9a-f]{40}$/);
 });
+
+test("digest: the four verdict wordings", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  const fresh = kb(dir, "digest", "docs/fresh.md");
+  assert.match(fresh, /^docs\/fresh\.md$/m);
+  assert.match(fresh, /digest: fresh — digest-of [0-9a-f]{8} matches the body/);
+  assert.match(fresh, /^  1\. Serves light vehicles\. \[§Scope\]$/m);
+  assert.match(fresh, /body hash: [0-9a-f]{40}/);
+  assert.doesNotMatch(fresh, /issues:/);
+
+  const stale = kb(dir, "digest", "docs/stale.md");
+  assert.match(
+    stale,
+    /digest: STALE — the body changed after the digest was written \(digest-of 00000000, body [0-9a-f]{8}\)/,
+  );
+
+  const unverified = kb(dir, "digest", "docs/unverified.md");
+  assert.match(unverified, /digest: unverified — the digest carries no digest-of stamp/);
+
+  const none = kb(dir, "digest", "docs/none.md");
+  assert.match(none, /digest: none — the document carries no digest/);
+  assert.equal(none.trim().split("\n").length, 3); // the path, the verdict, the stamp
+});
+
+test("digest: a dead heading lands under the issues head", () => {
+  const doc = [
+    "---",
+    "id: DG-2",
+    "digest:",
+    '  - "Claim one. [§Scope]"',
+    '  - "Gone. [§Nowhere]"',
+    `digest-of: ${computeHash(DIGEST_BODY)}`,
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+  const dir = project({ "docs/gone.md": doc });
+  const out = kb(dir, "digest", "docs/gone.md");
+  assert.match(out, /issues: 1/);
+  assert.match(out, /^ {2}fact 2: anchor §Nowhere is not a heading of the body$/m);
+});
+
+test("digest: --json is one object", () => {
+  const dir = project({ "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)) });
+  const parsed = JSON.parse(kb(dir, "digest", "docs/fresh.md", "--json"));
+  assert.equal(parsed.path, "docs/fresh.md");
+  assert.equal(parsed.state, "fresh");
+  assert.deepEqual(parsed.digest, ["Serves light vehicles. [§Scope]"]);
+  assert.equal(parsed.digestOf, computeHash(DIGEST_BODY));
+  assert.equal(parsed.bodyHash, computeHash(DIGEST_BODY));
+  assert.deepEqual(parsed.issues, []);
+});
+
+test("digest: an unknown target — the related error, exit 1", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  const r = spawnSync(process.execPath, [KB, "digest", "no-such-doc", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no document for "no-such-doc"/);
+});
+
+test("digest: the path is used as is even when the index does not carry it", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "new.md"), digestDoc(computeHash(DIGEST_BODY)));
+  const out = kb(dir, "digest", "docs/new.md");
+  assert.match(out, /^docs\/new\.md$/m);
+  assert.match(out, /digest: fresh/);
+});
+
+test("search: a fresh digest carries the digest tag, a document without one does not", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/none.md": DOC,
+  });
+  kb(dir, "build");
+  const out = kb(dir, "search", "vehicles");
+  assert.match(out, /DG-1  docs\/fresh\.md  \[digest\]/);
+
+  const parsed = JSON.parse(kb(dir, "search", "vehicles", "--json"));
+  const hit = parsed.face.find((entry) => entry.path === "docs/fresh.md") || parsed.body.find((entry) => entry.path === "docs/fresh.md");
+  assert.equal(hit.digest, true);
+
+  const plain = kb(dir, "search", "complaints");
+  assert.match(plain, /REQ-001/);
+  assert.doesNotMatch(plain, /digest/);
+});
