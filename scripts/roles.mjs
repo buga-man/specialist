@@ -43,6 +43,7 @@ export const ROLE_MAP = {
       "codestyle",
       "lazy",
       "root-cause",
+      "refactor",
       "role-dev",
     ],
     qa: [
@@ -76,7 +77,8 @@ export const ROLE_DESCRIPTIONS = {
   dev:
     "The developer role of the specialist framework — a repo spec to spec-driven code: " +
     "implementation plans, tests-first minimal implementation, conventions, bug " +
-    "root-causing. Skills-only plugin; the guards ship with the full specialist bundle.",
+    "root-causing, and standalone behavior-preserving refactoring. Skills-only " +
+    "plugin; the guards ship with the full specialist bundle.",
   qa:
     "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, " +
     "missed criteria, corner cases), test design, acceptance against the specs, " +

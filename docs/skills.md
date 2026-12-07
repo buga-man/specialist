@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-one does
+# Skills: what each of the thirty-two does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -38,6 +38,8 @@ after merge / before release → tech-writer → spec audit + user manual
 
 bugs → root-cause → reproduction → root cause → red test → minimal fix
 
+standalone structure work → refactor → recon → candidates → questions → moves behind characterization tests
+
 documentation map → kb-index → index + maps (search by the document's "face")
 
 repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistinguishable from developer code)
@@ -59,7 +61,7 @@ consent — the options live in `dispatch`.
 |---|---|---|
 | `specialist-analyst` | a raw task to a business spec, its as-is picture, and true documentation | brainstorm, system-analysis, kb-index, tech-writer, trace-audit, `role-analyst` |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
-| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, `role-dev` |
+| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
@@ -680,6 +682,27 @@ or the user's words); the current code is the suspect, not the truth.
   task (spec-gate insists).
 - **When:** "it doesn't work", "bug", "it crashes", "still broken after fixing".
 
+## refactor — structure without behavior change
+
+**Why:** a standalone refactoring is a piece of work of its own — `dispatch` and the dev
+card already advertise it, and no description owned it. The oracle is the current
+behavior; the structure is the suspect (the third executor beside `spec-implementation`
+and `root-cause`).
+
+- **Flow:** recon (the contract inventory, callers by call sites, the harness,
+  CODESTYLE) → analysis (candidates in two tiers — simplification first, patterns last,
+  each with proof of pain, the top five proposed) → pin (one characterization test per
+  touched contract, green before the first move) + proposal (Tier A one batch question,
+  Tier B one per move, a recommended answer under each) → execute (one move per commit,
+  a red characterization test reverts the move never the test, drive-bys reported not
+  absorbed) → verify (the diff against the move list) + report.
+- **Key rule:** behavior is frozen always — a bug is pinned and routed to `root-cause`,
+  a behavioral delta is "not this skill". No harness → the analysis is still delivered,
+  execution stops with three named exits. "Not safely refactorable" is a verdict, not a
+  failure.
+- **When:** "refactor", "clean up the structure", "split this up", "decompose the
+  logic", "simplify" — or the structural findings of a `*-quality` report.
+
 ## lazy — behavioral overlay
 
 **Why:** the discipline of a lazy senior on top of any coding. The smallest complete change;
@@ -887,7 +910,7 @@ MUST/NEVER, rulings graded not absorbed. Out of role: business intent (analyst),
 The developer's entry skill: mission (working code that does exactly what the spec says,
 proven by tests that fail without it), the working cycle (implementation-plan →
 spec-implementation; `lazy` always on; `codestyle` first in an unfamiliar repo;
-`root-cause` for bugs), and the principles — spec > test > code, tests first, vertical
+`root-cause` for bugs; `refactor` for standalone structure work), and the principles — spec > test > code, tests first, vertical
 slices, one task = one commit, the smallest change that fully satisfies the spec, a bug
 fixed once at the cause behind a red-then-green test, quality guards are load-bearing
 (never remove or weaken a test/hook/lint gate to make work pass — that is a change

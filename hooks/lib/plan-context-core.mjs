@@ -181,7 +181,9 @@ export function specChainBlock(projectDir) {
         !sideReport(s) &&
         isRepoSpec(s.rest),
     );
-    const topicPlans = plans.filter((p) => p.rest.startsWith(`${T}-`) && !p.rest.endsWith("-quick"));
+    const topicPlans = plans.filter(
+      (p) => p.rest.startsWith(`${T}-`) && !p.rest.endsWith("-quick") && !p.rest.endsWith("-refactor"),
+    );
 
     let line;
     if (!sys) {

@@ -61,6 +61,7 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `code-review` | diff/branch → quality & logic report `*-quality.md` (readability, structure, duplication, dead weight; needless work, N+1, premature complexity; the stale-impact pass — what the diff does to the existing suite: tests to re-run, tests that may now lie, coverage silently removed; the spec chain's recorded decisions checked where present — a contradicted decision is a finding; the diff is committed work — review runs on a branch, not a working tree; a violated CODESTYLE MUST principle is a blocker on its own; a large diff read in churn order — the report opens with a change map (heart / consequences / glue) closed by a `Not reviewed:` coverage line — findings with file:line evidence and severity, the table capped at 50 rows with an overflow line, re-verification of the previous report ending in `Converged: pass N`, a `Recurring:` memory line; the reviewer does not fix) |
 | `bug-hunt` | diff/branch/area → adversarial audit report `*-audit.md` (threat-sketch-aimed, analyzer-assisted — tools propose, the hunter verifies; parallel hunters by explicit permission; bugs: boundaries, off-by-one, error paths, races, leaks, misuse personas; security: injection, authn/authz, secrets, crypto; every finding with a trigger scenario + fix criteria (the dev role's acceptance check), the table capped at 50 rows with an overflow line, deduplicated against prior audits, re-verification of the previous report ending in `Converged: hunt N`; every finding names its source kind — live code / fixture / example / dead — non-live is a note at most, a real-format secret in an example is a downgraded finding; critical — reported immediately) |
 | `root-cause` | bug report → root cause (triage first — product defect / wrong test / environment-data mismatch / spec mismatch; the loop is the deliverable — one named, deterministic, red-capable command showing the user's exact symptom before any theory, 3–5 ranked falsifiable hypotheses; red test, minimal fix, then the bug made impossible at every layer; full suite; the report names the class) |
+| `refactor` | standalone structural improvement → moves behind characterization tests (the current behavior is the oracle, the structure is the suspect; recon → candidates with proof of pain → questions → one move per commit; behavior frozen always — bugs and behavioral deltas route out to `root-cause` / `spec-implementation`; a `*-quality` report's structural findings enter after re-verification; no safe pin → the analysis is delivered and execution stops with named exits; zero candidates is a valid verdict) |
 | `stand-acceptance` | acceptance on the project's live stand: login, token, API/UI in a browser, logs/DB, rebuild (sanitized placeholders) |
 | `tech-writer` | code+specs → up-to-date specs and a user manual: code ↔ spec drift audit (amendments only via Amendments, after approval) + review memory (recurring finding classes → CODESTYLE anti-patterns; a review report card) + scribe of CODESTYLE's versioned Principles section (SemVer bump + sync-impact line, after approval) + a manual `md → standalone html + pdf` with screenshots from the stand |
 | `trace-audit` | docs/specs + docs/plans → the pipeline's broken promises (`*-trace.md`): the walk script (walk.mjs) catches what needs no judgment — must criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse across the registry, plans blocked on already-resolved questions, draft status outgrown; the judgment checks add implementation shipped without a review and findings that never closed across reports — every finding routed to its owning role; reports only |
@@ -175,12 +176,12 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 - [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-one skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-two skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all thirteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
-- [kb-index design notes](docs/kb-index-design.md), [codestyle design notes](docs/codestyle-design.md) —
-  the design rationale behind the two skills.
+- [kb-index design notes](docs/kb-index-design.md), [codestyle design notes](docs/codestyle-design.md),
+  [refactor design notes](docs/refactor-design.md) — the design rationale behind the skills.
 - [Plugin schema notes](docs/plugin-schema-notes.md) — the host and marketplace traps the
   repository has already hit: symptom → cause → rule.
 - [Not adopted](docs/not-adopted.md) — the why-not ledger: rejected concepts with their
@@ -279,7 +280,7 @@ one role and the session carries only that role's skills:
 |---|---|---|
 | `specialist-analyst` | from a raw task to a business spec, its as-is picture, and true documentation | `brainstorm`, `system-analysis`, `kb-index`, `tech-writer`, `trace-audit`, `role-analyst` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
-| `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `role-dev` |
+| `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `test-design`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa` |
 
 Every role plugin also carries `dispatch` — the entry point that classifies a task by

@@ -1,6 +1,6 @@
 ---
 name: spec-implementation
-description: Execute an implementation plan or spec — task by task, tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it ("implement", "execute the plan", "implement per the spec", "do it quickly", "a small fix") — the final stage of the spec pipeline. Covers the feature/fix path (failing tests first) and the refactor path (characterization tests that must stay green). Fast lane — one repo, ≤5 files, 1–3 criteria, no contracts or migrations — write the mini-spec and the one-task plan, then execute; that file is the change's documentation. Not for bugs — root-cause owns the diagnosis; this skill takes over once the fix is planned work.
+description: Execute an implementation plan or spec — task by task, tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it ("implement", "execute the plan", "implement per the spec", "do it quickly", "a small fix") — the final stage of the spec pipeline. Covers the feature/fix path (failing tests first) and the refactor path — the one inside a task; a standalone refactoring without a plan belongs to `refactor`. Fast lane — one repo, ≤5 files, 1–3 criteria, no contracts or migrations — write the mini-spec and the one-task plan, then execute; that file is the change's documentation. Not for bugs — root-cause owns the diagnosis; this skill takes over once the fix is planned work.
 ---
 
 # Spec implementation
@@ -170,4 +170,5 @@ notes.
 
 The last task closed and committed hands the branch to `spec-review` (the qa role; if it
 is not installed — a fresh review session before merge). The executor's report travels
-with the branch; the closed-out plan keeps the work resumable.
+with the branch; the closed-out plan keeps the work resumable. A standalone polish of
+the structure just built may stop at `refactor` — on the user's word, never a drive-by.

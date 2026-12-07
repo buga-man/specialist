@@ -13,7 +13,7 @@ nothing; its output is a list and a check, the edit itself belongs to the execut
 
 ```
 before → six questions in order (code · data · interfaces · tests · docs · release) → the before-list
-the edit happens — in whatever skill owns it (spec-implementation, root-cause, a direct order)
+the edit happens — in whatever skill owns it (spec-implementation, root-cause, refactor, a direct order)
 after → the actual diff vs the promised scope · every before-item closed or marked "not needed"
 ```
 
@@ -67,11 +67,11 @@ gets an explicit "not touched", not silence.
 - **Can do autonomously** — read the repo, trace imports and callers, read the diff,
   write the before-list and the alignment report.
 - **Requires confirmation / will not do** — changes no code: assessment, not editing
-  (the edit is spec-implementation / root-cause work); cross-repo blast radius —
+  (the edit is spec-implementation / root-cause / refactor work); cross-repo blast radius —
   system-thinking; the quality of the written code — code-review.
 
 ## Next
 
 With the before-list written, the edit runs in its executing skill — `spec-implementation`
-for features, `root-cause` for defects. The after-report, with the before-list, becomes
-the promised-scope map for `code-review`.
+for features, `root-cause` for defects, `refactor` for standalone structure work. The
+after-report, with the before-list, becomes the promised-scope map for `code-review`.

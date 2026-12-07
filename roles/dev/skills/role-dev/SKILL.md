@@ -1,6 +1,6 @@
 ---
 name: role-dev
-description: Enter the developer role of the specialist framework — turn a repo spec into spec-driven code with tests first, the spec as the oracle, and the smallest change that satisfies it. Load before implementation-plan, change-impact, spec-implementation, codestyle, lazy, or root-cause work, or to switch to the developer role.
+description: Enter the developer role of the specialist framework — turn a repo spec into spec-driven code with tests first, the spec as the oracle, and the smallest change that satisfies it. Load before implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, or refactor work, or to switch to the developer role.
 ---
 
 # Developer
@@ -19,6 +19,7 @@ surprises.
 | discipline | `lazy` | always on — the smallest change that fully satisfies the spec |
 | conventions | `codestyle` | a new or unfamiliar repo — extract CODESTYLE.md before writing |
 | debug | `root-cause` | a bug → reproduction → root cause → red test → minimal fix |
+| refactor | `refactor` | a standalone structural improvement → moves behind characterization tests (the current behavior is the oracle) |
 
 The handoff artifact to the qa role is the implemented branch plus the plan's `Verify:`
 commands and the final report with its **touched-surface** map — what the change reaches
