@@ -398,6 +398,37 @@ export function vagueContractFindings(aPath, aSource, bPath, bSource) {
   return findings;
 }
 
+/** The real mirrors of the repository ({mirrorRel, sourceRel, label}): a skill
+ *  ships its own copy of another skill's reference so the doctrine travels
+ *  with the role plugin that has no donor (spec-review carries the EARS bar
+ *  without brainstorm; bug-hunt, arch-review and docs-sanity carry the
+ *  findings-report contract without code-review). A mirror is a derived
+ *  artifact — the original's full text must stay contained in the copy, or it
+ *  has silently drifted (compared newline-insensitively, like the roles
+ *  trees). The main run and the real-mirrors test both read this list. */
+export const REAL_MIRRORS = [
+  {
+    mirrorRel: "skills/spec-review/references/ears-patterns.md",
+    sourceRel: "skills/brainstorm/references/ears-patterns.md",
+    label: "EARS",
+  },
+  {
+    mirrorRel: "skills/bug-hunt/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/arch-review/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/docs-sanity/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+];
+
 /** The reference mirrors ({mirrorRel, sourceRel, label}): a mirror is a derived
  *  artifact — the original's full text must stay contained in the copy, or the
  *  copy has silently drifted (compared newline-insensitively, like the roles
@@ -497,32 +528,9 @@ function main() {
     findings.push(...freshContextFindings(name, read(join("skills", name, "SKILL.md"))));
   }
 
-  // The reference mirrors: a skill ships its own copy of another skill's
-  // reference so the doctrine travels with the role plugin that has no donor
-  // (spec-review carries the EARS bar without brainstorm; bug-hunt and
-  // arch-review carry the findings-report contract without code-review).
-  // A mirror is a derived artifact — the original's full text must stay
-  // contained in the copy, or it has silently drifted (compared
-  // newline-insensitively, like the roles trees).
-  findings.push(
-    ...mirrorFindings([
-      {
-        mirrorRel: "skills/spec-review/references/ears-patterns.md",
-        sourceRel: "skills/brainstorm/references/ears-patterns.md",
-        label: "EARS",
-      },
-      {
-        mirrorRel: "skills/bug-hunt/references/report-contract.md",
-        sourceRel: "skills/code-review/references/report-contract.md",
-        label: "report-contract",
-      },
-      {
-        mirrorRel: "skills/arch-review/references/report-contract.md",
-        sourceRel: "skills/code-review/references/report-contract.md",
-        label: "report-contract",
-      },
-    ]),
-  );
+  // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
+  // that regenerates the roles trees reads the same list.
+  findings.push(...mirrorFindings(REAL_MIRRORS));
 
   // The vague-word contract between the two criteria scripts (see the function's
   // comment — the drift already happened once).
