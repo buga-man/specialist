@@ -46,6 +46,7 @@ import {
   digestState,
   didYouMean,
   DRAFT_STALE_DAYS,
+  duplicateIds,
   freshnessFindings,
   hubDocuments,
   INDEX_SHAPE_VERSION,
@@ -256,7 +257,8 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     if (record.id) ids.set(record.id, (ids.get(record.id) || 0) + 1);
   }
 
-  const duplicated = [...ids.values()].filter((count) => count > 1).length;
+  // The same grouping audit uses — build and audit never disagree about ids.
+  const { duplicates, templates } = duplicateIds(records);
 
   const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
   for (const record of records) digests[digestState(record)]++;
@@ -265,7 +267,7 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     `kb-index: ${records.length} documents, ${dirs} directories`,
     `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
     `anchor: ${withAnchor} with anchor, ${records.length - withAnchor} without`,
-    `id: ${ids.size} unique, ${duplicated} duplicated`,
+    `id: ${ids.size} unique, ${duplicates.length} duplicated, ${templates.length} templates`,
     `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
     `sections: ${sectionCount} (body search)`,
     `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
@@ -702,15 +704,9 @@ function cmdPath(projectDir, argA, argB, options = {}) {
 function auditReport(projectDir) {
   const { records, refs } = buildIndex(projectDir);
 
-  const ids = new Map();
-  for (const record of records) {
-    if (!record.id) continue;
-    if (!ids.has(record.id)) ids.set(record.id, []);
-    ids.get(record.id).push(record.path);
-  }
-  const duplicates = [...ids.entries()]
-    .filter(([, paths]) => paths.length > 1)
-    .map(([id, paths]) => ({ id, paths: [...paths].sort() }));
+  // The same function counts the id state of both reports, so build and audit
+  // never disagree: collisions inside one domain, placeholders named apart.
+  const { duplicates, templates } = duplicateIds(records);
 
   const ambiguous = Object.entries(refs.refs).flatMap(([path, list]) =>
     list
@@ -780,6 +776,7 @@ function auditReport(projectDir) {
     withoutGist: records.filter((record) => !record.gist).map((record) => record.path),
     withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
     duplicateIds: duplicates,
+    templateIds: templates,
     ambiguousRefs: ambiguous,
     supersession,
     brokenLinks: broken,
@@ -807,8 +804,13 @@ function mtimeDayOf(projectDir, relPath) {
 /** The text rendering of the audit report — the shape agents already read. */
 function renderAudit(report) {
   const lines = ["kb-index audit"];
-  lines.push(`duplicate ids: ${report.duplicateIds.length}`);
+  lines.push(`duplicate ids within one domain (two records under one top-level directory share an id): ${report.duplicateIds.length}`);
   for (const { id, paths } of report.duplicateIds) {
+    lines.push(`  ${id}`);
+    for (const path of paths) lines.push(`    ${path}`);
+  }
+  lines.push(`template ids (placeholder-shaped *-NNN — not collisions): ${report.templateIds.length}`);
+  for (const { id, paths } of report.templateIds) {
     lines.push(`  ${id}`);
     for (const path of paths) lines.push(`    ${path}`);
   }

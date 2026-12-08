@@ -71,11 +71,26 @@ test("search: over an already built index — the same result", () => {
   assert.match(out, /docs\/req\/REQ-001\.md/);
 });
 
-test("audit: finds a duplicate id", () => {
+test("audit: finds a duplicate id inside one domain, not across two", () => {
   const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
-  const dir = project({ "a/REQ-002.md": doc("SPEC-003"), "b/REQ-002.md": doc("SPEC-003") });
+  const dir = project({
+    "docs/one/SPEC-003.md": doc("SPEC-003"),
+    "docs/one/sub/SPEC-003.md": doc("SPEC-003"),
+    "other/SPEC-003.md": doc("SPEC-003"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.duplicateIds, [{ id: "SPEC-003", paths: ["docs/one/SPEC-003.md", "docs/one/sub/SPEC-003.md"] }]);
   const out = kb(dir, "audit");
-  assert.match(out, /SPEC-003/);
+  assert.match(out, /duplicate ids within one domain \(two records under one top-level directory share an id\): 1/);
+  assert.match(out, /template ids \(placeholder-shaped \*-NNN — not collisions\): 0/);
+});
+
+test("audit: placeholder-shaped ids are named templates, not collisions", () => {
+  const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/x1.md": doc("SPEC-NNN"), "docs/x2.md": doc("SPEC-NNN") });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.templateIds, [{ id: "SPEC-NNN", paths: ["docs/x1.md", "docs/x2.md"] }]);
+  assert.deepEqual(parsed.duplicateIds, []);
 });
 
 test("clean: removes .kbindex", () => {

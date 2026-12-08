@@ -1658,6 +1658,44 @@ export function snippetOf(content, anchorLine, query, limit = 160) {
   return null;
 }
 
+/** The shape of a placeholder id an author has not named yet (`SPEC-NNN`) —
+ *  a template, never a collision. */
+const TEMPLATE_ID = /^[A-Za-z]+-NNN$/;
+
+/**
+ * Id collisions within one domain. Records are grouped by id inside a
+ * top-level path segment — the resolver's own domain rule — so ids local to a
+ * domain stop reading as one global collision. A group of two or more is a
+ * duplicate; an id of the placeholder shape `*-NNN` is a template wherever it
+ * repeats and never a duplicate; the same id under two top-level directories
+ * is neither.
+ *
+ * @param {Array<{ path: string, id?: string }>} records — every record of the corpus.
+ * @returns {{ duplicates: Array<{ id: string, paths: string[] }>, templates: Array<{ id: string, paths: string[] }> }}
+ */
+export function duplicateIds(records) {
+  const groups = new Map(); // `${domain} ${id}` → paths
+  for (const record of records) {
+    if (!record.id) continue;
+    const domain = record.path.split(/[\/]/)[0];
+    const key = `${domain} ${record.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record.path);
+  }
+  const duplicates = [];
+  const templates = [];
+  for (const [key, paths] of groups) {
+    if (paths.length < 2) continue;
+    const entry = { id: key.split(" ")[1], paths: [...paths].sort() };
+    if (TEMPLATE_ID.test(entry.id)) templates.push(entry);
+    else duplicates.push(entry);
+  }
+  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  duplicates.sort(byId);
+  templates.sort(byId);
+  return { duplicates, templates };
+}
+
 /**
  * The cycles of the directed relation graph: A → B → C → A over the resolved
  * relations (`parent`, `depends_on`, …). Markdown links are not followed — a

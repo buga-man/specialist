@@ -14,6 +14,7 @@ import {
   computeHash,
   classifyCycle,
   dependencyCycles,
+  duplicateIds,
   digestIssues,
   digestState,
   DIGEST_LIMITS,
@@ -817,6 +818,53 @@ test("classifyCycle: a pair mixing keys — unclassified", () => {
     cycleRec("docs/b.md", [cycRef("depends_on", "docs/a.md")]),
   ];
   assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "unclassified");
+});
+
+test("duplicateIds: two records sharing an id inside one domain are a duplicate", () => {
+  const records = [
+    { path: "docs/req/a.md", id: "REQ-001" },
+    { path: "docs/req/sub/b.md", id: "REQ-001" },
+    { path: "docs/req/c.md", id: "REQ-002" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, [{ id: "REQ-001", paths: ["docs/req/a.md", "docs/req/sub/b.md"] }]);
+  assert.deepEqual(templates, []);
+});
+
+test("duplicateIds: the same id under two top-level directories is neither", () => {
+  const records = [
+    { path: "a/REQ-002.md", id: "SPEC-003" },
+    { path: "b/REQ-002.md", id: "SPEC-003" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, []);
+});
+
+test("duplicateIds: a placeholder-shaped id repeats as a template, never a duplicate", () => {
+  const records = [
+    { path: "docs/x1.md", id: "SPEC-NNN" },
+    { path: "docs/x2.md", id: "SPEC-NNN" },
+    { path: "docs/y1.md", id: "UC-NNN" },
+    { path: "docs/y2.md", id: "UC-NNN" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, [
+    { id: "SPEC-NNN", paths: ["docs/x1.md", "docs/x2.md"] },
+    { id: "UC-NNN", paths: ["docs/y1.md", "docs/y2.md"] },
+  ]);
+});
+
+test("duplicateIds: records without an id are skipped", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1" },
+    { path: "docs/b.md" },
+    { path: "docs/c.md", id: "" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, []);
 });
 
 const TYPO_RECORDS = [
