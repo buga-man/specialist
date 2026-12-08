@@ -12,17 +12,22 @@ import {
   chainFindings,
   compareIndex,
   computeHash,
+  classifyCycle,
   dependencyCycles,
+  duplicateIds,
   digestIssues,
   digestState,
   DIGEST_LIMITS,
   didYouMean,
+  decodePath,
+  DRAFT_STALE_DAYS,
   extractAnchor,
   extractGist,
   brokenLinks,
   hubDocuments,
   extractLinks,
   extractSections,
+  freshnessFindings,
   isExcluded,
   parseDigest,
   parseFrontmatter,
@@ -36,6 +41,7 @@ import {
   selectPaths,
   sectionTerms,
   shortestPath,
+  statusChainFindings,
   snippetOf,
   switchLayout,
 } from "./kb-core.mjs";
@@ -664,6 +670,204 @@ test("brokenLinks: corpus-external link targets are reported, internal ones are 
   assert.deepEqual(brokenLinks("", "docs/a.md", known), []);
 });
 
+test("decodePath: consecutive escapes decode as one UTF-8 sequence, malformed ones stay as written", () => {
+  assert.equal(decodePath("docs/%D1%80%D1%83/%D1%84%D0%B0%D0%B9%D0%BB.md"), "docs/ру/файл.md");
+  assert.equal(decodePath("docs/with%20space/a.md"), "docs/with space/a.md");
+  assert.equal(decodePath("docs/plain.md"), "docs/plain.md");
+  assert.equal(decodePath("docs/a%zz.md"), "docs/a%zz.md"); // not a hex escape
+  assert.equal(decodePath("docs/lit/a%.md"), "docs/lit/a%.md"); // a lone %
+  assert.equal(decodePath("docs/broken/%D0x.md"), "docs/broken/%D0x.md"); // not valid UTF-8
+});
+
+test("linkTargets: a percent-escaped target decodes and resolves to the spaced path", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  const body = "[a](with%20space/a.md)";
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
+});
+
+test("linkTargets: multi-byte escapes decode as one UTF-8 sequence — the Cyrillic path", () => {
+  const known = new Set(["docs/ру/файл.md"]);
+  const body = "[ф](%D1%80%D1%83/%D1%84%D0%B0%D0%B9%D0%BB.md)";
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/ру/файл.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
+});
+
+test("linkTargets: the raw text is tried before the decoded one — a literal %20 name wins", () => {
+  const known = new Set(["docs/lit/a%20b.md", "docs/lit/a b.md"]);
+  assert.deepEqual(extractLinks("[x](lit/a%20b.md)", "docs/x.md", known), ["docs/lit/a%20b.md"]);
+  const literalOnly = new Set(["docs/lit/a%20b.md"]);
+  assert.deepEqual(extractLinks("[x](lit/a%20b.md)", "docs/x.md", literalOnly), ["docs/lit/a%20b.md"]);
+});
+
+test("linkTargets: an escaped target matching nothing is broken and printed as written", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks("[a](with%20space/b.md)", "docs/x.md", known), ["docs/with%20space/b.md"]);
+});
+
+test("linkTargets: a malformed escape stays as written and throws nothing", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks("[x](a%zz.md)", "docs/x.md", known), ["docs/a%zz.md"]);
+  assert.deepEqual(brokenLinks("[y](lit/a%.md)", "docs/x.md", known), ["docs/lit/a%.md"]);
+});
+
+test("freshnessFindings: a draft 31 days old is stale, at 30 it is not", () => {
+  assert.equal(DRAFT_STALE_DAYS, 30);
+  const draft = (path) => ({ path, status: "draft" });
+  const at31 = freshnessFindings([draft("docs/old.md")], new Map([["docs/old.md", "2026-05-01"]]), "2026-06-01");
+  assert.deepEqual(at31.staleDrafts, ["docs/old.md"]);
+  assert.deepEqual(at31.drifted, []);
+  const at30 = freshnessFindings([draft("docs/new.md")], new Map([["docs/new.md", "2026-05-02"]]), "2026-06-01");
+  assert.deepEqual(at30.staleDrafts, []);
+});
+
+test("freshnessFindings: last-updated one day before the change date is drift, the same day is not", () => {
+  const doc = (path, lastUpdated) => ({ path, status: "done", lastUpdated });
+  const drifted = freshnessFindings(
+    [doc("docs/a.md", "2026-04-30")],
+    new Map([["docs/a.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(drifted.drifted, ["docs/a.md"]);
+  const same = freshnessFindings(
+    [doc("docs/b.md", "2026-05-01")],
+    new Map([["docs/b.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(same.drifted, []);
+});
+
+test("freshnessFindings: a record without a change date is in neither list", () => {
+  const findings = freshnessFindings([{ path: "docs/x.md", status: "draft" }], new Map(), "2026-06-01");
+  assert.deepEqual(findings.staleDrafts, []);
+  assert.deepEqual(findings.drifted, []);
+});
+
+test("freshnessFindings: a malformed last-updated is never drift", () => {
+  const findings = freshnessFindings(
+    [{ path: "docs/a.md", status: "done", lastUpdated: "banana" }],
+    new Map([["docs/a.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(findings.drifted, []);
+  const notADate = freshnessFindings(
+    [{ path: "docs/b.md", status: "done", lastUpdated: "2026-99-99" }],
+    new Map([["docs/b.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(notADate.drifted, []);
+});
+
+test("freshnessFindings: only a draft ages out; a later status is never stale", () => {
+  const findings = freshnessFindings(
+    [{ path: "docs/a.md", status: "approved" }],
+    new Map([["docs/a.md", "2026-01-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(findings.staleDrafts, []);
+});
+
+// Cycle records: `refs` carry the resolved relations, the shape buildRecord and
+// resolveRefs leave on a record.
+const cycleRec = (path, refs) => ({ path, refs });
+const cycRef = (key, resolved) => ({ key, value: resolved, token: resolved, resolved });
+
+test("classifyCycle: two records, children one way and parent back — declared", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("children", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "declared");
+});
+
+test("classifyCycle: parent one way and children back — declared either way", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("children", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "declared");
+});
+
+test("classifyCycle: two records, each the other's depends_on — mutual", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("depends_on", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("depends_on", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "mutual");
+});
+
+test("classifyCycle: two records both naming the other as parent — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "unclassified");
+});
+
+test("classifyCycle: three records in a parent cycle — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/c.md")]),
+    cycleRec("docs/c.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md", "docs/c.md"]), "unclassified");
+});
+
+test("classifyCycle: a pair mixing keys — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("children", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("depends_on", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "unclassified");
+});
+
+test("duplicateIds: two records sharing an id inside one domain are a duplicate", () => {
+  const records = [
+    { path: "docs/req/a.md", id: "REQ-001" },
+    { path: "docs/req/sub/b.md", id: "REQ-001" },
+    { path: "docs/req/c.md", id: "REQ-002" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, [{ id: "REQ-001", paths: ["docs/req/a.md", "docs/req/sub/b.md"] }]);
+  assert.deepEqual(templates, []);
+});
+
+test("duplicateIds: the same id under two top-level directories is neither", () => {
+  const records = [
+    { path: "a/REQ-002.md", id: "SPEC-003" },
+    { path: "b/REQ-002.md", id: "SPEC-003" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, []);
+});
+
+test("duplicateIds: a placeholder-shaped id repeats as a template, never a duplicate", () => {
+  const records = [
+    { path: "docs/x1.md", id: "SPEC-NNN" },
+    { path: "docs/x2.md", id: "SPEC-NNN" },
+    { path: "docs/y1.md", id: "UC-NNN" },
+    { path: "docs/y2.md", id: "UC-NNN" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, [
+    { id: "SPEC-NNN", paths: ["docs/x1.md", "docs/x2.md"] },
+    { id: "UC-NNN", paths: ["docs/y1.md", "docs/y2.md"] },
+  ]);
+});
+
+test("duplicateIds: records without an id are skipped", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1" },
+    { path: "docs/b.md" },
+    { path: "docs/c.md", id: "" },
+  ];
+  const { duplicates, templates } = duplicateIds(records);
+  assert.deepEqual(duplicates, []);
+  assert.deepEqual(templates, []);
+});
+
 const TYPO_RECORDS = [
   { path: "docs/req/REQ-018-inspection.md", id: "REQ-018" },
   { path: "docs/req/REQ-008.md", id: "REQ-008" },
@@ -1120,4 +1324,95 @@ test("supersedes: the graph carries the edge both ways", () => {
   assert.deepEqual(related[0].relations, [{ dir: "out", kind: "ref", key: "supersedes" }]);
   const back = relatedOf("docs/old.md", buildGraph(records));
   assert.deepEqual(back[0].relations, [{ dir: "in", kind: "ref", key: "supersedes" }]);
+});
+
+// Status-chain records: `status` and the resolved refs the resolver leaves on
+// the record; `resolved: null` is an unresolved token.
+const chainRec = (path, status, refs = []) => ({ path, status, refs });
+const chainRef = (key, resolved) => ({ key, value: resolved ?? "?", token: resolved ?? "?", resolved });
+
+test("statusChainFindings: an approved record on a draft parent is a finding", () => {
+  const records = [
+    chainRec("docs/req.md", "approved", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/req.md", key: "parent", target: "docs/plan.md", status: "approved", targetStatus: "draft" },
+  ]);
+});
+
+test("statusChainFindings: an approved parent, an unresolved parent — none", () => {
+  const approved = chainRec("docs/req.md", "approved", [chainRef("parent", "docs/plan.md")]);
+  const onApproved = [approved, chainRec("docs/plan.md", "approved")];
+  assert.deepEqual(statusChainFindings(onApproved), []);
+  const broken = [chainRec("docs/req.md", "approved", [chainRef("parent", null)]), chainRec("docs/plan.md", "draft")];
+  assert.deepEqual(statusChainFindings(broken), []);
+});
+
+test("statusChainFindings: a sole depends_on onto a proposed record is a finding; two tokens are not", () => {
+  const single = [
+    chainRec("docs/req.md", "approved", [chainRef("depends_on", "docs/design.md")]),
+    chainRec("docs/design.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(single), [
+    { path: "docs/req.md", key: "depends_on", target: "docs/design.md", status: "approved", targetStatus: "proposed" },
+  ]);
+  const two = [
+    chainRec("docs/req.md", "approved", [chainRef("depends_on", "docs/a.md"), chainRef("depends_on", "docs/b.md")]),
+    chainRec("docs/a.md", "proposed"),
+    chainRec("docs/b.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(two), []);
+});
+
+test("statusChainFindings: a proposed child is a finding — the shape the pilot measured", () => {
+  const records = [
+    chainRec("docs/req.md", "approved", [chainRef("children", "docs/design.md")]),
+    chainRec("docs/design.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/req.md", key: "children", target: "docs/design.md", status: "approved", targetStatus: "proposed" },
+  ]);
+  const draftChild = [
+    chainRec("docs/req.md", "approved", [chainRef("children", "docs/wip.md")]),
+    chainRec("docs/wip.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(draftChild), []);
+});
+
+test("statusChainFindings: accepted is in force; superseded and unknown statuses are silent", () => {
+  const accepted = [
+    chainRec("docs/adr.md", "accepted", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(accepted), [
+    { path: "docs/adr.md", key: "parent", target: "docs/plan.md", status: "accepted", targetStatus: "draft" },
+  ]);
+  const supersededSource = [
+    chainRec("docs/old.md", "superseded", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(supersededSource), []);
+  const unknownTarget = [
+    chainRec("docs/req.md", "approved", [chainRef("parent", "docs/odd.md")]),
+    chainRec("docs/odd.md", "converged"),
+  ];
+  assert.deepEqual(statusChainFindings(unknownTarget), []);
+});
+
+test("buildRecord: loadBearing reads true only from the frontmatter word true", () => {
+  const doc = (value) => ["---", "id: LB-1", ...(value ? [`load-bearing: ${value}`] : []), "---", "", "## S", "text"].join("\n");
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("true"), knownPaths: new Set(), mtime: 1 }).loadBearing, true);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("TRUE"), knownPaths: new Set(), mtime: 1 }).loadBearing, true);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("false"), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("yes"), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc(""), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc(undefined), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+});
+
+test("buildRecord: an excluded document keeps the load-bearing verdict", () => {
+  const content = ["---", "id: LB-2", "load-bearing: true", "---", "", "## S", "text"].join("\n");
+  const record = buildRecord({ path: "docs/a.md", content, knownPaths: new Set(), mtime: 1, excluded: true });
+  assert.equal(record.loadBearing, true);
+  assert.deepEqual(record.links, []);
 });

@@ -37,12 +37,17 @@ import {
   buildSections,
   brokenLinks,
   chainFindings,
+  classifyCycle,
   compareIndex,
   computeHash,
   cut,
+  decodePath,
   dependencyCycles,
   digestState,
   didYouMean,
+  DRAFT_STALE_DAYS,
+  duplicateIds,
+  freshnessFindings,
   hubDocuments,
   INDEX_SHAPE_VERSION,
   isExcluded,
@@ -55,11 +60,14 @@ import {
   selectPaths,
   shortestPath,
   snippetOf,
+  statusChainFindings,
 } from "./lib/kb-core.mjs";
 import {
   digestVerdict,
+  gitChangeDates,
   indexDir,
   listMarkdownFiles,
+  localDay,
   readConfig,
   readDoc,
   readDigest,
@@ -250,7 +258,8 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     if (record.id) ids.set(record.id, (ids.get(record.id) || 0) + 1);
   }
 
-  const duplicated = [...ids.values()].filter((count) => count > 1).length;
+  // The same grouping audit uses — build and audit never disagree about ids.
+  const { duplicates, templates } = duplicateIds(records);
 
   const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
   for (const record of records) digests[digestState(record)]++;
@@ -259,7 +268,7 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     `kb-index: ${records.length} documents, ${dirs} directories`,
     `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
     `anchor: ${withAnchor} with anchor, ${records.length - withAnchor} without`,
-    `id: ${ids.size} unique, ${duplicated} duplicated`,
+    `id: ${ids.size} unique, ${duplicates.length} duplicated, ${templates.length} templates`,
     `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
     `sections: ${sectionCount} (body search)`,
     `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
@@ -696,15 +705,9 @@ function cmdPath(projectDir, argA, argB, options = {}) {
 function auditReport(projectDir) {
   const { records, refs } = buildIndex(projectDir);
 
-  const ids = new Map();
-  for (const record of records) {
-    if (!record.id) continue;
-    if (!ids.has(record.id)) ids.set(record.id, []);
-    ids.get(record.id).push(record.path);
-  }
-  const duplicates = [...ids.entries()]
-    .filter(([, paths]) => paths.length > 1)
-    .map(([id, paths]) => ({ id, paths: [...paths].sort() }));
+  // The same function counts the id state of both reports, so build and audit
+  // never disagree: collisions inside one domain, placeholders named apart.
+  const { duplicates, templates } = duplicateIds(records);
 
   const ambiguous = Object.entries(refs.refs).flatMap(([path, list]) =>
     list
@@ -716,6 +719,10 @@ function auditReport(projectDir) {
   // links and independent of any namespace.
   const supersession = chainFindings(records, refs);
 
+  // The status chains — an in-force record resting on a not-yet-in-force one,
+  // reported beside the cycles: the pipeline's own health.
+  const statusChains = statusChainFindings(records);
+
   // Dead cross-references: link targets that resolve to no known document AND do not
   // exist on disk (a link to an image or a directory is not a dead document reference;
   // a `<placeholder>` target is template prose, not a reference).
@@ -725,35 +732,49 @@ function auditReport(projectDir) {
     for (const target of brokenLinks(readDoc(projectDir, record.path), record.path, known)) {
       if (/[<>]/.test(target)) continue;
       if (existsSync(join(projectDir, ...target.split("/")))) continue;
+      // The target is reported as written; the file it names may be the decoded
+      // one — a link to a file whose name holds `%20` is not broken.
+      const decoded = decodePath(target);
+      if (decoded !== target && existsSync(join(projectDir, ...decoded.split("/")))) continue;
       broken.push({ path: record.path, target });
     }
   }
 
   // Orphans: nothing links to them and no ref resolves to them — isolated documents
-  // an agent searching the corpus will never reach through the graph.
+  // an agent searching the corpus will never reach through the graph. The list
+  // stays the complete structural fact; the conventions globs only name the
+  // subset exempt from the noise class (the sweep's stop-list, D4).
   const referenced = new Set();
   for (const record of records) {
     for (const link of record.links || []) referenced.add(link);
     for (const ref of record.refs || []) if (ref.resolved) referenced.add(ref.resolved);
   }
   const orphans = records.filter((record) => !referenced.has(record.path)).map((record) => record.path);
+  const conventions = readConfig(projectDir).conventions;
+  const conventionOrphans = orphans.filter((path) => conventions.some((pattern) => matchesPattern(pattern, path)));
 
   // Pipeline-state health: a draft aging out, and content that changed after the
-  // frontmatter's last-updated — the spec pipeline keys on both.
-  const DRAFT_STALE_DAYS = 30;
-  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const staleDrafts = records
-    .filter(
-      (record) => record.status === "draft" && record.mtime > 0 && Date.now() - record.mtime > DRAFT_STALE_DAYS * 864e5,
-    )
-    .map((record) => record.path);
-  const drifted = records
-    .filter((record) => {
-      if (!record.lastUpdated || !record.mtime) return false;
-      const updated = new Date(record.lastUpdated);
-      return !Number.isNaN(updated.getTime()) && day(record.mtime) > record.lastUpdated;
-    })
-    .map((record) => record.path);
+  // frontmatter's last-updated — the spec pipeline keys on both. The predicates
+  // read the change dates of the documents' history, not the filesystem clock:
+  // the mtime is the checkout time on a fresh clone, which fired a quarter of a
+  // real corpus as false positives. When git cannot answer, the predicates are
+  // silent with the reason.
+  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
+  const { staleDrafts, drifted } = freshnessFindings(records, freshness.dates, localDay(Date.now()));
+  const committed = [];
+  const edited = [];
+  for (const [path, changed] of freshness.dates) {
+    const day = mtimeDayOf(projectDir, path);
+    (day !== null && day === changed ? edited : committed).push(path);
+  }
+
+  // The cycles, classified: a declared hierarchy (children one way, parent back)
+  // is the corpus's own structure and stays on the counter only; a mutual
+  // depends_on pair and an unclassified cycle are what a reader must judge.
+  const cycles = dependencyCycles(records);
+  const cycleKinds = cycles.map((cycle) => classifyCycle(records, cycle));
+  const cycleClasses = { declared: 0, mutual: 0, unclassified: 0 };
+  for (const kind of cycleKinds) cycleClasses[kind]++;
 
   const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
   for (const record of records) kinds[gistKind(record.gist)]++;
@@ -764,55 +785,103 @@ function auditReport(projectDir) {
     withoutGist: records.filter((record) => !record.gist).map((record) => record.path),
     withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
     duplicateIds: duplicates,
+    templateIds: templates,
+    loadBearing: records.filter((record) => record.loadBearing).map((record) => record.path),
     ambiguousRefs: ambiguous,
     supersession,
+    statusChains,
     brokenLinks: broken,
     orphans,
+    conventionOrphans,
     staleDraftDays: DRAFT_STALE_DAYS,
     staleDrafts,
     drifted,
-    cycles: dependencyCycles(records),
+    freshness: { source: freshness.source, reason: freshness.reason, committed, edited },
+    cycles: cycles,
+    cycleKinds: cycleKinds,
+    cycleClasses: cycleClasses,
     hubs: hubDocuments(records),
   };
+}
+
+/** The local calendar day of a corpus file's mtime, or null when it cannot be read. */
+function mtimeDayOf(projectDir, relPath) {
+  try {
+    return localDay(statSync(join(projectDir, ...relPath.split("/"))).mtimeMs);
+  } catch {
+    return null;
+  }
 }
 
 /** The text rendering of the audit report — the shape agents already read. */
 function renderAudit(report) {
   const lines = ["kb-index audit"];
-  lines.push(`duplicate ids: ${report.duplicateIds.length}`);
+  lines.push(`duplicate ids within one domain (two records under one top-level directory share an id): ${report.duplicateIds.length}`);
   for (const { id, paths } of report.duplicateIds) {
     lines.push(`  ${id}`);
     for (const path of paths) lines.push(`    ${path}`);
   }
+  lines.push(`template ids (placeholder-shaped *-NNN — not collisions): ${report.templateIds.length}`);
+  for (const { id, paths } of report.templateIds) {
+    lines.push(`  ${id}`);
+    for (const path of paths) lines.push(`    ${path}`);
+  }
 
-  lines.push(`ambiguous refs: ${report.ambiguousRefs.length}`);
+  lines.push(`ambiguous refs (a relation token that matches several documents): ${report.ambiguousRefs.length}`);
   for (const { path, key, value, candidates } of report.ambiguousRefs) {
     lines.push(`  ${path} — ${key}: ${value} → ${candidates.join(", ")}`);
   }
 
-  lines.push(`supersession: ${report.supersession.length}`);
+  lines.push(`supersession (a supersedes edge whose target is missing, ambiguous, or not superseded): ${report.supersession.length}`);
   for (const finding of report.supersession.slice(0, 20)) lines.push(`  ${finding}`);
 
-  lines.push(`broken links: ${report.brokenLinks.length}`);
+  lines.push(`broken links (a target that is neither a known document nor a file on disk, after percent-decoding): ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
 
-  lines.push(`orphan documents (nothing points at them): ${report.orphans.length}`);
-  for (const path of report.orphans.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(`orphan documents (nothing points at them — no link and no relation resolves to them): ${report.orphans.length}`);
+  if (report.conventionOrphans.length > 0) {
+    lines.push(`  under a conventions glob, exempt from the noise class: ${report.conventionOrphans.length}`);
+  }
+  const exempt = new Set(report.conventionOrphans);
+  for (const path of report.orphans.filter((p) => !exempt.has(p)).slice(0, 20)) lines.push(`  ${path}`);
 
-  lines.push(`dependency cycles: ${report.cycles.length}`);
-  for (const cycle of report.cycles.slice(0, 20)) lines.push(`  ${[...cycle, cycle[0]].join(" → ")}`);
+  lines.push(
+    `dependency cycles (resolved relations that return to their start): ${report.cycles.length} — ${report.cycleClasses.declared} declared hierarchy (two records name each other as parent and child), ${report.cycleClasses.mutual} mutual depends_on, ${report.cycleClasses.unclassified} unclassified`,
+  );
+  const listed = report.cycles
+    .map((cycle, i) => ({ cycle, kind: report.cycleKinds[i] }))
+    .filter(({ kind }) => kind !== "declared")
+    .slice(0, 20);
+  for (const { cycle, kind } of listed) lines.push(`  ${kind}: ${[...cycle, cycle[0]].join(" → ")}`);
 
-  lines.push(`hub documents (most pointed at): ${report.hubs.length}`);
-  for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);
+  lines.push(`status chains (an approved/accepted/active/final record resting on a draft/proposed one — its parent, its sole depends_on, or a proposed child): ${report.statusChains.length}`);
+  for (const { path, key, target, status, targetStatus } of report.statusChains.slice(0, 20)) {
+    lines.push(`  ${path} — ${key}: ${target} (${status} on ${targetStatus})`);
+  }
 
-  lines.push(`drafts older than ${report.staleDraftDays} days: ${report.staleDrafts.length}`);
+  lines.push(`hub documents (most pointed at — in-degree over links and resolved relations): ${report.hubs.length}`);
+  const marked = new Set(report.loadBearing);
+  for (const { path, links } of report.hubs) {
+    lines.push(`  ${path} — ${links} links in${marked.has(path) ? " [load-bearing]" : ""}`);
+  }
+  lines.push(`load-bearing documents (marked load-bearing in the frontmatter): ${report.loadBearing.length}`);
+  for (const path of report.loadBearing.slice(0, 20)) lines.push(`  ${path}`);
+
+  lines.push(
+    `drafts older than ${report.staleDraftDays} days (status draft and the last change — git author date, or the edit time of an uncommitted change — more than ${report.staleDraftDays} days before today): ${report.staleDrafts.length}`,
+  );
   for (const path of report.staleDrafts.slice(0, 20)) lines.push(`  ${path}`);
-  lines.push(`content changed after last-updated: ${report.drifted.length}`);
+  lines.push(`content changed after last-updated (the same change date is later than the frontmatter's last-updated): ${report.drifted.length}`);
   for (const path of report.drifted.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(
+    report.freshness.source === "git"
+      ? `freshness (how the documents are dated): ${report.freshness.committed.length} by their last commit, ${report.freshness.edited.length} by an uncommitted change`
+      : `freshness (how the documents are dated): n/a — ${report.freshness.reason}; the file mtime is the checkout time on a fresh clone, so stale drafts and drift are not reported`,
+  );
 
-  lines.push(`documents without gist: ${report.withoutGist.length}`);
+  lines.push(`documents without gist (no description, no summary, no prose paragraph): ${report.withoutGist.length}`);
   for (const path of report.withoutGist.slice(0, 20)) lines.push(`  ${path}`);
-  lines.push(`documents without anchor: ${report.withoutAnchor.length}`);
+  lines.push(`documents without anchor (no ## or ### section): ${report.withoutAnchor.length}`);
   for (const path of report.withoutAnchor.slice(0, 20)) lines.push(`  ${path}`);
 
   return lines.join("\n");

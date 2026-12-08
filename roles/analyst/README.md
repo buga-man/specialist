@@ -10,6 +10,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `brainstorm`
 - `system-analysis`
 - `kb-index`
+- `docs-sanity`
 - `tech-writer`
 - `trace-audit`
 - `role-analyst`

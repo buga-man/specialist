@@ -17,6 +17,8 @@ closed.
 | specify | `brainstorm` | raw task → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
 | navigate | `kb-index` | find the way in the project's documentation corpus |
+| sanity | `docs-sanity` | the corpus → the sanity report (`docs/kb/YYYY-MM-DD-corpus-sanity.md`) |
+| sanity | `docs-sanity` | the corpus → the sanity report (`docs/kb/YYYY-MM-DD-corpus-sanity.md`) |
 | document | `tech-writer` | after merge — docs audit, amendments, the user manual |
 | audit | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
 

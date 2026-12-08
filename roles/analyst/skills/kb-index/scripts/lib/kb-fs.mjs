@@ -63,6 +63,106 @@ function gitMarkdownFiles(projectDir) {
   ].sort();
 }
 
+/**
+ * The change dates of documents — the dates the freshness predicates read.
+ *
+ * A document's change date is the latest git **author** date among the commits
+ * that touch it: the committer date moves to today for every commit a rebase
+ * or an amend carries, the author date survives. A path the worktree diff
+ * names (an uncommitted change), or that no commit named (untracked), is
+ * dated by the local calendar day of its file mtime — the day of the edit,
+ * not of a checkout.
+ *
+ * When git cannot answer — no repository, a shallow history, a failed walk,
+ * an output over the budget — the answer is silence: `source: "none"` with the
+ * reason, an empty map. An mtime fallback would be the old wrong answer: on a
+ * fresh clone every mtime is the checkout time.
+ *
+ * A constant three spawns, never one per file; the history walk is bounded by
+ * the `<trees>` pathspec (the top-level segments of the requested paths) and
+ * an explicit `maxBuffer` (the default budget is 1 MiB and stops a real
+ * repository's walk with `ENOBUFS`). Every listing runs with `-z` — under the
+ * default `core.quotepath` git octal-quotes a non-ASCII path — and with
+ * `--relative` and the project as its working directory, so a project that is
+ * a subdirectory of its repository still gets project-relative keys.
+ *
+ * @param {string} projectDir
+ * @param {string[]} paths — project-relative posix paths.
+ * @param {{ maxBuffer?: number }} [options]
+ * @returns {{ source: "git" | "none", reason: string, dates: Map<string, string> }}
+ *          `dates` maps each path to `YYYY-MM-DD`; empty when `source` is `"none"`.
+ */
+export function gitChangeDates(projectDir, paths, options = {}) {
+  const dates = new Map();
+  const list = [...new Set(paths.map((p) => String(p)))];
+  if (list.length === 0) return { source: "none", reason: "no paths to date", dates };
+  const spawnOpts = {
+    cwd: projectDir,
+    encoding: "utf8",
+    windowsHide: true,
+    maxBuffer: options.maxBuffer ?? 256 * 1024 * 1024,
+  };
+
+  const shallow = spawnSync("git", ["rev-parse", "--is-shallow-repository"], spawnOpts);
+  if (shallow.error || shallow.status !== 0) return { source: "none", reason: "not a git repository", dates };
+  if (shallow.stdout.trim() === "true") return { source: "none", reason: "shallow history", dates };
+
+  const trees = [...new Set(list.map((p) => p.split("/")[0]))];
+
+  // One history walk over the corpus's trees. `D<date>` opens a record, every
+  // other token is a path; a path keeps the latest date of the records naming it.
+  const log = spawnSync(
+    "git",
+    ["log", "--format=D%as", "--name-only", "-z", "--relative", "--", ...trees],
+    spawnOpts,
+  );
+  if (log.error || log.status !== 0) {
+    const code = log.error?.code ?? log.status;
+    return { source: "none", reason: `the history walk failed (${code})`, dates };
+  }
+  let current = "";
+  for (const token of log.stdout.split("\0")) {
+    const line = token.replace(/^[\r\n]+/, "");
+    if (!line) continue;
+    const dated = /^D(\d{4}-\d{2}-\d{2})$/.exec(line);
+    if (dated) {
+      current = dated[1];
+      continue;
+    }
+    if (current && (!dates.has(line) || line > dates.get(line))) dates.set(line, current);
+  }
+
+  // The worktree diff names the paths with an uncommitted change.
+  const diff = spawnSync(
+    "git",
+    ["diff-index", "--name-only", "-z", "--relative", "HEAD", "--", ...trees],
+    spawnOpts,
+  );
+  const changed = new Set(
+    (diff.error ? "" : diff.stdout)
+      .split("\0")
+      .map((line) => line.replace(/^[\r\n]+/, ""))
+      .filter(Boolean),
+  );
+
+  // An edited path (the diff named it) or an uncommitted one (no record named
+  // it) is dated by the local calendar day of its mtime — local, not UTC.
+  for (const path of list) {
+    if (!changed.has(path) && dates.has(path)) continue;
+    const stat = statOf(projectDir, path);
+    if (stat) dates.set(path, localDay(stat.mtimeMs));
+  }
+  return { source: "git", reason: "", dates };
+}
+
+/** The local calendar day of a timestamp: `YYYY-MM-DD` in the machine's zone —
+ *  an evening edit must not read as yesterday. */
+export function localDay(ms) {
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /** Every markdown file under a directory, skipping the service ones. Symlinks are
  *  resolved: file symlinks ending in .md count, directory symlinks are walked —
  *  with a seen-set so a cycle cannot recurse forever. */
@@ -205,12 +305,12 @@ export function readIndexMeta(projectDir) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], gistMaxChars: 120, bodySearch: true };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude", "digestRequired"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {

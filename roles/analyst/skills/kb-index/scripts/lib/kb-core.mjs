@@ -437,8 +437,35 @@ function slugOf(p) {
  * @param {Set<string>} knownPaths — every path of the corpus.
  * @returns {string[]} sorted paths, without duplicates.
  */
+/**
+ * Decodes percent escapes of a path the way a markdown renderer does:
+ * consecutive `%XX` escapes become one UTF-8 byte sequence, everything else
+ * stays as written. A malformed escape (a lone `%`, non-hex digits) or a byte
+ * run that is not valid UTF-8 stays as written — the decode never throws.
+ *
+ * @param {string} path — the path as written.
+ * @returns {string} the decoded path when the escapes name a UTF-8 string, the input otherwise.
+ */
+export function decodePath(path) {
+  const text = String(path ?? "");
+  if (!text.includes("%")) return text;
+  return text.replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => {
+    const bytes = [];
+    for (let i = 0; i < run.length; i += 3) bytes.push(parseInt(run.slice(i + 1, i + 3), 16));
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** Collect the markdown-style link targets of a body: the ones resolving inside the
- *  corpus and the ones pointing outside it (dead cross-references). */
+ *  corpus and the ones pointing outside it (dead cross-references). A target is
+ *  resolved by its raw joined path first — a file whose name literally holds `%20`
+ *  still resolves as written — then by the percent-decoded one, so an escaped link
+ *  names the document a renderer would open; a decoded match is recorded as the
+ *  corpus path it names, a miss is reported as written. */
 function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
@@ -454,7 +481,11 @@ function linkTargets(body, fromPath, knownPaths) {
     if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
       if (knownPaths && knownPaths.has(path)) resolved.add(path);
-      else broken.add(path);
+      else {
+        const decoded = decodePath(path);
+        if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
+        else broken.add(path);
+      }
     }
     match = pattern.exec(text);
   }
@@ -470,6 +501,46 @@ export function extractLinks(body, fromPath, knownPaths) {
  *  the corpus-health signal the build and audit reports surface. */
 export function brokenLinks(body, fromPath, knownPaths) {
   return linkTargets(body, fromPath, knownPaths).broken;
+}
+
+/** The freshness threshold: a draft whose last change is more than this many
+ *  calendar days before today is stale. */
+export const DRAFT_STALE_DAYS = 30;
+
+/**
+ * The freshness predicates — pure functions of records, change dates and today.
+ *
+ * A change date is what the document's history says (`gitChangeDates` of kb-fs):
+ * the git author date of the last commit that touched it, or the local calendar
+ * day of an uncommitted edit. The days are counted between the UTC midnights of
+ * the two `YYYY-MM-DD` strings, so the arithmetic does not depend on the
+ * machine's clock zone.
+ *
+ * @param {Array<{ path: string, status?: string, lastUpdated?: string }>} records
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`; a record without one is silent.
+ * @param {string} today — `YYYY-MM-DD`.
+ * @returns {{ staleDrafts: string[], drifted: string[] }}
+ */
+export function freshnessFindings(records, changeDates, today) {
+  const staleDrafts = [];
+  const drifted = [];
+  for (const record of records) {
+    const changed = changeDates.get(record.path);
+    if (!changed) continue;
+    if (record.status === "draft" && daysBetween(changed, today) > DRAFT_STALE_DAYS) staleDrafts.push(record.path);
+    if (record.lastUpdated && !Number.isNaN(new Date(record.lastUpdated).getTime()) && changed > record.lastUpdated) {
+      drifted.push(record.path);
+    }
+  }
+  return { staleDrafts, drifted };
+}
+
+/** Whole calendar days from `a` to `b`, both `YYYY-MM-DD`, over UTC midnights. */
+function daysBetween(a, b) {
+  const from = Date.parse(`${a}T00:00:00Z`);
+  const to = Date.parse(`${b}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to)) return 0;
+  return Math.round((to - from) / 864e5);
 }
 
 /** The frontmatter fields that hold relations between documents. */
@@ -512,6 +583,11 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     aliases: excluded ? [] : aliases,
     created: str(data.created),
     lastUpdated: str(data["last-updated"]),
+    // The significance verdict — the sweep proposes the mark, the owner
+    // confirms it. The parser returns strings and `Boolean("false")` is true,
+    // so the verdict reads true only from the trimmed, lower-cased word "true";
+    // an excluded document keeps the field with the rest of its metadata.
+    loadBearing: String(data["load-bearing"] ?? "").trim().toLowerCase() === "true",
     gist: excluded ? "" : extractGist(body, data),
     anchor: anchor
       ? { heading: anchor.heading, line: bodyStartLine + anchor.line - 1, chars: anchor.chars }
@@ -942,8 +1018,11 @@ function wordWeight(record, word) {
  *  never reuses artifacts produced by an older shape.
  *  2 — the `aliases` field and the stop-word filter.
  *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`);
- *      the ref entries carry their token. */
-export const INDEX_SHAPE_VERSION = 3;
+ *      the ref entries carry their token.
+ *  4 — link targets decode before they resolve; the `links` of a corpus with
+ *      percent-escaped links change.
+ *  5 — the record carries the load-bearing verdict (`loadBearing`). */
+export const INDEX_SHAPE_VERSION = 5;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1585,6 +1664,93 @@ export function snippetOf(content, anchorLine, query, limit = 160) {
   return null;
 }
 
+/** The statuses a document must carry before the pipeline may build on it. */
+const STATUS_IN_FORCE = new Set(["approved", "accepted", "active", "final"]);
+/** The statuses that mean "not yet in force" — the ones a resting-on relation flags. */
+const STATUS_NOT_IN_FORCE = new Set(["draft", "proposed"]);
+
+/**
+ * The status-chain findings: an in-force record resting on a not-yet-in-force
+ * one. Three carriers — its `parent`; its `depends_on` when the field declares
+ * exactly one token; and a `children` entry whose target is `proposed` (a
+ * decision record awaiting acceptance — the shape the measured pilot caught:
+ * the approved requirement declared its unaccepted design record in
+ * `children`). A `draft` child of an in-force record is the pipeline's normal
+ * state, not a finding. Unresolved targets are silent (broken links and
+ * ambiguous refs own them); statuses outside both lists are silent on both
+ * sides — a value with a trailing comment is such an unknown, and silence is
+ * the honest answer.
+ *
+ * Pure over the records; audit reports it beside the cycles.
+ *
+ * @param {Array<{ path: string, status?: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @returns {Array<{ path: string, key: string, target: string, status: string, targetStatus: string }>}
+ */
+export function statusChainFindings(records) {
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const statusOf = (path) => byPath.get(path)?.status ?? "";
+  const findings = [];
+  for (const record of records) {
+    if (!STATUS_IN_FORCE.has(record.status)) continue;
+    const refs = record.refs ?? [];
+    const byKey = new Map();
+    for (const entry of refs) {
+      if (!byKey.has(entry.key)) byKey.set(entry.key, []);
+      byKey.get(entry.key).push(entry);
+    }
+    for (const [key, list] of byKey) {
+      // `depends_on` carries a finding only when the field names one token.
+      if (key === "depends_on" && list.length !== 1) continue;
+      for (const entry of list) {
+        if (!entry.resolved) continue;
+        const targetStatus = statusOf(entry.resolved);
+        if (!STATUS_NOT_IN_FORCE.has(targetStatus)) continue;
+        if (key === "children" && targetStatus !== "proposed") continue;
+        findings.push({ path: record.path, key, target: entry.resolved, status: record.status, targetStatus });
+      }
+    }
+  }
+  return findings;
+}
+
+/** The shape of a placeholder id an author has not named yet (`SPEC-NNN`) —
+ *  a template, never a collision. */
+const TEMPLATE_ID = /^[A-Za-z]+-NNN$/;
+
+/**
+ * Id collisions within one domain. Records are grouped by id inside a
+ * top-level path segment — the resolver's own domain rule — so ids local to a
+ * domain stop reading as one global collision. A group of two or more is a
+ * duplicate; an id of the placeholder shape `*-NNN` is a template wherever it
+ * repeats and never a duplicate; the same id under two top-level directories
+ * is neither.
+ *
+ * @param {Array<{ path: string, id?: string }>} records — every record of the corpus.
+ * @returns {{ duplicates: Array<{ id: string, paths: string[] }>, templates: Array<{ id: string, paths: string[] }> }}
+ */
+export function duplicateIds(records) {
+  const groups = new Map(); // `${domain} ${id}` → paths
+  for (const record of records) {
+    if (!record.id) continue;
+    const domain = record.path.split(/[\/]/)[0];
+    const key = `${domain} ${record.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record.path);
+  }
+  const duplicates = [];
+  const templates = [];
+  for (const [key, paths] of groups) {
+    if (paths.length < 2) continue;
+    const entry = { id: key.split(" ")[1], paths: [...paths].sort() };
+    if (TEMPLATE_ID.test(entry.id)) templates.push(entry);
+    else duplicates.push(entry);
+  }
+  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  duplicates.sort(byId);
+  templates.sort(byId);
+  return { duplicates, templates };
+}
+
 /**
  * The cycles of the directed relation graph: A → B → C → A over the resolved
  * relations (`parent`, `depends_on`, …). Markdown links are not followed — a
@@ -1637,6 +1803,36 @@ export function dependencyCycles(records) {
 
   cycles.sort((a, b) => a.length - b.length || (a.join("\u0000") < b.join("\u0000") ? -1 : 1));
   return cycles;
+}
+
+/**
+ * The kind of one dependency cycle: `declared` — exactly two records, one names
+ * the other in `children` and the other names it back in `parent` (a declared
+ * hierarchy; the shape every measured corpus cycle had); `mutual` — exactly two
+ * records, each the other's `depends_on`; `unclassified` — everything else,
+ * including three or more records, a pair both naming the other as `parent`,
+ * and a pair whose keys mix.
+ *
+ * @param {Array<{ path: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @param {string[]} cycle — the cycle as `dependencyCycles` returned it.
+ * @returns {"declared" | "mutual" | "unclassified"}
+ */
+export function classifyCycle(records, cycle) {
+  if (cycle.length !== 2) return "unclassified";
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const keysOf = (from, to) => {
+    const keys = new Set();
+    for (const entry of byPath.get(from)?.refs ?? []) if (entry.resolved === to) keys.add(entry.key);
+    return keys;
+  };
+  const ab = keysOf(cycle[0], cycle[1]);
+  const ba = keysOf(cycle[1], cycle[0]);
+  const only = (keys, key) => keys.size === 1 && keys.has(key);
+  const declared =
+    (only(ab, "children") && only(ba, "parent")) || (only(ab, "parent") && only(ba, "children"));
+  if (declared) return "declared";
+  if (only(ab, "depends_on") && only(ba, "depends_on")) return "mutual";
+  return "unclassified";
 }
 
 /**
