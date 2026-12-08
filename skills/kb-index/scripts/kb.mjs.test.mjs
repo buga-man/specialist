@@ -465,9 +465,12 @@ test("audit: a dependency cycle is reported", () => {
     "docs/b.md": doc("CYC-B", "CYC-C"),
     "docs/c.md": doc("CYC-C", "CYC-A"),
   });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.cycles, [["docs/a.md", "docs/b.md", "docs/c.md"]]);
+  assert.deepEqual(parsed.cycleKinds, ["unclassified"]);
+  assert.deepEqual(parsed.cycleClasses, { declared: 0, mutual: 0, unclassified: 1 });
   const out = kb(dir, "audit");
-  assert.match(out, /dependency cycles: 1/);
-  assert.match(out, /docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
+  assert.match(out, /unclassified: docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
 });
 
 test("audit: hub documents are listed with their in-degree", () => {
@@ -477,6 +480,20 @@ test("audit: hub documents are listed with their in-degree", () => {
   const out = kb(dir, "audit");
   assert.match(out, /hub documents \(most pointed at\)/);
   assert.match(out, /docs\/hub\.md — 2 links in/);
+});
+
+test("audit: a declared hierarchy cycle stays on the counter, not in the rows", () => {
+  const parent = (id, children) => ["---", `id: ${id}`, `children: ${children}`, "---", "", "## S", "text"].join("\n");
+  const child = (id, parent) => ["---", `id: ${id}`, `parent: ${parent}`, "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": parent("CYC-A", "CYC-B"),
+    "docs/b.md": child("CYC-B", "CYC-A"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.cycleClasses, { declared: 1, mutual: 0, unclassified: 0 });
+  const out = kb(dir, "audit");
+  assert.match(out, /dependency cycles \(resolved relations that return to their start\): 1 — 1 declared hierarchy/);
+  assert.doesNotMatch(out, /declared: docs\//);
 });
 
 test("audit: --json carries every section of the report", () => {

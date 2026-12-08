@@ -37,6 +37,7 @@ import {
   buildSections,
   brokenLinks,
   chainFindings,
+  classifyCycle,
   compareIndex,
   computeHash,
   cut,
@@ -762,6 +763,14 @@ function auditReport(projectDir) {
     (day !== null && day === changed ? edited : committed).push(path);
   }
 
+  // The cycles, classified: a declared hierarchy (children one way, parent back)
+  // is the corpus's own structure and stays on the counter only; a mutual
+  // depends_on pair and an unclassified cycle are what a reader must judge.
+  const cycles = dependencyCycles(records);
+  const cycleKinds = cycles.map((cycle) => classifyCycle(records, cycle));
+  const cycleClasses = { declared: 0, mutual: 0, unclassified: 0 };
+  for (const kind of cycleKinds) cycleClasses[kind]++;
+
   const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
   for (const record of records) kinds[gistKind(record.gist)]++;
 
@@ -779,7 +788,9 @@ function auditReport(projectDir) {
     staleDrafts,
     drifted,
     freshness: { source: freshness.source, reason: freshness.reason, committed, edited },
-    cycles: dependencyCycles(records),
+    cycles: cycles,
+    cycleKinds: cycleKinds,
+    cycleClasses: cycleClasses,
     hubs: hubDocuments(records),
   };
 }
@@ -816,8 +827,14 @@ function renderAudit(report) {
   lines.push(`orphan documents (nothing points at them): ${report.orphans.length}`);
   for (const path of report.orphans.slice(0, 20)) lines.push(`  ${path}`);
 
-  lines.push(`dependency cycles: ${report.cycles.length}`);
-  for (const cycle of report.cycles.slice(0, 20)) lines.push(`  ${[...cycle, cycle[0]].join(" → ")}`);
+  lines.push(
+    `dependency cycles (resolved relations that return to their start): ${report.cycles.length} — ${report.cycleClasses.declared} declared hierarchy (two records name each other as parent and child), ${report.cycleClasses.mutual} mutual depends_on, ${report.cycleClasses.unclassified} unclassified`,
+  );
+  const listed = report.cycles
+    .map((cycle, i) => ({ cycle, kind: report.cycleKinds[i] }))
+    .filter(({ kind }) => kind !== "declared")
+    .slice(0, 20);
+  for (const { cycle, kind } of listed) lines.push(`  ${kind}: ${[...cycle, cycle[0]].join(" → ")}`);
 
   lines.push(`hub documents (most pointed at): ${report.hubs.length}`);
   for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);

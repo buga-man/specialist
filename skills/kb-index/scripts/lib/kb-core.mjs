@@ -1713,6 +1713,36 @@ export function dependencyCycles(records) {
 }
 
 /**
+ * The kind of one dependency cycle: `declared` — exactly two records, one names
+ * the other in `children` and the other names it back in `parent` (a declared
+ * hierarchy; the shape every measured corpus cycle had); `mutual` — exactly two
+ * records, each the other's `depends_on`; `unclassified` — everything else,
+ * including three or more records, a pair both naming the other as `parent`,
+ * and a pair whose keys mix.
+ *
+ * @param {Array<{ path: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @param {string[]} cycle — the cycle as `dependencyCycles` returned it.
+ * @returns {"declared" | "mutual" | "unclassified"}
+ */
+export function classifyCycle(records, cycle) {
+  if (cycle.length !== 2) return "unclassified";
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const keysOf = (from, to) => {
+    const keys = new Set();
+    for (const entry of byPath.get(from)?.refs ?? []) if (entry.resolved === to) keys.add(entry.key);
+    return keys;
+  };
+  const ab = keysOf(cycle[0], cycle[1]);
+  const ba = keysOf(cycle[1], cycle[0]);
+  const only = (keys, key) => keys.size === 1 && keys.has(key);
+  const declared =
+    (only(ab, "children") && only(ba, "parent")) || (only(ab, "parent") && only(ba, "children"));
+  if (declared) return "declared";
+  if (only(ab, "depends_on") && only(ba, "depends_on")) return "mutual";
+  return "unclassified";
+}
+
+/**
  * The documents most pointed at — the entry points of the corpus. A new agent
  * (or a human) starts from the hubs, not from the orphans.
  *

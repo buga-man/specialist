@@ -12,6 +12,7 @@ import {
   chainFindings,
   compareIndex,
   computeHash,
+  classifyCycle,
   dependencyCycles,
   digestIssues,
   digestState,
@@ -762,6 +763,60 @@ test("freshnessFindings: only a draft ages out; a later status is never stale", 
     "2026-06-01",
   );
   assert.deepEqual(findings.staleDrafts, []);
+});
+
+// Cycle records: `refs` carry the resolved relations, the shape buildRecord and
+// resolveRefs leave on a record.
+const cycleRec = (path, refs) => ({ path, refs });
+const cycRef = (key, resolved) => ({ key, value: resolved, token: resolved, resolved });
+
+test("classifyCycle: two records, children one way and parent back — declared", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("children", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "declared");
+});
+
+test("classifyCycle: parent one way and children back — declared either way", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("children", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "declared");
+});
+
+test("classifyCycle: two records, each the other's depends_on — mutual", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("depends_on", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("depends_on", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "mutual");
+});
+
+test("classifyCycle: two records both naming the other as parent — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "unclassified");
+});
+
+test("classifyCycle: three records in a parent cycle — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("parent", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("parent", "docs/c.md")]),
+    cycleRec("docs/c.md", [cycRef("parent", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md", "docs/c.md"]), "unclassified");
+});
+
+test("classifyCycle: a pair mixing keys — unclassified", () => {
+  const records = [
+    cycleRec("docs/a.md", [cycRef("children", "docs/b.md")]),
+    cycleRec("docs/b.md", [cycRef("depends_on", "docs/a.md")]),
+  ];
+  assert.equal(classifyCycle(records, ["docs/a.md", "docs/b.md"]), "unclassified");
 });
 
 const TYPO_RECORDS = [
