@@ -13,7 +13,7 @@ How each field becomes a candidate — or is skipped:
 
 | field | action |
 |---|---|
-| `statusChains` | **read and prove** — open both records, quote both statuses from frontmatter |
+| `statusChains` | **read and prove** — open both records, quote both statuses from frontmatter. Every row of the field is a finding candidate: a `proposed` child under an in-force parent is the measured shape — only a `draft` child is the pipeline's normal state; do not extend the draft-child doctrine to `proposed` |
 | `brokenLinks` | **read and prove** — quote the link as written and the surrounding line; check whether a renamed target exists |
 | `staleDrafts` | **read and prove** — only while `freshness.source` is `git`; the date story is in the audit's own criterion line |
 | `drifted` | **read and prove** — same freshness condition; the body changed after the frontmatter's stamp |
