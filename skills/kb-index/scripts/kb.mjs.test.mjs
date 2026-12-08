@@ -93,6 +93,30 @@ test("audit: placeholder-shaped ids are named templates, not collisions", () => 
   assert.deepEqual(parsed.duplicateIds, []);
 });
 
+test("audit: conventions exempt the noise class — orphans stay whole", () => {
+  const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1"),
+    "meta/notes-1.md": doc("M-1"),
+    "meta/notes-2.md": doc("M-2"),
+    "templates/t-1.md": doc("T-1"),
+  });
+  const before = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(before.conventionOrphans, []);
+  assert.ok(before.orphans.includes("docs/a.md"));
+  assert.ok(before.orphans.includes("meta/notes-1.md"));
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ conventions: ["meta/**", "templates/**"] }));
+  const after = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(after.orphans, before.orphans); // the structural list is untouched
+  assert.deepEqual([...after.conventionOrphans].sort(), ["meta/notes-1.md", "meta/notes-2.md", "templates/t-1.md"]);
+
+  const out = kb(dir, "audit");
+  assert.match(out, /under a conventions glob, exempt from the noise class: 3/);
+  assert.ok(!out.includes("  meta/notes-1.md")); // the rows list the orphans outside the globs
+  assert.ok(out.includes("  docs/a.md"));
+});
+
 test("clean: removes .kbindex", () => {
   const dir = project({ "docs/req/REQ-001.md": DOC });
   kb(dir, "build");

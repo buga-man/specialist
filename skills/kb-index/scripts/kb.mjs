@@ -736,13 +736,17 @@ function auditReport(projectDir) {
   }
 
   // Orphans: nothing links to them and no ref resolves to them — isolated documents
-  // an agent searching the corpus will never reach through the graph.
+  // an agent searching the corpus will never reach through the graph. The list
+  // stays the complete structural fact; the conventions globs only name the
+  // subset exempt from the noise class (the sweep's stop-list, D4).
   const referenced = new Set();
   for (const record of records) {
     for (const link of record.links || []) referenced.add(link);
     for (const ref of record.refs || []) if (ref.resolved) referenced.add(ref.resolved);
   }
   const orphans = records.filter((record) => !referenced.has(record.path)).map((record) => record.path);
+  const conventions = readConfig(projectDir).conventions;
+  const conventionOrphans = orphans.filter((path) => conventions.some((pattern) => matchesPattern(pattern, path)));
 
   // Pipeline-state health: a draft aging out, and content that changed after the
   // frontmatter's last-updated — the spec pipeline keys on both. The predicates
@@ -781,6 +785,7 @@ function auditReport(projectDir) {
     supersession,
     brokenLinks: broken,
     orphans,
+    conventionOrphans,
     staleDraftDays: DRAFT_STALE_DAYS,
     staleDrafts,
     drifted,
@@ -826,8 +831,12 @@ function renderAudit(report) {
   lines.push(`broken links: ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
 
-  lines.push(`orphan documents (nothing points at them): ${report.orphans.length}`);
-  for (const path of report.orphans.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(`orphan documents (nothing points at them — no link and no relation resolves to them): ${report.orphans.length}`);
+  if (report.conventionOrphans.length > 0) {
+    lines.push(`  under a conventions glob, exempt from the noise class: ${report.conventionOrphans.length}`);
+  }
+  const exempt = new Set(report.conventionOrphans);
+  for (const path of report.orphans.filter((p) => !exempt.has(p)).slice(0, 20)) lines.push(`  ${path}`);
 
   lines.push(
     `dependency cycles (resolved relations that return to their start): ${report.cycles.length} — ${report.cycleClasses.declared} declared hierarchy (two records name each other as parent and child), ${report.cycleClasses.mutual} mutual depends_on, ${report.cycleClasses.unclassified} unclassified`,

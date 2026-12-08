@@ -84,17 +84,25 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     include: [],
     exclude: [],
     digestRequired: [],
+    conventions: [],
     gistMaxChars: 120,
     bodySearch: true,
   });
   writeFileSync(
     join(dir, ".kbindex.json"),
-    JSON.stringify({ roots: ["docs"], exclude: ["**/source-briefs/**"], digestRequired: ["docs/*.md"], gistMaxChars: 80 }),
+    JSON.stringify({
+      roots: ["docs"],
+      exclude: ["**/source-briefs/**"],
+      digestRequired: ["docs/*.md"],
+      conventions: ["meta/**", "templates/**"],
+      gistMaxChars: 80,
+    }),
   );
   const config = readConfig(dir);
   assert.deepEqual(config.roots, ["docs"]);
   assert.deepEqual(config.exclude, ["**/source-briefs/**"]);
   assert.deepEqual(config.digestRequired, ["docs/*.md"]);
+  assert.deepEqual(config.conventions, ["meta/**", "templates/**"]);
   assert.equal(config.gistMaxChars, 80);
   assert.equal(config.bodySearch, true);
 });
