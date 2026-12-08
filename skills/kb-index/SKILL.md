@@ -174,11 +174,15 @@ thin in the output. **Write the lead paragraph into the document itself**, not i
 the index: the index is derived, the files are the source of truth. It also makes the
 document better for a human reader.
 
-Quality report (documents without a gist, duplicate `id`s, ambiguous relations,
-broken links, orphans, dependency cycles, hub documents, stale drafts):
+Quality report — duplicate ids within one domain, template ids, ambiguous
+relations, supersession, broken links, orphans and convention orphans, the
+classified dependency cycles, status chains, hub documents, load-bearing
+marks, and freshness. Every counter names its criterion; the classes, their
+vocabulary and the freshness semantics are documented in
+`references/audit.md`:
 
 ```bash
-node "<skill-dir>/scripts/kb.mjs" audit
+node "<skill-dir>/scripts/kb.mjs" audit        # add --json for machine output
 ```
 
 ## Configuration
@@ -191,6 +195,7 @@ The project may hold a `.kbindex.json` in its root:
   "include": ["*.md"],
   "exclude": ["**/source-briefs/**"],
   "digestRequired": ["docs/*-design.md"],
+  "conventions": ["meta/**", "templates/**"],
   "gistMaxChars": 120,
   "bodySearch": true
 }
@@ -204,6 +209,9 @@ The project may hold a `.kbindex.json` in its root:
 - `digestRequired` — the namespaces held to the digest contract (the same glob
   syntax as `exclude`): every document there must carry a `fresh`, grounded
   digest — `health` judges it, the Stop gate asks for it;
+- `conventions` — the globs of the convention material: the audit keeps
+  `orphans` complete and names the exempt subset (`conventionOrphans`) — the
+  noise stop-list the docs-sanity sweep reads;
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the
   search stays face-only. On by default.
