@@ -19,6 +19,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `bootstrap`
 - `scouts`
 - `retro`
+- `sh-traceability`
+- `sh-tracker`
 
 ## Install
 
