@@ -44,6 +44,7 @@ last-updated: 2026-12-08
 ## Tasks
 
 ### Task 1: the review's two worth-fixing findings
+- Done: c72ebd9
 - Files: `skills/role-analyst/SKILL.md`, `docs/plans/2026-12-08-docs-sanity-specialist.md`,
   `docs/plans/2026-12-08-docs-sanity-followup-quick.md`
 - Do: delete the duplicated sanity row (`skills/role-analyst/SKILL.md:21`); add
@@ -52,6 +53,7 @@ last-updated: 2026-12-08
 - Commit: `fix(docs-sanity): the review's findings — one sanity row, the lost marker`
 
 ### Task 2: the freshness split pinned by the fixture key (AM-2)
+- Done: c8ffc73 (amended — the restore of the split heuristic rides in the same commit)
 - Files: `skills/kb-index/scripts/lib/kb-fixture.mjs`, `skills/kb-index/scripts/lib/kb-fixture.test.mjs`
 - Do: the key gains `freshnessSplit: { edited, committed }`; the acceptance test asserts
   the audit's `freshness.committed`/`edited` hold it (at build time every mtime is the
@@ -62,6 +64,7 @@ last-updated: 2026-12-08
 - Commit: `test(kb-index): the freshness split is pinned by the fixture key`
 
 ### Task 3: the change date rides the comparison surfaces
+- Done: 2dd0846
 - Files: `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`,
   `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`
 - Do: `search` hits — a ` (changed YYYY-MM-DD)` suffix in the text, a `changed` field in
@@ -73,6 +76,7 @@ last-updated: 2026-12-08
 - Commit: `feat(kb-index): the change date rides the search hits and the map rows`
 
 ### Task 4: the sweep class and the records
+- Done: d1a3bdc
 - Files: `skills/docs-sanity/SKILL.md`, `skills/docs-sanity/references/sweep.md`,
   `docs/docs-sanity-design.md`
 - Do: the superseded-without-an-edge class in the Stage 2 procedure (the `edge` route of
@@ -84,6 +88,7 @@ last-updated: 2026-12-08
 - Commit: `docs(docs-sanity): superseded-without-an-edge — the sweep class and the records`
 
 ### Task 5: mirrors and the suite
+- Done: 7021913
 - Files: `docs/skill-index.md`, `roles/**`
 - Do: from a clean tree, `node scripts/compliance.mjs --fix`; check the diff; commit.
 - Verify: `node scripts/compliance.mjs` → exit 0; `npm test` → exit 0;
