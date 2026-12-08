@@ -20,9 +20,12 @@
  *   - TS generic call sites (`foo<T>(x)`) are missed (the `<` breaks the
  *     name-paren pattern);
  *   - quoted import/export names (`{ "x" as y }`) are skipped.
- * Calls that resolve neither to a same-file symbol nor to an import binding
- * are dropped, and the drop is counted — buildGraph reports it as `unresolved`,
- * never silently (CODESTYLE §9).
+ * Two classes of call sites are left out, on purpose and out loud:
+ *   - calls whose name matches neither a same-file symbol nor an import
+ *     binding (callbacks, host globals) are dropped at parse time;
+ *   - calls bound to an import whose specifier cannot resolve (node:, bare
+ *     packages) are kept only as counts — buildGraph reports them as
+ *     `unresolved` (CODESTYLE §9: not silently).
  *
  * Layers: this file is the pure half; codemap-fs.mjs owns files and digests;
  * codemap.mjs is the CLI. Consumers of the queries: the CLI only.
