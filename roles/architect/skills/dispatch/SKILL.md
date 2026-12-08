@@ -17,6 +17,7 @@ Read the task and name the role:
   spec; the as-is system picture behind a spec (`system-analysis`); documentation
   audits and the user manual. Signals: "what should we build", "write a spec",
   "analyze the system behind this", "system analysis", "docs are stale",
+  "sweep the documentation corpus", "find what contradicts what",
   "audit the pipeline's artifacts".
 - **architect** — turning business truth into system truth. Business spec → system spec
   (repositories, contracts, blast radius) → per-repository specs; decision records;

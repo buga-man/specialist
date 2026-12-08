@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeHash } from "./lib/kb-core.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KB = join(HERE, "kb.mjs");
@@ -17,8 +18,9 @@ process.on("exit", () => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 });
 
-/** Temp project dir; files are created by path ("/"-separated keys). */
-function project(files = {}) {
+/** Temp project dir; files are created by path ("/"-separated keys). With
+ *  `git: true` the directory becomes a git repository. */
+function project(files = {}, { git = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "kb-cli-"));
   dirs.push(dir);
   for (const [rel, content] of Object.entries(files)) {
@@ -26,6 +28,7 @@ function project(files = {}) {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   }
+  if (git) execFileSync("git", ["init", "-q"], { cwd: dir });
   return dir;
 }
 
@@ -68,11 +71,63 @@ test("search: over an already built index — the same result", () => {
   assert.match(out, /docs\/req\/REQ-001\.md/);
 });
 
-test("audit: finds a duplicate id", () => {
+test("audit: finds a duplicate id inside one domain, not across two", () => {
   const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
-  const dir = project({ "a/REQ-002.md": doc("SPEC-003"), "b/REQ-002.md": doc("SPEC-003") });
+  const dir = project({
+    "docs/one/SPEC-003.md": doc("SPEC-003"),
+    "docs/one/sub/SPEC-003.md": doc("SPEC-003"),
+    "other/SPEC-003.md": doc("SPEC-003"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.duplicateIds, [{ id: "SPEC-003", paths: ["docs/one/SPEC-003.md", "docs/one/sub/SPEC-003.md"] }]);
   const out = kb(dir, "audit");
-  assert.match(out, /SPEC-003/);
+  assert.match(out, /duplicate ids within one domain \(two records under one top-level directory share an id\): 1/);
+  assert.match(out, /template ids \(placeholder-shaped \*-NNN — not collisions\): 0/);
+});
+
+test("audit: placeholder-shaped ids are named templates, not collisions", () => {
+  const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/x1.md": doc("SPEC-NNN"), "docs/x2.md": doc("SPEC-NNN") });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.templateIds, [{ id: "SPEC-NNN", paths: ["docs/x1.md", "docs/x2.md"] }]);
+  assert.deepEqual(parsed.duplicateIds, []);
+});
+
+test("audit: conventions exempt the noise class — orphans stay whole", () => {
+  const doc = (id) => ["---", `id: ${id}`, "title: T", "---", "", "# T", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1"),
+    "meta/notes-1.md": doc("M-1"),
+    "meta/notes-2.md": doc("M-2"),
+    "templates/t-1.md": doc("T-1"),
+  });
+  const before = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(before.conventionOrphans, []);
+  assert.ok(before.orphans.includes("docs/a.md"));
+  assert.ok(before.orphans.includes("meta/notes-1.md"));
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ conventions: ["meta/**", "templates/**"] }));
+  const after = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(after.orphans, before.orphans); // the structural list is untouched
+  assert.deepEqual([...after.conventionOrphans].sort(), ["meta/notes-1.md", "meta/notes-2.md", "templates/t-1.md"]);
+
+  const out = kb(dir, "audit");
+  assert.match(out, /under a conventions glob, exempt from the noise class: 3/);
+  assert.ok(!out.includes("  meta/notes-1.md")); // the rows list the orphans outside the globs
+  assert.ok(out.includes("  docs/a.md"));
+});
+
+test("audit: a status chain is reported with both records and both statuses", () => {
+  const approved = ["---", "id: REQ-001", "status: approved", "parent: PLAN-001", "---", "", "## S", "text"].join("\n");
+  const plan = ["---", "id: PLAN-001", "status: draft", "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/req.md": approved, "docs/plan.md": plan });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.statusChains, [
+    { path: "docs/req.md", key: "parent", target: "docs/plan.md", status: "approved", targetStatus: "draft" },
+  ]);
+  const out = kb(dir, "audit");
+  assert.match(out, /status chains \(an approved\/accepted\/active\/final record resting on a draft\/proposed one — its parent, its sole depends_on, or a proposed child\): 1/);
+  assert.match(out, /docs\/req\.md — parent: docs\/plan\.md \(approved on draft\)/);
 });
 
 test("clean: removes .kbindex", () => {
@@ -462,9 +517,12 @@ test("audit: a dependency cycle is reported", () => {
     "docs/b.md": doc("CYC-B", "CYC-C"),
     "docs/c.md": doc("CYC-C", "CYC-A"),
   });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.cycles, [["docs/a.md", "docs/b.md", "docs/c.md"]]);
+  assert.deepEqual(parsed.cycleKinds, ["unclassified"]);
+  assert.deepEqual(parsed.cycleClasses, { declared: 0, mutual: 0, unclassified: 1 });
   const out = kb(dir, "audit");
-  assert.match(out, /dependency cycles: 1/);
-  assert.match(out, /docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
+  assert.match(out, /unclassified: docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
 });
 
 test("audit: hub documents are listed with their in-degree", () => {
@@ -472,8 +530,22 @@ test("audit: hub documents are listed with their in-degree", () => {
   const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-1", "---", "", "## S", "text"].join("\n");
   const dir = project({ "docs/hub.md": hub, "docs/p1.md": pointed("P-1"), "docs/p2.md": pointed("P-2") });
   const out = kb(dir, "audit");
-  assert.match(out, /hub documents \(most pointed at\)/);
+  assert.match(out, /hub documents \(most pointed at/);
   assert.match(out, /docs\/hub\.md — 2 links in/);
+});
+
+test("audit: a declared hierarchy cycle stays on the counter, not in the rows", () => {
+  const parent = (id, children) => ["---", `id: ${id}`, `children: ${children}`, "---", "", "## S", "text"].join("\n");
+  const child = (id, parent) => ["---", `id: ${id}`, `parent: ${parent}`, "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": parent("CYC-A", "CYC-B"),
+    "docs/b.md": child("CYC-B", "CYC-A"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.cycleClasses, { declared: 1, mutual: 0, unclassified: 0 });
+  const out = kb(dir, "audit");
+  assert.match(out, /dependency cycles \(resolved relations that return to their start\): 1 — 1 declared hierarchy/);
+  assert.doesNotMatch(out, /declared: docs\//);
 });
 
 test("audit: --json carries every section of the report", () => {
@@ -485,6 +557,45 @@ test("audit: --json carries every section of the report", () => {
   assert.ok(Array.isArray(parsed.hubs));
   assert.ok(Array.isArray(parsed.duplicateIds));
   assert.ok(Array.isArray(parsed.orphans));
+});
+
+/** One dated commit of everything in the working tree — the git repository a
+ *  freshness test needs, built on demand over a `project()` directory. */
+function commitAll(dir, message, date) {
+  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync(
+    "git",
+    ["-c", "user.name=test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message],
+    { cwd: dir, env: { ...process.env, GIT_AUTHOR_DATE: `${date}T10:00:00`, GIT_COMMITTER_DATE: `${date}T10:00:00` } },
+  );
+}
+
+const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+test("audit: a draft committed 150 days ago is stale", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "git");
+  assert.deepEqual(parsed.staleDrafts, ["docs/req/REQ-001.md"]);
+});
+
+test("audit: last-updated later than the commit is not drift although the mtime is today", () => {
+  const stamped = ["---", "id: N-2", "title: Stamped", "status: done", `last-updated: ${daysAgo(5)}`, "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/stamped.md": stamped }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "git");
+  assert.deepEqual(parsed.drifted, []);
+});
+
+test("audit: in a plain directory freshness is silent and both lists are empty", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "none");
+  assert.match(parsed.freshness.reason, /not a git repository/);
+  assert.deepEqual(parsed.staleDrafts, []);
+  assert.deepEqual(parsed.drifted, []);
 });
 
 test("path: --json carries the steps with their relations", () => {
@@ -548,4 +659,407 @@ test("build: after the shape bump the previous index is not reused", () => {
   assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
   const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
   assert.deepEqual(rebuilt.records[0].aliases, []);
+});
+
+// A digest document: the body carries the §Scope heading the fact cites; the
+// stamp is passed in ("" — no digest-of line at all).
+const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+const digestDoc = (stamp) =>
+  [
+    "---",
+    "id: DG-1",
+    "title: Point",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    ...(stamp ? [`digest-of: ${stamp}`] : []),
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+
+test("build: the report counts the digest states", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  const out = kb(dir, "build");
+  assert.match(out, /digest: 1 fresh, 1 stale, 1 unverified, 1 none/);
+});
+
+test("build: a shape-2 index without the digest fields is not reused", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  // A shape-2 record has no digest, no stamp, no body hash — a record predating
+  // the digest fields must not leak forward: the first shape-3 build refuses it.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) {
+    delete record.digest;
+    delete record.digestOf;
+    delete record.bodyHash;
+    delete record.digestIssues;
+  }
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  assert.deepEqual(rebuilt.records[0].digest, []);
+  assert.equal(rebuilt.records[0].digestOf, "");
+  assert.deepEqual(rebuilt.records[0].digestIssues, []);
+  assert.match(rebuilt.records[0].bodyHash, /^[0-9a-f]{40}$/);
+});
+
+// A document linking with `%20` to a spaced-path neighbor; the link resolves
+// only after the decode of shape 4.
+const linkedThroughEscape = [
+  "---", "id: B-1", "title: Bridge", "---", "",
+  "# B-1", "", "## S", "see [a](with%20space/a.md)",
+].join("\n");
+
+test("audit: a %20 link to a known document keeps it out of the orphans", () => {
+  const dir = project({ "docs/with space/a.md": DOC, "docs/b.md": linkedThroughEscape });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans.sort(), ["docs/b.md"]);
+});
+
+test("audit: a link to a file whose name holds %20 is not broken", () => {
+  const dir = project({
+    "docs/imgs/my img.png": "png",
+    "docs/p.md": [
+      "---", "id: P-1", "title: Picture", "---", "",
+      "# P-1", "", "## S", "see [img](imgs/my%20img.png)",
+    ].join("\n"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.brokenLinks, []);
+});
+
+test("build: a shape-3 index whose links predate the decode is not reused", () => {
+  const dir = project({ "docs/with space/a.md": DOC, "docs/b.md": linkedThroughEscape });
+  kb(dir, "build");
+  // A shape-3 record resolves no escaped link — its `links` miss the decoded
+  // path and must not leak forward: the first shape-4 build refuses the index.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) if (record.path === "docs/b.md") record.links = [];
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  const bridge = rebuilt.records.find((record) => record.path === "docs/b.md");
+  assert.deepEqual(bridge.links, ["docs/with space/a.md"]);
+});
+
+test("build: a shape-4 index without the verdict is not reused", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  // A shape-4 record has no loadBearing — a record predating the verdict must
+  // not leak forward: the first shape-5 build refuses the index.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) delete record.loadBearing;
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  assert.equal(rebuilt.records[0].loadBearing, false);
+});
+
+test("audit: load-bearing documents are listed; a hub carries the mark", () => {
+  const bearing = ["---", "id: HUB-LB", "load-bearing: true", "---", "", "## S", "hub gist"].join("\n");
+  const rejected = ["---", "id: NO-LB", "load-bearing: false", "---", "", "## S", "gist"].join("\n");
+  const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-LB", "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/hub.md": bearing,
+    "docs/no.md": rejected,
+    "docs/p1.md": pointed("P-1"),
+    "docs/p2.md": pointed("P-2"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.loadBearing, ["docs/hub.md"]); // the false verdict is not listed
+  const out = kb(dir, "audit");
+  assert.match(out, /load-bearing documents \(marked load-bearing in the frontmatter\): 1/);
+  assert.match(out, /docs\/hub\.md — 2 links in \[load-bearing\]/); // the mark, the in-degree order kept
+});
+
+test("digest: the four verdict wordings", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  const fresh = kb(dir, "digest", "docs/fresh.md");
+  assert.match(fresh, /^docs\/fresh\.md$/m);
+  assert.match(fresh, /digest: fresh — digest-of [0-9a-f]{8} matches the body/);
+  assert.match(fresh, /^  1\. Serves light vehicles\. \[§Scope\]$/m);
+  assert.match(fresh, /body hash: [0-9a-f]{40}/);
+  assert.doesNotMatch(fresh, /issues:/);
+
+  const stale = kb(dir, "digest", "docs/stale.md");
+  assert.match(
+    stale,
+    /digest: STALE — the body changed after the digest was written \(digest-of 00000000, body [0-9a-f]{8}\)/,
+  );
+
+  const unverified = kb(dir, "digest", "docs/unverified.md");
+  assert.match(unverified, /digest: unverified — the digest carries no digest-of stamp/);
+
+  const none = kb(dir, "digest", "docs/none.md");
+  assert.match(none, /digest: none — the document carries no digest/);
+  assert.equal(none.trim().split("\n").length, 3); // the path, the verdict, the stamp
+});
+
+test("digest: a dead heading lands under the issues head", () => {
+  const doc = [
+    "---",
+    "id: DG-2",
+    "digest:",
+    '  - "Claim one. [§Scope]"',
+    '  - "Gone. [§Nowhere]"',
+    `digest-of: ${computeHash(DIGEST_BODY)}`,
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+  const dir = project({ "docs/gone.md": doc });
+  const out = kb(dir, "digest", "docs/gone.md");
+  assert.match(out, /issues: 1/);
+  assert.match(out, /^ {2}fact 2: anchor §Nowhere is not a heading of the body$/m);
+});
+
+test("digest: --json is one object", () => {
+  const dir = project({ "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)) });
+  const parsed = JSON.parse(kb(dir, "digest", "docs/fresh.md", "--json"));
+  assert.equal(parsed.path, "docs/fresh.md");
+  assert.equal(parsed.state, "fresh");
+  assert.deepEqual(parsed.digest, ["Serves light vehicles. [§Scope]"]);
+  assert.equal(parsed.digestOf, computeHash(DIGEST_BODY));
+  assert.equal(parsed.bodyHash, computeHash(DIGEST_BODY));
+  assert.deepEqual(parsed.issues, []);
+});
+
+test("digest: an unknown target — the related error, exit 1", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  const r = spawnSync(process.execPath, [KB, "digest", "no-such-doc", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no document for "no-such-doc"/);
+});
+
+test("digest: the path is used as is even when the index does not carry it", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "new.md"), digestDoc(computeHash(DIGEST_BODY)));
+  const out = kb(dir, "digest", "docs/new.md");
+  assert.match(out, /^docs\/new\.md$/m);
+  assert.match(out, /digest: fresh/);
+});
+
+test("search: a fresh digest carries the digest tag, a document without one does not", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/none.md": DOC,
+  });
+  kb(dir, "build");
+  const out = kb(dir, "search", "vehicles");
+  assert.match(out, /DG-1  docs\/fresh\.md( \(changed \d{4}-\d{2}-\d{2}\))?  \[digest\]/);
+
+  const parsed = JSON.parse(kb(dir, "search", "vehicles", "--json"));
+  const hit = parsed.face.find((entry) => entry.path === "docs/fresh.md") || parsed.body.find((entry) => entry.path === "docs/fresh.md");
+  assert.equal(hit.digest, true);
+
+  const plain = kb(dir, "search", "complaints");
+  assert.match(plain, /REQ-001/);
+  assert.doesNotMatch(plain, /digest/);
+});
+
+// ---- the supersedes edge ----
+
+const SUP_OLD = ["---", "id: SUP-OLD", "status: superseded by SUP-NEW", "---", "", "## S", "text"].join("\n");
+const SUP_NEW = ["---", "id: SUP-NEW", "supersedes: SUP-OLD", "---", "", "## S", "text"].join("\n");
+
+test("related: the supersedes edge prints with its arrow", () => {
+  const dir = project({ "docs/sup-old.md": SUP_OLD, "docs/sup-new.md": SUP_NEW });
+  const out = kb(dir, "related", "docs/sup-new.md");
+  assert.match(out, /→ supersedes: docs\/sup-old\.md/);
+});
+
+test("audit: --json carries the supersession findings", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.ok(Array.isArray(parsed.supersession));
+  assert.deepEqual(parsed.supersession, []);
+});
+
+test("audit: a supersedes finding is reported next to the broken links", () => {
+  const draft = ["---", "id: DRAFT-1", "status: draft", "---", "", "## S", "text"].join("\n");
+  const eager = ["---", "id: EAGER-1", "supersedes: DRAFT-1", "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/draft.md": draft, "docs/eager.md": eager });
+  const out = kb(dir, "audit");
+  assert.match(out, /^supersession \([^)]+\): 1$/m);
+  assert.match(out, /^ {2}docs\/eager\.md — supersedes "DRAFT-1" → docs\/draft\.md/m);
+});
+
+test("audit: every counter line carries its criterion", () => {
+  const doc = (id, extra = []) => ["---", `id: ${id}`, ...extra, "---", "", "## S", "prose"].join("\n");
+  // A bare heading and no prose — no gist; a body without ##/### — no anchor.
+  const bare = ["---", "id: BARE-1", "---", "", "# Bare", "some prose, no sections"].join("\n");
+  const dir = project({
+    "docs/hub.md": doc("HUB-1"),
+    "docs/p1.md": doc("P-1", ["parent: HUB-1"]),
+    "docs/p2.md": doc("P-2", ["parent: HUB-1"]),
+    "docs/dup1.md": doc("DUP-1"),
+    "docs/dup2.md": doc("DUP-1"),
+    "docs/t1.md": doc("SPEC-NNN"),
+    "docs/t2.md": doc("SPEC-NNN"),
+    "a/REL-1.md": doc("REL-1"),
+    "b/REL-1.md": doc("REL-1"),
+    "docs/linking.md": doc("LINK-1", ["parent: REL-1", "supersedes: GONE-9"]),
+    "docs/broken.md": doc("BRK-1", []),
+    "docs/bare.md": bare,
+  }, { git: true });
+  // A broken link row from docs/broken.md to a missing document.
+  const withBroken = ["---", "id: BRK-2", "---", "", "## S", "see [gone](missing.md)"].join("\n");
+  writeFileSync(join(dir, "docs", "broken.md"), withBroken);
+  commitAll(dir, "init", daysAgo(150)); // a 150-day-old draft ages out; the stale stamp drifts
+  const out = kb(dir, "audit");
+  const counterLines = out
+    .split("\n")
+    .filter((line) => line && !line.startsWith(" ") && line !== "kb-index audit");
+  assert.ok(counterLines.length >= 11, `expected the counter lines, got ${counterLines.length}`);
+  for (const line of counterLines) {
+    assert.match(line, /^[a-z][^:(]*\([^)]+\): (?:\d|n\/a)/, `counter line without its criterion: ${line}`);
+  }
+
+  // The silent freshness shape: a plain directory dates nothing.
+  const plain = kb(project({ "docs/req/REQ-001.md": DOC }), "audit");
+  const plainCounters = plain
+    .split("\n")
+    .filter((line) => line && !line.startsWith(" ") && line !== "kb-index audit");
+  for (const line of plainCounters) {
+    assert.match(line, /^[a-z][^:(]*\([^)]+\): (?:\d|n\/a)/, `counter line without its criterion: ${line}`);
+  }
+  assert.match(plain, /freshness \(how the documents are dated\): n\/a/);
+});
+
+// ---- health: the knowledge contract ----
+
+const healthConfig = (dir, patterns) =>
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns }));
+
+test("health: no configuration — nothing required, verdict n/a", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const out = kb(dir, "health"); // exit 0 — execFileSync would throw otherwise
+  assert.match(out, /digestRequired is not configured — nothing to hold to the contract/);
+  assert.match(out, /verdict: n\/a/);
+});
+
+test("health: each state counts under its contract", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestDoc("0".repeat(40)),
+    "docs/unverified.md": digestDoc(""),
+    "docs/none.md": DOC,
+  });
+  healthConfig(dir, ["docs/*.md"]);
+  const out = kb(dir, "health");
+  assert.match(out, /digestRequired: docs\/\*\.md — 4 documents/);
+  assert.match(out, /coverage: fresh 1 of 4, none 1, unverified 1/);
+  assert.match(out, /freshness: 1 stale/);
+  assert.match(out, /^ {2}docs\/none\.md — none$/m);
+  assert.match(out, /^ {2}docs\/stale\.md — stale$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a dead heading counts under grounding", () => {
+  const doc = [
+    "---",
+    "id: DG-3",
+    "digest:",
+    '  - "Gone. [§Nowhere]"',
+    `digest-of: ${computeHash(DIGEST_BODY)}`,
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
+  const dir = project({ "docs/gone.md": doc });
+  healthConfig(dir, ["docs/*.md"]);
+  const out = kb(dir, "health");
+  assert.match(out, /grounding: 1 with issues/);
+  assert.match(out, /^ {2}docs\/gone\.md — fresh, 1 issue:$/m);
+  assert.match(out, /^ {4}fact 1: anchor §Nowhere is not a heading of the body$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a record made stale on disk after the build is re-read, not trusted", () => {
+  const dir = project({ "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)) });
+  healthConfig(dir, ["docs/*.md"]);
+  kb(dir, "build");
+  // The record says fresh; the body moved after the build — the stat gate must
+  // send it to a re-read, and the re-read must say stale.
+  writeFileSync(join(dir, "docs", "fresh.md"), `${digestDoc(computeHash(DIGEST_BODY))}\nappended`);
+  const out = kb(dir, "health");
+  assert.match(out, /freshness: 1 stale/);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: a required path that is also excluded fails the verdict", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/source-briefs/brief.md": DOC,
+  });
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["**/source-briefs/**"], digestRequired: ["docs/*.md", "**/source-briefs/**"] }),
+  );
+  const out = kb(dir, "health");
+  assert.match(out, /excluded \(required, but excluded by the configuration\): 1/);
+  assert.match(out, /^ {2}docs\/source-briefs\/brief\.md$/m);
+  assert.match(out, /verdict: fail/);
+});
+
+test("health: --json is one object", () => {
+  const dir = project({
+    "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),
+    "docs/none.md": DOC,
+  });
+  healthConfig(dir, ["docs/*.md"]);
+  const parsed = JSON.parse(kb(dir, "health", "--json"));
+  assert.equal(parsed.configured, true);
+  assert.deepEqual(parsed.patterns, ["docs/*.md"]);
+  assert.equal(parsed.documents, 2);
+  assert.deepEqual(parsed.coverage.map((entry) => entry.path), ["docs/none.md"]);
+  assert.deepEqual(parsed.freshness, []);
+  assert.deepEqual(parsed.excluded, []);
+  assert.equal(parsed.below.length, 1);
+  assert.equal(parsed.verdict, "fail");
+});
+
+test("search and map: the change date rides the hits when git answers", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const out = kb(dir, "search", "complaints");
+  assert.match(out, /changed \d{4}-\d{2}-\d{2}/);
+  const searched = JSON.parse(kb(dir, "search", "complaints", "--json"));
+  assert.match(searched.face[0].changed, /^\d{4}-\d{2}-\d{2}$/);
+  const mapped = JSON.parse(kb(dir, "map", "docs/req", "--json"));
+  assert.match(mapped.documents[0].changed, /^\d{4}-\d{2}-\d{2}$/);
+  const mapText = kb(dir, "map", "docs");
+  assert.match(mapText, /\| Changed \|/);
+  assert.match(mapText, /\d{4}-\d{2}-\d{2}/);
+});
+
+test("search and map: a plain corpus stays silent about dates", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const out = kb(dir, "search", "complaints");
+  assert.doesNotMatch(out, /changed/);
+  const searched = JSON.parse(kb(dir, "search", "complaints", "--json"));
+  assert.ok(!("changed" in searched.face[0]));
+  const mapped = JSON.parse(kb(dir, "map", "docs/req", "--json"));
+  assert.ok(!("changed" in mapped.documents[0]));
+  const mapText = kb(dir, "map", "docs");
+  assert.ok(!mapText.includes("Changed"));
 });

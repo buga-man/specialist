@@ -1,3 +1,12 @@
+---
+digest:
+  - "The consent gate is one unconditional question — permission and count together; no answer means no subagents, and the granted number is the hard budget. [§4. The design — a `scouts` skill]"
+  - "Scouts are read-only and never recursive: a scout never dispatches scouts — the budget lives with the lead, judgment stays in the main context. [§4. The design — a `scouts` skill]"
+  - "Scout reports are hypotheses until re-verified in the main context; dedupe by scenario, disagreement resolved by building the case out, never by vote. [§4. The design — a `scouts` skill]"
+  - "Not adopted: a scout-gate hook (hooks are stateless, absent as PreToolUse on Codex/pi), a cross-session permission file, and a progress ledger — the plan's - Done: markers already are the state. [§5. Not adopted (and why)]"
+  - "Implementation is never fanned out: one task at a time in plan order stands — what parallelism buys is context freshness, which implementation-plan already has. [§3. The fan-out map — where subagents belong]"
+digest-of: 5a690fda79007220182c546d2e191b5f70275466
+---
 # Subagents as a feature — audit and design (0.38.0 proposal)
 
 Origin: a full-repo audit on 2026-11-20 (all 24 skills, docs, scripts, hooks, plugins,

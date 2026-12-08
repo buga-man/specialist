@@ -41,6 +41,8 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { matchesPattern } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { digestVerdict, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { activePlanInfo, readGateConfig, readMode } from "./spec-core.mjs";
 import { roleNames } from "../../scripts/roles.mjs";
 
@@ -214,6 +216,68 @@ export function specChainBlock(projectDir) {
   return newest ? newest.line : null;
 }
 
+/** At most three names in the digest-citation line — the tail reads "+N more". */
+const MAX_DIGEST_NAMES = 3;
+
+/**
+ * The digest-citation line, or null: when an approved plan has open tasks and
+ * the project holds an index with a `digestRequired`, the documents the open
+ * plans cite in backticks (`.md` paths, outside code fences) that sit in a
+ * required namespace and exist on disk are judged with the two-stage verdict —
+ * the ones below the contract get one line telling the session to read their
+ * bodies, not their digests. A citation to a file that does not exist (a typo,
+ * a document not yet written) is not a reading-list item — there is no body to
+ * read. The hook never builds an index: no index reads as silence.
+ */
+function digestCitationBlock(projectDir, openPlans) {
+  const config = readConfig(projectDir);
+  if (!config.digestRequired?.length) return null;
+  const records = readIndex(projectDir);
+  if (!records) return null;
+  const byPath = new Map(records.map((record) => [record.path, record]));
+
+  const cited = new Set();
+  for (const name of openPlans) {
+    let text;
+    try {
+      text = readFileSync(join(projectDir, "docs", "plans", name), "utf8");
+    } catch {
+      continue;
+    }
+    // A fenced example in a plan is prose, never a citation.
+    let inFence = false;
+    for (const line of text.split("\n")) {
+      if (/^\s*(`{3,}|~{3,})/.test(line)) inFence = !inFence;
+      if (inFence) continue;
+      for (const m of line.matchAll(/`([^`]+)`/g)) {
+        const p = m[1].trim().replace(/\\/g, "/").replace(/^\.\//, "");
+        if (p.toLowerCase().endsWith(".md")) cited.add(p);
+      }
+    }
+  }
+
+  const below = [];
+  for (const path of cited) {
+    if (!config.digestRequired.some((pattern) => matchesPattern(pattern, path))) continue;
+    // A cited path absent from disk is skipped: "read their bodies" has no body
+    // to point at, and the state machine would read the absence as "none".
+    if (!existsSync(join(projectDir, ...path.split("/")))) continue;
+    const verdict = digestVerdict(projectDir, path, byPath.get(path) || null);
+    if (verdict.state !== "fresh" || verdict.issues.length > 0) below.push({ path, state: verdict.state });
+  }
+  if (!below.length) return null;
+
+  const names = below
+    .slice(0, MAX_DIGEST_NAMES)
+    .map((entry) => `${entry.path} (${entry.state})`)
+    .join(", ");
+  const more = below.length > MAX_DIGEST_NAMES ? ` +${below.length - MAX_DIGEST_NAMES} more` : "";
+  return (
+    `kb-index: the open plan cites ${below.length} document(s) below the digest contract — ` +
+    `${names}${more}: read their bodies, not their digests.`
+  );
+}
+
 /**
  * Returns the context block, or null when there is nothing to inject.
  *
@@ -289,10 +353,19 @@ export function buildPlanContext(projectDir) {
         "scope. Close the fence.\n"
       : "";
 
+    // The digest contract rides here because the plan names the documents: an
+    // approved plan is authorization, so its citations are the session's reading
+    // list — the drifted ones must be read in full. A draft beside the approved
+    // plan authorizes nothing of its own — its tasks open no files — and it
+    // contributes no citations: the reading list reads the approved plans only
+    // and stands.
+    const digestLine = digestCitationBlock(projectDir, info.openPlans);
+
     const text =
       unapproved +
       unparsed +
       unbalanced +
+      (digestLine ? `${digestLine}\n` : "") +
       `plan-context: ${n} open task(s) in docs/plans/${plans}:${titles.length ? `\n  - ${titles.join("\n  - ")}${more}` : ""}\n` +
       `${gate}\n` +
       'Close a task with an explicit "- Done: <commit>" line in the plan — "- [x]" checkboxes are progress, not closure.';

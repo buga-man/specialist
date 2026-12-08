@@ -1,3 +1,13 @@
+---
+digest:
+  - "The search is two-tier: by the document's face (id, title, gist, anchor, path) first, then by BM25 over body sections for the words absent from the face. [§7. Search]"
+  - "The index is scanned in full in 2–3 ms, so a separate search engine is unnecessary. [§7. Search]"
+  - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; a project without an index is left alone — nothing is created there. [§8. The hook]"
+  - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
+  - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
+  - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
+digest-of: ded8be660145afcc9ce19bc7e2e8ecb82b707268
+---
 # kb-index — a map of documentation for agents
 
 The skill and the hook are part of the repository's single plugin (`specialist`).
@@ -350,7 +360,7 @@ A separate MCP server is unnecessary for this: a hook working in the project rea
 2. `kb.mjs search "runbook"` returns ≤ 25 results, all relevant (body grep gives 93, 19% relevant). For "reference" — ≤ 40 (grep: 251). For an inflected-form query — ≥ 30 via the extended morphology match (the exact match alone gave 8).
 3. `kb.mjs map <directory>` shows the directory map; a directory with a single document has no map.
 4. A document edit → `Stop` detects the `hash` mismatch → blocks with rebuild instructions → after `build` the mismatch is gone. Both an out-of-agent edit (`git pull`) and a new uncommitted file are verified.
-5. `kb.mjs audit` finds the same 28 duplicate `id`s and 184 ambiguous relations — what a human would miss.
+5. `kb.mjs audit` finds the same ambiguous relations (**184**) and the duplicate `id`s **within one domain** — the count it reports is the in-domain collision groups (the 28 global repeats collapse across domains; since 0.51.0 the report reads per domain, the way the resolver always did), which a human would miss.
 6. `node --test` green: frontmatter parsing (nested structures, lists, block scalars, quotes — 83 files with nesting on the corpus), the gist from the two sources with quote and table skipping, anchor selection with nesting accounted for, the relation resolver with the "free text is not a link" rule, the index-vs-disk reconciliation, the audit report.
 7. The plugin installed in a foreign project without `.kbindex.json` and without git — does not crash, indexes what it can.
 8. Bodies are not copied into the index: `sections.json` holds only headings, lines, and term frequencies; `exclude` paths are absent from it entirely (`search "confidential"` over a brief gives "no matches").
@@ -442,3 +452,144 @@ The record gains one field — `aliases` (§4) — everything else is behavior:
 6. Stop words of both languages leave `sections.json`; `INDEX_SHAPE_VERSION` rides
    in the config fingerprint, so an incremental rebuild never reuses records of an
    older shape (the `aliases` bump proved the need).
+
+**Evolution 2026-12-07 (0.50.0). Knowledge control.** The digest — a middle layer
+between the face and the body: what a document *knows*, checked for freshness and
+grounding, not only stored. Index → what the document knows → the body.
+
+1. **Three layers.** The index holds a document's face (id, title, gist, anchor).
+   The digest holds what the document knows — 3 to 8 facts. The body stays the raw
+   layer. An agent answers from the digest and opens the body only at an anchor, to
+   quote.
+2. **The grammar.** `digest` lives in the frontmatter: a list of facts; a single
+   string counts as one fact. Each fact is one claim, ends with at least one anchor
+   `[§<heading>]`, and is at most 240 characters long. The limits are constants in
+   the core (`DIGEST_LIMITS`), not configuration.
+3. **The stamp.** `digest-of` is the hash of the body — the text after the
+   frontmatter, line endings normalized. The body and not the whole file, for two
+   reasons: the digest is part of the file, so a whole-file hash would go stale on
+   every rewrite of the digest; and a metadata edit (a status flip, an alias) leaves
+   the body intact, so the digest stays valid. The stamp does not depend on the
+   digest text — "edit the body → ask for the stamp → write the facts" works in any
+   order.
+4. **Anchors are headings, never line numbers.** A `§heading:line` anchor would rot
+   silently: growing the frontmatter shifts every absolute line while the body hash
+   stays equal, so the digest would read fresh over dead anchors. A heading moves
+   only when the body changes, and a changed body is stale by definition.
+5. **The record.** Four fields join the record: `digest`, `digestOf`, `bodyHash`,
+   `digestIssues`; `INDEX_SHAPE_VERSION` is 3. An excluded document records
+   `digest: []` and keeps its `bodyHash`. The digest is harvested from every
+   document that carries one; only the contract — `health`, the gate, the
+   consumer — is scoped by `digestRequired`.
+6. **The commands.** `kb.mjs digest <path|id> [--json]` prints the verdict of one
+   document, read live from the file rather than from the index: the index may lag
+   an edit, and the stamp must reflect the current body. `kb.mjs health [--json]`
+   prints the contract over the required namespaces — coverage (`none`,
+   `unverified`), freshness (`stale`), grounding (issues) — and a
+   `verdict: pass | fail`; it exits 0, the verdict is the output. A search hit of
+   a document with a fresh digest carries a `digest` tag, or the agent never learns
+   that the middle layer exists.
+7. **The chain.** `supersedes` joins the relation fields: the resolver, the graph,
+   `related` and `path` read it like any relation, and `audit` reports the chain
+   findings next to the broken links — a token that resolves to no document or to
+   several, and a superseded document whose `status` does not start with
+   `superseded`. The chain contract is structural and does not depend on a
+   namespace.
+8. **The consumer.** When an approved plan has open tasks, `plan-context` names the
+   documents the open plan files cite in backticks that sit in a required namespace
+   and are below the contract — one line, at most three names: read their bodies,
+   not their digests. The first hook to read the index as the API §13 promised.
+9. **The gate.** The Stop block carries the digest verdict in the same message as
+   the stale index, because the plugin blocks once per turn: a verdict that waits
+   for a fresh index would never fire (`stop_hook_active` skips the next check).
+   The verdict judges every required document from the disk, not from the index —
+   a record whose mtime and size still match is trusted, a suspect is re-read. The
+   way forward is one sequence: refresh each digest (`kb.mjs digest <document>`
+   prints what is wrong and the stamp), then rebuild once — the refreshed
+   frontmatter changes the documents. Claude Code (exit 2), Codex (the block JSON)
+   and pi/omp (the extension) print the same block from `gateMessage`; no message
+   is assembled in an adapter.
+10. **The pilot.** The gate comes second: the contract is built and reported before
+    it blocks, and a namespace is required only when its documents carry digests.
+    The pilot is `docs/*-design.md` — four documents. `docs/skills.md` and
+    `docs/hooks.md` stay outside on purpose: a digest per release is a tax, not
+    knowledge.
+
+Not adopted: a new skill (the contract lives in `kb.mjs` and the kb-index skill —
+a 33rd skill is permanent maintenance surface for a capability the analyst role
+already owns); an LLM in the check (the model writes digests at write time, it
+never grades them — a checker that is not deterministic cannot gate a turn);
+automatically detected contradictions between digests (a semantic comparison is the
+vector search ruled out on 2026-12-03 — a `contradicts` edge is data a person
+draws, not a machine inference); a separate store or the hub (the control runs on
+the repository's own `.kbindex/`; the four record fields are shaped so a hub
+snapshot can carry them unchanged); topic-level syntheses across documents (a
+digest of several documents goes stale when any of them changes — per-document
+digests first); the digest text in `search` output (eight facts per hit would
+spend the budget the index exists to save — the tag points at `kb.mjs digest`).
+A mandatory verbatim quote per fact waits for evidence: a fact proves that its
+section exists, not that the claim is true — the grounding watch decides whether
+quotes become a contract.
+
+**The A/B record (2026-12-07).** The digest against the raw documents: two fresh
+agents, the same prompt, six questions over the design notes — the branch tip (with
+digests) and `main` (baseline), each graded from its artifacts (answers.md, reads.log),
+not from self-reports; the read cost is reads.log bytes (self-reported — the runs'
+transcripts were not settled against it). Numbers: the with-run read 105,608
+design-note bytes, the baseline 95,645; the cost assertion (less than half) is not
+discriminated — the raw number favors the baseline by ~10%, and most of that is a
+confound the run did not cause: the branch's own kb-index-design note is ~6.7 KB
+larger here (this Evolution entry), and both runs read the notes essentially in full.
+Grounding: the with-run's quotes verify as whitespace-normalized substrings of the
+named sections 5 of 6; the baseline 6 of 6 — the one miss is a quote stitched from
+four non-adjacent rows of the not-adopted table (each row verbatim, the composite not
+a substring). Anchors: 6 of 6 with-run places resolve. Regression guard: both runs
+answer at least five of six with a grounded quote — nothing caught; the with-run's
+grounding miss is the skill-hurts signal at its lowest plausible setting. Verdict:
+weak — for these six questions the middle layer did not pay for itself: they asked
+for evidence-grade detail (exact timings, the waiver sheet, the not-adopted table)
+that a digest legitimately carries as a pointer, not as the answer. The pilot stays
+at four documents; the digests stay (their cost is write-time only) and the watch
+continues — verbatim quotes become a digest contract if the grounding watch sees
+stitched or invented facts again.
+
+## Evolution 2026-12-08 (0.51.0). The hardened audit.
+
+The docs-sanity sweep needed tools it could trust; the pilot sweep measured five
+classes of audit false positives and negatives, and the audit stopped producing
+each where it lives.
+
+- **Link targets decode percent-escapes before they resolve.** The raw joined
+  path is tried first (a literal `%20` file name wins), then the decoded one —
+  consecutive escapes as one UTF-8 sequence; a decoded match becomes a resolved
+  link, a miss is reported as written. Record-shape bump: `INDEX_SHAPE_VERSION`
+  4 (the `links` of a corpus with percent-escaped links change).
+- **Freshness reads change dates, not checkout mtimes** — on a fresh clone the
+  mtime fired a quarter of a real corpus as false drift and `staleDrafts` had
+  silently died. A document's change date is the latest git **author** date
+  among its commits; an uncommitted change or an untracked file is dated by the
+  local calendar day of its edit; when git cannot answer (no repository,
+  shallow history, failed or over-budget walk) the predicates are silent with
+  the reason — never an mtime fallback. One helper, a constant three spawns
+  (`gitChangeDates`), `--relative` and `-z` so a subdirectory project and
+  non-ASCII paths answer.
+- **Dependency cycles are classified**: `declared` (two records, `children`
+  one way, `parent` back — the declared hierarchy, counted not listed),
+  `mutual` (each the other's `depends_on`), `unclassified`; `cycles` stays an
+  array of path arrays, `cycleKinds` and `cycleClasses` were added.
+- **Id collisions respect domains** — grouped inside the top-level path
+  segment (the resolver's own rule); placeholder `*-NNN` ids are named
+  templates (`templateIds`), never collisions; `build` and `audit` count
+  through one `duplicateIds` function, so the two reports never disagree.
+- **The audit describes itself**: every counter line names its criterion in a
+  parenthesized clause; `n/a` always says why.
+
+New classes beside them: **status chains** (an `approved`/`accepted`/`active`/
+`final` record resting on a `draft`/`proposed` one through its `parent`, a sole
+`depends_on`, or a `children` entry onto a `proposed` record), **conventions**
+(the noise stop-list: `orphans` stays the complete structural list,
+`conventionOrphans` names the subset under the configured globs), and
+**load-bearing** (shape 5: the record carries the `loadBearing` verdict; the
+hubs keep their in-degree order and tag the mark). The messy-corpus builder
+`lib/kb-fixture.mjs` generates the acceptance corpus and prints its answer key.
+The reference for all of it: `skills/kb-index/references/audit.md`.

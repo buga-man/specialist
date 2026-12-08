@@ -327,6 +327,93 @@ export function computeHash(content) {
     .digest("hex");
 }
 
+// ---- the digest: the middle layer between the face and the body ----
+
+/** The limits of a digest. Constants, not configuration: the contract must not
+ *  move with a project's config. minFacts is authoring guidance — the contract
+ *  holds a document to the cap and the length only. */
+export const DIGEST_LIMITS = { minFacts: 3, maxFacts: 8, factMaxChars: 240 };
+
+/**
+ * The digest facts of a frontmatter map. `digest` is a list of facts; a single
+ * string counts as one fact; non-string and empty items are dropped.
+ *
+ * @param {Record<string, unknown>} data — the frontmatter of a document.
+ * @returns {string[]} the facts, each trimmed.
+ */
+export function parseDigest(data) {
+  const raw = data && typeof data === "object" ? data.digest : undefined;
+  if (typeof raw === "string") return raw.trim() ? [raw.trim()] : [];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item) => typeof item === "string" && item.trim() !== "")
+    .map((item) => item.trim());
+}
+
+/** The ATX headings of a body, outside fenced code: the exact texts an anchor
+ *  may name (D4 — anchors are headings, never line numbers). */
+function bodyHeadings(body) {
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
+  const headings = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const match = /^(#{1,6})\s+(.*)$/.exec(stripCr(lines[i]));
+    if (match) headings.add(match[2].trim());
+  }
+  return headings;
+}
+
+/**
+ * The contract issues of a digest over a body: a fact with no anchor at its
+ * end, an anchor whose heading the body does not carry, a fact over the
+ * length limit, more facts than the cap.
+ *
+ * @param {string[]} digest — the facts.
+ * @param {string} body — the body of the document.
+ * @returns {string[]} one line per issue, empty when the digest holds.
+ */
+export function digestIssues(digest, body) {
+  const facts = Array.isArray(digest) ? digest : [];
+  const issues = [];
+  const headings = bodyHeadings(body);
+  for (let i = 0; i < facts.length; i++) {
+    const fact = String(facts[i] ?? "");
+    const n = i + 1;
+    if (!/\[§[^\]]+\]\s*$/.test(fact)) {
+      issues.push(`fact ${n}: no [§heading] anchor at the end`);
+      continue;
+    }
+    for (const match of fact.matchAll(/\[§([^\]]+)\]/g)) {
+      const heading = match[1].trim();
+      if (!headings.has(heading)) {
+        issues.push(`fact ${n}: anchor §${heading} is not a heading of the body`);
+      }
+    }
+    if (fact.length > DIGEST_LIMITS.factMaxChars) {
+      issues.push(`fact ${n}: ${fact.length} characters, over the ${DIGEST_LIMITS.factMaxChars} limit`);
+    }
+  }
+  if (facts.length > DIGEST_LIMITS.maxFacts) {
+    issues.push(`digest holds ${facts.length} facts, over the cap of ${DIGEST_LIMITS.maxFacts}`);
+  }
+  return issues;
+}
+
+/**
+ * The verdict over one document's digest: none — no digest, unverified — a
+ * digest without a stamp, stale — the stamp differs from the body hash,
+ * fresh — equal.
+ *
+ * @param {{ digest: unknown, digestOf: unknown, bodyHash: unknown }} input
+ * @returns {"none" | "unverified" | "stale" | "fresh"}
+ */
+export function digestState({ digest, digestOf, bodyHash }) {
+  if (!Array.isArray(digest) || digest.length === 0) return "none";
+  if (typeof digestOf !== "string" || digestOf === "") return "unverified";
+  return digestOf === bodyHash ? "fresh" : "stale";
+}
+
 /** The directory of a posix path; "" for a file in the project root. */
 function dirOf(p) {
   const dir = posix.dirname(p);
@@ -350,8 +437,35 @@ function slugOf(p) {
  * @param {Set<string>} knownPaths — every path of the corpus.
  * @returns {string[]} sorted paths, without duplicates.
  */
+/**
+ * Decodes percent escapes of a path the way a markdown renderer does:
+ * consecutive `%XX` escapes become one UTF-8 byte sequence, everything else
+ * stays as written. A malformed escape (a lone `%`, non-hex digits) or a byte
+ * run that is not valid UTF-8 stays as written — the decode never throws.
+ *
+ * @param {string} path — the path as written.
+ * @returns {string} the decoded path when the escapes name a UTF-8 string, the input otherwise.
+ */
+export function decodePath(path) {
+  const text = String(path ?? "");
+  if (!text.includes("%")) return text;
+  return text.replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => {
+    const bytes = [];
+    for (let i = 0; i < run.length; i += 3) bytes.push(parseInt(run.slice(i + 1, i + 3), 16));
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** Collect the markdown-style link targets of a body: the ones resolving inside the
- *  corpus and the ones pointing outside it (dead cross-references). */
+ *  corpus and the ones pointing outside it (dead cross-references). A target is
+ *  resolved by its raw joined path first — a file whose name literally holds `%20`
+ *  still resolves as written — then by the percent-decoded one, so an escaped link
+ *  names the document a renderer would open; a decoded match is recorded as the
+ *  corpus path it names, a miss is reported as written. */
 function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
@@ -367,7 +481,11 @@ function linkTargets(body, fromPath, knownPaths) {
     if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
       if (knownPaths && knownPaths.has(path)) resolved.add(path);
-      else broken.add(path);
+      else {
+        const decoded = decodePath(path);
+        if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
+        else broken.add(path);
+      }
     }
     match = pattern.exec(text);
   }
@@ -385,8 +503,48 @@ export function brokenLinks(body, fromPath, knownPaths) {
   return linkTargets(body, fromPath, knownPaths).broken;
 }
 
+/** The freshness threshold: a draft whose last change is more than this many
+ *  calendar days before today is stale. */
+export const DRAFT_STALE_DAYS = 30;
+
+/**
+ * The freshness predicates — pure functions of records, change dates and today.
+ *
+ * A change date is what the document's history says (`gitChangeDates` of kb-fs):
+ * the git author date of the last commit that touched it, or the local calendar
+ * day of an uncommitted edit. The days are counted between the UTC midnights of
+ * the two `YYYY-MM-DD` strings, so the arithmetic does not depend on the
+ * machine's clock zone.
+ *
+ * @param {Array<{ path: string, status?: string, lastUpdated?: string }>} records
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`; a record without one is silent.
+ * @param {string} today — `YYYY-MM-DD`.
+ * @returns {{ staleDrafts: string[], drifted: string[] }}
+ */
+export function freshnessFindings(records, changeDates, today) {
+  const staleDrafts = [];
+  const drifted = [];
+  for (const record of records) {
+    const changed = changeDates.get(record.path);
+    if (!changed) continue;
+    if (record.status === "draft" && daysBetween(changed, today) > DRAFT_STALE_DAYS) staleDrafts.push(record.path);
+    if (record.lastUpdated && !Number.isNaN(new Date(record.lastUpdated).getTime()) && changed > record.lastUpdated) {
+      drifted.push(record.path);
+    }
+  }
+  return { staleDrafts, drifted };
+}
+
+/** Whole calendar days from `a` to `b`, both `YYYY-MM-DD`, over UTC midnights. */
+function daysBetween(a, b) {
+  const from = Date.parse(`${a}T00:00:00Z`);
+  const to = Date.parse(`${b}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to)) return 0;
+  return Math.round((to - from) / 864e5);
+}
+
 /** The frontmatter fields that hold relations between documents. */
-export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us"];
+export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", "supersedes"];
 
 /**
  * Builds the index record of a document.
@@ -425,10 +583,22 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     aliases: excluded ? [] : aliases,
     created: str(data.created),
     lastUpdated: str(data["last-updated"]),
+    // The significance verdict — the sweep proposes the mark, the owner
+    // confirms it. The parser returns strings and `Boolean("false")` is true,
+    // so the verdict reads true only from the trimmed, lower-cased word "true";
+    // an excluded document keeps the field with the rest of its metadata.
+    loadBearing: String(data["load-bearing"] ?? "").trim().toLowerCase() === "true",
     gist: excluded ? "" : extractGist(body, data),
     anchor: anchor
       ? { heading: anchor.heading, line: bodyStartLine + anchor.line - 1, chars: anchor.chars }
       : null,
+    // The digest — what the document knows (the middle layer). An excluded
+    // document gives it up with the rest of its body, but keeps the body hash:
+    // the stamp is provenance, not content.
+    digest: excluded ? [] : parseDigest(data),
+    digestOf: excluded ? "" : str(data["digest-of"]),
+    bodyHash: computeHash(body),
+    digestIssues: excluded ? [] : digestIssues(parseDigest(data), body),
     links: excluded ? [] : extractLinks(body, path, knownPaths),
     refs: [],
     hash: computeHash(content),
@@ -522,7 +692,7 @@ export function isExcluded(path, config) {
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {string[]} keys — the relation fields to read.
  * @returns {{ resolved: number, ambiguous: number, freeText: number,
- *   refs: Record<string, Array<{ key: string, value: string, resolved: string | null, candidates: string[] }>> }}
+ *   refs: Record<string, Array<{ key: string, value: string, token: string, resolved: string | null, candidates: string[] }>> }}
  */
 export function resolveRefs(records, keys) {
   const byId = new Map();
@@ -580,13 +750,14 @@ export function resolveRefs(records, keys) {
           if (winner) {
             resolved++;
             if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({ key, value, resolved: winner, candidates: [] });
+            refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
           } else {
             ambiguous++;
             if (!refs[record.path]) refs[record.path] = [];
             refs[record.path].push({
               key,
               value,
+              token,
               resolved: null,
               candidates: pool.sort(),
             });
@@ -597,6 +768,61 @@ export function resolveRefs(records, keys) {
   }
 
   return { resolved, ambiguous, freeText, refs };
+}
+
+/**
+ * The chain contract over the `supersedes` edges, both ways (D8): a token that
+ * resolves to no document or to several, and a resolved target whose `status`
+ * does not start with `superseded`. An unresolved token of `supersedes` is a
+ * finding, where the same token in any other relation field is free text that
+ * `resolveRefs` discards — so the tokens the resolver dropped are taken from
+ * the raw records, and the ones it kept are judged through its refs.
+ *
+ * @param {Record<string, unknown>[]} records — every record of the corpus.
+ * @param {{ refs: Record<string, Array<{ key: string, value: string, token: string, resolved: string | null, candidates: string[] }>> }} refs —
+ *   the resolveRefs output computed over the same records.
+ * @returns {string[]} one line per finding, naming the record, the token and the target.
+ */
+export function chainFindings(records, refs) {
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const findings = [];
+  const judged = new Set(); // "path\u0000value\u0000token" — already carried by a ref entry
+
+  for (const [path, list] of Object.entries(refs?.refs ?? {})) {
+    for (const ref of list) {
+      if (ref.key !== "supersedes") continue;
+      judged.add(`${path}\u0000${ref.value}\u0000${ref.token}`);
+      if (ref.resolved === null) {
+        findings.push(`${path} — supersedes "${ref.token}" matches several documents: ${ref.candidates.join(", ")}`);
+        continue;
+      }
+      const target = byPath.get(ref.resolved);
+      const status = target && typeof target.status === "string" ? target.status : "";
+      if (!status.startsWith("superseded")) {
+        findings.push(
+          `${path} — supersedes "${ref.token}" → ${ref.resolved} whose status is "${status || "none"}", not superseded`,
+        );
+      }
+    }
+  }
+
+  // The tokens resolveRefs dropped as free text. For a supersedes edge a token
+  // must name a real document — the dropped ones come back as findings.
+  for (const record of records) {
+    const raw = record.supersedes;
+    if (raw === undefined || raw === null) continue;
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      if (typeof value !== "string") continue;
+      for (const token of value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || []) {
+        if (/^\d+$/.test(token) || token.length < 3) continue;
+        if (judged.has(`${record.path}\u0000${value}\u0000${token}`)) continue;
+        findings.push(`${record.path} — supersedes "${token}" resolves to no document`);
+      }
+    }
+  }
+
+  return findings;
 }
 
 /** Escapes the pipes of a markdown table cell. */
@@ -623,7 +849,7 @@ export function cut(text, limit) {
  * @param {number} gistMaxChars — how long the gist of a row may be.
  * @returns {string} the markdown of the map.
  */
-export function renderMap(dir, records, children, gistMaxChars = 120) {
+export function renderMap(dir, records, children, gistMaxChars = 120, changeDates = null) {
   const rows = [...records].sort((a, b) => {
     const keyA = a.id || a.path;
     const keyB = b.id || b.path;
@@ -636,14 +862,17 @@ export function renderMap(dir, records, children, gistMaxChars = 120) {
     "",
     `${rows.length} documents.`,
     "",
-    "| ID | Title | Gist | Anchor | File |",
-    "|---|---|---|---|---|",
+    changeDates && changeDates.size
+      ? "| ID | Title | Gist | Anchor | File | Changed |"
+      : "| ID | Title | Gist | Anchor | File |",
+    changeDates && changeDates.size ? "|---|---|---|---|---|---|" : "|---|---|---|---|---|",
   ];
 
   for (const record of rows) {
     const anchor = record.anchor && record.anchor.heading ? `§${record.anchor.heading}` : "";
+    const changed = changeDates && changeDates.size ? ` ${cell(changeDates.get(record.path) ?? "")} |` : "";
     lines.push(
-      `| ${cell(record.id)} | ${cell(record.title)} | ${cell(cut(record.gist, gistMaxChars))} | ${cell(anchor)} | ${cell(record.path)} |`,
+      `| ${cell(record.id)} | ${cell(record.title)} | ${cell(cut(record.gist, gistMaxChars))} | ${cell(anchor)} | ${cell(record.path)} |${changed}`,
     );
   }
 
@@ -673,7 +902,7 @@ export function renderMap(dir, records, children, gistMaxChars = 120) {
  * @param {number} gistMaxChars — how long the gist of a row may be.
  * @returns {Map<string, string>} directory path -> markdown of its map.
  */
-export function buildMaps(records, gistMaxChars = 120) {
+export function buildMaps(records, gistMaxChars = 120, changeDates = null) {
   const own = new Map();
   const counts = new Map();
   for (const record of records) {
@@ -713,7 +942,7 @@ export function buildMaps(records, gistMaxChars = 120) {
       children.push({ dir: other, count, map: (rows.get(other) || []).length > 0 });
     }
     children.sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
-    maps.set(dir, renderMap(dir, list, children, gistMaxChars));
+    maps.set(dir, renderMap(dir, list, children, gistMaxChars, changeDates));
   }
 
   return maps;
@@ -790,8 +1019,13 @@ function wordWeight(record, word) {
  *  (a new field such as `aliases`, the stop-word filter, splitting, limits):
  *  the CLI folds it into the config fingerprint, so an incremental rebuild
  *  never reuses artifacts produced by an older shape.
- *  2 — the `aliases` field and the stop-word filter. */
-export const INDEX_SHAPE_VERSION = 2;
+ *  2 — the `aliases` field and the stop-word filter.
+ *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`);
+ *      the ref entries carry their token.
+ *  4 — link targets decode before they resolve; the `links` of a corpus with
+ *      percent-escaped links change.
+ *  5 — the record carries the load-bearing verdict (`loadBearing`). */
+export const INDEX_SHAPE_VERSION = 5;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1433,6 +1667,93 @@ export function snippetOf(content, anchorLine, query, limit = 160) {
   return null;
 }
 
+/** The statuses a document must carry before the pipeline may build on it. */
+const STATUS_IN_FORCE = new Set(["approved", "accepted", "active", "final"]);
+/** The statuses that mean "not yet in force" — the ones a resting-on relation flags. */
+const STATUS_NOT_IN_FORCE = new Set(["draft", "proposed"]);
+
+/**
+ * The status-chain findings: an in-force record resting on a not-yet-in-force
+ * one. Three carriers — its `parent`; its `depends_on` when the field declares
+ * exactly one token; and a `children` entry whose target is `proposed` (a
+ * decision record awaiting acceptance — the shape the measured pilot caught:
+ * the approved requirement declared its unaccepted design record in
+ * `children`). A `draft` child of an in-force record is the pipeline's normal
+ * state, not a finding. Unresolved targets are silent (broken links and
+ * ambiguous refs own them); statuses outside both lists are silent on both
+ * sides — a value with a trailing comment is such an unknown, and silence is
+ * the honest answer.
+ *
+ * Pure over the records; audit reports it beside the cycles.
+ *
+ * @param {Array<{ path: string, status?: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @returns {Array<{ path: string, key: string, target: string, status: string, targetStatus: string }>}
+ */
+export function statusChainFindings(records) {
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const statusOf = (path) => byPath.get(path)?.status ?? "";
+  const findings = [];
+  for (const record of records) {
+    if (!STATUS_IN_FORCE.has(record.status)) continue;
+    const refs = record.refs ?? [];
+    const byKey = new Map();
+    for (const entry of refs) {
+      if (!byKey.has(entry.key)) byKey.set(entry.key, []);
+      byKey.get(entry.key).push(entry);
+    }
+    for (const [key, list] of byKey) {
+      // `depends_on` carries a finding only when the field names one token.
+      if (key === "depends_on" && list.length !== 1) continue;
+      for (const entry of list) {
+        if (!entry.resolved) continue;
+        const targetStatus = statusOf(entry.resolved);
+        if (!STATUS_NOT_IN_FORCE.has(targetStatus)) continue;
+        if (key === "children" && targetStatus !== "proposed") continue;
+        findings.push({ path: record.path, key, target: entry.resolved, status: record.status, targetStatus });
+      }
+    }
+  }
+  return findings;
+}
+
+/** The shape of a placeholder id an author has not named yet (`SPEC-NNN`) —
+ *  a template, never a collision. */
+const TEMPLATE_ID = /^[A-Za-z]+-NNN$/;
+
+/**
+ * Id collisions within one domain. Records are grouped by id inside a
+ * top-level path segment — the resolver's own domain rule — so ids local to a
+ * domain stop reading as one global collision. A group of two or more is a
+ * duplicate; an id of the placeholder shape `*-NNN` is a template wherever it
+ * repeats and never a duplicate; the same id under two top-level directories
+ * is neither.
+ *
+ * @param {Array<{ path: string, id?: string }>} records — every record of the corpus.
+ * @returns {{ duplicates: Array<{ id: string, paths: string[] }>, templates: Array<{ id: string, paths: string[] }> }}
+ */
+export function duplicateIds(records) {
+  const groups = new Map(); // `${domain} ${id}` → paths
+  for (const record of records) {
+    if (!record.id) continue;
+    const domain = record.path.split(/[\/]/)[0];
+    const key = `${domain} ${record.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record.path);
+  }
+  const duplicates = [];
+  const templates = [];
+  for (const [key, paths] of groups) {
+    if (paths.length < 2) continue;
+    const entry = { id: key.split(" ")[1], paths: [...paths].sort() };
+    if (TEMPLATE_ID.test(entry.id)) templates.push(entry);
+    else duplicates.push(entry);
+  }
+  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  duplicates.sort(byId);
+  templates.sort(byId);
+  return { duplicates, templates };
+}
+
 /**
  * The cycles of the directed relation graph: A → B → C → A over the resolved
  * relations (`parent`, `depends_on`, …). Markdown links are not followed — a
@@ -1485,6 +1806,36 @@ export function dependencyCycles(records) {
 
   cycles.sort((a, b) => a.length - b.length || (a.join("\u0000") < b.join("\u0000") ? -1 : 1));
   return cycles;
+}
+
+/**
+ * The kind of one dependency cycle: `declared` — exactly two records, one names
+ * the other in `children` and the other names it back in `parent` (a declared
+ * hierarchy; the shape every measured corpus cycle had); `mutual` — exactly two
+ * records, each the other's `depends_on`; `unclassified` — everything else,
+ * including three or more records, a pair both naming the other as `parent`,
+ * and a pair whose keys mix.
+ *
+ * @param {Array<{ path: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @param {string[]} cycle — the cycle as `dependencyCycles` returned it.
+ * @returns {"declared" | "mutual" | "unclassified"}
+ */
+export function classifyCycle(records, cycle) {
+  if (cycle.length !== 2) return "unclassified";
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const keysOf = (from, to) => {
+    const keys = new Set();
+    for (const entry of byPath.get(from)?.refs ?? []) if (entry.resolved === to) keys.add(entry.key);
+    return keys;
+  };
+  const ab = keysOf(cycle[0], cycle[1]);
+  const ba = keysOf(cycle[1], cycle[0]);
+  const only = (keys, key) => keys.size === 1 && keys.has(key);
+  const declared =
+    (only(ab, "children") && only(ba, "parent")) || (only(ab, "parent") && only(ba, "children"));
+  if (declared) return "declared";
+  if (only(ab, "depends_on") && only(ba, "depends_on")) return "mutual";
+  return "unclassified";
 }
 
 /**

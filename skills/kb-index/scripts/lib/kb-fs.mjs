@@ -14,8 +14,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
+import { computeHash, digestIssues, digestState, parseDigest, parseFrontmatter } from "./kb-core.mjs";
 
-export { computeHash } from "./kb-core.mjs";
+export { computeHash };
 
 /** Directories that never hold documents of the corpus. */
 const SKIP_DIRS = new Set([".git", "node_modules", ".kbindex", "dist", "build", "vendor", ".claude"]);
@@ -60,6 +61,106 @@ function gitMarkdownFiles(projectDir) {
         .filter((path) => existsSync(join(projectDir, ...path.split("/")))),
     ),
   ].sort();
+}
+
+/**
+ * The change dates of documents — the dates the freshness predicates read.
+ *
+ * A document's change date is the latest git **author** date among the commits
+ * that touch it: the committer date moves to today for every commit a rebase
+ * or an amend carries, the author date survives. A path the worktree diff
+ * names (an uncommitted change), or that no commit named (untracked), is
+ * dated by the local calendar day of its file mtime — the day of the edit,
+ * not of a checkout.
+ *
+ * When git cannot answer — no repository, a shallow history, a failed walk,
+ * an output over the budget — the answer is silence: `source: "none"` with the
+ * reason, an empty map. An mtime fallback would be the old wrong answer: on a
+ * fresh clone every mtime is the checkout time.
+ *
+ * A constant three spawns, never one per file; the history walk is bounded by
+ * the `<trees>` pathspec (the top-level segments of the requested paths) and
+ * an explicit `maxBuffer` (the default budget is 1 MiB and stops a real
+ * repository's walk with `ENOBUFS`). Every listing runs with `-z` — under the
+ * default `core.quotepath` git octal-quotes a non-ASCII path — and with
+ * `--relative` and the project as its working directory, so a project that is
+ * a subdirectory of its repository still gets project-relative keys.
+ *
+ * @param {string} projectDir
+ * @param {string[]} paths — project-relative posix paths.
+ * @param {{ maxBuffer?: number }} [options]
+ * @returns {{ source: "git" | "none", reason: string, dates: Map<string, string> }}
+ *          `dates` maps each path to `YYYY-MM-DD`; empty when `source` is `"none"`.
+ */
+export function gitChangeDates(projectDir, paths, options = {}) {
+  const dates = new Map();
+  const list = [...new Set(paths.map((p) => String(p)))];
+  if (list.length === 0) return { source: "none", reason: "no paths to date", dates };
+  const spawnOpts = {
+    cwd: projectDir,
+    encoding: "utf8",
+    windowsHide: true,
+    maxBuffer: options.maxBuffer ?? 256 * 1024 * 1024,
+  };
+
+  const shallow = spawnSync("git", ["rev-parse", "--is-shallow-repository"], spawnOpts);
+  if (shallow.error || shallow.status !== 0) return { source: "none", reason: "not a git repository", dates };
+  if (shallow.stdout.trim() === "true") return { source: "none", reason: "shallow history", dates };
+
+  const trees = [...new Set(list.map((p) => p.split("/")[0]))];
+
+  // One history walk over the corpus's trees. `D<date>` opens a record, every
+  // other token is a path; a path keeps the latest date of the records naming it.
+  const log = spawnSync(
+    "git",
+    ["log", "--format=D%as", "--name-only", "-z", "--relative", "--", ...trees],
+    spawnOpts,
+  );
+  if (log.error || log.status !== 0) {
+    const code = log.error?.code ?? log.status;
+    return { source: "none", reason: `the history walk failed (${code})`, dates };
+  }
+  let current = "";
+  for (const token of log.stdout.split("\0")) {
+    const line = token.replace(/^[\r\n]+/, "");
+    if (!line) continue;
+    const dated = /^D(\d{4}-\d{2}-\d{2})$/.exec(line);
+    if (dated) {
+      current = dated[1];
+      continue;
+    }
+    if (current && (!dates.has(line) || line > dates.get(line))) dates.set(line, current);
+  }
+
+  // The worktree diff names the paths with an uncommitted change.
+  const diff = spawnSync(
+    "git",
+    ["diff-index", "--name-only", "-z", "--relative", "HEAD", "--", ...trees],
+    spawnOpts,
+  );
+  const changed = new Set(
+    (diff.error ? "" : diff.stdout)
+      .split("\0")
+      .map((line) => line.replace(/^[\r\n]+/, ""))
+      .filter(Boolean),
+  );
+
+  // An edited path (the diff named it) or an uncommitted one (no record named
+  // it) is dated by the local calendar day of its mtime — local, not UTC.
+  for (const path of list) {
+    if (!changed.has(path) && dates.has(path)) continue;
+    const stat = statOf(projectDir, path);
+    if (stat) dates.set(path, localDay(stat.mtimeMs));
+  }
+  return { source: "git", reason: "", dates };
+}
+
+/** The local calendar day of a timestamp: `YYYY-MM-DD` in the machine's zone —
+ *  an evening edit must not read as yesterday. */
+export function localDay(ms) {
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** Every markdown file under a directory, skipping the service ones. Symlinks are
@@ -122,6 +223,74 @@ export function readIndex(projectDir) {
   return readIndexMeta(projectDir)?.records ?? null;
 }
 
+/**
+ * The live digest verdict of one document, read from the file rather than from
+ * the index: the index may lag an edit, and the stamp must reflect the current
+ * body. A missing file or one without frontmatter reads as state "none".
+ *
+ * @param {string} projectDir
+ * @param {string} relPath
+ * @returns {{ digest: string[], digestOf: string, bodyHash: string, issues: string[], state: string }}
+ */
+export function readDigest(projectDir, relPath) {
+  const { data, body } = parseFrontmatter(readDoc(projectDir, relPath));
+  const digest = parseDigest(data);
+  const digestOf = typeof data["digest-of"] === "string" ? data["digest-of"] : "";
+  const bodyHash = computeHash(body);
+  return {
+    digest,
+    digestOf,
+    bodyHash,
+    issues: digestIssues(digest, body),
+    state: digestState({ digest, digestOf, bodyHash }),
+  };
+}
+
+/** The stat of a corpus file, or null when it cannot be read. */
+function statOf(projectDir, relPath) {
+  try {
+    return statSync(join(projectDir, ...String(relPath).split("/")));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The two-stage digest verdict: a record whose mtime and size still match the
+ * file is trusted — the verdict is read from the record's four fields; a
+ * suspect (the file changed after the build, the record predates the digest
+ * fields — a shape older than 3 — or there is no record at all) is re-read
+ * from the file with `readDigest`.
+ *
+ * @param {string} projectDir
+ * @param {string} relPath
+ * @param {Record<string, unknown> | null} record — the index record, when there is one.
+ * @returns {{ digest: string[], digestOf: string, bodyHash: string, issues: string[], state: string }}
+ */
+export function digestVerdict(projectDir, relPath, record) {
+  const stat = statOf(projectDir, relPath);
+  if (
+    record &&
+    Array.isArray(record.digest) &&
+    typeof record.digestOf === "string" &&
+    Array.isArray(record.digestIssues) &&
+    stat &&
+    Number.isFinite(record.mtime) &&
+    record.mtime > 0 &&
+    record.mtime === stat.mtimeMs &&
+    record.bytes === stat.size
+  ) {
+    return {
+      digest: record.digest,
+      digestOf: record.digestOf,
+      bodyHash: record.bodyHash,
+      issues: record.digestIssues,
+      state: digestState(record),
+    };
+  }
+  return readDigest(projectDir, relPath);
+}
+
 /** The whole index artifact (records plus the build metadata), or null. */
 export function readIndexMeta(projectDir) {
   try {
@@ -136,12 +305,12 @@ export function readIndexMeta(projectDir) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], gistMaxChars: 120, bodySearch: true };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {

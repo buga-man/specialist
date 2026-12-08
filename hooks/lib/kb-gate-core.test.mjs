@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, unlinkSync, utimesSync, write
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
-import { indexStaleness, stalenessDetail } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, indexStaleness, stalenessDetail } from "./kb-gate-core.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -39,6 +39,21 @@ function project(files = {}) {
 function indexTo({ dir, records }) {
   writeIndex(dir, records, { config: "test" });
 }
+
+function requireIn(dir, patterns, exclude = []) {
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns, exclude }));
+}
+
+const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+const digestMd = (stamp) =>
+  [
+    "---",
+    "digest:",
+    '  - "Fact. [§Scope]"',
+    ...(stamp ? [`digest-of: ${stamp}`] : []),
+    "---",
+    DIGEST_BODY,
+  ].join("\n");
 
 test("indexStaleness: in sync → null; no index → null", () => {
   const p = project({ "docs/a.md": "# A\n" });
@@ -77,4 +92,79 @@ test("stalenessDetail: counts, names, and the tail marker", () => {
   assert.equal(stalenessDetail([]), "0");
   assert.equal(stalenessDetail(["docs/a.md"]), "1 (docs/a.md)");
   assert.equal(stalenessDetail(["docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md"]), "4 (docs/a.md, docs/b.md, docs/c.md, +1 more)");
+});
+
+// ---- the digest half of the verdict ----
+
+test("digestStaleness: no digestRequired → null; no index → null", () => {
+  const p = project({ "docs/a.md": digestMd(computeHash(DIGEST_BODY)) });
+  indexTo(p);
+  assert.equal(digestStaleness(p.dir, ["docs/a.md"]), null); // no configuration — untouched
+
+  const q = project({ "docs/a.md": digestMd(computeHash(DIGEST_BODY)) });
+  requireIn(q.dir, ["docs/*.md"]);
+  assert.equal(digestStaleness(q.dir, ["docs/a.md"]), null); // no index — nothing to trust
+});
+
+test("digestStaleness: a stale digest is named, an all-fresh corpus is null", () => {
+  const p = project({
+    "docs/fresh.md": digestMd(computeHash(DIGEST_BODY)),
+    "docs/stale.md": digestMd("0".repeat(40)),
+  });
+  requireIn(p.dir, ["docs/*.md"]);
+  indexTo(p); // records predate the digest fields — the files are re-read live
+
+  const verdict = digestStaleness(p.dir, ["docs/fresh.md", "docs/stale.md"]);
+  assert.deepEqual(verdict, [{ path: "docs/stale.md", state: "stale", issues: [] }]);
+
+  const q = project({ "docs/a.md": digestMd(computeHash(DIGEST_BODY)) });
+  requireIn(q.dir, ["docs/*.md"]);
+  indexTo(q);
+  assert.equal(digestStaleness(q.dir, ["docs/a.md"]), null);
+});
+
+test("digestStaleness: an excluded required path counts as below the contract", () => {
+  const p = project({
+    "docs/a.md": digestMd(computeHash(DIGEST_BODY)),
+    "docs/source-briefs/b.md": "# B\n",
+  });
+  requireIn(p.dir, ["docs/*.md", "**/source-briefs/**"], ["**/source-briefs/**"]);
+  indexTo(p);
+  const verdict = digestStaleness(p.dir, ["docs/a.md", "docs/source-briefs/b.md"]);
+  assert.deepEqual(verdict, [{ path: "docs/source-briefs/b.md", state: "excluded", issues: [] }]);
+});
+
+// ---- the one block ----
+
+test("gateMessage: the index sentence stays byte-for-byte", () => {
+  const staleness = { changed: ["docs/a.md"], added: [], missing: [] };
+  const message = gateMessage({ staleness, digests: null }, "CLI", "DIR");
+  assert.equal(
+    message,
+    'kb-index: documentation index is stale (changed: 1 (docs/a.md)). Rebuild it: node "CLI" build --project "DIR"',
+  );
+});
+
+test("gateMessage: only digests — the message starts at the digest sentence", () => {
+  const digests = [{ path: "docs/b.md", state: "stale", issues: [] }];
+  const message = gateMessage({ staleness: null, digests }, "CLI", "DIR");
+  assert.match(message, /^kb-index: digests below the contract: 1\n/);
+  assert.match(message, /^ {2}docs\/b\.md — stale$/m);
+  assert.match(message, /node "CLI" digest "<document>"/);
+  assert.match(message, /then rebuild once: node "CLI" build --project "DIR"/);
+  assert.doesNotMatch(message, /documentation index is stale/);
+});
+
+test("gateMessage: both halves — the digest sentence before the rebuild command", () => {
+  const staleness = { changed: ["docs/a.md"], added: [], missing: [] };
+  const digests = [{ path: "docs/b.md", state: "unverified", issues: ["fact 1: no [§heading] anchor at the end"] }];
+  const message = gateMessage({ staleness, digests }, "CLI", "DIR");
+  const indexAt = message.indexOf("documentation index is stale");
+  const digestAt = message.indexOf("digests below the contract: 1");
+  const rebuildAt = message.indexOf("then rebuild once");
+  assert.ok(indexAt !== -1);
+  assert.ok(digestAt !== -1);
+  assert.ok(rebuildAt !== -1);
+  assert.ok(digestAt < rebuildAt);
+  assert.match(message, /^ {2}docs\/b\.md — unverified$/m);
 });

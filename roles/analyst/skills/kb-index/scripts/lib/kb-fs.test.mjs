@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { listMarkdownFiles, readDoc, computeHash, readConfig, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { dirname, join, sep } from "node:path";
+import { gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -79,14 +79,30 @@ test("maps: written following the path mirror, the root goes to maps/INDEX.md", 
 
 test("config: .kbindex.json is read, without it — the defaults", () => {
   const dir = project();
-  assert.deepEqual(readConfig(dir), { roots: [], include: [], exclude: [], gistMaxChars: 120, bodySearch: true });
+  assert.deepEqual(readConfig(dir), {
+    roots: [],
+    include: [],
+    exclude: [],
+    digestRequired: [],
+    conventions: [],
+    gistMaxChars: 120,
+    bodySearch: true,
+  });
   writeFileSync(
     join(dir, ".kbindex.json"),
-    JSON.stringify({ roots: ["docs"], exclude: ["**/source-briefs/**"], gistMaxChars: 80 }),
+    JSON.stringify({
+      roots: ["docs"],
+      exclude: ["**/source-briefs/**"],
+      digestRequired: ["docs/*.md"],
+      conventions: ["meta/**", "templates/**"],
+      gistMaxChars: 80,
+    }),
   );
   const config = readConfig(dir);
   assert.deepEqual(config.roots, ["docs"]);
   assert.deepEqual(config.exclude, ["**/source-briefs/**"]);
+  assert.deepEqual(config.digestRequired, ["docs/*.md"]);
+  assert.deepEqual(config.conventions, ["meta/**", "templates/**"]);
   assert.equal(config.gistMaxChars, 80);
   assert.equal(config.bodySearch, true);
 });
@@ -95,4 +111,195 @@ test("index: the directory ignores itself", () => {
   const dir = project({ "a.md": "# a" });
   writeIndex(dir, [{ path: "a.md", id: "X" }]);
   assert.equal(readDoc(dir, ".kbindex/.gitignore").trim(), "*");
+});
+
+test("readDigest: the live verdict — fresh over the file, none for a missing file", () => {
+  const body = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+  const doc = [
+    "---",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    `digest-of: ${computeHash(body)}`,
+    "---",
+    body,
+  ].join("\n");
+  const dir = project({ "docs/a.md": doc });
+  const fresh = readDigest(dir, "docs/a.md");
+  assert.equal(fresh.state, "fresh");
+  assert.equal(fresh.bodyHash, computeHash(body));
+  assert.deepEqual(fresh.digest, ["Serves light vehicles. [§Scope]"]);
+  assert.deepEqual(fresh.issues, []);
+
+  const stale = readDigest(dir, "docs/missing.md");
+  assert.equal(stale.state, "none");
+  assert.equal(stale.digestOf, "");
+  assert.deepEqual(stale.digest, []);
+});
+
+test("digestVerdict: a matching record is trusted, a suspect file is re-read", () => {
+  const body = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
+  const doc = [
+    "---",
+    "digest:",
+    '  - "Serves light vehicles. [§Scope]"',
+    `digest-of: ${computeHash(body)}`,
+    "---",
+    body,
+  ].join("\n");
+  const dir = project({ "docs/a.md": doc });
+
+  // no record at all — the file is read
+  assert.equal(digestVerdict(dir, "docs/a.md", null).state, "fresh");
+
+  // a record whose mtime and size match — trusted, its four fields are the verdict
+  const stat = statSync(join(dir, "docs", "a.md"));
+  const record = {
+    path: "docs/a.md",
+    digest: ["Serves light vehicles. [§Scope]"],
+    digestOf: computeHash(body),
+    bodyHash: computeHash(body),
+    digestIssues: [],
+    mtime: stat.mtimeMs,
+    bytes: stat.size,
+  };
+  assert.equal(digestVerdict(dir, "docs/a.md", record).state, "fresh");
+
+  // a shape-2 record without the digest fields — re-read, not trusted (trusting
+  // it would read "none" from the missing fields)
+  const shape2 = { mtime: stat.mtimeMs, bytes: stat.size };
+  assert.equal(digestVerdict(dir, "docs/a.md", shape2).state, "fresh");
+
+  // the file changed after the build — the record is a suspect
+  writeFileSync(join(dir, "docs", "a.md"), `${doc}\nappended`);
+  assert.equal(digestVerdict(dir, "docs/a.md", record).state, "stale");
+});
+
+/** The local calendar day of a timestamp — the reading the helper itself uses. */
+const localDay = (ms) => {
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/** One commit of everything in the working tree. Identity and signing are pinned
+ *  with `-c` flags; the date rides the commit's environment — no global
+ *  configuration is read or changed. */
+function commitAll(dir, message, date) {
+  execFileSync("git", ["add", "-A"], { cwd: dir });
+  const args = [
+    "-c", "user.name=test",
+    "-c", "user.email=test@example.test",
+    "-c", "commit.gpgsign=false",
+    "commit", "-q", "-m", message,
+  ];
+  const env = date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {};
+  execFileSync("git", args, { cwd: dir, env: { ...process.env, ...env } });
+}
+
+/** A temp directory with `git init` and one commit dated through the commit's environment. */
+function gitProject(files = {}, date = "2026-06-01T10:00:00") {
+  const dir = project(files);
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  commitAll(dir, "init", date);
+  return dir;
+}
+
+test("gitChangeDates: a backdated commit and a fresh mtime — the author date wins", () => {
+  const dir = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  const { source, reason, dates } = gitChangeDates(dir, ["docs/a.md"]);
+  assert.equal(source, "git");
+  assert.equal(reason, "");
+  assert.equal(dates.get("docs/a.md"), "2026-06-01");
+});
+
+test("gitChangeDates: an amend moves the committer date — the author date stays", () => {
+  const dir = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  execFileSync(
+    "git",
+    ["-c", "user.name=test", "-c", "user.email=test@example.test", "commit", "-q", "--amend", "--no-edit"],
+    { cwd: dir, env: { ...process.env, GIT_COMMITTER_DATE: "2030-01-01T10:00:00" } },
+  );
+  const { dates } = gitChangeDates(dir, ["docs/a.md"]);
+  assert.equal(dates.get("docs/a.md"), "2026-06-01");
+});
+
+test("gitChangeDates: the project is a subdirectory of its repository — keys are project-relative", () => {
+  const outer = project();
+  execFileSync("git", ["init", "-q"], { cwd: outer });
+  mkdirSync(join(outer, "sub", "docs"), { recursive: true });
+  writeFileSync(join(outer, "sub", "docs", "a.md"), "# a");
+  commitAll(outer, "init", "2026-07-15T10:00:00");
+  const { source, dates } = gitChangeDates(join(outer, "sub"), ["docs/a.md"]);
+  assert.equal(source, "git");
+  assert.equal(dates.get("docs/a.md"), "2026-07-15");
+});
+
+test("gitChangeDates: a Cyrillic path and a path with a space are found, unquoted", () => {
+  const dir = gitProject({ "docs/ру/файл.md": "# ф", "docs/with space/a.md": "# a" }, "2026-05-05T10:00:00");
+  const { source, dates } = gitChangeDates(dir, ["docs/ру/файл.md", "docs/with space/a.md"]);
+  assert.equal(source, "git");
+  assert.equal(dates.get("docs/ру/файл.md"), "2026-05-05");
+  assert.equal(dates.get("docs/with space/a.md"), "2026-05-05");
+});
+
+test("gitChangeDates: a later commit over another document does not move the first one", () => {
+  const dir = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  writeFileSync(join(dir, "docs", "b.md"), "# b");
+  commitAll(dir, "second", "2026-11-15T10:00:00");
+  const { dates } = gitChangeDates(dir, ["docs/a.md", "docs/b.md"]);
+  assert.equal(dates.get("docs/a.md"), "2026-06-01");
+  assert.equal(dates.get("docs/b.md"), "2026-11-15");
+});
+
+test("gitChangeDates: an uncommitted change and an untracked file — the local day of the edit", () => {
+  const dir = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  writeFileSync(join(dir, "docs", "a.md"), "# edited");
+  writeFileSync(join(dir, "docs", "new.md"), "# new");
+  const { source, dates } = gitChangeDates(dir, ["docs/a.md", "docs/new.md"]);
+  assert.equal(source, "git");
+  assert.equal(dates.get("docs/a.md"), localDay(statSync(join(dir, "docs", "a.md")).mtimeMs));
+  assert.equal(dates.get("docs/new.md"), localDay(statSync(join(dir, "docs", "new.md")).mtimeMs));
+});
+
+test("gitChangeDates: a plain directory — none, the repository is missing", () => {
+  const dir = project({ "docs/a.md": "# a" });
+  const { source, reason, dates } = gitChangeDates(dir, ["docs/a.md"]);
+  assert.equal(source, "none");
+  assert.match(reason, /not a git repository/);
+  assert.equal(dates.size, 0);
+});
+
+test("gitChangeDates: a repository without commits — none", () => {
+  const dir = project({ "docs/a.md": "# a" });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  const { source, dates } = gitChangeDates(dir, ["docs/a.md"]);
+  assert.equal(source, "none");
+  assert.equal(dates.size, 0);
+});
+
+test("gitChangeDates: a shallow clone — none, the history is not there", () => {
+  const src = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  const dst = mkdtempSync(join(tmpdir(), "kb-fs-shallow-"));
+  dirs.push(dst);
+  execFileSync("git", ["clone", "-q", "--depth", "1", `file:///${src.split(sep).join("/")}`, dst]);
+  const { source, reason, dates } = gitChangeDates(dst, ["docs/a.md"]);
+  assert.equal(source, "none");
+  assert.equal(reason, "shallow history");
+  assert.equal(dates.size, 0);
+});
+
+test("gitChangeDates: an output over the budget — none; options.maxBuffer is honored", () => {
+  const dir = gitProject({ "docs/a.md": "# a" }, "2026-06-01T10:00:00");
+  const { source, reason, dates } = gitChangeDates(dir, ["docs/a.md"], { maxBuffer: 16 });
+  assert.equal(source, "none");
+  assert.match(reason, /history walk failed/);
+  assert.equal(dates.size, 0);
+});
+
+test("gitChangeDates: an empty path list — an empty map without a spawn", () => {
+  const dir = project({ "docs/a.md": "# a" }); // no git — a spawn would answer "not a git repository"
+  const { source, reason, dates } = gitChangeDates(dir, []);
+  assert.equal(source, "none");
+  assert.equal(reason, "no paths to date");
+  assert.equal(dates.size, 0);
 });
