@@ -45,7 +45,9 @@ Find pairs about the same element: two documents describing the same thing
 (share an id stem, an anchor, a name, or a `related` edge). When the corpus
 carries digests, compare digest against digest to pick the pair — then read
 both bodies: a digest points, the body answers. The middle layer is a
-shortcut, never a source of truth.
+shortcut, never a source of truth. A pair whose sides disagree and whose
+change dates differ is a superseded-without-an-edge candidate — route an
+edge (`references/sweep.md`, Stage 2.5); recency alone overrides nothing.
 
 ## Stage 3 — prove
 

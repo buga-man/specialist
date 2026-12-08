@@ -5,7 +5,7 @@ digest:
   - "Significance is a verdict, not a scalar: load-bearing is opt-in, the sweep proposes for hubs, the owner confirms, and the hubs keep their in-degree order. [§Significance]"
   - "The report lives in the swept corpus's docs/kb/ with id KB-SANITY-NNN and re-verifies the previous report's findings under the findings-report contract mirrored into the skill. [§The report and its contract]"
   - "The audit was hardened first — freshness reads git author dates and falls silent with a reason, and no fixture corpus is committed: one builder generates the messy corpus and prints the answer key. [§Why the audit first]"
-digest-of: 023241b63a31b29832ae7e52a1989ab3f217c613
+digest-of: 77e004d62994a06557c79bfcd75a4ed3bdeb54fd
 ---
 # docs-sanity — the corpus sweep skill and the audit it must trust (0.51.0)
 
@@ -197,6 +197,30 @@ and its acceptance test, the skill with its guarded mirror, the role and the
 catalogs, the kb-index documentation, this note, the A/B, the derived trees,
 the full suite. The plan `docs/plans/2026-12-08-docs-sanity-specialist.md`
 (17 tasks) is the record; its arch review converged at walk 3.
+
+## Time, the verdict, and the explicit edge
+
+The follow-up wave of 2026-12-08 (the user's ask: decisions in newer files
+override older ones and an agent cannot tell which is in force). The doctrine
+keeps three layers, each doing only what it is honest about: **time** — the
+audit's change date now rides the comparison surfaces (a `changed` field on
+the search hits and `map --json`, a `Changed` column on the maps), so two
+documents about one thing stop looking equally alive; **the verdict** —
+significance stays `load-bearing`, opt-in and owner-confirmed, never a scalar
+weight; **the edge** — the sweep's superseded-without-an-edge class turns a
+silent override into a proposed `supersedes` edge (the date answers "which is
+newer", the sweep answers "about the same thing", the owner hangs the edge).
+Search is never ranked by recency: freshness is not relevance, and a fresh
+noise document must not outrank a hub.
+
+The spec-review of the same day (accepted with notes) proposed three
+amendments; the user accepted all three on 2026-12-08. **AM-1** — the sweep
+recipe gains a contract grade: the with-run reports every planted status
+chain; a miss is a wrong skill text, fixed and rerun. **AM-3** — G7 counts
+corpus documents read (skill files, index artifacts and the run's own report
+excluded), so the numbers are recomputable from the artifacts. **AM-2** lives
+in code: the fixture key names the freshness split and the acceptance test
+holds the audit's `committed`/`edited` against it.
 
 ## The A/B
 
