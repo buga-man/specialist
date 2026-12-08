@@ -503,6 +503,46 @@ export function brokenLinks(body, fromPath, knownPaths) {
   return linkTargets(body, fromPath, knownPaths).broken;
 }
 
+/** The freshness threshold: a draft whose last change is more than this many
+ *  calendar days before today is stale. */
+export const DRAFT_STALE_DAYS = 30;
+
+/**
+ * The freshness predicates — pure functions of records, change dates and today.
+ *
+ * A change date is what the document's history says (`gitChangeDates` of kb-fs):
+ * the git author date of the last commit that touched it, or the local calendar
+ * day of an uncommitted edit. The days are counted between the UTC midnights of
+ * the two `YYYY-MM-DD` strings, so the arithmetic does not depend on the
+ * machine's clock zone.
+ *
+ * @param {Array<{ path: string, status?: string, lastUpdated?: string }>} records
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`; a record without one is silent.
+ * @param {string} today — `YYYY-MM-DD`.
+ * @returns {{ staleDrafts: string[], drifted: string[] }}
+ */
+export function freshnessFindings(records, changeDates, today) {
+  const staleDrafts = [];
+  const drifted = [];
+  for (const record of records) {
+    const changed = changeDates.get(record.path);
+    if (!changed) continue;
+    if (record.status === "draft" && daysBetween(changed, today) > DRAFT_STALE_DAYS) staleDrafts.push(record.path);
+    if (record.lastUpdated && !Number.isNaN(new Date(record.lastUpdated).getTime()) && changed > record.lastUpdated) {
+      drifted.push(record.path);
+    }
+  }
+  return { staleDrafts, drifted };
+}
+
+/** Whole calendar days from `a` to `b`, both `YYYY-MM-DD`, over UTC midnights. */
+function daysBetween(a, b) {
+  const from = Date.parse(`${a}T00:00:00Z`);
+  const to = Date.parse(`${b}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to)) return 0;
+  return Math.round((to - from) / 864e5);
+}
+
 /** The frontmatter fields that hold relations between documents. */
 export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", "supersedes"];
 

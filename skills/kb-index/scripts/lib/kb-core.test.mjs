@@ -18,12 +18,14 @@ import {
   DIGEST_LIMITS,
   didYouMean,
   decodePath,
+  DRAFT_STALE_DAYS,
   extractAnchor,
   extractGist,
   brokenLinks,
   hubDocuments,
   extractLinks,
   extractSections,
+  freshnessFindings,
   isExcluded,
   parseDigest,
   parseFrontmatter,
@@ -704,6 +706,62 @@ test("linkTargets: a malformed escape stays as written and throws nothing", () =
   const known = new Set(["docs/with space/a.md"]);
   assert.deepEqual(brokenLinks("[x](a%zz.md)", "docs/x.md", known), ["docs/a%zz.md"]);
   assert.deepEqual(brokenLinks("[y](lit/a%.md)", "docs/x.md", known), ["docs/lit/a%.md"]);
+});
+
+test("freshnessFindings: a draft 31 days old is stale, at 30 it is not", () => {
+  assert.equal(DRAFT_STALE_DAYS, 30);
+  const draft = (path) => ({ path, status: "draft" });
+  const at31 = freshnessFindings([draft("docs/old.md")], new Map([["docs/old.md", "2026-05-01"]]), "2026-06-01");
+  assert.deepEqual(at31.staleDrafts, ["docs/old.md"]);
+  assert.deepEqual(at31.drifted, []);
+  const at30 = freshnessFindings([draft("docs/new.md")], new Map([["docs/new.md", "2026-05-02"]]), "2026-06-01");
+  assert.deepEqual(at30.staleDrafts, []);
+});
+
+test("freshnessFindings: last-updated one day before the change date is drift, the same day is not", () => {
+  const doc = (path, lastUpdated) => ({ path, status: "done", lastUpdated });
+  const drifted = freshnessFindings(
+    [doc("docs/a.md", "2026-04-30")],
+    new Map([["docs/a.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(drifted.drifted, ["docs/a.md"]);
+  const same = freshnessFindings(
+    [doc("docs/b.md", "2026-05-01")],
+    new Map([["docs/b.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(same.drifted, []);
+});
+
+test("freshnessFindings: a record without a change date is in neither list", () => {
+  const findings = freshnessFindings([{ path: "docs/x.md", status: "draft" }], new Map(), "2026-06-01");
+  assert.deepEqual(findings.staleDrafts, []);
+  assert.deepEqual(findings.drifted, []);
+});
+
+test("freshnessFindings: a malformed last-updated is never drift", () => {
+  const findings = freshnessFindings(
+    [{ path: "docs/a.md", status: "done", lastUpdated: "banana" }],
+    new Map([["docs/a.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(findings.drifted, []);
+  const notADate = freshnessFindings(
+    [{ path: "docs/b.md", status: "done", lastUpdated: "2026-99-99" }],
+    new Map([["docs/b.md", "2026-05-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(notADate.drifted, []);
+});
+
+test("freshnessFindings: only a draft ages out; a later status is never stale", () => {
+  const findings = freshnessFindings(
+    [{ path: "docs/a.md", status: "approved" }],
+    new Map([["docs/a.md", "2026-01-01"]]),
+    "2026-06-01",
+  );
+  assert.deepEqual(findings.staleDrafts, []);
 });
 
 const TYPO_RECORDS = [

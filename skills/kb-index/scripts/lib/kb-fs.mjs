@@ -157,7 +157,7 @@ export function gitChangeDates(projectDir, paths, options = {}) {
 
 /** The local calendar day of a timestamp: `YYYY-MM-DD` in the machine's zone —
  *  an evening edit must not read as yesterday. */
-function localDay(ms) {
+export function localDay(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

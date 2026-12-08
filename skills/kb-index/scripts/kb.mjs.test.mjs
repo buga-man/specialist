@@ -18,8 +18,9 @@ process.on("exit", () => {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 });
 
-/** Temp project dir; files are created by path ("/"-separated keys). */
-function project(files = {}) {
+/** Temp project dir; files are created by path ("/"-separated keys). With
+ *  `git: true` the directory becomes a git repository. */
+function project(files = {}, { git = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "kb-cli-"));
   dirs.push(dir);
   for (const [rel, content] of Object.entries(files)) {
@@ -27,6 +28,7 @@ function project(files = {}) {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   }
+  if (git) execFileSync("git", ["init", "-q"], { cwd: dir });
   return dir;
 }
 
@@ -486,6 +488,45 @@ test("audit: --json carries every section of the report", () => {
   assert.ok(Array.isArray(parsed.hubs));
   assert.ok(Array.isArray(parsed.duplicateIds));
   assert.ok(Array.isArray(parsed.orphans));
+});
+
+/** One dated commit of everything in the working tree — the git repository a
+ *  freshness test needs, built on demand over a `project()` directory. */
+function commitAll(dir, message, date) {
+  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync(
+    "git",
+    ["-c", "user.name=test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message],
+    { cwd: dir, env: { ...process.env, GIT_AUTHOR_DATE: `${date}T10:00:00`, GIT_COMMITTER_DATE: `${date}T10:00:00` } },
+  );
+}
+
+const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+test("audit: a draft committed 150 days ago is stale", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "git");
+  assert.deepEqual(parsed.staleDrafts, ["docs/req/REQ-001.md"]);
+});
+
+test("audit: last-updated later than the commit is not drift although the mtime is today", () => {
+  const stamped = ["---", "id: N-2", "title: Stamped", "status: done", `last-updated: ${daysAgo(5)}`, "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/stamped.md": stamped }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "git");
+  assert.deepEqual(parsed.drifted, []);
+});
+
+test("audit: in a plain directory freshness is silent and both lists are empty", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.freshness.source, "none");
+  assert.match(parsed.freshness.reason, /not a git repository/);
+  assert.deepEqual(parsed.staleDrafts, []);
+  assert.deepEqual(parsed.drifted, []);
 });
 
 test("path: --json carries the steps with their relations", () => {

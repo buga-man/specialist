@@ -44,6 +44,8 @@ import {
   dependencyCycles,
   digestState,
   didYouMean,
+  DRAFT_STALE_DAYS,
+  freshnessFindings,
   hubDocuments,
   INDEX_SHAPE_VERSION,
   isExcluded,
@@ -59,8 +61,10 @@ import {
 } from "./lib/kb-core.mjs";
 import {
   digestVerdict,
+  gitChangeDates,
   indexDir,
   listMarkdownFiles,
+  localDay,
   readConfig,
   readDoc,
   readDigest,
@@ -744,21 +748,19 @@ function auditReport(projectDir) {
   const orphans = records.filter((record) => !referenced.has(record.path)).map((record) => record.path);
 
   // Pipeline-state health: a draft aging out, and content that changed after the
-  // frontmatter's last-updated — the spec pipeline keys on both.
-  const DRAFT_STALE_DAYS = 30;
-  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const staleDrafts = records
-    .filter(
-      (record) => record.status === "draft" && record.mtime > 0 && Date.now() - record.mtime > DRAFT_STALE_DAYS * 864e5,
-    )
-    .map((record) => record.path);
-  const drifted = records
-    .filter((record) => {
-      if (!record.lastUpdated || !record.mtime) return false;
-      const updated = new Date(record.lastUpdated);
-      return !Number.isNaN(updated.getTime()) && day(record.mtime) > record.lastUpdated;
-    })
-    .map((record) => record.path);
+  // frontmatter's last-updated — the spec pipeline keys on both. The predicates
+  // read the change dates of the documents' history, not the filesystem clock:
+  // the mtime is the checkout time on a fresh clone, which fired a quarter of a
+  // real corpus as false positives. When git cannot answer, the predicates are
+  // silent with the reason.
+  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
+  const { staleDrafts, drifted } = freshnessFindings(records, freshness.dates, localDay(Date.now()));
+  const committed = [];
+  const edited = [];
+  for (const [path, changed] of freshness.dates) {
+    const day = mtimeDayOf(projectDir, path);
+    (day !== null && day === changed ? edited : committed).push(path);
+  }
 
   const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
   for (const record of records) kinds[gistKind(record.gist)]++;
@@ -776,9 +778,19 @@ function auditReport(projectDir) {
     staleDraftDays: DRAFT_STALE_DAYS,
     staleDrafts,
     drifted,
+    freshness: { source: freshness.source, reason: freshness.reason, committed, edited },
     cycles: dependencyCycles(records),
     hubs: hubDocuments(records),
   };
+}
+
+/** The local calendar day of a corpus file's mtime, or null when it cannot be read. */
+function mtimeDayOf(projectDir, relPath) {
+  try {
+    return localDay(statSync(join(projectDir, ...relPath.split("/"))).mtimeMs);
+  } catch {
+    return null;
+  }
 }
 
 /** The text rendering of the audit report — the shape agents already read. */
@@ -810,10 +822,17 @@ function renderAudit(report) {
   lines.push(`hub documents (most pointed at): ${report.hubs.length}`);
   for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);
 
-  lines.push(`drafts older than ${report.staleDraftDays} days: ${report.staleDrafts.length}`);
+  lines.push(
+    `drafts older than ${report.staleDraftDays} days (status draft and the last change — git author date, or the edit time of an uncommitted change — more than ${report.staleDraftDays} days before today): ${report.staleDrafts.length}`,
+  );
   for (const path of report.staleDrafts.slice(0, 20)) lines.push(`  ${path}`);
-  lines.push(`content changed after last-updated: ${report.drifted.length}`);
+  lines.push(`content changed after last-updated (the same change date is later than the frontmatter's last-updated): ${report.drifted.length}`);
   for (const path of report.drifted.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(
+    report.freshness.source === "git"
+      ? `freshness (how the documents are dated): ${report.freshness.committed.length} by their last commit, ${report.freshness.edited.length} by an uncommitted change`
+      : `freshness (how the documents are dated): n/a — ${report.freshness.reason}; the file mtime is the checkout time on a fresh clone, so stale drafts and drift are not reported`,
+  );
 
   lines.push(`documents without gist: ${report.withoutGist.length}`);
   for (const path of report.withoutGist.slice(0, 20)) lines.push(`  ${path}`);
