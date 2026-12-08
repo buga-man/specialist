@@ -459,6 +459,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): id collisions respect domains; placeholder ids are named templates`
 
 ### Task 6: conventions — convention material leaves the noise class
+- Done: bebe6a0
 - Source: [design §D4]
 - Files: `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
