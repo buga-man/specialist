@@ -826,15 +826,15 @@ function renderAudit(report) {
     for (const path of paths) lines.push(`    ${path}`);
   }
 
-  lines.push(`ambiguous refs: ${report.ambiguousRefs.length}`);
+  lines.push(`ambiguous refs (a relation token that matches several documents): ${report.ambiguousRefs.length}`);
   for (const { path, key, value, candidates } of report.ambiguousRefs) {
     lines.push(`  ${path} — ${key}: ${value} → ${candidates.join(", ")}`);
   }
 
-  lines.push(`supersession: ${report.supersession.length}`);
+  lines.push(`supersession (a supersedes edge whose target is missing, ambiguous, or not superseded): ${report.supersession.length}`);
   for (const finding of report.supersession.slice(0, 20)) lines.push(`  ${finding}`);
 
-  lines.push(`broken links: ${report.brokenLinks.length}`);
+  lines.push(`broken links (a target that is neither a known document nor a file on disk, after percent-decoding): ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
 
   lines.push(`orphan documents (nothing points at them — no link and no relation resolves to them): ${report.orphans.length}`);
@@ -858,7 +858,7 @@ function renderAudit(report) {
     lines.push(`  ${path} — ${key}: ${target} (${status} on ${targetStatus})`);
   }
 
-  lines.push(`hub documents (most pointed at): ${report.hubs.length}`);
+  lines.push(`hub documents (most pointed at — in-degree over links and resolved relations): ${report.hubs.length}`);
   for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);
 
   lines.push(
@@ -873,9 +873,9 @@ function renderAudit(report) {
       : `freshness (how the documents are dated): n/a — ${report.freshness.reason}; the file mtime is the checkout time on a fresh clone, so stale drafts and drift are not reported`,
   );
 
-  lines.push(`documents without gist: ${report.withoutGist.length}`);
+  lines.push(`documents without gist (no description, no summary, no prose paragraph): ${report.withoutGist.length}`);
   for (const path of report.withoutGist.slice(0, 20)) lines.push(`  ${path}`);
-  lines.push(`documents without anchor: ${report.withoutAnchor.length}`);
+  lines.push(`documents without anchor (no ## or ### section): ${report.withoutAnchor.length}`);
   for (const path of report.withoutAnchor.slice(0, 20)) lines.push(`  ${path}`);
 
   return lines.join("\n");

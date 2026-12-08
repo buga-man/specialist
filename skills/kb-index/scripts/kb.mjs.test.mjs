@@ -530,7 +530,7 @@ test("audit: hub documents are listed with their in-degree", () => {
   const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-1", "---", "", "## S", "text"].join("\n");
   const dir = project({ "docs/hub.md": hub, "docs/p1.md": pointed("P-1"), "docs/p2.md": pointed("P-2") });
   const out = kb(dir, "audit");
-  assert.match(out, /hub documents \(most pointed at\)/);
+  assert.match(out, /hub documents \(most pointed at/);
   assert.match(out, /docs\/hub\.md — 2 links in/);
 });
 
@@ -867,8 +867,50 @@ test("audit: a supersedes finding is reported next to the broken links", () => {
   const eager = ["---", "id: EAGER-1", "supersedes: DRAFT-1", "---", "", "## S", "text"].join("\n");
   const dir = project({ "docs/draft.md": draft, "docs/eager.md": eager });
   const out = kb(dir, "audit");
-  assert.match(out, /^supersession: 1$/m);
+  assert.match(out, /^supersession \([^)]+\): 1$/m);
   assert.match(out, /^ {2}docs\/eager\.md — supersedes "DRAFT-1" → docs\/draft\.md/m);
+});
+
+test("audit: every counter line carries its criterion", () => {
+  const doc = (id, extra = []) => ["---", `id: ${id}`, ...extra, "---", "", "## S", "prose"].join("\n");
+  // A bare heading and no prose — no gist; a body without ##/### — no anchor.
+  const bare = ["---", "id: BARE-1", "---", "", "# Bare", "some prose, no sections"].join("\n");
+  const dir = project({
+    "docs/hub.md": doc("HUB-1"),
+    "docs/p1.md": doc("P-1", ["parent: HUB-1"]),
+    "docs/p2.md": doc("P-2", ["parent: HUB-1"]),
+    "docs/dup1.md": doc("DUP-1"),
+    "docs/dup2.md": doc("DUP-1"),
+    "docs/t1.md": doc("SPEC-NNN"),
+    "docs/t2.md": doc("SPEC-NNN"),
+    "a/REL-1.md": doc("REL-1"),
+    "b/REL-1.md": doc("REL-1"),
+    "docs/linking.md": doc("LINK-1", ["parent: REL-1", "supersedes: GONE-9"]),
+    "docs/broken.md": doc("BRK-1", []),
+    "docs/bare.md": bare,
+  }, { git: true });
+  // A broken link row from docs/broken.md to a missing document.
+  const withBroken = ["---", "id: BRK-2", "---", "", "## S", "see [gone](missing.md)"].join("\n");
+  writeFileSync(join(dir, "docs", "broken.md"), withBroken);
+  commitAll(dir, "init", daysAgo(150)); // a 150-day-old draft ages out; the stale stamp drifts
+  const out = kb(dir, "audit");
+  const counterLines = out
+    .split("\n")
+    .filter((line) => line && !line.startsWith(" ") && line !== "kb-index audit");
+  assert.ok(counterLines.length >= 11, `expected the counter lines, got ${counterLines.length}`);
+  for (const line of counterLines) {
+    assert.match(line, /^[a-z][^:(]*\([^)]+\): (?:\d|n\/a)/, `counter line without its criterion: ${line}`);
+  }
+
+  // The silent freshness shape: a plain directory dates nothing.
+  const plain = kb(project({ "docs/req/REQ-001.md": DOC }), "audit");
+  const plainCounters = plain
+    .split("\n")
+    .filter((line) => line && !line.startsWith(" ") && line !== "kb-index audit");
+  for (const line of plainCounters) {
+    assert.match(line, /^[a-z][^:(]*\([^)]+\): (?:\d|n\/a)/, `counter line without its criterion: ${line}`);
+  }
+  assert.match(plain, /freshness \(how the documents are dated\): n\/a/);
 });
 
 // ---- health: the knowledge contract ----
