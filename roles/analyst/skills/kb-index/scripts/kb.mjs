@@ -574,7 +574,8 @@ function cmdHealth(projectDir, options = {}) {
 /** Builds the index when it is absent; returns the records. The same config fingerprint
  *  cmdBuild writes rides along: without it an auto-built index would cost the next
  *  explicit build its incremental reuse. */
-function recordsOf(projectDir) {  let records = readIndex(projectDir);
+function recordsOf(projectDir) {
+  let records = readIndex(projectDir);
   if (!records) {
     const built = buildIndex(projectDir);
     writeIndex(projectDir, built.records, { config: built.configFingerprint });
