@@ -753,6 +753,39 @@ test("build: a shape-3 index whose links predate the decode is not reused", () =
   assert.deepEqual(bridge.links, ["docs/with space/a.md"]);
 });
 
+test("build: a shape-4 index without the verdict is not reused", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  // A shape-4 record has no loadBearing — a record predating the verdict must
+  // not leak forward: the first shape-5 build refuses the index.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) delete record.loadBearing;
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  assert.equal(rebuilt.records[0].loadBearing, false);
+});
+
+test("audit: load-bearing documents are listed; a hub carries the mark", () => {
+  const bearing = ["---", "id: HUB-LB", "load-bearing: true", "---", "", "## S", "hub gist"].join("\n");
+  const rejected = ["---", "id: NO-LB", "load-bearing: false", "---", "", "## S", "gist"].join("\n");
+  const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-LB", "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/hub.md": bearing,
+    "docs/no.md": rejected,
+    "docs/p1.md": pointed("P-1"),
+    "docs/p2.md": pointed("P-2"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.loadBearing, ["docs/hub.md"]); // the false verdict is not listed
+  const out = kb(dir, "audit");
+  assert.match(out, /load-bearing documents \(marked load-bearing in the frontmatter\): 1/);
+  assert.match(out, /docs\/hub\.md — 2 links in \[load-bearing\]/); // the mark, the in-degree order kept
+});
+
 test("digest: the four verdict wordings", () => {
   const dir = project({
     "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),

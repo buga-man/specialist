@@ -1399,3 +1399,20 @@ test("statusChainFindings: accepted is in force; superseded and unknown statuses
   ];
   assert.deepEqual(statusChainFindings(unknownTarget), []);
 });
+
+test("buildRecord: loadBearing reads true only from the frontmatter word true", () => {
+  const doc = (value) => ["---", "id: LB-1", ...(value ? [`load-bearing: ${value}`] : []), "---", "", "## S", "text"].join("\n");
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("true"), knownPaths: new Set(), mtime: 1 }).loadBearing, true);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("TRUE"), knownPaths: new Set(), mtime: 1 }).loadBearing, true);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("false"), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc("yes"), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc(""), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+  assert.equal(buildRecord({ path: "docs/a.md", content: doc(undefined), knownPaths: new Set(), mtime: 1 }).loadBearing, false);
+});
+
+test("buildRecord: an excluded document keeps the load-bearing verdict", () => {
+  const content = ["---", "id: LB-2", "load-bearing: true", "---", "", "## S", "text"].join("\n");
+  const record = buildRecord({ path: "docs/a.md", content, knownPaths: new Set(), mtime: 1, excluded: true });
+  assert.equal(record.loadBearing, true);
+  assert.deepEqual(record.links, []);
+});

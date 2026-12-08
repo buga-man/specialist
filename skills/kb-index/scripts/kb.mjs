@@ -786,6 +786,7 @@ function auditReport(projectDir) {
     withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
     duplicateIds: duplicates,
     templateIds: templates,
+    loadBearing: records.filter((record) => record.loadBearing).map((record) => record.path),
     ambiguousRefs: ambiguous,
     supersession,
     statusChains,
@@ -859,7 +860,12 @@ function renderAudit(report) {
   }
 
   lines.push(`hub documents (most pointed at — in-degree over links and resolved relations): ${report.hubs.length}`);
-  for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);
+  const marked = new Set(report.loadBearing);
+  for (const { path, links } of report.hubs) {
+    lines.push(`  ${path} — ${links} links in${marked.has(path) ? " [load-bearing]" : ""}`);
+  }
+  lines.push(`load-bearing documents (marked load-bearing in the frontmatter): ${report.loadBearing.length}`);
+  for (const path of report.loadBearing.slice(0, 20)) lines.push(`  ${path}`);
 
   lines.push(
     `drafts older than ${report.staleDraftDays} days (status draft and the last change — git author date, or the edit time of an uncommitted change — more than ${report.staleDraftDays} days before today): ${report.staleDrafts.length}`,

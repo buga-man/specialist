@@ -583,6 +583,11 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     aliases: excluded ? [] : aliases,
     created: str(data.created),
     lastUpdated: str(data["last-updated"]),
+    // The significance verdict — the sweep proposes the mark, the owner
+    // confirms it. The parser returns strings and `Boolean("false")` is true,
+    // so the verdict reads true only from the trimmed, lower-cased word "true";
+    // an excluded document keeps the field with the rest of its metadata.
+    loadBearing: String(data["load-bearing"] ?? "").trim().toLowerCase() === "true",
     gist: excluded ? "" : extractGist(body, data),
     anchor: anchor
       ? { heading: anchor.heading, line: bodyStartLine + anchor.line - 1, chars: anchor.chars }
@@ -1015,8 +1020,9 @@ function wordWeight(record, word) {
  *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`);
  *      the ref entries carry their token.
  *  4 — link targets decode before they resolve; the `links` of a corpus with
- *      percent-escaped links change. */
-export const INDEX_SHAPE_VERSION = 4;
+ *      percent-escaped links change.
+ *  5 — the record carries the load-bearing verdict (`loadBearing`). */
+export const INDEX_SHAPE_VERSION = 5;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
