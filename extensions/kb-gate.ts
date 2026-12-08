@@ -78,7 +78,7 @@ const SETTLE_BUDGET = 2;
 /** The gate verdict — the stale index and the digests below the contract in one
  *  block — or null when both pass (or there is no index): the same text on every
  *  host, assembled in kb-gate-core.mjs and never here. */
-function staleMessage(projectDir: string): string | null {
+function gateBlock(projectDir: string): string | null {
   if (!readIndex(projectDir)) return null; // nothing to trust — leave alone
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);
@@ -119,7 +119,7 @@ export default function (pi: ExtensionAPI) {
         else if (chainBlocks >= SETTLE_BUDGET) return; // budget spent — silence
 
         const projectDir = resolveProjectDir(ctx.cwd);
-        const message = staleMessage(projectDir);
+        const message = gateBlock(projectDir);
         if (!message) return;
         chainBlocks++;
         return { decision: "block", reason: message };
@@ -140,7 +140,7 @@ export default function (pi: ExtensionAPI) {
       if (skip) return;
 
       const projectDir = resolveProjectDir(ctx.cwd);
-      const message = staleMessage(projectDir);
+      const message = gateBlock(projectDir);
       if (!message) return;
 
       await pi.sendMessage(
