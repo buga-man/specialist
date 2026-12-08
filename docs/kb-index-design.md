@@ -6,7 +6,7 @@ digest:
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
   - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
-digest-of: 00076dd0faef5c90c514047baa0d5efe00c75715
+digest-of: ded8be660145afcc9ce19bc7e2e8ecb82b707268
 ---
 # kb-index — a map of documentation for agents
 
@@ -360,7 +360,7 @@ A separate MCP server is unnecessary for this: a hook working in the project rea
 2. `kb.mjs search "runbook"` returns ≤ 25 results, all relevant (body grep gives 93, 19% relevant). For "reference" — ≤ 40 (grep: 251). For an inflected-form query — ≥ 30 via the extended morphology match (the exact match alone gave 8).
 3. `kb.mjs map <directory>` shows the directory map; a directory with a single document has no map.
 4. A document edit → `Stop` detects the `hash` mismatch → blocks with rebuild instructions → after `build` the mismatch is gone. Both an out-of-agent edit (`git pull`) and a new uncommitted file are verified.
-5. `kb.mjs audit` finds the same 28 duplicate `id`s and 184 ambiguous relations — what a human would miss.
+5. `kb.mjs audit` finds the same ambiguous relations (**184**) and the duplicate `id`s **within one domain** — the count it reports is the in-domain collision groups (the 28 global repeats collapse across domains; since 0.51.0 the report reads per domain, the way the resolver always did), which a human would miss.
 6. `node --test` green: frontmatter parsing (nested structures, lists, block scalars, quotes — 83 files with nesting on the corpus), the gist from the two sources with quote and table skipping, anchor selection with nesting accounted for, the relation resolver with the "free text is not a link" rule, the index-vs-disk reconciliation, the audit report.
 7. The plugin installed in a foreign project without `.kbindex.json` and without git — does not crash, indexes what it can.
 8. Bodies are not copied into the index: `sections.json` holds only headings, lines, and term frequencies; `exclude` paths are absent from it entirely (`search "confidential"` over a brief gives "no matches").
@@ -552,3 +552,44 @@ that a digest legitimately carries as a pointer, not as the answer. The pilot st
 at four documents; the digests stay (their cost is write-time only) and the watch
 continues — verbatim quotes become a digest contract if the grounding watch sees
 stitched or invented facts again.
+
+## Evolution 2026-12-08 (0.51.0). The hardened audit.
+
+The docs-sanity sweep needed tools it could trust; the pilot sweep measured five
+classes of audit false positives and negatives, and the audit stopped producing
+each where it lives.
+
+- **Link targets decode percent-escapes before they resolve.** The raw joined
+  path is tried first (a literal `%20` file name wins), then the decoded one —
+  consecutive escapes as one UTF-8 sequence; a decoded match becomes a resolved
+  link, a miss is reported as written. Record-shape bump: `INDEX_SHAPE_VERSION`
+  4 (the `links` of a corpus with percent-escaped links change).
+- **Freshness reads change dates, not checkout mtimes** — on a fresh clone the
+  mtime fired a quarter of a real corpus as false drift and `staleDrafts` had
+  silently died. A document's change date is the latest git **author** date
+  among its commits; an uncommitted change or an untracked file is dated by the
+  local calendar day of its edit; when git cannot answer (no repository,
+  shallow history, failed or over-budget walk) the predicates are silent with
+  the reason — never an mtime fallback. One helper, a constant three spawns
+  (`gitChangeDates`), `--relative` and `-z` so a subdirectory project and
+  non-ASCII paths answer.
+- **Dependency cycles are classified**: `declared` (two records, `children`
+  one way, `parent` back — the declared hierarchy, counted not listed),
+  `mutual` (each the other's `depends_on`), `unclassified`; `cycles` stays an
+  array of path arrays, `cycleKinds` and `cycleClasses` were added.
+- **Id collisions respect domains** — grouped inside the top-level path
+  segment (the resolver's own rule); placeholder `*-NNN` ids are named
+  templates (`templateIds`), never collisions; `build` and `audit` count
+  through one `duplicateIds` function, so the two reports never disagree.
+- **The audit describes itself**: every counter line names its criterion in a
+  parenthesized clause; `n/a` always says why.
+
+New classes beside them: **status chains** (an `approved`/`accepted`/`active`/
+`final` record resting on a `draft`/`proposed` one through its `parent`, a sole
+`depends_on`, or a `children` entry onto a `proposed` record), **conventions**
+(the noise stop-list: `orphans` stays the complete structural list,
+`conventionOrphans` names the subset under the configured globs), and
+**load-bearing** (shape 5: the record carries the `loadBearing` verdict; the
+hubs keep their in-degree order and tag the mark). The messy-corpus builder
+`lib/kb-fixture.mjs` generates the acceptance corpus and prints its answer key.
+The reference for all of it: `skills/kb-index/references/audit.md`.
