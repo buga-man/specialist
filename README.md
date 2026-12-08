@@ -430,3 +430,14 @@ The frame everything above hangs on:
 - **Ceremony scales with blast radius** — a trivial change skips the parade; a
   cross-repo contract never takes the fast lane.
 - **Fail closed** — an unsure agent stops and asks; it never guesses.
+
+## Merged skill-pack skills (2026-12)
+
+Merged from `pdlc/skills-pack` (X5 generalization waves 1–4). Skills keep their original
+working language (Russian for the triage family and the shared models); the specialist
+conventions (size cap, strict frontmatter, roles map, docs parity) apply. Full catalog —
+`docs/skills.md` §«Merged skill-pack skills».
+
+- Triage of test runs: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-update-ba-open-questions`, `qa-record-ba-answer`, `qa-requirements-verification`, `qa-failure-triage`.
+- Shared models: `sh-traceability` (requirements traceability), `sh-tracker` (tracker read/write discipline).
+- QA utilities: `qa-playwright-py-writer`, `qa-pytest-writer`, `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-test-reviewer`, `qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`, `qa-changelog-analyzer`, `qa-nfr-analyst`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-review-artifact`, `qa-review-autotest-code`, `qa-review-br-spec`, `qa-verify-requirements`, `qa-api-contract-curator`, `playwright-cli`, `qa-check-tc`.

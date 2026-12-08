@@ -1006,3 +1006,144 @@ invariants: SDD documentation even for a small task, but one artifact instead of
   (in pi — orientation only, no blocking). The profile changes the default, not the
   permission.
 - **When:** "do it quickly", "a small fix" — or the project profile.
+
+---
+
+# Merged skill-pack skills
+
+## qa-analyze-test-run — test run → clusters, evidence grades, triage
+
+Разбор / триаж ЛЮБОГО тест-рана (полный регресс, сторя, баг, частный план): кластеры по корню, грейд улик, ACH при спорном типе, риски, отчёт прогона; обязательная раскладка в индекс + карточки кластеров (не карман «Новые находки»); затем открытые вопросы, трассировка, покрытие и дашборд проекта. Триггер: «проанализируй тест-ран», «разобрать тест-ран», «разбор прогона», «триаж тест-рана», «сделать триаж тест-рана».
+
+## qa-test-run-triage — triage orchestration across cluster artifacts
+
+Оркестратор ведения триажа AT после разбора прогона: раскладывает изменения по сущностям через профильные скиллы — кластеры C{N} (qa-fail-cluster), работы C{N}-WP-nn (qa-work-package), вопросы C{N}-Q-nn (qa-update-ba-open-questions), сводные файлы (qa-triage-index). Триггер: «обнови триаж», «обнови план фиксов», разбор прогона, закрытие WP, ACK в ba_answer.
+
+## qa-fail-cluster — the failure-cluster card (one root, one decision)
+
+Карточка кластера падений C{N}: создать, дополнить, перенести между папками по статусу, закрыть. Один кластер = один корень = одно решение; «человеческая» шапка и противоречие для пользователя, затем технические улики/корень, риски/прогноз/результат, работы C{N}-WP-nn, история. Триггер: «заведи кластер», «оформи C{N}», «допиши в C{N}», «перенеси C{N}», «закрой C{N}», новый C из разбора прогона.
+
+## qa-update-ba-open-questions — one question per file + the open-questions registry
+
+Вопросы к BA / архитектору / девлиду по кластеру: один вопрос = один файл C{N}-Q-nn (шаблон проекта) + строка в реестре открытых вопросов. Классы C{N} общие с прогоном и индексом; Q = C{N}-Q-nn. Триггер: «обнови вопросы BA», «заведи вопрос», «сформулируй вопрос аналитику/архитектору», новый Q из разбора прогона, ACK.
+
+## qa-record-ba-answer — the BA-answer protocol that unblocks work packages
+
+Протокол ответов BA (ba_answer-YYYY-MM-DD.md, путь — профиль проекта). Закрывает C{N}-Q-nn в реестре; разблокирует C{N}-WP-nn в карточках кластеров.
+
+## qa-requirements-verification — static requirements verification (ISTQB)
+
+Верификация требований QA — дефекты ТТ/ТЗ + чек-лист читателя из BA QG (без роли BA-автора). Применять при verify-requirements / review-br-spec
+
+## qa-failure-triage — failure vs requirements — the BA gate, evidence grades, A/B question
+
+Триаж падения vs ТЗ: гейт «это к BA?», три слоя + SPEC может не быть, грейд улик, закрытый вопрос + rebuttal, статус-оси кластера. Workflows — analyze-test-run / ba-open-questions / ba_answer.
+
+## qa-playwright-py-writer — QA utility
+
+Generate Playwright E2E tests for Python with async/sync API, pytest-playwright integration, POM pattern, and live browser record mode via Playwright MCP.
+
+## qa-pytest-writer — QA utility
+
+Generate pytest unit and integration tests for Python with fixtures, parametrize, markers, conftest patterns, and plugin ecosystem support.
+
+## qa-data-factory — QA utility
+
+Generate realistic test data using fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments.
+
+## qa-diagram-generator — QA utility
+
+Universal diagram generator supporting 14 Mermaid diagram types. Works standalone or as an embedded service for other QA skills.
+
+## qa-flaky-detector — QA utility
+
+Analyze CI history and test execution data to identify flaky tests using 4-pattern classification -- race conditions, shared state, time-dependency, external dependencies -- with suggested fixes.
+
+## qa-test-healer — QA utility
+
+Self-healing test system that runs failing tests, debugs with MCP tools, auto-fixes broken selectors/assertions/waits, and marks unfixable tests as test.fixme() with explanation.
+
+## qa-test-reviewer — QA utility
+
+Code review for test files analyzing structure, assertions, coverage, anti-patterns, and providing a code-smell catalog with before/after improvement examples.
+
+## qa-accessibility-test-writer — QA utility
+
+Generate accessibility tests for WCAG 2.2 compliance using axe-core, Pa11y, and Lighthouse with automated checks for ARIA patterns, keyboard navigation, color contrast, and screen reader support.
+
+## qa-security-test-writer — QA utility
+
+Generate security tests based on OWASP Top 10 and WSTG covering injection, XSS, CSRF, authentication bypass, and DAST using ZAP and custom scripts.
+
+## qa-visual-regression-writer — QA utility
+
+Generate visual regression tests using Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout drift detection, and baseline management.
+
+## qa-manual-test-designer — QA utility
+
+Design manual test cases and exploratory testing charters using specification-based techniques, risk-based prioritization, and persona-based testing approaches.
+
+## qa-testcase-from-ui — QA utility
+
+Generate test cases from screenshots, UI mockups, and Figma exports using vision analysis to identify interactive elements and derive test scenarios.
+
+## qa-browser-data-collector — QA utility
+
+Autonomously explore live web applications using Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows for test case generation.
+
+## qa-changelog-analyzer — QA utility
+
+Analyze git diff and commit history to recommend which tests to add, update, or run based on code changes.
+
+## qa-nfr-analyst — QA utility
+
+NFR analysis per ISO/IEC 25010 with measurable criteria. In X5 do not invent BR/SPEC; map to glossary/constraints or BA questions (qa/09, BFT+US). Use when analyzing non-functional quality characteristics (performance, security, usability, etc.).
+
+## qa-plan-creator — QA utility
+
+Universal QA plan generator supporting 10 plan types including test plans, sprint plans, regression plans, release plans, UAT plans, performance plans, migration plans, onboarding plans, and custom plans.
+
+## qa-environment-checker — QA utility
+
+Verify test environment readiness by checking services, databases, required accounts, configurations, dependencies, and tool availability before test execution.
+
+## qa-bug-ticket-creator — QA utility
+
+Generate structured bug reports from test failures with expected/actual results, reproduction steps, evidence, severity/priority, and auto-create GitHub Issues via GitHub MCP with duplicate detection.
+
+## qa-review-artifact — QA utility
+
+Независимое рецензирование тест-кейса (TC) свежим взглядом, отдельно от того кто его создавал. Использовать когда просят "отревьюй TC-NNN", "проверь этот тест-кейс как ревьюер"
+
+## qa-review-autotest-code — QA utility
+
+Review кода автотестов — читаемость, TC/AC, паттерны qa-playwright-py (практики как у разработки)
+
+## qa-review-br-spec — QA utility
+
+QA-ревью BR/SPEC (валидация ТТ/ТЗ) — оркестрирует qa-verify-requirements и добавляет проверку шаблона; акцент на отчёт для владельца требований
+
+## qa-verify-requirements — QA utility
+
+Статическая верификация пакета требований (BR/SPEC/внешний ТТ) — дефекты ТТ/ТЗ, тестируемость, вопросы
+
+## qa-api-contract-curator — QA utility
+
+Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews. In X5 SPEC-API authorship is ba/workflows/create-spec-api; this skill collects/validates OAS and breaking changes — it does not replace SPEC-API.
+
+## playwright-cli — browser automation CLI (snapshots, refs, commands)
+
+Automate browser interactions, test web pages and work with Playwright tests.
+
+## qa-check-tc — QA utility
+
+Self-check тест-кейса (TC) на полноту покрытия и качество перед передачей на review. Использовать когда просят "проверь TC-NNN", "готов ли этот тест-кейс к ревью"
+
+## sh-traceability — the requirements-traceability model (parent, DoR, RTM statuses)
+
+Трассировка — универсальная модель: цепочки requirement→spec→TC→tests, поле parent, статусы RTM (для всех ролей); конкретика проекта — в профильном скиле
+
+## sh-tracker — tracker discipline — free read, write only on explicit command
+
+Дисциплина работы с трекером задач — read свободно при живом MCP/API; write (create, update, comment, transition) только по явной команде. Применять при любом обращении к трекеру проекта (Kaiten, XTracker, Jira и др.)
+
