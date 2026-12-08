@@ -210,9 +210,13 @@ function buildIndex(projectDir) {
   for (const record of records) record.refs = refs.refs[record.path] || [];
 
   const dirs = new Set(records.map((record) => dirOf(record.path))).size;
+  // The stored maps carry the change dates — the comparison signal of the
+  // time-weight-edge doctrine; one helper call per build, silent when git
+  // cannot answer (the maps keep today's shape).
+  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
   return {
     records,
-    maps: buildMaps(records, config.gistMaxChars),
+    maps: buildMaps(records, config.gistMaxChars, freshness.source === "git" ? freshness.dates : null),
     refs,
     dirs,
     sections,
@@ -364,14 +368,17 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     const cutFace = face.slice(0, limit);
     const cutBody = body.slice(0, limit);
     const total = face.length + body.length;
+    const changed = changeDatesOf(projectDir, [...new Set([...cutFace, ...cutBody].map((hit) => hit.path))]);
+    const dated = (hit) => (changed && changed.has(hit.path) ? { changed: changed.get(hit.path) } : {});
     out(
       `${JSON.stringify({
         query,
         filters: { ...(options.face || {}), ...(options.updatedSince ? { updatedSince: options.updatedSince } : {}) },
-        face: cutFace.map((hit) => (freshDigests.has(hit.path) ? { ...hit, digest: true } : hit)),
+        face: cutFace.map((hit) => ({ ...hit, ...(freshDigests.has(hit.path) ? { digest: true } : {}), ...dated(hit) })),
         body: cutBody.map((hit, index) => ({
           ...hit,
           ...(freshDigests.has(hit.path) ? { digest: true } : {}),
+          ...dated(hit),
           snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
         })),
         ...(total === 0 ? { didYouMean: didYouMean(records, query) } : {}),
@@ -395,6 +402,7 @@ function cmdSearch(projectDir, query, limit, options = {}) {
   }
 
   const shown = hits.slice(0, limit);
+  const changed = changeDatesOf(projectDir, shown.map((hit) => hit.path));
   const lines = [];
   shown.forEach((hit, index) => {
     const anchor =
@@ -407,7 +415,8 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       .filter(Boolean)
       .join("/");
     const tier = index >= face.length ? "~ " : "";
-    const head = `${tier}${hit.id}  ${hit.path}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
+    const date = changed && changed.has(hit.path) ? ` (changed ${changed.get(hit.path)})` : "";
+    const head = `${tier}${hit.id}  ${hit.path}${date}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
     lines.push(head);
     if (index >= FULL_HITS) return; // the tail carries the path — nothing more
     if (index >= face.length) {
@@ -447,11 +456,16 @@ function cmdMap(projectDir, dir, options = {}) {
         anchor: record.anchor,
         path: record.path,
       }));
+    const changed = changeDatesOf(projectDir, documents.map((document) => document.path));
+    const datedDocuments = documents.map((document) => ({
+      ...document,
+      ...(changed && changed.has(document.path) ? { changed: changed.get(document.path) } : {}),
+    }));
     if (!documents.length) {
       note(`kb-index: no documents in ${target || "."}\n`);
       process.exit(1);
     }
-    out(`${JSON.stringify({ dir: target, documents })}\n`);
+    out(`${JSON.stringify({ dir: target, documents: datedDocuments })}\n`);
     return;
   }
 
@@ -802,6 +816,14 @@ function auditReport(projectDir) {
     cycleClasses: cycleClasses,
     hubs: hubDocuments(records),
   };
+}
+
+/** The change dates of the named documents, or null when git cannot answer —
+ *  the audit's own dates (git author date, or the edit day), the comparison
+ *  signal of search and map. */
+function changeDatesOf(projectDir, paths) {
+  const freshness = gitChangeDates(projectDir, paths);
+  return freshness.source === "git" ? freshness.dates : null;
 }
 
 /** The local calendar day of a corpus file's mtime, or null when it cannot be read. */

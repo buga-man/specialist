@@ -44,6 +44,10 @@ test("fixture: the generated corpus holds its answer key", () => {
   assert.deepEqual(parsed.drifted, key.drifted);
   assert.ok(!parsed.staleDrafts.includes(key.falsePositive));
   assert.ok(!parsed.drifted.includes(key.falsePositive));
+  // The freshness split: the edited pair is exactly the uncommitted edit and
+  // the untracked file; every committed document is dated by its commit.
+  assert.deepEqual([...parsed.freshness.edited].sort(), [...key.freshnessSplit.edited].sort());
+  assert.deepEqual([...parsed.freshness.committed].sort(), [...key.freshnessSplit.committed].sort());
   // Cycles: one of each kind.
   assert.deepEqual(parsed.cycleClasses, key.cycleClasses);
   // Ids: the in-domain pair only; the templates named apart.

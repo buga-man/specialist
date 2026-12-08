@@ -52,6 +52,25 @@ the corpus carries digests, `digest <path> --json` compares digest against
 digest to pick the pair cheaply — then open both bodies. A digest points; the
 body answers. The middle layer is a shortcut, never a source of truth.
 
+## Stage 2.5 — superseded without an edge
+
+Decisions in newer files often override older ones silently — no `supersedes`
+edge is ever declared, and a reader cannot tell which document is in force.
+When a Stage 2 pair is about the same element **and** its two sides disagree
+**and** their change dates differ (the audit's `changed` dates on the search
+hits and map rows), the pair is a `superseded-without-an-edge` candidate:
+
+- quote both sides (Stage 3 rules apply — no quotes, no finding);
+- name the change dates as facts (`changed 2026-11-15` vs `changed 2024-03-02`);
+- route **edge** in the routing table: propose a `supersedes` edge from the
+  newer document to the older — the owner hangs it, the index resolves it, and
+  the next sweep re-verifies through the supersession class.
+
+The date answers "which is newer"; the sweep answers "are these about the same
+thing"; the owner decides whether the old one is truly superseded. A newer
+document that does not actually contradict the older one is not a candidate —
+recency alone overrides nothing.
+
 ## Stage 3 — proof
 
 Every finding carries:

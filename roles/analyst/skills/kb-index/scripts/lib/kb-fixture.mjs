@@ -355,6 +355,16 @@ export function buildCorpus(dir, { documents = 40 } = {}) {
     staleDrafts: ["warehouse/PLAN-001.md"],
     drifted: ["warehouse/DRIFT-001.md"],
     falsePositive: "warehouse/FRESH-001.md",
+    // The freshness split the audit must report: at build time every mtime is
+    // the build day and both commits are backdated, so the committed paths
+    // cannot collide with the mtime-day heuristic — the edited pair is exactly
+    // the uncommitted edit and the untracked file.
+    freshnessSplit: {
+      edited: ["warehouse/EDITED-001.md", "warehouse/UNTRACKED-001.md"],
+      committed: [...files.keys()].filter(
+        (relPath) => relPath !== "warehouse/EDITED-001.md" && relPath !== "warehouse/UNTRACKED-001.md",
+      ),
+    },
     cycleClasses: { declared: 1, mutual: 1, unclassified: 1 },
     duplicateIds: [{ id: "WIDGET-100", paths: ["warehouse/DUP-1.md", "warehouse/DUP-2.md"] }],
     templateIds: [

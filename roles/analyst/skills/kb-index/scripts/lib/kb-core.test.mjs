@@ -1416,3 +1416,12 @@ test("buildRecord: an excluded document keeps the load-bearing verdict", () => {
   assert.equal(record.loadBearing, true);
   assert.deepEqual(record.links, []);
 });
+
+test("renderMap: the Changed column appears only when the dates are known", () => {
+  const records = [{ path: "docs/a.md", id: "A-1", title: "A", gist: "gist", anchor: null }];
+  const plain = renderMap("docs", records, []);
+  assert.ok(!plain.includes("Changed"));
+  const dated = renderMap("docs", records, [], 120, new Map([["docs/a.md", "2026-11-15"]]));
+  assert.match(dated, /\| Changed \|/);
+  assert.match(dated, /\| 2026-11-15 \|/);
+});

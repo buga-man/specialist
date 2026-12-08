@@ -849,7 +849,7 @@ export function cut(text, limit) {
  * @param {number} gistMaxChars — how long the gist of a row may be.
  * @returns {string} the markdown of the map.
  */
-export function renderMap(dir, records, children, gistMaxChars = 120) {
+export function renderMap(dir, records, children, gistMaxChars = 120, changeDates = null) {
   const rows = [...records].sort((a, b) => {
     const keyA = a.id || a.path;
     const keyB = b.id || b.path;
@@ -862,14 +862,17 @@ export function renderMap(dir, records, children, gistMaxChars = 120) {
     "",
     `${rows.length} documents.`,
     "",
-    "| ID | Title | Gist | Anchor | File |",
-    "|---|---|---|---|---|",
+    changeDates && changeDates.size
+      ? "| ID | Title | Gist | Anchor | File | Changed |"
+      : "| ID | Title | Gist | Anchor | File |",
+    changeDates && changeDates.size ? "|---|---|---|---|---|---|" : "|---|---|---|---|---|",
   ];
 
   for (const record of rows) {
     const anchor = record.anchor && record.anchor.heading ? `§${record.anchor.heading}` : "";
+    const changed = changeDates && changeDates.size ? ` ${cell(changeDates.get(record.path) ?? "")} |` : "";
     lines.push(
-      `| ${cell(record.id)} | ${cell(record.title)} | ${cell(cut(record.gist, gistMaxChars))} | ${cell(anchor)} | ${cell(record.path)} |`,
+      `| ${cell(record.id)} | ${cell(record.title)} | ${cell(cut(record.gist, gistMaxChars))} | ${cell(anchor)} | ${cell(record.path)} |${changed}`,
     );
   }
 
@@ -899,7 +902,7 @@ export function renderMap(dir, records, children, gistMaxChars = 120) {
  * @param {number} gistMaxChars — how long the gist of a row may be.
  * @returns {Map<string, string>} directory path -> markdown of its map.
  */
-export function buildMaps(records, gistMaxChars = 120) {
+export function buildMaps(records, gistMaxChars = 120, changeDates = null) {
   const own = new Map();
   const counts = new Map();
   for (const record of records) {
@@ -939,7 +942,7 @@ export function buildMaps(records, gistMaxChars = 120) {
       children.push({ dir: other, count, map: (rows.get(other) || []).length > 0 });
     }
     children.sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
-    maps.set(dir, renderMap(dir, list, children, gistMaxChars));
+    maps.set(dir, renderMap(dir, list, children, gistMaxChars, changeDates));
   }
 
   return maps;
