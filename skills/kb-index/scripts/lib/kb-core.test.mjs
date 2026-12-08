@@ -41,6 +41,7 @@ import {
   selectPaths,
   sectionTerms,
   shortestPath,
+  statusChainFindings,
   snippetOf,
   switchLayout,
 } from "./kb-core.mjs";
@@ -1323,4 +1324,78 @@ test("supersedes: the graph carries the edge both ways", () => {
   assert.deepEqual(related[0].relations, [{ dir: "out", kind: "ref", key: "supersedes" }]);
   const back = relatedOf("docs/old.md", buildGraph(records));
   assert.deepEqual(back[0].relations, [{ dir: "in", kind: "ref", key: "supersedes" }]);
+});
+
+// Status-chain records: `status` and the resolved refs the resolver leaves on
+// the record; `resolved: null` is an unresolved token.
+const chainRec = (path, status, refs = []) => ({ path, status, refs });
+const chainRef = (key, resolved) => ({ key, value: resolved ?? "?", token: resolved ?? "?", resolved });
+
+test("statusChainFindings: an approved record on a draft parent is a finding", () => {
+  const records = [
+    chainRec("docs/req.md", "approved", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/req.md", key: "parent", target: "docs/plan.md", status: "approved", targetStatus: "draft" },
+  ]);
+});
+
+test("statusChainFindings: an approved parent, an unresolved parent — none", () => {
+  const approved = chainRec("docs/req.md", "approved", [chainRef("parent", "docs/plan.md")]);
+  const onApproved = [approved, chainRec("docs/plan.md", "approved")];
+  assert.deepEqual(statusChainFindings(onApproved), []);
+  const broken = [chainRec("docs/req.md", "approved", [chainRef("parent", null)]), chainRec("docs/plan.md", "draft")];
+  assert.deepEqual(statusChainFindings(broken), []);
+});
+
+test("statusChainFindings: a sole depends_on onto a proposed record is a finding; two tokens are not", () => {
+  const single = [
+    chainRec("docs/req.md", "approved", [chainRef("depends_on", "docs/design.md")]),
+    chainRec("docs/design.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(single), [
+    { path: "docs/req.md", key: "depends_on", target: "docs/design.md", status: "approved", targetStatus: "proposed" },
+  ]);
+  const two = [
+    chainRec("docs/req.md", "approved", [chainRef("depends_on", "docs/a.md"), chainRef("depends_on", "docs/b.md")]),
+    chainRec("docs/a.md", "proposed"),
+    chainRec("docs/b.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(two), []);
+});
+
+test("statusChainFindings: a proposed child is a finding — the shape the pilot measured", () => {
+  const records = [
+    chainRec("docs/req.md", "approved", [chainRef("children", "docs/design.md")]),
+    chainRec("docs/design.md", "proposed"),
+  ];
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/req.md", key: "children", target: "docs/design.md", status: "approved", targetStatus: "proposed" },
+  ]);
+  const draftChild = [
+    chainRec("docs/req.md", "approved", [chainRef("children", "docs/wip.md")]),
+    chainRec("docs/wip.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(draftChild), []);
+});
+
+test("statusChainFindings: accepted is in force; superseded and unknown statuses are silent", () => {
+  const accepted = [
+    chainRec("docs/adr.md", "accepted", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(accepted), [
+    { path: "docs/adr.md", key: "parent", target: "docs/plan.md", status: "accepted", targetStatus: "draft" },
+  ]);
+  const supersededSource = [
+    chainRec("docs/old.md", "superseded", [chainRef("parent", "docs/plan.md")]),
+    chainRec("docs/plan.md", "draft"),
+  ];
+  assert.deepEqual(statusChainFindings(supersededSource), []);
+  const unknownTarget = [
+    chainRec("docs/req.md", "approved", [chainRef("parent", "docs/odd.md")]),
+    chainRec("docs/odd.md", "converged"),
+  ];
+  assert.deepEqual(statusChainFindings(unknownTarget), []);
 });

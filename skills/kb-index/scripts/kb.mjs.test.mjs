@@ -117,6 +117,19 @@ test("audit: conventions exempt the noise class — orphans stay whole", () => {
   assert.ok(out.includes("  docs/a.md"));
 });
 
+test("audit: a status chain is reported with both records and both statuses", () => {
+  const approved = ["---", "id: REQ-001", "status: approved", "parent: PLAN-001", "---", "", "## S", "text"].join("\n");
+  const plan = ["---", "id: PLAN-001", "status: draft", "---", "", "## S", "text"].join("\n");
+  const dir = project({ "docs/req.md": approved, "docs/plan.md": plan });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.statusChains, [
+    { path: "docs/req.md", key: "parent", target: "docs/plan.md", status: "approved", targetStatus: "draft" },
+  ]);
+  const out = kb(dir, "audit");
+  assert.match(out, /status chains \(an approved\/accepted\/active\/final record resting on a draft\/proposed one — its parent, its sole depends_on, or a proposed child\): 1/);
+  assert.match(out, /docs\/req\.md — parent: docs\/plan\.md \(approved on draft\)/);
+});
+
 test("clean: removes .kbindex", () => {
   const dir = project({ "docs/req/REQ-001.md": DOC });
   kb(dir, "build");

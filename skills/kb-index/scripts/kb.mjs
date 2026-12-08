@@ -60,6 +60,7 @@ import {
   selectPaths,
   shortestPath,
   snippetOf,
+  statusChainFindings,
 } from "./lib/kb-core.mjs";
 import {
   digestVerdict,
@@ -718,6 +719,10 @@ function auditReport(projectDir) {
   // links and independent of any namespace.
   const supersession = chainFindings(records, refs);
 
+  // The status chains — an in-force record resting on a not-yet-in-force one,
+  // reported beside the cycles: the pipeline's own health.
+  const statusChains = statusChainFindings(records);
+
   // Dead cross-references: link targets that resolve to no known document AND do not
   // exist on disk (a link to an image or a directory is not a dead document reference;
   // a `<placeholder>` target is template prose, not a reference).
@@ -783,6 +788,7 @@ function auditReport(projectDir) {
     templateIds: templates,
     ambiguousRefs: ambiguous,
     supersession,
+    statusChains,
     brokenLinks: broken,
     orphans,
     conventionOrphans,
@@ -846,6 +852,11 @@ function renderAudit(report) {
     .filter(({ kind }) => kind !== "declared")
     .slice(0, 20);
   for (const { cycle, kind } of listed) lines.push(`  ${kind}: ${[...cycle, cycle[0]].join(" → ")}`);
+
+  lines.push(`status chains (an approved/accepted/active/final record resting on a draft/proposed one — its parent, its sole depends_on, or a proposed child): ${report.statusChains.length}`);
+  for (const { path, key, target, status, targetStatus } of report.statusChains.slice(0, 20)) {
+    lines.push(`  ${path} — ${key}: ${target} (${status} on ${targetStatus})`);
+  }
 
   lines.push(`hub documents (most pointed at): ${report.hubs.length}`);
   for (const { path, links } of report.hubs) lines.push(`  ${path} — ${links} links in`);

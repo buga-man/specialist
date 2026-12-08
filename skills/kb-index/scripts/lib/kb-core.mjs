@@ -1658,6 +1658,55 @@ export function snippetOf(content, anchorLine, query, limit = 160) {
   return null;
 }
 
+/** The statuses a document must carry before the pipeline may build on it. */
+const STATUS_IN_FORCE = new Set(["approved", "accepted", "active", "final"]);
+/** The statuses that mean "not yet in force" — the ones a resting-on relation flags. */
+const STATUS_NOT_IN_FORCE = new Set(["draft", "proposed"]);
+
+/**
+ * The status-chain findings: an in-force record resting on a not-yet-in-force
+ * one. Three carriers — its `parent`; its `depends_on` when the field declares
+ * exactly one token; and a `children` entry whose target is `proposed` (a
+ * decision record awaiting acceptance — the shape the measured pilot caught:
+ * the approved requirement declared its unaccepted design record in
+ * `children`). A `draft` child of an in-force record is the pipeline's normal
+ * state, not a finding. Unresolved targets are silent (broken links and
+ * ambiguous refs own them); statuses outside both lists are silent on both
+ * sides — a value with a trailing comment is such an unknown, and silence is
+ * the honest answer.
+ *
+ * Pure over the records; audit reports it beside the cycles.
+ *
+ * @param {Array<{ path: string, status?: string, refs?: Array<{ key: string, resolved?: string | null }> }>} records
+ * @returns {Array<{ path: string, key: string, target: string, status: string, targetStatus: string }>}
+ */
+export function statusChainFindings(records) {
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const statusOf = (path) => byPath.get(path)?.status ?? "";
+  const findings = [];
+  for (const record of records) {
+    if (!STATUS_IN_FORCE.has(record.status)) continue;
+    const refs = record.refs ?? [];
+    const byKey = new Map();
+    for (const entry of refs) {
+      if (!byKey.has(entry.key)) byKey.set(entry.key, []);
+      byKey.get(entry.key).push(entry);
+    }
+    for (const [key, list] of byKey) {
+      // `depends_on` carries a finding only when the field names one token.
+      if (key === "depends_on" && list.length !== 1) continue;
+      for (const entry of list) {
+        if (!entry.resolved) continue;
+        const targetStatus = statusOf(entry.resolved);
+        if (!STATUS_NOT_IN_FORCE.has(targetStatus)) continue;
+        if (key === "children" && targetStatus !== "proposed") continue;
+        findings.push({ path: record.path, key, target: entry.resolved, status: record.status, targetStatus });
+      }
+    }
+  }
+  return findings;
+}
+
 /** The shape of a placeholder id an author has not named yet (`SPEC-NNN`) —
  *  a template, never a collision. */
 const TEMPLATE_ID = /^[A-Za-z]+-NNN$/;
