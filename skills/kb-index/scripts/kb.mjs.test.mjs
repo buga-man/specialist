@@ -866,7 +866,7 @@ test("search: a fresh digest carries the digest tag, a document without one does
   });
   kb(dir, "build");
   const out = kb(dir, "search", "vehicles");
-  assert.match(out, /DG-1  docs\/fresh\.md  \[digest\]/);
+  assert.match(out, /DG-1  docs\/fresh\.md( \(changed \d{4}-\d{2}-\d{2}\))?  \[digest\]/);
 
   const parsed = JSON.parse(kb(dir, "search", "vehicles", "--json"));
   const hit = parsed.face.find((entry) => entry.path === "docs/fresh.md") || parsed.body.find((entry) => entry.path === "docs/fresh.md");
@@ -1036,4 +1036,30 @@ test("health: --json is one object", () => {
   assert.deepEqual(parsed.excluded, []);
   assert.equal(parsed.below.length, 1);
   assert.equal(parsed.verdict, "fail");
+});
+
+test("search and map: the change date rides the hits when git answers", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC }, { git: true });
+  commitAll(dir, "init", daysAgo(150));
+  const out = kb(dir, "search", "complaints");
+  assert.match(out, /changed \d{4}-\d{2}-\d{2}/);
+  const searched = JSON.parse(kb(dir, "search", "complaints", "--json"));
+  assert.match(searched.face[0].changed, /^\d{4}-\d{2}-\d{2}$/);
+  const mapped = JSON.parse(kb(dir, "map", "docs/req", "--json"));
+  assert.match(mapped.documents[0].changed, /^\d{4}-\d{2}-\d{2}$/);
+  const mapText = kb(dir, "map", "docs");
+  assert.match(mapText, /\| Changed \|/);
+  assert.match(mapText, /\d{4}-\d{2}-\d{2}/);
+});
+
+test("search and map: a plain corpus stays silent about dates", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  const out = kb(dir, "search", "complaints");
+  assert.doesNotMatch(out, /changed/);
+  const searched = JSON.parse(kb(dir, "search", "complaints", "--json"));
+  assert.ok(!("changed" in searched.face[0]));
+  const mapped = JSON.parse(kb(dir, "map", "docs/req", "--json"));
+  assert.ok(!("changed" in mapped.documents[0]));
+  const mapText = kb(dir, "map", "docs");
+  assert.ok(!mapText.includes("Changed"));
 });
