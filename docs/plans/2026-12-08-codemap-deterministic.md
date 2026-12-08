@@ -123,6 +123,8 @@ orientation have different staleness models.
 ## Tasks
 
 ### Task 1: the pure core — parse and graph
+- Done: 51475bc (amended by d10f8c8 — the header now states both dropped-call
+  classes explicitly; the mirror followed at 5f10f48)
 - Source: [design §D2, §D3]
 - Files: `skills/change-impact/scripts/lib/codemap-core.mjs`,
   `skills/change-impact/scripts/lib/codemap-core.test.mjs`
@@ -147,6 +149,7 @@ orientation have different staleness models.
 - Commit: `feat(change-impact): the codemap core — parse, graph, closures`
 
 ### Task 2: the file layer — discovery, digest freshness, index
+- Done: 34840d3
 - Source: [design §D4, §D5]
 - Files: `skills/change-impact/scripts/lib/codemap-fs.mjs`,
   `skills/change-impact/scripts/lib/codemap-fs.test.mjs`, `.gitignore`
@@ -168,6 +171,7 @@ orientation have different staleness models.
 - Commit: `feat(change-impact): the codemap file layer — discovery, digests, freshness`
 
 ### Task 3: the CLI — seven commands
+- Done: 4424d7f
 - Source: [design §D6]
 - Files: `skills/change-impact/scripts/codemap.mjs`,
   `skills/change-impact/scripts/codemap.mjs.test.mjs`
@@ -182,6 +186,8 @@ orientation have different staleness models.
 - Commit: `feat(change-impact): the codemap CLI — impact, deps, callers, cycles`
 
 ### Task 4: the fixture corpus and the answer key
+- Done: 7f6ab9d (the key corrected mid-task: the orphan closure is transitive —
+  three nodes, not two)
 - Source: [design §D8; the kb-fixture pattern]
 - Files: `skills/change-impact/scripts/lib/codemap-fixture.mjs`,
   `skills/change-impact/scripts/lib/codemap-fixture.test.mjs`
@@ -198,6 +204,7 @@ orientation have different staleness models.
 - Commit: `test(change-impact): the codemap fixture corpus holds the answer key`
 
 ### Task 5: the skill speaks the map
+- Done: a5ecdee
 - Source: [design §D1]
 - Files: `skills/change-impact/SKILL.md`
 - Do: in the Code question of the before-pass — query the map (`impact` for reverse
@@ -210,6 +217,7 @@ orientation have different staleness models.
 - Commit: `docs(change-impact): the code map backs the Code question`
 
 ### Task 6: mirrors and the suite
+- Done: 92c85d3
 - Source: [design §D7]
 - Files: `docs/skill-index.md`, `roles/**`
 - Do: from a clean tree, `node scripts/compliance.mjs --fix`; check the diff mirrors
@@ -218,6 +226,10 @@ orientation have different staleness models.
 - Commit: `chore(compliance): the mirrors carry the codemap scripts`
 
 ### Task 7: dogfood on this repository
+- Done: no commit — verified at 5f10f48: `impact hooks/lib/hook-kit.mjs` names
+  all 22 grep importers at depth 1 plus 7 transitive files at depth 2;
+  `cycles` → none; `callers extractImports` → the definition and the one
+  grep-visible call site.
 - Source: [design §D6]
 - No commit: a verification pass; the `.codemap/` artifact stays untracked.
 - Do: build the map over this repo; `impact hooks/lib/hook-kit.mjs` cross-checked
@@ -228,6 +240,11 @@ orientation have different staleness models.
 - Interfaces: feeds Acceptance items 3–4.
 
 ### Task 8: full suite green
+- Done: no commit — verified at 5f10f48: `npm test` exit 0 (1067 pass — 989 on
+  944a120 plus 78 new, the 39 new tests doubled by the dev-role mirror),
+  check-extensions, skill-size and compliance green; `git status --porcelain`
+  carries only the pre-existing untracked `docs/decisions/` (the `.codemap/`
+  artifact ignored at both levels).
 - Source: [design §D7]
 - No commit: the suite is the verification.
 - Do: `npm test` — `node --test`, then `check-extensions`, `skill-size`,
