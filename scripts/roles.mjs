@@ -24,6 +24,7 @@ export const ROLE_MAP = {
       "brainstorm",
       "system-analysis",
       "kb-index",
+      "docs-sanity",
       "tech-writer",
       "trace-audit",
       "role-analyst",

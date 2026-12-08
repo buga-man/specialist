@@ -629,6 +629,37 @@ via browser automation, and building `md → standalone HTML + PDF` with the ski
 - **When:** "check spec consistency", "sync the specs", "what is undocumented",
   "assemble the user manual", "update the manual".
 
+## docs-sanity — the corpus sanity sweep
+
+**Why:** an unschooled agent sweeping a corpus reads linearly, drowns in
+orphans (most of a real corpus's inbound-free documents are convention
+material), reports smells without quotes, and re-finds last run's findings
+instead of re-verifying them. The skill narrows candidates deterministically
+with the kb-index audit, compares the documents about the same element, and
+proves every finding with quotes from both sides — the judgment layer over
+the tooling, not a re-implementation of it.
+
+- **Input → output:** a documentation corpus → `docs/kb/YYYY-MM-DD-corpus-sanity.md`
+  in the swept corpus (frontmatter `id: KB-SANITY-<NNN>` — the report is itself a
+  corpus document, so the next sweep opens it and re-verifies).
+- **The three stages:** deterministic narrowing (`audit --json`, `related`,
+  `search` — candidates, never findings) → comparison of the pairs about the
+  same element (digest vs digest picks the pair; the body answers) → proof
+  (a quote of at most two lines from both sides, `file:§heading` anchors; a
+  smell without quotes is set aside).
+- **Noise — four kinds, one stop-list:** records (never noise), convention
+  material (the `.kbindex.json` `conventions` globs — the audit exempts them
+  into `conventionOrphans`; on a first sweep the skill discovers them, states
+  the assumption and proposes the globs), archive by design, true noise
+  (proposed with a one-line why). Deletion is always the owner's act.
+- **Significance:** a verdict, not a scalar — `load-bearing: true` proposals
+  for the hub documents, the owner confirms; the index carries the mark
+  (`loadBearing`), the hubs keep their in-degree order.
+- **Report:** summary table (class × count × route), findings with quotes,
+  routing table (fix / edge / delete / wontfix), set-aside list; the blocks,
+  caps and re-verification duty follow the findings-report contract (mirrored
+  into the skill and guarded by compliance).
+
 ## trace-audit — the pipeline's own broken promises
 
 **Why:** the pipeline's artifacts promise each other things — every must criterion names
