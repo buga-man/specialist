@@ -40,6 +40,7 @@ import {
   compareIndex,
   computeHash,
   cut,
+  decodePath,
   dependencyCycles,
   digestState,
   didYouMean,
@@ -725,6 +726,10 @@ function auditReport(projectDir) {
     for (const target of brokenLinks(readDoc(projectDir, record.path), record.path, known)) {
       if (/[<>]/.test(target)) continue;
       if (existsSync(join(projectDir, ...target.split("/")))) continue;
+      // The target is reported as written; the file it names may be the decoded
+      // one — a link to a file whose name holds `%20` is not broken.
+      const decoded = decodePath(target);
+      if (decoded !== target && existsSync(join(projectDir, ...decoded.split("/")))) continue;
       broken.push({ path: record.path, target });
     }
   }

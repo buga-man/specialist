@@ -601,6 +601,48 @@ test("build: a shape-2 index without the digest fields is not reused", () => {
   assert.match(rebuilt.records[0].bodyHash, /^[0-9a-f]{40}$/);
 });
 
+// A document linking with `%20` to a spaced-path neighbor; the link resolves
+// only after the decode of shape 4.
+const linkedThroughEscape = [
+  "---", "id: B-1", "title: Bridge", "---", "",
+  "# B-1", "", "## S", "see [a](with%20space/a.md)",
+].join("\n");
+
+test("audit: a %20 link to a known document keeps it out of the orphans", () => {
+  const dir = project({ "docs/with space/a.md": DOC, "docs/b.md": linkedThroughEscape });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans.sort(), ["docs/b.md"]);
+});
+
+test("audit: a link to a file whose name holds %20 is not broken", () => {
+  const dir = project({
+    "docs/imgs/my img.png": "png",
+    "docs/p.md": [
+      "---", "id: P-1", "title: Picture", "---", "",
+      "# P-1", "", "## S", "see [img](imgs/my%20img.png)",
+    ].join("\n"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.brokenLinks, []);
+});
+
+test("build: a shape-3 index whose links predate the decode is not reused", () => {
+  const dir = project({ "docs/with space/a.md": DOC, "docs/b.md": linkedThroughEscape });
+  kb(dir, "build");
+  // A shape-3 record resolves no escaped link — its `links` miss the decoded
+  // path and must not leak forward: the first shape-4 build refuses the index.
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config;
+  for (const record of stale.records) if (record.path === "docs/b.md") record.links = [];
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  const bridge = rebuilt.records.find((record) => record.path === "docs/b.md");
+  assert.deepEqual(bridge.links, ["docs/with space/a.md"]);
+});
+
 test("digest: the four verdict wordings", () => {
   const dir = project({
     "docs/fresh.md": digestDoc(computeHash(DIGEST_BODY)),

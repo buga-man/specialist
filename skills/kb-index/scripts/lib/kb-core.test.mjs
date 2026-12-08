@@ -17,6 +17,7 @@ import {
   digestState,
   DIGEST_LIMITS,
   didYouMean,
+  decodePath,
   extractAnchor,
   extractGist,
   brokenLinks,
@@ -662,6 +663,47 @@ test("brokenLinks: corpus-external link targets are reported, internal ones are 
     "docs/req/REQ-001.md",
   ]);
   assert.deepEqual(brokenLinks("", "docs/a.md", known), []);
+});
+
+test("decodePath: consecutive escapes decode as one UTF-8 sequence, malformed ones stay as written", () => {
+  assert.equal(decodePath("docs/%D1%80%D1%83/%D1%84%D0%B0%D0%B9%D0%BB.md"), "docs/ру/файл.md");
+  assert.equal(decodePath("docs/with%20space/a.md"), "docs/with space/a.md");
+  assert.equal(decodePath("docs/plain.md"), "docs/plain.md");
+  assert.equal(decodePath("docs/a%zz.md"), "docs/a%zz.md"); // not a hex escape
+  assert.equal(decodePath("docs/lit/a%.md"), "docs/lit/a%.md"); // a lone %
+  assert.equal(decodePath("docs/broken/%D0x.md"), "docs/broken/%D0x.md"); // not valid UTF-8
+});
+
+test("linkTargets: a percent-escaped target decodes and resolves to the spaced path", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  const body = "[a](with%20space/a.md)";
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
+});
+
+test("linkTargets: multi-byte escapes decode as one UTF-8 sequence — the Cyrillic path", () => {
+  const known = new Set(["docs/ру/файл.md"]);
+  const body = "[ф](%D1%80%D1%83/%D1%84%D0%B0%D0%B9%D0%BB.md)";
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/ру/файл.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
+});
+
+test("linkTargets: the raw text is tried before the decoded one — a literal %20 name wins", () => {
+  const known = new Set(["docs/lit/a%20b.md", "docs/lit/a b.md"]);
+  assert.deepEqual(extractLinks("[x](lit/a%20b.md)", "docs/x.md", known), ["docs/lit/a%20b.md"]);
+  const literalOnly = new Set(["docs/lit/a%20b.md"]);
+  assert.deepEqual(extractLinks("[x](lit/a%20b.md)", "docs/x.md", literalOnly), ["docs/lit/a%20b.md"]);
+});
+
+test("linkTargets: an escaped target matching nothing is broken and printed as written", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks("[a](with%20space/b.md)", "docs/x.md", known), ["docs/with%20space/b.md"]);
+});
+
+test("linkTargets: a malformed escape stays as written and throws nothing", () => {
+  const known = new Set(["docs/with space/a.md"]);
+  assert.deepEqual(brokenLinks("[x](a%zz.md)", "docs/x.md", known), ["docs/a%zz.md"]);
+  assert.deepEqual(brokenLinks("[y](lit/a%.md)", "docs/x.md", known), ["docs/lit/a%.md"]);
 });
 
 const TYPO_RECORDS = [

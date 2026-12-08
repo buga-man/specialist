@@ -437,8 +437,35 @@ function slugOf(p) {
  * @param {Set<string>} knownPaths — every path of the corpus.
  * @returns {string[]} sorted paths, without duplicates.
  */
+/**
+ * Decodes percent escapes of a path the way a markdown renderer does:
+ * consecutive `%XX` escapes become one UTF-8 byte sequence, everything else
+ * stays as written. A malformed escape (a lone `%`, non-hex digits) or a byte
+ * run that is not valid UTF-8 stays as written — the decode never throws.
+ *
+ * @param {string} path — the path as written.
+ * @returns {string} the decoded path when the escapes name a UTF-8 string, the input otherwise.
+ */
+export function decodePath(path) {
+  const text = String(path ?? "");
+  if (!text.includes("%")) return text;
+  return text.replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => {
+    const bytes = [];
+    for (let i = 0; i < run.length; i += 3) bytes.push(parseInt(run.slice(i + 1, i + 3), 16));
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** Collect the markdown-style link targets of a body: the ones resolving inside the
- *  corpus and the ones pointing outside it (dead cross-references). */
+ *  corpus and the ones pointing outside it (dead cross-references). A target is
+ *  resolved by its raw joined path first — a file whose name literally holds `%20`
+ *  still resolves as written — then by the percent-decoded one, so an escaped link
+ *  names the document a renderer would open; a decoded match is recorded as the
+ *  corpus path it names, a miss is reported as written. */
 function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
@@ -454,7 +481,11 @@ function linkTargets(body, fromPath, knownPaths) {
     if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
       const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
       if (knownPaths && knownPaths.has(path)) resolved.add(path);
-      else broken.add(path);
+      else {
+        const decoded = decodePath(path);
+        if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
+        else broken.add(path);
+      }
     }
     match = pattern.exec(text);
   }
@@ -942,8 +973,10 @@ function wordWeight(record, word) {
  *  never reuses artifacts produced by an older shape.
  *  2 — the `aliases` field and the stop-word filter.
  *  3 — the digest fields (`digest`, `digestOf`, `bodyHash`, `digestIssues`);
- *      the ref entries carry their token. */
-export const INDEX_SHAPE_VERSION = 3;
+ *      the ref entries carry their token.
+ *  4 — link targets decode before they resolve; the `links` of a corpus with
+ *      percent-escaped links change. */
+export const INDEX_SHAPE_VERSION = 4;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
