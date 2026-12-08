@@ -298,6 +298,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 ## Tasks
 
 ### Task 1: link targets decode percent-escapes before they resolve (shape 4)
+- Done: 1e9eab8
 - Source: [design §D6.1]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `docs/plans/2026-12-08-docs-sanity-specialist.md`
 - Do:
@@ -328,6 +329,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `fix(kb-index): link targets decode percent escapes before they resolve (shape 4)`
 
 ### Task 2: the change-date helper — git author dates, uncommitted edits, silence with a reason
+- Done: 1a0f06f
 - Source: [design §D6.2]
 - Files: `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`
 - Do:
@@ -376,6 +378,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): the change-date helper — git author dates, uncommitted edits, silence with a reason`
 
 ### Task 3: the freshness predicates read change dates
+- Done: ece8772
 - Source: [design §D6.2, §D6.5]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -410,6 +413,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `fix(kb-index): audit freshness reads change dates, not checkout mtimes`
 
 ### Task 4: dependency cycles are classified
+- Done: e7342ff
 - Source: [design §D6.3]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -432,6 +436,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): dependency cycles are classified — declared hierarchy, mutual, unclassified`
 
 ### Task 5: id collisions respect domains; placeholder ids are named templates
+- Done: 9a8c32c
 - Source: [design §D6.4]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -477,6 +482,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): conventions — convention material leaves the noise class`
 
 ### Task 7: status chains
+- Done: 937402b
 - Source: [design §D7]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -499,6 +505,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): status chains — an accepted record resting on an unaccepted one is a finding`
 
 ### Task 8: audit describes itself
+- Done: be91d50
 - Source: [design §D6.5]
 - Files: `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -519,6 +526,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): audit counters carry their criterion`
 
 ### Task 9: the record carries the load-bearing verdict (shape 5)
+- Done: 0dbef64
 - Source: [design §D5]
 - Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
@@ -540,6 +548,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): the record carries the load-bearing verdict (shape 5)`
 
 ### Task 10: the corpus builder — the messy corpus generated, the acceptance held
+- Done: 1f1d5f9
 - Source: [design §D8, §D2–§D7]
 - Files: `skills/kb-index/scripts/lib/kb-fixture.mjs`, `skills/kb-index/scripts/lib/kb-fixture.test.mjs`
 - Do:
@@ -591,6 +600,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(kb-index): the corpus builder — the messy corpus generated, the acceptance held`
 
 ### Task 11: the docs-sanity skill, its mirror of the report contract guarded
+- Done: 374639d
 - Source: [design §D1–§D5, §D3]
 - Files: `skills/docs-sanity/SKILL.md`, `skills/docs-sanity/references/sweep.md`, `skills/docs-sanity/references/report-format.md`, `skills/docs-sanity/references/report-contract.md`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`
 - Do:
@@ -630,6 +640,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(docs-sanity): the corpus sweep skill — method, report contract, guarded mirror`
 
 ### Task 12: docs-sanity joins the analyst role and its catalogs
+- Done: a355fd6
 - Source: [design §D1, Decisions 1–2]
 - Files: `scripts/roles.mjs`, `skills/role-analyst/SKILL.md`, `skills/dispatch/SKILL.md`, `docs/skills.md`, `README.md`
 - Do:
@@ -649,6 +660,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `feat(roles): docs-sanity joins the analyst cycle and its catalogs`
 
 ### Task 13: the kb-index skill documents the hardened audit
+- Done: d3b96f7
 - Source: [design §D4–§D7]
 - Files: `skills/kb-index/SKILL.md`, `skills/kb-index/references/audit.md`
 - Do:
@@ -665,6 +677,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `docs(kb-index): the hardened audit and its new keys, documented where the skill reads them`
 
 ### Task 14: the design records
+- Done: 6e6d7e4
 - Source: [design §D1–§D8, Decisions 6–10]
 - Files: `docs/docs-sanity-design.md`, `docs/kb-index-design.md`
 - Do:
@@ -690,6 +703,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `docs(kb-index): the docs-sanity design note and the hardened-audit record`
 
 ### Task 15: the A/B — the sweep with and without the skill
+- Done: 030bbfd
 - Source: [CODESTYLE §6, §12; design §D1–§D4]
 - Files: `docs/docs-sanity-design.md`, `skills/docs-sanity/SKILL.md`, `skills/docs-sanity/references/sweep.md`, `skills/docs-sanity/references/report-format.md`
 - Do:
@@ -733,6 +747,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `docs(docs-sanity): the A/B record — the sweep with and without the skill`
 
 ### Task 16: the derived trees follow the sources
+- Done: 1812c0a
 - Source: [constraints — the role mirrors]
 - Files: `docs/skill-index.md`, `roles/**`
 - Do:
@@ -747,6 +762,7 @@ corpus would enter this repository's own index carrying its planted defects, and
 - Commit: `chore(compliance): the derived trees follow the map and the boundary edits`
 
 ### Task 17: full suite green
+- Done: no commit — verified at `1812c0a`: `npm test` exit 0 (983 pass — 877 on `65c86bc` plus the 106 new), check-extensions, skill-size and compliance green; `kb.mjs health` → `verdict: pass` (`fresh 5 of 5`), `status` → `index is fresh`.
 - Verify: `npm test` → exit 0 — the unit suite with the new tests, `check-extensions`,
   `skill-size`, and `compliance`; no previously-passing test regressed (877 on the
   knowledge-control tip `65c86bc`). `node skills/kb-index/scripts/kb.mjs health` →
