@@ -395,11 +395,14 @@ so the hook does not block.
 
 The digest contract: when an approved plan has open tasks and the project holds an index
 with `digestRequired`, the hook names the documents the open plan files cite in backticks
-(`.md` paths, outside code fences) that sit in a required namespace and are below the
-contract — one line, at most three names: "read their bodies, not their digests." The
-plan's citations are the session's reading list; the drifted ones must be read in full.
-The hook never builds an index — without one the line is absent. An unapproved plan
-authorizes nothing, so with one present the line stays silent.
+(`.md` paths, outside code fences) that sit in a required namespace, exist on disk, and
+are below the contract — one line, at most three names: "read their bodies, not their
+digests." The approved plans' citations are the session's reading list; the drifted ones
+must be read in full. The hook never builds an index — without one the line is absent. A
+draft beside the approved plan authorizes nothing of its own — its tasks open no files —
+so the reading list reads the approved plans' citations only and stands. A cited path
+that matches a required pattern but does not exist on disk (a typo, a document not yet
+written) is skipped — there is no body to read.
 
 The spec chain: when no plan has open tasks, the hook looks at `docs/specs/` and reports
 the newest **incomplete** feature chain in one line — where it stopped and which skill

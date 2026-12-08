@@ -537,3 +537,40 @@ test("digest citation: an unapproved plan — no line even with a stale citation
   assert.match(text, /not approved/);
   assert.doesNotMatch(text, /below the digest contract/);
 });
+
+test("digest citation: a draft beside the approved plan — the approved plan's stale citation is still named", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-approved.md": CITE_PLAN,
+    "docs/plans/2026-01-02-draft.md": "---\nstatus: draft\n---\n\n# Draft\n\n### Task 1: X\n- Files: `docs/other.md`\n",
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.match(text, /not approved/); // the draft is still named as such
+  assert.match(text, /kb-index: the open plan cites 1 document\(s\) below the digest contract/);
+  assert.match(text, /— docs\/note\.md \(stale\): read their bodies, not their digests\./);
+});
+
+test("digest citation: a cited path absent from disk is skipped, not a reading-list item", () => {
+  const plan = [
+    "---",
+    "status: approved",
+    "---",
+    "",
+    "# Plan",
+    "",
+    "### Task 1: Update the notes",
+    "- Files: `docs/note.md` `docs/ghost-design.md`",
+  ].join("\n");
+  const dir = project({
+    "docs/plans/2026-01-01-t.md": plan,
+    "docs/note.md": noteMd("0".repeat(40)),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/*.md"] }));
+  buildIndex(dir);
+  const text = buildPlanContext(dir);
+  assert.match(text, /cites 1 document\(s\) below the digest contract/); // the stale note only
+  assert.match(text, /docs\/note\.md \(stale\)/);
+  assert.doesNotMatch(text, /ghost-design/);
+});

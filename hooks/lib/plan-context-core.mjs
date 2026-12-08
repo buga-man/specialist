@@ -223,9 +223,11 @@ const MAX_DIGEST_NAMES = 3;
  * The digest-citation line, or null: when an approved plan has open tasks and
  * the project holds an index with a `digestRequired`, the documents the open
  * plans cite in backticks (`.md` paths, outside code fences) that sit in a
- * required namespace are judged with the two-stage verdict — the ones below
- * the contract get one line telling the session to read their bodies, not
- * their digests. The hook never builds an index: no index reads as silence.
+ * required namespace and exist on disk are judged with the two-stage verdict —
+ * the ones below the contract get one line telling the session to read their
+ * bodies, not their digests. A citation to a file that does not exist (a typo,
+ * a document not yet written) is not a reading-list item — there is no body to
+ * read. The hook never builds an index: no index reads as silence.
  */
 function digestCitationBlock(projectDir, openPlans) {
   const config = readConfig(projectDir);
@@ -257,6 +259,9 @@ function digestCitationBlock(projectDir, openPlans) {
   const below = [];
   for (const path of cited) {
     if (!config.digestRequired.some((pattern) => matchesPattern(pattern, path))) continue;
+    // A cited path absent from disk is skipped: "read their bodies" has no body
+    // to point at, and the state machine would read the absence as "none".
+    if (!existsSync(join(projectDir, ...path.split("/")))) continue;
     const verdict = digestVerdict(projectDir, path, byPath.get(path) || null);
     if (verdict.state !== "fresh" || verdict.issues.length > 0) below.push({ path, state: verdict.state });
   }
@@ -350,9 +355,11 @@ export function buildPlanContext(projectDir) {
 
     // The digest contract rides here because the plan names the documents: an
     // approved plan is authorization, so its citations are the session's reading
-    // list — the drifted ones must be read in full. An unapproved plan authorizes
-    // nothing, so its citations are not a reading list yet.
-    const digestLine = info.unapprovedPlans.length ? null : digestCitationBlock(projectDir, info.openPlans);
+    // list — the drifted ones must be read in full. A draft beside the approved
+    // plan authorizes nothing of its own — its tasks open no files — and it
+    // contributes no citations: the reading list reads the approved plans only
+    // and stands.
+    const digestLine = digestCitationBlock(projectDir, info.openPlans);
 
     const text =
       unapproved +
