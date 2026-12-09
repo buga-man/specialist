@@ -7,7 +7,7 @@ description: "Self-healing test system that runs failing tests, debugs with MCP 
 
 ## Purpose
 
-Automatically fix broken tests after code changes. Inspired by fugazi/test-automation-skills-agents, this skill runs failing tests in headed/debug mode, analyzes failures, applies targeted fixes, and either restores passing tests or marks unfixable cases as `test.fixme()` with a clear explanation.
+Automatically fix broken tests after code changes. The skill runs failing tests in headed/debug mode, analyzes failures, applies targeted fixes, and either restores passing tests or marks unfixable cases as `test.fixme()` with a clear explanation.
 
 ## Trigger Phrases
 
