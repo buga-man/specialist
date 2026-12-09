@@ -1,13 +1,13 @@
 ---
 name: qa-pytest-writer
-description: "Generate pytest unit and integration tests for Python with fixtures, parametrize, markers, conftest patterns, and plugin ecosystem support."
+description: Generate pytest unit and integration tests for Python — fixtures, parametrize, markers, and conftest patterns, from test-case specifications or code. Use when Python test code is wanted; browser E2E automation belongs to qa-playwright-py-writer.
 ---
 
 # QA Pytest Writer
 
 ## Purpose
 
-Write pytest unit and integration tests from test case specifications. Transform structured test cases (from qa-testcase-from-docs, qa-manual-test-designer, or specs) into executable pytest code with fixtures, parametrization, markers, and conftest patterns.
+Write pytest unit and integration tests from test case specifications. Transform structured test cases (from qa-manual-test-designer, qa-testcase-from-ui, or specs) into executable pytest code with fixtures, parametrization, markers, and conftest patterns.
 
 ## Trigger Phrases
 
@@ -45,6 +45,8 @@ Use **Context7 MCP** for current pytest documentation when:
 - Fixture scope or parametrize syntax is uncertain
 - Plugin APIs (pytest-asyncio, pytest-cov) need verification
 - Marker or configuration options require up-to-date reference
+
+No Context7 configured — work from the installed pytest documentation; do not block on the MCP.
 
 ## Key Patterns
 
@@ -110,7 +112,7 @@ See `references/config.md` for configuration patterns.
 
 **Will not do (out of scope):**
 - Execute tests (user runs `pytest`)
-- Write Playwright/Selenium E2E tests (use qa-playwright-ts-writer or Python E2E skills)
+- Write Playwright/Selenium E2E tests (out of scope here — qa-playwright-py-writer owns Python browser E2E)
 - Modify CI/CD pipelines
 
 ## References
