@@ -1,9 +1,9 @@
 ---
 name: qa-verify-requirements
-description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-artifact, accepting an implementation against a spec is stand-acceptance.
+description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-tc, criterion verdicts on an implementation are spec-review, live-stand acceptance is stand-acceptance.
 ---
 
-# Workflow: verify-requirements
+# Requirements verification
 
 Static testing of requirements (the ISTQB sense) — before any dynamic testing.
 QA **verifies** the requirements; it does not do the owner's elicitation. Findings go
@@ -48,6 +48,9 @@ contradict each other?
 | Untestable | "a convenient UI" | a measurable criterion |
 | Missing trace | no ID / no parent | the ID per the project's scheme |
 
+A measurable criterion carries four fields — criterion, measurement method,
+threshold, environment (`spec-review`); this table only names what to ask for.
+
 ## 4. The reader checklist
 
 **Value**
@@ -81,7 +84,7 @@ contradict each other?
 - Produce the two-list verdict: **what QA can cover now** vs **what is blocked by a
   requirement defect**.
 
-The report format follows `qa-review-artifact` (blockers / warnings / suggestions) —
+The report format follows `qa-review-tc` (blockers / warnings / suggestions) —
 but the object is the requirements package, not a test case. Never edit the
 requirements without an explicit request; at most — a proposed diff in the chat.
 
@@ -94,7 +97,7 @@ The **Citation** column is mandatory — the top source file + section + the con
 source scenarios (+ the AC number where relevant) + the fragment
 (`qa-failure-triage`). A missing spec file is stated **in addition**; an empty
 citation or a chapter number without a scenario is a defect of the report itself.
-Questions enter the open-questions registry (`qa-update-ba-open-questions`).
+Questions enter the open-questions registry (`qa-requirement-questions`).
 
 Verdict: ready for test design / needs the requirement owner's rework.
 

@@ -1,44 +1,37 @@
 ---
 name: qa-nfr-analyst
-description: NFR analysis per ISO/IEC 25010 with measurable criteria — performance, security, usability, reliability, maintainability, portability. Use when non-functional quality characteristics need testable criteria; requirements authoring belongs to the analyst role.
+description: NFR analysis per ISO/IEC 25010 with measurable criteria — performance, security, usability, reliability, maintainability, portability. Use when non-functional quality characteristics need testable criteria; requirements authoring belongs to the analyst role, executable security and accessibility tests belong to qa-nfr-test-writer.
 ---
 
-# QA NFR Analyst
+# NFR analyst
+
+Analyze and document non-functional requirements per ISO/IEC 25010: transform
+stakeholder expectations into testable NFR criteria — each carrying four fields
+(criterion, measurement method, threshold, environment — the model is
+`spec-review`'s; "fast" and "reliable" are wishes, not criteria).
 
 ## The project's requirements
 
-Measurable NFR only — do not invent requirements from this skill. Where the project
-keeps its NFRs (constraints documents, a glossary, the requirements package), work
-from those sources. A gap becomes a question to the requirement owner through
-`qa-update-ba-open-questions`, with the source citation per `qa-failure-triage`.
+Measurable NFR only — do not invent requirements from this skill. Where the
+project keeps its NFRs (constraints documents, a glossary, the requirements
+package), work from those sources. A gap becomes a question to the requirement
+owner through `qa-requirement-questions`, with the source citation per
+`qa-failure-triage`.
 
-## Purpose
-
-Analyze and document non-functional requirements (NFRs) per ISO/IEC 25010 quality characteristics. Transform stakeholder expectations into testable NFR specifications with measurable criteria, measurement methods, and acceptance thresholds.
-
-## ISO 25010 Quality Characteristics
+## ISO 25010 quality characteristics
 
 | Characteristic | Sub-Characteristics |
 |----------------|---------------------|
 | **Performance Efficiency** | Time behavior, resource utilization, capacity |
 | **Security** | Confidentiality, integrity, non-repudiation, accountability, authenticity |
-| **Usability** | Appropriateness recognizability, learnability, operability, user error protection, accessibility |
+| **Usability** | Learnability, operability, user error protection, accessibility |
 | **Reliability** | Maturity, availability, fault tolerance, recoverability |
 | **Maintainability** | Modularity, reusability, analysability, modifiability, testability |
 | **Portability** | Adaptability, installability, replaceability |
 
-See `references/iso-25010-model.md` for full definitions and measurement examples.
+Full definitions and measurement examples — `references/iso-25010-model.md`.
 
-## Defining Testable Criteria
-
-For each characteristic, define:
-
-1. **Criterion:** Specific, measurable statement (e.g., "API response time p95 ≤ 500ms")
-2. **Measurement method:** How to verify (load test, static analysis, manual inspection)
-3. **Target/threshold:** Acceptable value or range
-4. **Environment:** Conditions under which measurement applies
-
-### Example by Characteristic
+## Example criteria
 
 | Characteristic | Testable Criterion | Measurement Method |
 |----------------|-------------------|-------------------|
@@ -51,133 +44,47 @@ For each characteristic, define:
 
 ## Accessibility (WCAG 2.2)
 
-Use `references/wcag-checklist.md` for the full success criteria checklist.
-
-### Levels
-
-- **Level A:** Minimum; required for basic accessibility
-- **Level AA:** Common target; addresses major barriers
-- **Level AAA:** Enhanced; highest conformance
-
-### Key Checkpoints
-
-- 1.1.1 Non-text content (alt text)
-- 1.3.1 Info and relationships (semantic structure)
-- 1.4.3 Contrast (minimum 4.5:1)
-- 2.1.1 Keyboard (all functionality)
-- 2.4.7 Focus visible
-- 4.1.2 Name, role, value (ARIA)
+The full success-criteria checklist with per-criterion checkpoints —
+`references/wcag-checklist.md` (the owner of the checkpoint texts). Levels: A
+minimum, AA the common target, AAA specialized contexts. Key checkpoints for
+criteria work: 1.4.3 contrast, 2.1.1 keyboard, 2.4.7 focus visible, 4.1.2
+name-role-value.
 
 ## Security (OWASP WSTG)
 
-Use `references/owasp-wstg-baseline.md` for baseline scenarios.
+The baseline scenario catalog — `references/owasp-wstg-baseline.md` (WSTG
+chapters 4.1–4.11 with the minimum baseline set). The executable scenarios with
+code — `qa-nfr-test-writer` `references/owasp-top10.md`. Baseline coverage for
+criteria work: injection, authentication, session management, access control,
+cryptography, error handling.
 
-### Baseline Categories
+## Performance
 
-| Category | Coverage |
-|----------|----------|
-| **Injection** | SQL, NoSQL, OS, LDAP, XSS |
-| **Authentication** | Credential strength, lockout, MFA |
-| **Session Management** | Token handling, timeout, fixation |
-| **Access Control** | IDOR, privilege escalation, CORS |
-| **Cryptography** | TLS, hashing, key management |
-| **Error Handling** | Stack traces, info disclosure |
+For SLA definitions — the template in `references/nfr-templates.md` (p50/p95/
+p99, throughput, error rate, availability with a measurement window).
 
-## Performance (SLA Template)
+## Output
 
-Use this template for SLA definitions:
-
-```
-Response Time:
-  - p50: ≤ {value}ms
-  - p95: ≤ {value}ms
-  - p99: ≤ {value}ms
-
-Throughput:
-  - Requests/second: ≥ {value}
-  - Concurrent users: ≥ {value}
-
-Error Rate:
-  - Target: ≤ {value}%
-  - Under load: ≤ {value}%
-
-Availability:
-  - Target: ≥ {value}% (e.g., 99.9%)
-  - Measurement window: 30 days rolling
-```
-
-## Output Format
-
-Produce an **NFR Specification Document** with:
-
-```
-1. Introduction
-   - Purpose, scope, definitions
-
-2. Quality Requirements by Characteristic
-   [NFR-PERF-001] Response Time
-   Criterion: API p95 ≤ 500ms
-   Measurement: Load test, k6
-   Target: 500ms
-   Environment: Staging, 100 concurrent users
-
-   [NFR-SEC-001] Injection Resistance
-   Criterion: No SQL/NoSQL injection
-   Measurement: OWASP ZAP, manual
-   Target: Zero findings
-   ...
-
-3. Accessibility (WCAG 2.2)
-   - Level: AA
-   - Checklist: [reference to wcag-checklist.md]
-
-4. Security Baseline (OWASP WSTG)
-   - Scenarios: [reference to owasp-wstg-baseline.md]
-
-5. SLA Summary
-   - Response time, throughput, availability
-```
+An NFR specification document — the outline and the `NFR-{CHAR}-{nnn}` ID
+convention in `references/nfr-templates.md`. Every criterion carries the four
+fields; every NFR has a unique ID.
 
 ## Scope
 
-**Can do (autonomous):**
-- Analyze NFRs from requirements docs, stakeholder input, or code
-- Generate NFR specification with testable criteria
-- Map to ISO 25010 characteristics
-- Produce WCAG 2.2 and OWASP WSTG checklists
-- Define SLA templates
-- Call qa-diagram-generator for quality model diagrams
-
-**Cannot do (requires confirmation):**
-- Change business-defined SLAs or compliance targets
-- Override stakeholder accessibility/security decisions
-
-**Will not do (out of scope):**
-- Execute load tests or security scans
-- Implement fixes for NFR violations
-- Deploy or modify production systems
-
-## MCP Tools Used
-
-- **Sequential Thinking MCP:** for decomposing complex NFRs into testable criteria (optional — without it, decompose directly; nothing here depends on the MCP).
-
-## Quality Checklist
-
-- [ ] Every NFR has a unique ID (NFR-{CHAR}-{number})
-- [ ] All criteria are measurable (no vague terms)
-- [ ] Measurement method specified for each criterion
-- [ ] Thresholds/targets are explicit
-- [ ] WCAG level (A/AA/AAA) specified if accessibility applies
-- [ ] OWASP WSTG baseline referenced if security applies
-- [ ] SLA template filled with concrete values
-- [ ] No duplicate or conflicting criteria
+Can do: analyze NFRs from requirements docs, stakeholder input, or code;
+produce the specification with testable criteria; define SLAs. Requires
+confirmation: changing business-defined SLAs or compliance targets; overriding
+stakeholder accessibility/security decisions. Will not do: execute load tests
+or security scans (they belong to the writers and the user), implement fixes
+for NFR violations. Sequential Thinking MCP is optional for decomposing complex
+NFRs — without it, decompose directly; nothing here depends on the MCP.
 
 ## Troubleshooting
 
-| Symptom | Likely Cause | Fix |
+| Symptom | Likely cause | Fix |
 |---------|--------------|-----|
 | Vague NFRs ("fast", "secure") | Stakeholder language | Ask for quantifiable targets; suggest industry benchmarks |
-| Conflicting targets | Multiple stakeholders | Use Sequential Thinking to decompose; flag for prioritization |
+| Conflicting targets | Multiple stakeholders | Decompose; flag for prioritization |
 | Missing measurement method | Criterion not testable | Add tool/method (k6, ZAP, axe-core, etc.) |
 | WCAG level unclear | Accessibility scope undefined | Default to AA; ask if AAA needed |
-| OWASP scope too broad | Full WSTG is large | Use baseline scenarios; expand per risk assessment |
+| OWASP scope too broad | Full WSTG is large | Use the baseline set; expand per risk assessment |

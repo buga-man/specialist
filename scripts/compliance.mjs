@@ -419,6 +419,23 @@ export function descriptionHygieneFindings(name, parsed) {
   return findings;
 }
 
+/** The donor skeleton: a "## Trigger Phrases" section duplicates what the description
+ *  already carries ("Use when …"), and the two surfaces drift apart. The triggers live
+ *  in the description — the section is banned from the skill surface. */
+export function donorSkeletonFindings(files) {
+  const findings = [];
+  for (const { rel, text, skill } of files) {
+    if (!skill) continue;
+    const lines = String(text ?? "").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (/^#{2,3}\s+Trigger Phrases\s*$/.test(lines[i])) {
+        findings.push(`${rel}:${i + 1}: a "Trigger Phrases" section — the triggers live in the description, not in a duplicated section`);
+      }
+    }
+  }
+  return findings;
+}
+
 /** Every markdown file under skills/, repo-relative — the corpus the language gate
  *  scans. */
 function corpusMarkdownFiles() {
@@ -613,6 +630,9 @@ function main() {
   // The corpus language gate — see corpusLanguageFindings: English corpus, no
   // customer tokens, over every markdown file the plugin ships.
   findings.push(...corpusLanguageFindings(corpusMarkdownFiles()));
+
+  // The donor skeleton gate — the triggers live in the description.
+  findings.push(...donorSkeletonFindings(corpusMarkdownFiles()));
 
   // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
   // that regenerates the roles trees reads the same list.

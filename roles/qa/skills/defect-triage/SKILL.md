@@ -10,7 +10,10 @@ incoming item — an external report (a GitHub issue, a pasted complaint), an in
 finding from `bug-hunt`/`code-review`/`spec-review`/`stand-acceptance` — gets the same
 treatment: verified against the code, checked for what its report is missing, deduped
 against everything filed before it, and classified so routing is mechanical, not
-mood. The output is a triage report and a queue that can be trusted.
+mood. The output is a triage report and a queue that can be trusted. The scope is
+**incoming defects and findings**; a whole test run (a junit corpus) is analyzed by
+`qa-analyze-test-run`, whose six root types and proof grade are deliberately
+finer and different from the queue-level four and the confidence scale here.
 
 ## The untrusted-content rule (read this twice)
 

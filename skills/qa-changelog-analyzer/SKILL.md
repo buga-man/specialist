@@ -1,22 +1,13 @@
 ---
 name: qa-changelog-analyzer
-description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation.
+description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation; the pre-change blast radius belongs to change-impact, and routing the follow-ups into the triage is qa-test-run-triage.
 ---
 
-# QA Changelog Analyzer
+# Changelog analyzer
 
 ## Purpose
 
 Analyze code changes (git diff, commit history, branch comparisons) to determine testing impact. Map changed files to modules/components, identify affected tests, and produce actionable recommendations: **tests to run** (regression scope), **tests to update** (if source changed), and **tests to add** (if new code uncovered).
-
-## Trigger Phrases
-
-- "What tests should I run for this PR?"
-- "Analyze git diff for test impact"
-- "Changelog analysis" / "Change impact report"
-- "Which tests are affected by [branch/commit]?"
-- "Recommend regression scope for [changes]"
-- "Tests to add/update for recent commits"
 
 ## Workflow
 
@@ -87,22 +78,13 @@ See `references/impact-mapping.md` for mapping strategies.
 
 ## Scope
 
-**Can do (autonomous):**
-- Parse git diff (staged, committed, between branches)
-- Map changed files to modules/components
-- Identify affected test files (path, import, or coverage-based)
-- Produce change impact report and regression scope
-- Generate follow-up suggestions for the triage
-
-**Cannot do (requires confirmation):**
-- Run tests or generate coverage (consume existing data)
-- Modify source or test code
-- Exclude files from analysis without justification
-
-**Will not do (out of scope):**
-- Execute tests or deployments
-- Modify git history or branches
-- Override project-specific mapping without config
+Can do: parse git diffs, map changed files to modules, identify affected tests,
+produce the change impact report and the regression scope, suggest follow-ups.
+Requires confirmation: excluding files from the analysis. Will not do: run tests
+or generate coverage (consume existing data), execute deployments, modify git
+history or source code. The change's blast radius before it starts is
+`change-impact`; the stale-test re-verification list after a review is
+`test-design` — this skill owns the diff-to-regression-scope recommendation.
 
 ## Quality Checklist
 
@@ -110,8 +92,6 @@ See `references/impact-mapping.md` for mapping strategies.
 - [ ] Changed files mapped to modules
 - [ ] Affected tests identified (path, import, or coverage)
 - [ ] Regression scope categorized (must/should/optional)
-- [ ] Follow-up suggestions actionable in the triage
-- [ ] No hardcoded paths; respect project structure
 - [ ] Config changes flagged for env validation
 
 ## Troubleshooting

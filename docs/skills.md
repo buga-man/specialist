@@ -1043,7 +1043,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **When:** a new cluster from an analysis; "work cluster C3".
 
-- **Not for:** asking the requirement owner — `qa-update-ba-open-questions`; a tracker ticket — `qa-bug-ticket-creator`.
+- **Not for:** asking the requirement owner — `qa-requirement-questions`; a tracker ticket — `qa-bug-ticket-creator`.
 
 ## qa-failure-triage — one failure vs requirements — the owner-question gate
 
@@ -1057,53 +1057,29 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **Not for:** run-wide analysis — `qa-analyze-test-run`.
 
-## qa-update-ba-open-questions — closed questions to the requirement owner
+## qa-requirement-questions — the question lifecycle to the requirement owner
 
-**Why:** an open-ended "what do you think?" stalls — one closed question per file, forwardable as-is, with options and consequences, gets a decision.
+**Why:** a requirement root dies without a provable decision — one closed question per file, a dated answer protocol, the registry, and the unblock keep the decision auditable.
 
-- **Input → output:** a gated cluster root → `docs/qa/questions/C<N>-Q<nn>.md` + a row in `open-questions.md`.
+- **Input → output:** a gated cluster root → question files + `open-questions.md` rows; the owner's decisions → dated answer protocols, closed rows, unblocked work items.
 
-- **Method:** the forwardability test, the A/B (or in/later/archive) options table with consequences, QA's proposal, the rebuttal line.
+- **Method:** the forwardable closed question (A/B or in/later/archive) with consequences and QA's proposal; only the requirement owner authorizes an answer; the B-variant gates any product or test rewrite.
 
-- **When:** the `qa-failure-triage` gate passed; "draft the question".
+- **When:** the `qa-failure-triage` gate passed; "draft the question", "the analyst answered".
 
-- **Not for:** automation/seed/environment roots — those are QA's own work items.
+- **Not for:** automation/seed/environment roots — QA's own work items; a green test run never settles a question.
 
-## qa-record-ba-answer — the decision protocol that closes questions
+## qa-review-tc — the test-case review — self-check, then a fresh-context reviewer
 
-**Why:** a decision without a recorded protocol is folklore — the question reopens, the requirement edits silently, the test expectations drift.
+**Why:** review cycles burn on blockers a self-check catches, and the author re-reads their own blind spots — two phases in one lifecycle, the second from a fresh context.
 
-- **Input → output:** the owner's decisions → `docs/qa/questions/answers/YYYY-MM-DD.md` + closed registry rows + unblocked work items.
+- **Input → output:** a test case → a chat-only self-check report, then a reviewer report (blockers / warnings / suggestions + the verdict); no files changed.
 
-- **Method:** verbatim choices (A/B or in/later/archive), consequences per answer, what stays open; only the requirement owner (analyst / PO / solution architect) authorizes an answer.
+- **Method:** traceability per `sh-traceability` (ac matches the parent), positive+negative coverage per AC, scenario quality; the second phase adds the contradiction cross-check and the creator/reviewer separation.
 
-- **When:** "the analyst answered", "record the meeting decisions".
+- **When:** "check this TC", "review this TC as a reviewer".
 
-- **Not for:** a green test run — it never settles a question.
-
-## qa-check-tc — the author's self-check of a test case
-
-**Why:** review cycles burn on missing blockers a five-minute self-check catches — an empty parent, AC mismatch, happy-path-only coverage.
-
-- **Input → output:** a test case → a chat-only report (blockers / warnings / suggestions + the verdict).
-
-- **Method:** traceability (ac matches the parent's ACs), completeness (positive + negative/edge per AC), scenario quality, structure.
-
-- **When:** "is this TC ready for review?".
-
-- **Not for:** the independent review — `qa-review-artifact`; it changes no files.
-
-## qa-review-artifact — independent review of a test case — fresh context
-
-**Why:** the author re-reads their own blind spots — a fresh-context reviewer catches the mismatches and contradictions the creator cannot.
-
-- **Input → output:** a test case → a reviewer report (blockers / warnings / suggestions + the verdict); no files changed.
-
-- **Method:** creator/reviewer separation (a fresh session or subagent), coverage misses are always blockers, contradiction cross-check against adjacent specs and decisions.
-
-- **When:** "review this TC as a reviewer".
-
-- **Not for:** specs — `spec-review`; code — `code-review`; the author's own pass — `qa-check-tc`.
+- **Not for:** specs — `spec-review`; product code — `code-review`; test code — `qa-test-reviewer`.
 
 ## sh-traceability — the shared traceability model — parent, DoR, RTM statuses
 
@@ -1153,25 +1129,17 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **Not for:** unit/integration layers — `qa-pytest-writer`.
 
-## qa-accessibility-test-writer — accessibility tests for WCAG 2.2
+## qa-nfr-test-writer — NFR test code — security (OWASP/WSTG, ZAP) and accessibility (WCAG, axe-core)
 
-**Why:** accessibility coverage is skipped without a concrete recipe — the writer produces axe-core/Pa11y/Lighthouse checks per WCAG criterion.
+**Why:** security and accessibility coverage share one workflow — read the qa-nfr-analyst criteria, map the domain IDs, generate the scripts — and one writer keeps that skeleton from forking.
 
-- **Input → output:** pages/components → accessibility test code (ARIA, keyboard, contrast, screen-reader support).
+- **Input → output:** NFR criteria → security scripts + ZAP config + a vulnerability report; accessibility scripts + audit reports + the WCAG compliance matrix.
 
-- **When:** accessibility coverage is wanted.
+- **Method:** the shared five-step workflow; the OWASP Top 10 table with tools; the axe-core/Pa11y/Lighthouse integrations; domain references (owasp-top10, zap-config, wcag-tests, axe-core-patterns, the two best-practices files).
 
-- **Not for:** the quality-attribute analysis itself — `qa-nfr-analyst`.
+- **When:** security or accessibility test coverage is wanted.
 
-## qa-security-test-writer — security tests from OWASP Top 10 and WSTG
-
-**Why:** security testing without a baseline misses the classic classes — the writer covers injection, XSS, CSRF, auth bypass and DAST from the catalog.
-
-- **Input → output:** the app surface → security test code (ZAP and custom scripts).
-
-- **When:** security test coverage is wanted.
-
-- **Not for:** hunting exploitable holes in shipped code — `bug-hunt`.
+- **Not for:** hunting exploitable holes in shipped code — `bug-hunt`; the quality-attribute analysis itself — `qa-nfr-analyst`.
 
 ## qa-visual-regression-writer — visual regression tests — screenshots and baselines
 
@@ -1227,7 +1195,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **When:** requirements arrive and tests must be designed against them.
 
-- **Not for:** reviewing a test case — `qa-review-artifact`; accepting an implementation — `stand-acceptance`; authoring requirements — the analyst role.
+- **Not for:** reviewing a test case — `qa-review-tc`; criterion verdicts on an implementation — `spec-review`; live-stand acceptance — `stand-acceptance`; authoring requirements — the analyst role.
 
 ## qa-test-reviewer — code review for test code — with the merge verdict
 

@@ -1,23 +1,13 @@
 ---
 name: qa-test-reviewer
-description: Code review for test code — structure, assertion quality, coverage alignment, anti-patterns, and a code-smell catalog with before/after examples, ending in a ready-for-merge verdict. Use when test code needs a review; product code belongs to code-review.
+description: Code review for test code — structure, assertion quality, coverage alignment, anti-patterns, and a code-smell catalog with before/after examples, ending in a ready-for-merge verdict. Use when test code needs a review; product code belongs to code-review, and the test-case document review is qa-review-tc.
 ---
 
-# QA Test Reviewer
+# Test code reviewer
 
 ## Purpose
 
 Perform code review on test files to assess quality, identify anti-patterns, and recommend improvements. Analyzes test structure, assertion quality, coverage alignment, naming conventions, and mocking correctness. Produces a structured review report with severity ratings and suggested fixes.
-
-## Trigger Phrases
-
-- "Review my test code" / "Code review for tests"
-- "Analyze test quality" / "Test code quality review"
-- "Find test anti-patterns" / "Test code smells"
-- "Review [test file] for best practices"
-- "Improve test assertions" / "Fix test structure"
-- "Test coverage alignment check"
-- "DRY vs DAMP in tests"
 
 ## Review Criteria
 
@@ -112,21 +102,11 @@ not a second review:
 
 ## Scope
 
-**Can do (autonomous):**
-- Review test files for structure, assertions, anti-patterns
-- Produce review report with severity and suggested fixes
-- Reference anti-patterns catalog and review checklist
-- Suggest refactors with before/after examples
-
-**Cannot do (requires confirmation):**
-- Apply fixes directly to test code (review only; user applies)
-- Change test framework or migrate tests
-- Override organizational coding standards
-
-**Will not do (out of scope):**
-- Modify production/application code
-- Execute tests or generate coverage (consume existing reports)
-- Implement fixes; this skill reviews and recommends only
+Can do: review test files for structure, assertions, anti-patterns; produce the
+severity-graded report with suggested fixes. Requires confirmation: applying
+fixes directly to test code (review only). Will not do: modify production
+application code, execute tests, implement fixes — this skill reviews and
+recommends only. The test-case **document** review is `qa-review-tc`.
 
 ## References
 
@@ -140,10 +120,6 @@ not a second review:
 - [ ] All review criteria from checklist applied
 - [ ] Issues mapped to code smell catalog where applicable
 - [ ] Severity assigned per impact (Critical/High/Medium/Low)
-- [ ] Suggested fixes include before/after when helpful
-- [ ] Report follows template format
-- [ ] No hardcoded secrets in examples
-- [ ] Traceability preserved (test case IDs, requirement links)
 - [ ] The hygiene pass ran (principles, secrets, linter) and the merge verdict is stated
 
 ## Troubleshooting

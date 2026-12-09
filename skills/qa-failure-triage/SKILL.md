@@ -3,13 +3,19 @@ name: qa-failure-triage
 description: Single-failure triage against requirements — decide whether a failure or a discrepancy is a requirements question, compare the three layers, grade the evidence, and frame the closed decision for the requirement owner. Use when one failed test or one product-vs-spec mismatch needs a verdict. Run-wide cluster analysis belongs to qa-analyze-test-run; incoming defect reports belong to defect-triage.
 ---
 
-# Skill: qa-failure-triage
+# Failure triage (one failure vs the requirements)
 
 The scope of this skill is **one failure / one discrepancy** — not the run pipeline.
 The framework's artifacts live under `docs/qa/` (cluster cards in `docs/qa/clusters/`,
 questions in `docs/qa/questions/`). On first triage work in a project, ask the user
 where its requirement sources live and whether it keeps its own artifact layout;
 record the answer in the session report, not in this skill.
+
+The scales here and in `defect-triage` are deliberately different: this proof grade
+is about the evidence behind a requirements question; `defect-triage`'s confidence
+scale grades defect reproducibility at queue level, and its root-cause classes are
+the queue-level four — the run analysis (`qa-analyze-test-run`) distinguishes six
+root types.
 
 ## The gate — is this a requirements question?
 
@@ -91,10 +97,9 @@ and no locators.
 
 The question record carries, in order:
 
-1. The fact (environment / run / test / cluster + N fail) + the proof grade —
-   confirmed (≥3 independent sources) / unconfirmed (2) / suspicion (1); a source is
-   a method or an attempt of observation, not an artifact (junit + trace + screenshot
-   of one run = **1** source); at least three evidence items listed briefly.
+1. The fact (environment / run / test / cluster + N fail) + the proof grade (the
+   evidence grading of `qa-analyze-test-run` — independent sources, not artifacts);
+   at least three evidence items listed briefly.
 2. The citation — file + section + **the source scenario** + the quote; otherwise
    "not found" + the contour; "the spec is missing" as a separate line, if relevant.
 3. The discrepancy in one sentence.
@@ -119,7 +124,7 @@ Compact record in the card and the question files:
 
 | Axis | Values | Meaning |
 |---|---|---|
-| Proof | confirmed (≥3) / unconfirmed (2) / suspicion (1) | the evidence grade |
+| Proof | confirmed / unconfirmed / suspicion — `qa-analyze-test-run` | the evidence grade |
 | Authority | QA hypothesis / owner decision received | whether the question is settled by the owning role |
 | Goal impact | `blocking` / `deferral-candidate` / `deferred-accepted` / `not-applicable` | the second triage axis |
 | Coverage claim (about an AC or a feature, not the cluster) | within coverage / limited / unstable N% / not checked | the wording bands of `qa-analyze-test-run` |
@@ -139,5 +144,5 @@ architect; the project may name others through the user). Allowed meanwhile: ski
 a reason, a missing-prerequisite gate. Mark automation/seed workarounds as
 workarounds — they are not the canon.
 
-A question is settled only by a recorded answer (`qa-record-ba-answer`), never by a
-green test run and never by "we did it this way in the automation".
+A question is settled only by a recorded answer (`qa-requirement-questions`), never
+by a green test run and never by "we did it this way in the automation".

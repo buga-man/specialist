@@ -1,24 +1,13 @@
 ---
 name: qa-data-factory
-description: Generate realistic test data — fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments. Use when test data must be produced or refreshed.
+description: Generate realistic test data — fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments. Use when test data must be produced or refreshed; the per-test fixture patterns inside generated test code belong to the writer skills (qa-pytest-writer, qa-playwright-py-writer).
 ---
 
-# QA Data Factory
+# Test data factory
 
 ## Purpose
 
 Generate realistic, consistent, and reproducible test data for automated and manual testing. Supports fixtures (static JSON/YAML), factory patterns (dynamic generation with overrides), faker-based seeds (realistic random data), and builder patterns (fluent API for complex objects). Produces fixtures, factory classes, seed scripts, and data cleanup utilities.
-
-## Trigger Phrases
-
-- "Generate test data for [entity type]"
-- "Create fixtures for [Users/Products/Orders]"
-- "Factory pattern for test data"
-- "Faker-based seed data"
-- "Test data builder for [complex object]"
-- "Realistic test data with locale [en_US/de_DE]"
-- "Seed script for test database"
-- "Data cleanup utilities for tests"
 
 ## Data Generation Approaches
 
@@ -81,22 +70,13 @@ See `references/faker-guide.md` for usage patterns.
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate fixtures, factories, seed scripts for specified entities
-- Use Faker/faker-js for realistic locale-aware data
-- Produce TypeScript (fishery, factory.ts) and Python (factory_boy, Faker) code
-- Create data cleanup utilities
-- Reference factory-patterns and faker-guide
-
-**Cannot do (requires confirmation):**
-- Add new dependencies without approval
-- Modify production schemas or migrations
-- Generate data for proprietary/restricted formats
-
-**Will not do (out of scope):**
-- Execute seed scripts or modify databases directly
-- Generate production data or PII
-- Bypass data validation or security constraints
+Can do: generate fixtures, factories, seed scripts, cleanup utilities (TS and
+Python stacks, faker-based). Requires confirmation: new dependencies; touching
+production schemas or migrations; restricted data formats. Will not do: execute
+seed scripts or modify databases directly, generate production data or real PII.
+The per-test fixture patterns inside generated test code belong to the writer
+skills (`qa-pytest-writer`, `qa-playwright-py-writer`) — this skill owns the
+data strategy and the seeded factories.
 
 ## References
 

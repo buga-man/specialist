@@ -35,19 +35,21 @@ its negative space (what belongs to the neighboring skill).
 metrics, root clusters, evidence grades), `qa-test-run-triage` (the placement
 orchestrator), `qa-fail-cluster` (one cluster = one root = one decision),
 `qa-failure-triage` (one failure vs requirements — the owner-question gate),
-`qa-update-ba-open-questions` (closed questions to the requirement owner),
-`qa-record-ba-answer` (the decision protocol that closes them). Artifact home:
-`docs/qa/` — run analyses in `runs/`, cards in `clusters/`, questions in `questions/`.
+`qa-requirement-questions` (the question lifecycle — file, answer protocol,
+close, unblock), `qa-bug-ticket-creator` (the defect matures into a ticket).
+Artifact home: `docs/qa/` — run analyses in `runs/`; the other dated QA reports
+(gaps, triage) flat under `docs/qa/`; cards in `clusters/`, questions in
+`questions/`.
 
 **Requirement verification** — `qa-verify-requirements` (the static pass over a
 requirements package before test design; findings become questions, not edits).
 
-**Reviewers** — `qa-check-tc` (the author's self-check of a test case),
-`qa-review-artifact` (the independent TC review, fresh context), `qa-test-reviewer`
+**Reviewers** — `qa-review-tc` (the test-case review in two phases — the author's
+self-check, then the fresh-context reviewer), `qa-test-reviewer`
 (code review for test code, ending in the merge verdict).
 
-**Writers** — `qa-pytest-writer`, `qa-playwright-py-writer`,
-`qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`,
+**Writers** — `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`
+(security + accessibility from the NFR criteria), `qa-visual-regression-writer`,
 `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector` — from
 cases to code, and from live apps or UI artifacts to cases.
 
