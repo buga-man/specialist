@@ -1,7 +1,11 @@
 # The final report
 
 The report the executor writes after the last task — a human or the next session
-reads only this list. State what was implemented (tasks, commits), then:
+reads only this list. It runs the report core (the report contract v2): the
+implemented state (tasks, commits) is the **Summary** slot; **Findings** holds the
+decisions, ambiguous readings, deviations, and amendments; **Verdict** has no scale —
+the merge evidence is the terminal fact; **Next actions** holds the unproven tests and
+the self-review notes as the reviewer's starting points:
 
 - **Touched surface** — what the change reaches beyond its obvious paths, and where
   regression risk now sits: shared modules and helpers touched, contracts their

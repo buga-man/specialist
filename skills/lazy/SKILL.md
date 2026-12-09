@@ -56,9 +56,15 @@ Take the first rung that fully works:
 
 ## Report
 
-End with one or two lines: what you skipped, what you did not check, and any risk the
-user must know. If you built the spec's request deliberately smaller than a straightforward
-reading suggests — say so explicitly. That is the user's call to confirm, not yours to bury.
+The exit runs the report core (the report contract v2):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+At this size the core collapses to one or two lines — the Summary line (what you
+skipped, what you did not check) and the Next actions line (any risk the user must
+know). If you built the spec's request deliberately smaller than a straightforward
+reading suggests — say so explicitly. That is the user's call to confirm, not yours
+to bury.
 
 ---
 

@@ -103,11 +103,15 @@ and why each fell.
 ## 5. Verify and report
 
 The full suite, then the after-pass: the actual diff against the approved move list,
-everything outside it justified or reverted. The report carries what
-`references/execution.md` lists — the moves and their commits, the contract inventory
-with `surface: unchanged` or the approved deltas, the characterization tests by name,
-the bugs and out-of-scope findings (for `root-cause` or the next session), the declined
-candidates, what was not verified.
+everything outside it justified or reverted. The report rides with the branch (chat) and
+runs the report core (the report contract v2, `references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+The slot mapping lives in `references/execution.md` — the moves and their commits, the
+contract inventory with `surface: unchanged` or the approved deltas, the characterization
+tests by name, the bugs and out-of-scope findings (for `root-cause` or the next session),
+the declined candidates, what was not verified.
 
 ## The gate — whether you may edit
 
