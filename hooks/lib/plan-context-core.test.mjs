@@ -29,6 +29,14 @@ function project(files = {}) {
   return dir;
 }
 
+/** A project fixture that is also a git repository — a `.git` directory is all the
+ *  bootstrap advisory checks for. */
+function gitProject(files = {}) {
+  const dir = project(files);
+  mkdirSync(join(dir, ".git"), { recursive: true });
+  return dir;
+}
+
 const APP = "---\nstatus: approved\n---\n";
 
 const PLAN = [
@@ -167,11 +175,29 @@ test("onboarding: names only what is missing", () => {
   assert.ok(!t2.includes("no documentation index"));
 });
 
-test("onboarding: off, a missing .spec-gate and the full set — silence", () => {
+test("onboarding: off and the full set — silence", () => {
   assert.equal(buildPlanContext(project({ ".spec-gate": "off\n" })), null);
-  assert.equal(buildPlanContext(project({})), null);
   const full = project({ ".spec-gate": "soft\n", "CODESTYLE.md": "x", ".kbindex/index.json": "{}" });
   assert.equal(buildPlanContext(full), null);
+});
+
+test("bootstrap advisory: a git repository with no .spec-gate gets one line", () => {
+  const text = buildPlanContext(gitProject({}));
+  assert.ok(text, "an un-bootstrapped git repository gets the advisory");
+  assert.match(text, /^Bootstrap:/);
+  assert.ok(text.includes("bootstrap skill"));
+  assert.ok(!text.includes("\n"), "the advisory is a single line");
+});
+
+test("bootstrap advisory: any .spec-gate silences it — onboarding takes over", () => {
+  assert.equal(buildPlanContext(gitProject({ ".spec-gate": "off\n" })), null);
+  const text = buildPlanContext(gitProject({ ".spec-gate": "soft\n" }));
+  assert.ok(text.includes("Onboarding:"));
+  assert.ok(!text.includes("Bootstrap:"));
+});
+
+test("bootstrap advisory: silence outside a git repository", () => {
+  assert.equal(buildPlanContext(project({})), null);
 });
 
 test("onboarding with an open plan: orientation and onboarding together", () => {
