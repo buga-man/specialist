@@ -891,11 +891,12 @@ permission and the count, and `.spec-gate`'s `scouts: <N>` pin can answer it sta
 
 **Why:** the framework reads config files and writes to known directories; a fresh
 repository has none of them. The skill surveys what exists, proposes the gap list,
-creates the confirmed pieces — and migrates legacy documentation under one rule:
-port the content, never rewrite its meaning.
+creates and runs the confirmed pieces — and migrates legacy documentation under one
+rule: port the content, never rewrite its meaning.
 
 - **Input → output:** a repository → `.spec-gate`, `docs/specs/` + `docs/plans/`,
-  `CODESTYLE.md` (via codestyle), optionally `.suite-gate` and `.kbindex/`.
+  `CODESTYLE.md` (the codestyle generate flow, written uncommitted), the kb-index
+  build, optionally `docs/decisions/` (skeleton only) and `.suite-gate`.
 - **Idempotent and confirmed:** a second run creates nothing; every piece is proposed
   with a one-line why and created only after the user confirms; existing files are
   echoed, never overwritten; no commits — files land in the working tree.
