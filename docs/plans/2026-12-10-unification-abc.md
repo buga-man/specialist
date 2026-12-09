@@ -147,9 +147,14 @@ status: approved
 
 ### Task C4 — Смерж feat/codemap
 
-### Task C4 — Смерж feat/codemap
-
 - Files: `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `skills/change-impact/SKILL.md`, `docs/skills.md`, `README.md`, `package.json`, `plugin.json`, `.claude-plugin/plugin.json`, `.zcode-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `skills/role-qa/SKILL.md`
+- Done: интеграция оказалась верификацией, а не мержем — feat/codemap УЖЕ в мейне (PR #41, 844c5c8;
+  память «НЕ смёржено» была протухшей), ветка — предок feat/unification-abc, `git merge` → "Already
+  up to date". 10 коммитов ветки трогали только skills/change-impact/ (+1915 строк, 9 файлов);
+  compliance.mjs и docs/skills.md ветка не трогала — предсказанный стич был вакуумным. Верификация:
+  diff change-impact vs ветке пуст; 39 codemap-тестов зелёные; npm test 1082/1082; compliance
+  «60 skills, 4 roles»; --fix — нулевой дифф дерева. Семантический слой и arch-review wiring —
+  НЕ в этой волне (отдельный план).
 - git merge feat/codemap в эту ветку; конфликты (ожидаемы: version-манифесты, compliance.mjs,
   change-impact, docs/skills.md, зеркала) — разрешать git checkout --ours/--theirs + ручной stitch;
   после мержа: npm test, compliance, dogfood-пробы codemap. Семантический слой и arch-review
