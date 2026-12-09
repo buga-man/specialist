@@ -439,8 +439,8 @@ conventions (`docs/qa/`, explicit user asks); English throughout; the de-identif
 norm is now a compliance gate. Each skill's description carries its negative space.
 Full catalog — `docs/skills.md`; the role card — `role-qa` §The merged QA toolkit.
 
-- Run triage: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-update-ba-open-questions`, `qa-record-ba-answer`, `qa-check-tc`, `qa-review-artifact`.
+- Run triage: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-bug-ticket-creator`.
 - Requirement verification: `qa-verify-requirements`. Test review: `qa-test-reviewer`.
-- Writers: `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`.
+- Writers: `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`.
 - Utilities: `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
 - Shared models: `sh-traceability` (traceability model), `sh-tracker` (tracker and commit discipline).

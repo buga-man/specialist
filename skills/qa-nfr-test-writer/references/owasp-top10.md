@@ -1,6 +1,6 @@
 # OWASP Top 10 Test Scenarios and Example Code
 
-Test scenarios and example test code for each OWASP Top 10 (2021) category. Use with qa-security-test-writer for generating security tests.
+Test scenarios and example test code for each OWASP Top 10 (2021) category. Use with qa-nfr-test-writer for generating security tests.
 
 ---
 
