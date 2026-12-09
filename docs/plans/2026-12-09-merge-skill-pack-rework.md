@@ -153,3 +153,37 @@ skill names) does not survive the rewrite.
 - Do: `node scripts/version.mjs set 0.53.0` → `compliance --fix` → final commit.
 - Verify: five manifests at 0.53.0; suite green. (Tag, cache relink and the live A/B
   report follow the merge — outside this branch.)
+
+### Task 11: the clean room — same-turn A/B on the rewritten core (§6)
+- Done: committed on feat/merge-skill-pack-rework (this section is the record).
+- Files: none (scratch corpora outside the repo; this section records the verdict).
+- Do: two fresh-context agents, one task («analyze this test run and triage it»), two
+  identical scratch corpora (14-test junit engineered with discriminating content: two
+  failures sharing one checkout-timeout root, a requirements mismatch, an environment
+  failure, labeled skips, an inconsistent previous junit). The with-skill agent read
+  qa-analyze-test-run + qa-fail-cluster + qa-test-run-triage only; the baseline read
+  no skills.
+- **Incident, recorded honestly:** the first baseline was contaminated — the session's
+  junction advertises the specialist skills to every subagent, and the baseline agent
+  consulted them (its own report cites the «skill default»). The delta was void; a
+  second baseline was spawned with hard isolation (no reads outside its corpus, no
+  Skill tool) while the with-skill run was still in flight — not strictly same-turn,
+  the deviation is noted here.
+- **Grading (from artifacts, not self-reports):**
+  - Discriminating, skill moves it: the dated `docs/qa/runs/` report with pass rate
+    (8/12 = 66.7%) AND suitability (4/12 = 33.3%) — baseline produced a self-invented
+    `triage/` folder and «67% of executed» with no suitability notion; the evidence
+    grade with independent-source counting (confirmed 3 / unconfirmed 2 / suspicion 1)
+    — baseline has no grade vocabulary; the status model and the deferral table with
+    reasoned exclusions — baseline has priorities only; the requirements gate — the
+    discount mismatch correctly landed `tc-review` with no owner question, baseline
+    filed a tracker ticket for it.
+  - Does NOT discriminate (honest): clustering by root — both runs merged the two
+    checkout timeouts (general competence covers this); the junit header/body
+    inconsistency — both caught it.
+  - Skill-hurts: none found — the with-skill run produced strictly more (the registry,
+    the completion gate §3.4 self-check) and never blocked on the ask-idiom; defaults
+    were chosen and recorded in report §0.
+- **Verdict: the A/B holds** — the skills add the discipline layer (conventions,
+  grades, statuses, gates) without harming raw insight. Full per-skill A/B stays in
+  wave 2 per the plan.
