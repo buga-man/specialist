@@ -32,7 +32,10 @@
  *      customer/project tokens (the de-identification norm, made mechanical after the
  *      merged pack carried both past every other gate); the frontmatter schema is
  *      name+description only, and the description — the autoload trigger surface —
- *      carries no ": " (the trap that bit a host before).
+ *      carries no ": " (the trap that bit a host before) and stays under the 1024
+ *      corpus cap; every family-prefixed name a SKILL.md mentions is a skill the
+ *      roles map knows, and every backticked `references/<file>.md` target exists
+ *      on some skill in the corpus — the corpus cannot lie.
  *
  * Version sync across the host manifests is enforced by hooks/lib/hooks-manifest.test.mjs
  * (npm test) and deliberately not duplicated here.
@@ -403,8 +406,10 @@ export function corpusLanguageFindings(files) {
 /** The description hygiene: the skill schema is name+description only — any other
  *  frontmatter key is a foreign schema (the merged pack carried `type: prompt/flow`),
  *  and the description value carries no ": " — hosts parse that surface, and a colon
- *  inside has broken skill loading before. Takes the parseFrontmatterStrict result.
- *  Cyrillic here is corpusLanguageFindings's business, not this check's. */
+ *  inside has broken skill loading before. The length cap closes the loop validateSkill
+ *  already enforces: the description is the autoload trigger, and a bloated one is
+ *  dead context every host pays for on every session. Takes the parseFrontmatterStrict
+ *  result. Cyrillic here is corpusLanguageFindings's business, not this check's. */
 export function descriptionHygieneFindings(name, parsed) {
   const findings = [];
   for (const key of Object.keys(parsed.data)) {
@@ -415,6 +420,11 @@ export function descriptionHygieneFindings(name, parsed) {
   const description = parsed.data.description ?? "";
   if (description.includes(": ")) {
     findings.push(`${name}: the description value carries ": " — rephrase with an em dash`);
+  }
+  if (description.length > MAX_DESCRIPTION) {
+    findings.push(
+      `${name}: the description is ${description.length} chars — the corpus cap is ${MAX_DESCRIPTION}`,
+    );
   }
   return findings;
 }
@@ -436,6 +446,61 @@ export function donorSkeletonFindings(files) {
   return findings;
 }
 
+/** The corpus cannot lie about skill names: a SKILL.md that backticks a family-prefixed
+ *  token (`qa-`/`sh-`/`role-*`) is naming a skill the reader will look for — dispatch
+ *  suggestions, delegation targets — and a name that resolves to nothing routes work
+ *  nowhere (the same lie validateRouter bans in dispatch, made corpus-wide: hand edits
+ *  and merges have renamed skills before). Tokens outside the family namespace (pytest,
+ *  wip, docs) are not skill names and are skipped by shape, like the router skips its
+ *  host terms. `files` — [{rel, text, skill}] (skill=true for SKILL.md); `known` — the
+ *  knownSkills() list. Returns findings with file:line. */
+export function corpusSkillNameFindings(files, known) {
+  const findings = [];
+  const knownSet = new Set(known);
+  const isFamily = (t) => t.startsWith("qa-") || t.startsWith("sh-") || t.startsWith("role-");
+  for (const { rel, text, skill } of files) {
+    if (!skill) continue;
+    const lines = String(text ?? "").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      for (const m of lines[i].matchAll(/`([^`]+)`/g)) {
+        const token = m[1];
+        if (!/^[a-z][a-z0-9-]*$/.test(token) || token.startsWith("specialist")) continue;
+        if (!isFamily(token) || knownSet.has(token)) continue;
+        findings.push(`${rel}:${i + 1}: \`${token}\` — a family-prefixed name that is not a skill (the corpus cannot lie)`);
+      }
+    }
+  }
+  return findings;
+}
+
+/** The reference targets exist: a SKILL.md that backticks `references/<file>.md` sends
+ *  the reader to a file, and a dangling pointer is a silent dead end — the file was
+ *  renamed or deleted and every mention of it rotted. The resolver is corpus-wide on
+ *  purpose: cross-skill mentions (qa-nfr-test-writer pointing at qa-nfr-analyst's
+ *  checklist) are legal doctrine sharing, so a basename carried by ANY skill resolves.
+ *  `files` — [{rel, text, skill}] (skill=true for SKILL.md); `basenames` — every
+ *  reference basename that exists across the corpus (corpusReferenceBasenames()).
+ *  Returns findings with file:line. */
+export function corpusReferenceTargetFindings(files, basenames) {
+  const findings = [];
+  const known = new Set(basenames);
+  for (const { rel, text, skill } of files) {
+    if (!skill) continue;
+    const lines = String(text ?? "").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      for (const m of lines[i].matchAll(/`([^`]+)`/g)) {
+        const token = m[1];
+        if (!/^references\/[a-z0-9-]+\.md$/.test(token)) continue;
+        const name = token.slice("references/".length);
+        if (!known.has(name)) {
+          findings.push(`${rel}:${i + 1}: \`references/${name}\` — no skill in the corpus carries this reference file`);
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 /** Every markdown file under skills/, repo-relative — the corpus the language gate
  *  scans. */
 function corpusMarkdownFiles() {
@@ -451,6 +516,24 @@ function corpusMarkdownFiles() {
   };
   walk(join(REPO_ROOT, "skills"), "");
   return out;
+}
+
+/** Every reference basename that exists anywhere in the corpus — the resolver's
+ *  whitelist for corpusReferenceTargetFindings: a mention of `references/<file>.md`
+ *  resolves when any skill carries that file, since cross-skill doctrine sharing is
+ *  legitimate. Sorted plain data; main() does the walking. */
+function corpusReferenceBasenames() {
+  const out = new Set();
+  const root = join(REPO_ROOT, "skills");
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const refs = join(root, dir.name, "references");
+    if (!existsSync(refs)) continue;
+    for (const f of readdirSync(refs)) {
+      if (f.endsWith(".md")) out.add(f);
+    }
+  }
+  return [...out].sort();
 }
 
 /** Extract a top-level `const NAME = …;` statement's source from a module, whitespace-
@@ -629,10 +712,17 @@ function main() {
 
   // The corpus language gate — see corpusLanguageFindings: English corpus, no
   // customer tokens, over every markdown file the plugin ships.
-  findings.push(...corpusLanguageFindings(corpusMarkdownFiles()));
+  const corpusFiles = corpusMarkdownFiles();
+  findings.push(...corpusLanguageFindings(corpusFiles));
 
   // The donor skeleton gate — the triggers live in the description.
-  findings.push(...donorSkeletonFindings(corpusMarkdownFiles()));
+  findings.push(...donorSkeletonFindings(corpusFiles));
+
+  // The corpus cannot lie — see the two gates: every family-prefixed name a
+  // SKILL.md backticks resolves to a skill in the roles map, and every
+  // `references/<file>.md` target exists on some skill in the corpus.
+  findings.push(...corpusSkillNameFindings(corpusFiles, knownSkills()));
+  findings.push(...corpusReferenceTargetFindings(corpusFiles, corpusReferenceBasenames()));
 
   // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
   // that regenerates the roles trees reads the same list.

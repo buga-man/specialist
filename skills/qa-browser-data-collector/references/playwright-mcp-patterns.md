@@ -1,6 +1,6 @@
 # Playwright MCP Patterns for Data Collection
 
-Common patterns for using Playwright MCP to collect browser data. Adapt tool names to the specific Playwright MCP server in use (e.g., `@playwright/mcp`, cursor-ide-browser).
+Common patterns for using Playwright MCP to collect browser data. Adapt tool names to the specific Playwright MCP server in use (e.g., `@playwright/mcp` or an IDE-hosted server).
 
 ## Navigation
 
@@ -100,7 +100,7 @@ Common patterns for using Playwright MCP to collect browser data. Adapt tool nam
 
 If using a different Playwright MCP implementation, map concepts:
 
-| Concept | cursor-ide-browser | @playwright/mcp (typical) |
+| Concept | an IDE-hosted server | @playwright/mcp (typical) |
 |---------|--------------------|---------------------------|
 | Navigate | browser_navigate | playwright_navigate / goto |
 | Snapshot | browser_snapshot | accessibility_snapshot / getTree |
