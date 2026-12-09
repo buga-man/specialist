@@ -1,90 +1,85 @@
-## 2. Отчёт о прогоне
+## 2. The analysis report
 
-Файл отчёта и его YAML — по конвенции профиля (обычно датированный, в архиве разборов).
-**Сохранить junit рядом** (если в проекте есть механика авто-архива — она уже сделала это;
-если нет — скопировать вручную). Timestamp отчёта брать из файла junit, не выдумывать
-новый. Не удалять исходный junit в рамках анализа.
+The report file is dated (`docs/qa/runs/YYYY-MM-DD-<label>-analysis.md`). **Keep the
+junit beside it** — if the project has an auto-archive, it has already done it; if
+not, copy it manually. Take the report timestamp from the junit file; never invent a
+new one. Do not delete the original junit during the analysis.
 
-Именование артефактов триажа (отчёт прогона, копия junit, протокол ручного перепрохода,
-сводка, индекс кластеров, журнал прогонов, карточки, вопросы, реестр рисков, протоколы
-ACK, статус/комплешн-репорты, regression/trend/flaky-отчёты, каталоги истории) — таблица
-в профиле: какой тип файла куда кладётся, что сквозное (не по спринту), что перезаписывается.
+Accumulative artifacts (regression, trend, flaky notes, risk registers) are
+cross-run, never per-sprint folders; run-bound artifacts (the analysis, a manual
+re-pass protocol) are dated. Live documents (a project summary, a coverage file) are
+one file without a date, rewritten; history lives in an append-only source (a run
+journal), not in dated copies of a render.
 
-Общий принцип (выверен на проектах): **накопительные** артефакты (regression, trend,
-flaky, индексы, реестры) — сквозные, не в папку спринта; **привязанные к прогону/дню**
-(разбор, протокол ACK, репасс) — в папку спринта/даты. «Живые документы» (сводка, индекс,
-реестр рисков, trend) — один файл без даты, переписывается; история — в append-only
-источнике (журнал прогонов, `.jsonl`), не в датированных копиях рендера.
+Do not add new analyses to any YAML `related:` lists of live files and do not append
+them to catalogs as lists — the dated report under `docs/qa/runs/` is the entry point.
+The only exception — a new artifact type → one line in the project's catalog, if the
+user keeps one.
 
-Новые разборы/протоколы **не** добавлять в YAML `related:` живых файлов и **не** дописывать
-в каталоги списком — поиск через `qa-find-qa-history` / каталоги. Исключение: новая папка
-спринта или новый префикс типа артефакта → одна строка в каталог истории.
+1. Summary — collected / passed / failed / error / skipped / duration; **pass rate** =
+   `P/(P+F+E)`; the launched share = `(P+F+E)/Collected`. Never call the pass rate
+   "execution" or "% done" — it is the pass rate, not the launched share.
+   Comparison with the previous slice, if one exists — added/removed + a status
+   transition matrix instead of hand-matching two junit files.
 
-1. Сводка: collected / passed / failed / error / skipped / duration;
-   **pass rate** = `P/(P+F+E)`; доля запущенных = `(P+F+E)/Collected`. Не называть
-   pass rate «execution» / «% выполнено» (`qa-explain-coverage-md`).
-   Сравнение с предыдущим срезом, если есть: added/removed + матрица переходов статусов
-   вместо ручного сопоставления двух junit.
+   **Run suitability.** Split the outcomes into the project's skip classes — ask the
+   user for them on first analysis; the generic default set is: a missing feature
+   (not implemented yet), an unready story, environment/external conditions, a test
+   case queued for rewrite, and real reds. Suitability = **reds / (reds + pass)**;
+   an accepted deferral counts into neither reds nor pass. Every skip class comes
+   from skip reason labels in the junit — not from a guess.
+2. The slice by domain/directory — the project's own grouping, if the user names one.
+3. Clusters **by root, not by symptom**. The tool's mechanical grouping is a starting
+   point, not the final list — it groups by error text; merging and splitting by root
+   is the agent's call. One cluster ID (C1, C2, …) = one fix/decision; the ID catalog
+   is shared with the cluster cards and the question registry — never spawn parallel
+   IDs for one root. Root types: product bug / test automation (selector, wait) /
+   test data / environment / scope gap (no screen, no API) / prototype-vs-spec
+   divergence.
 
-   **Пригодность прогона.** Исходы раскладываются на классы skip проекта (недопоставка,
-   стори не готова, ждём разработку, вне скоупа, внешние условия, настоящие красные,
-   TC на переписывание, принятый перенос — коды из профиля). Пригодность =
-   **красные / (красные + pass)**; принятый перенос не входит ни в красные, ни в pass.
-   Все skip-классы берутся из `blocked:<kind>` меток в junit, не из догадки.
-2. Срез по доменам/каталогам (конвенция — профиль).
-3. Кластеры **по корню, не по симптому**. Механическая группировка инструмента — стартовая
-   точка, не готовый список: он группирует по симптому текста; объединять/дробить по
-   корню — агенту. Один ID (`C{N}`) = один фикс/решение. Каталог ID **общий** с индексом
-   и реестром вопросов (не плодить параллельные C).
-   **Обязательно**: при присвоении `C{N}` механической метки — тем же шагом дописать пару
-   `"<label>": C{N}` в YAML-каталог меток (`qa-fail-cluster` «Новый кластер»), иначе
-   следующие отчёты покажут кластер без префикса.
-   Тип: продукт / AT (селектор, wait) / seed-данные / окружение / scope (нет экрана/API)
-   / расхождение прототип ≠ design-TC.
-   **Вторая ось — влияние на цель** (`qa-failure-triage`): `blocking` /
-   `deferral-candidate` / `deferred-accepted` / `not-applicable`. Тип корня и влияние на
-   цель — независимые оси. В standalone-разборе регресса агент **не принимает** перенос —
-   только формирует кандидата (§3.3).
-   Для кластера с вопросом к BA или «продукт ≠ ТЗ»: файл верхнего источника + раздел +
-   **конкретный сценарий источника** + цитата (терминология — профиль
-   `<проект>-failure-triage`); плюс проверка, есть ли SPEC (`qa-failure-triage`). Не только
+   **The second axis — goal impact** (`qa-failure-triage`): `blocking` /
+   `deferral-candidate` / `deferred-accepted` / `not-applicable`. The root type and
+   the goal impact are independent. In a standalone regression analysis the agent
+   **does not accept** a deferral — it only formulates the candidate.
+
+   For a cluster with a requirements question: the top source file + section +
+   **the concrete source scenario** + the quote (the wording rules —
+   `qa-failure-triage`); plus the check whether the spec exists. Not just the
    traceback.
 
-   **Улики и грейд.** Для улики типа «повторный прогон» — механическую сверку счёта по
-   архивным junit — через инструмент (если есть), не одноразовым скриптом; сам факт
-   совпадения/расхождения счёта он только считает, вывод «источник независим» и грейд —
-   агент. Источник = независимый метод/попытка/канал наблюдения (повторный прогон, ручной
-   репасс, лог продукта, другой тест с тем же дефектом) — не артефакт: junit + trace +
-   screenshot одного прогона = **1** источник, не три. Грейд причины: ≥3 независимых
-   непротиворечивых источника → «подтверждённый»; 2 → «неподтверждённый»; 1 →
-   «подозрение»/«улика». Есть противоречащий источник → грейд не выше
-   «неподтверждённый», противоречие — отдельной строкой, не усредняется.
-   В отчёте — не менее 3 улик кратко (`C{N}-E-nn`: тип источника — что показывает —
-   ссылка/цитата); полный список — в приложении/отдельном разделе по запросу.
+   **Evidence and the grade.** A source is an independent method/attempt/channel of
+   observation (a re-run, a manual re-pass, a product log, another test with the same
+   defect) — not an artifact: junit + trace + screenshot of one run = **1** source,
+   not three. The grade: ≥3 independent consistent sources → "confirmed"; 2 →
+   "unconfirmed"; 1 → "suspicion". A contradicting source caps the grade at
+   "unconfirmed", and the contradiction is a separate line, never averaged away.
+   The report carries at least three evidence items briefly (E1..En — the source
+   type, what it shows, the link/quote); the full list — in an appendix on request.
 
-   **ACH при спорном типе.** Строить матрицу улика × тип (C — согласуется /
-   I — противоречит / NA), только если правдоподобных типов ≥2 или решение тянет на
-   P0/P1 (иначе — прямая классификация одной строкой). Тип выбирается по **минимуму I**
-   (меньше всего опровергнут), не по максимуму C — не считать причиной версию с наибольшим
-   числом подтверждений. Одной строкой — что за улика перевернула бы вывод (маркер для
-   повторного разбора).
-4. Риски (ложная приёмка, флаки, подгонка AT, дубли слоёв). Не только строкой в отчёте —
-   завести/обновить `R{N}` в реестре рисков (путь — профиль), если риск переживёт отчёт
-   (систематический, не разовый). Флаки — по набору прогонов, не на глаз по одному
-   (если между прогонами менялся код — это «нестабильность», не доказанная флакийность).
+   **ACH when the root type is contested.** Build the evidence × type matrix
+   (C — consistent / I — contradicts / NA) only when ≥2 plausible types remain or the
+   decision drives a P0/P1 — otherwise classify directly, one line. Choose the type
+   by the **minimum I** (least contradicted), not the maximum C — do not crown the
+   version with the most confirmations. One line on what evidence would flip the
+   conclusion (the marker for a re-analysis).
+4. Risks (false acceptance, flakiness, tests tuned to the implementation, duplicated
+   layers). Not only a line in the report — when a risk outlives the report
+   (systematic, not one-off), record it in the project's risk register if the user
+   keeps one; the run report is the default home. Flakiness is measured across runs,
+   never judged from one (code changed between runs → that is "instability", not
+   proven flakiness).
 
-   **Порог карантина (тест).** Тест с долей `fail` ≥5% среди немаркированных `skip`
-   наблюдений за ≥10 прогонов **без изменений** тест-кода/локатора/seed — кандидат на
-   явный карантин: пометить (`skip` с причиной `quarantine C{N}` или `xfail(strict=False)`,
-   если тест нужен для покрытия), завести/обновить `C{N}` в правильной папке (§3) с датой
-   ревью (по умолчанию +14 дней) и `R{N}` в реестре рисков с этим порогом как триггером.
-   Снимать карантин — только после живого перепрохода, подтвердившего стабильность, не по
-   истечении срока автоматически.
+   **The quarantine threshold (a test).** A test with a fail share ≥5% across ≥10
+   runs **without changes** to its code/locator/seed — a quarantine candidate: mark it
+   (a skip with the reason "quarantine C<N>", or an xfail when coverage still needs
+   it), create/update its cluster card with a review date (default +14 days) and the
+   threshold as the trigger. Lift a quarantine only after a live re-pass confirming
+   stability — never automatically by the expiry of the term.
 
-   **Порог карантина (сьют).** Доля тестов с пометкой `quarantine C{N}` >5% от сьюта —
-   предупреждение (системный `R{N}` «карантин растёт», категория process); >10% — сигнал
-   срочной стабилизации: явно эскалировать в чате, не копить молча.
-5. Варианты решений с приоритетом P0–P3, эффектом на прогон и владельцем (QA / BA / dev).
-   Не чинить production и не переписывать design-AT «чтобы стало зелёно».
-6. Pass тестов ≠ `verified` связь (`sh-traceability`).
-
+   **The quarantine threshold (a suite).** Tests marked "quarantine" >5% of the
+   suite — a warning (a systematic "quarantine is growing" risk); >10% — an urgent
+   stabilization signal: escalate explicitly in the chat, do not accumulate silently.
+5. Decision options with a P0–P3 priority, the effect on the run, and the owner
+   (QA / analyst / dev). Do not fix the product and do not rewrite spec-based tests
+   "to make it green".
+6. A passing test is not a `verified` linkage (`sh-traceability`).

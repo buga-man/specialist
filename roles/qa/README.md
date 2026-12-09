@@ -20,7 +20,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-fail-cluster`
 - `qa-update-ba-open-questions`
 - `qa-record-ba-answer`
-- `qa-requirements-verification`
 - `qa-failure-triage`
 - `qa-playwright-py-writer`
 - `qa-pytest-writer`
@@ -41,11 +40,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-environment-checker`
 - `qa-bug-ticket-creator`
 - `qa-review-artifact`
-- `qa-review-autotest-code`
-- `qa-review-br-spec`
 - `qa-verify-requirements`
 - `qa-api-contract-curator`
-- `playwright-cli`
 - `qa-check-tc`
 - `dispatch`
 - `bootstrap`

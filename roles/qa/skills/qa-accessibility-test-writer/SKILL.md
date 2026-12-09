@@ -1,6 +1,6 @@
 ---
 name: qa-accessibility-test-writer
-description: "Generate accessibility tests for WCAG 2.2 compliance using axe-core, Pa11y, and Lighthouse with automated checks for ARIA patterns, keyboard navigation, color contrast, and screen reader support."
+description: Generate accessibility tests for WCAG 2.2 compliance — axe-core, Pa11y, and Lighthouse, with automated checks for ARIA patterns, keyboard navigation, color contrast, and screen-reader support. Use when accessibility coverage is wanted; the quality-attribute analysis itself belongs to qa-nfr-analyst.
 ---
 
 # QA Accessibility Test Writer

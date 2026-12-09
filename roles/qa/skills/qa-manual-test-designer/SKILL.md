@@ -1,6 +1,6 @@
 ---
 name: qa-manual-test-designer
-description: "Design manual test cases and exploratory testing charters using specification-based techniques, risk-based prioritization, and persona-based testing approaches."
+description: Design manual test cases and exploratory testing charters — specification-based techniques, risk-based prioritization, and persona-based approaches. Use when manual cases or charters are wanted; executable automated coverage belongs to test-design.
 ---
 
 # QA Manual Test Designer
@@ -31,7 +31,7 @@ Use these models to derive structured manual test cases per ISO/IEC/IEEE 29119-4
 | **Scenario models** | User journeys, use case flows | Main flow, alternate flows, exception flows |
 | **Classification trees** | Complex input spaces (user type × action × data state) | Pairwise or coverage-based combinations |
 
-See `references/test-design-techniques.md` (from qa-testcase-from-docs) for technique details.
+See `references/test-design-techniques.md` for technique details.
 
 ## Exploratory Testing Session Charters
 
@@ -128,7 +128,7 @@ See `references/personas.md` for detailed behaviors, goals, and test scenarios p
 
 | Symptom | Likely Cause | Fix |
 | ------- | ------------ | --- |
-| Vague test steps | Spec lacks detail | Run qa-spec-writer first; add Given/When/Then |
+| Vague test steps | The spec lacks detail | Flag the AC as vague to the requirement owner (qa-failure-triage); add Given/When/Then once clarified |
 | Too many test cases | Exhaustive combination | Apply risk prioritization; focus on P1/P2 |
 | Charters too broad | Mission not focused | Narrow mission to single area or flow |
 | Persona scenarios generic | Persona not specific enough | Use `references/personas.md` for concrete behaviors |
@@ -141,4 +141,4 @@ See `references/personas.md` for detailed behaviors, goals, and test scenarios p
 | ----- | ---- |
 | Exploratory charter templates | `references/exploratory-charters.md` |
 | Persona details & scenarios | `references/personas.md` |
-| Test design techniques | `references/test-design-techniques.md` (qa-testcase-from-docs) |
+| Test design techniques | `references/test-design-techniques.md` |

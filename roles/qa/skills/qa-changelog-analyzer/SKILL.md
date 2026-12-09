@@ -1,6 +1,6 @@
 ---
 name: qa-changelog-analyzer
-description: "Analyze git diff and commit history to recommend which tests to add, update, or run based on code changes."
+description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation.
 ---
 
 # QA Changelog Analyzer
@@ -32,7 +32,7 @@ Analyze code changes (git diff, commit history, branch comparisons) to determine
 
 | Change Type | Action | Recommendation |
 |-------------|--------|-----------------|
-| **New files** | Need new tests | Add unit/integration tests; flag for qa-task-creator |
+| **New files** | Need new tests | Add unit/integration tests; flag for the triage (qa-test-run-triage) |
 | **Modified files** | Check existing coverage | Run existing tests; update if assertions/source diverged |
 | **Deleted files** | Remove/update related tests | Remove obsolete tests; update imports in remaining tests |
 | **Renamed/moved files** | Update imports in tests | Fix import paths; run affected tests |
@@ -44,7 +44,7 @@ See `references/impact-mapping.md` for mapping strategies.
 
 1. **Change Impact Report** — Summary of changed files, modules affected, and impact level
 2. **Recommended Regression Scope** — Must run / Should run / Optional test lists
-3. **Task Suggestions for qa-task-creator** — Add tests, update tests, remove obsolete tests
+3. **Suggestions** — Add tests, update tests, remove obsolete tests
 
 ### Change Impact Report Template
 
@@ -79,9 +79,9 @@ See `references/impact-mapping.md` for mapping strategies.
 
 | Need | Skill | Usage |
 |------|-------|-------|
-| Create tasks from recommendations | qa-task-creator | Pass task suggestions for add/update/remove |
-| Coverage data for mapping | qa-coverage-analyzer | Which tests cover changed files |
-| Risk prioritization | qa-risk-analyzer | Combine with risk scores for regression order |
+| File the follow-ups | qa-test-run-triage | Route the suggestions into the triage |
+| Coverage data for mapping | the project's coverage report | Which tests cover changed files |
+| Risk prioritization | change-impact | Combine with the impact graph for regression order |
 | Git diff patterns | — | `references/git-analysis-patterns.md` |
 | Impact mapping | — | `references/impact-mapping.md` |
 
@@ -92,7 +92,7 @@ See `references/impact-mapping.md` for mapping strategies.
 - Map changed files to modules/components
 - Identify affected test files (path, import, or coverage-based)
 - Produce change impact report and regression scope
-- Generate task suggestions for qa-task-creator
+- Generate follow-up suggestions for the triage
 
 **Cannot do (requires confirmation):**
 - Run tests or generate coverage (consume existing data)
@@ -110,7 +110,7 @@ See `references/impact-mapping.md` for mapping strategies.
 - [ ] Changed files mapped to modules
 - [ ] Affected tests identified (path, import, or coverage)
 - [ ] Regression scope categorized (must/should/optional)
-- [ ] Task suggestions actionable for qa-task-creator
+- [ ] Follow-up suggestions actionable in the triage
 - [ ] No hardcoded paths; respect project structure
 - [ ] Config changes flagged for env validation
 
@@ -121,7 +121,7 @@ See `references/impact-mapping.md` for mapping strategies.
 | No changed files | Wrong diff range or branch | Verify `git diff` range; check branch names |
 | Module mapping empty | Unclear structure | Use directory convention; add `impact-mapping` config |
 | Too many tests in scope | Broad imports or coverage | Narrow to direct tests first; use risk prioritization |
-| Missing coverage data | qa-coverage-analyzer not run | Use path/import mapping as fallback |
+| Missing coverage data | no coverage report | Use path/import mapping as fallback |
 | Renamed files not detected | Git rename detection off | Use `git diff -M` or `--find-renames` |
 | Config changes missed | Only tracking source files | Include config paths in analysis (e.g. `.env`, `config/`) |
 

@@ -1,64 +1,68 @@
 ---
 name: qa-record-ba-answer
-description: "Протокол ответов BA (ba_answer-YYYY-MM-DD.md, путь — профиль проекта). Закрывает C{N}-Q-nn в реестре; разблокирует C{N}-WP-nn в карточках кластеров."
-type: prompt
+description: The answer protocol — one dated file per meeting or batch of decisions from the requirement owner. Closes the questions in the registry and unblocks the work items on the cluster cards. Use when the user reports decisions ("the analyst answered", "record the answers") or asks for a meeting protocol.
 ---
 
 # Workflow: record-ba-answer
 
-**Роль:** QA. **Файл:** протокол ответов — один файл = одна встреча / один пакет ответов;
-дата в имени — дата встречи, не дата записи (точный путь/каталог — профиль
-`<проект>-run-triage`).
+The answers protocol — one file = one meeting / one batch of answers; the date in the
+name is the meeting date, not the recording date. Path:
+`docs/qa/questions/answers/YYYY-MM-DD[-2].md` — the `-2` suffix only for a second,
+distinct meeting on the same day. If the project keeps its own protocol layout, the
+user names it once.
 
-Триггер: «зафиксируй ответы BA», «протокол встречи», ACK по `C{N}-Q-nn`.
+This is **not** the questions registry and **not** the fix plan. The protocol is the
+proof of the choice; a registry status change without a protocol file is not allowed.
 
-Это **не** реестр вопросов и **не** план фиксов. Протокол — доказательство выбора;
-ACK в реестре без файла протокола не ставить.
+## Who may answer
 
-## Кто может дать ACK
+The requirement owner — by the framework's role model: the analyst, the solution
+architect, or the PO. The project may authorize other roles — the user names them.
+An answer from any authorized owner closes the question through this protocol; a
+repeat confirmation from another owner is **not** required. Never record "QA named it,
+the owner did not confirm" as an answer.
 
-Авторизованные роли и персоны — в профиле проекта (`<проект>-failure-triage`; дефолт по
-роли: аналитик, солюшн-архитектор, PO). Ответ любого авторизованного закрывает `C{N}-Q-nn`
-через этот протокол; повторного подтверждения другим авторизованным **не** требуется.
-Не писать в «не решено»: «назван QA, BA не подтвердил».
+Do not confuse with the **dev lead**: automation testability / seed / access
+infrastructure are not requirements canon — such notes go into the protocol as
+separate lines, they are not an owner's answer.
 
-Не путать с **дев-лидом**: тестируемость AT / seed / инфраструктура доступа — не канон
-требований; такие пометки фиксируются в протоколе отдельной строкой, это не ACK аналитика /
-PO / PM / архитектора.
+## The forks
 
-## Развилки
+- No open question in the registry → do not invent an answer; file the question
+  first (`qa-failure-triage`, then `qa-update-ba-open-questions`).
+- The answer is not a closed choice (not A/B and not in/later/archive) → do not
+  record it; return it to the author for a decision.
+- A repeat of the same meeting → extend the same file; do not spawn a second file
+  for the same date.
+- No template in the project → the structure below is the template.
 
-- Нет открытого `C{N}-Q-nn` в реестре → не выдумывать ответ; сначала Q по `qa-failure-triage`.
-- Ответ не закрытый (не A/B и не in/later/archive) → не записывать ACK, вернуть автору.
-- Файла шаблона нет → шаблон протокола из правил проекта (путь — профиль).
-- Повтор той же встречи → дополнить тот же файл, не плодить второй за ту же дату
-  (суффикс `-2` только если две разные встречи в один день).
+## The answer cards
 
-## Содержание карточки ответа
+For every answered question:
 
-На каждый затронутый `C{N}-Q-nn`:
+1. The ID + the question's short formulation (do not copy the whole registry).
+2. **The choice** (A/B or in/later/archive) — verbatim, not "we discussed it".
+3. The consequence: the tests / automation / coverage / product.
+4. What is **not** decided (stays open).
 
-1. ID + формулировка вопроса (коротко, не копировать весь реестр).
-2. **Выбор** (A/B или in/later/archive) — дословно, не «обсудили».
-3. Следствие: TC / AT / coverage / продукт.
-4. Что **не** решено (остаётся open).
+The cards sort like the registry (N fail descending). Clusters without an answer
+today stay out of the protocol.
 
-Сортировка карточек — как в реестре (N fail убыв.). Кластеры без ответа в этот день
-в протокол не включать.
+## After recording (mandatory)
 
-## После записи (обязательно)
+1. `qa-update-ba-open-questions`: the "Answer" section in the question file (the
+   date, the role, the option, the link to this protocol), the registry row moves to
+   "Closed".
+2. Lift `blocked-on-answer` from the work items that waited on the question; if the
+   cluster's status changes — `qa-fail-cluster` "Status".
+3. Do not edit the requirements silently. Do not fix the product and do not rewrite
+   the expected behavior of spec-based tests until the choice is **B** — and only by
+   an authorized owner.
 
-1. `qa-update-ba-open-questions`: раздел «Ответ» в файле вопроса (дата, роль, вариант,
-   ссылка на этот протокол), строка реестра — в «Закрытые».
-2. `qa-work-package`: снять `blocked_ba` у WP, которые ждали этот Q; сменился статус
-   кластера — `qa-fail-cluster` «Статус и папка». Новый протокол **не** добавлять в YAML
-   `related:` сводных файлов и не дописывать в каталоги списком — поиск протоколов через
-   `qa-find-qa-history` / каталог истории (пути — профиль).
-3. Не править BR/SPEC молча. Не чинить production и не переписывать design-TC под UI,
-   пока выбор не B.
+A question is never settled by a green test run or by "we did it this way in the
+automation".
 
-Q не снимается зелёным pytest и не «мы так в AT сделали».
+## Exit
 
-## Выход
-
-Путь протокола; список ACK’нутых `C{N}-Q-nn`; какие WP разблокированы. Коммит не делать.
+The protocol path; the list of answered questions; which work items got unblocked.
+No commit.

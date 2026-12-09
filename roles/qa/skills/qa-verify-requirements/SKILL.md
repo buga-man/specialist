@@ -1,34 +1,110 @@
 ---
 name: qa-verify-requirements
-description: "Статическая верификация пакета требований (BR/SPEC/внешний ТТ) — дефекты ТТ/ТЗ, тестируемость, вопросы"
-type: prompt
+description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-artifact, accepting an implementation against a spec is stand-acceptance.
 ---
 
 # Workflow: verify-requirements
 
-**Роль:** QA · **Цель:** static review требований до генерации TC / как вход в тест-дизайн.
+Static testing of requirements (the ISTQB sense) — before any dynamic testing.
+QA **verifies** the requirements; it does not do the owner's elicitation. Findings go
+to the requirement owner as a report.
 
-## 1. Вход
+The three questions behind every check: (1) is there an observable expected result?
+(2) does the text allow exactly one interpretation? (3) do any two statements
+contradict each other?
 
-1. Путь/ID: BR, SPEC, папка, или внешний документ заказчика (схема A или B).
-2. Стрим (`r&d` / `okk` или e2e `dishflow` / `platform`).
-3. Режим: только отчёт / предложить правки текста (без применения) / после ACK — патч файлов.
+## 1. Input
 
-## 2. Алгоритм
+1. The path/ID — a business requirement, a spec, a folder, or an external customer
+   document (either ID scheme of `sh-traceability`).
+2. The mode — report only / propose text edits (unapplied) / apply the patch after
+   the owner's explicit approval.
+3. The project's requirement sources and layout — ask the user on first run; record
+   the answers in the session report.
 
-1. Определить схему ID (A: BR-FR-TS / B: BR-SPEC / смешанная) — см. `sh-traceability`.
-2. Пройти `qa-requirements-verification` + BA-QG ценность/тестируемость из meta
-   (`quality-gates` §1.0–1.1) **как чек-лист читателя**, не как роль BA-автора.
-3. Для каждого AC: можно ли positive + negative|edge? Если нет — дефект untestable/ambiguous.
-4. Cross-check противоречий между AC / BR / соседними SPEC.
-5. Трассируемость: есть ли ID; куда встанет TC.`parent`; пробелы для RTM.
-6. Не выдумывать недостающие требования — только вопросы и findings.
-7. Finding → Q к BA: отсылка к файлу БФТ + `4.X` + конкретным УС (`qa-failure-triage`);
-   иначе в реестр не класть.
+## 2. The algorithm
 
-## 3. Выход
+1. Identify the ID scheme (A — multi-level, B — REQ→SPEC, or mixed) — `sh-traceability`.
+2. Walk the reader checklist below — as **defect criteria**, never as "how to author
+   a requirement".
+3. For every AC — can a positive **and** a negative/edge case be built from it? If
+   not — an untestable/ambiguous defect.
+4. Cross-check contradictions between ACs, across requirements, and against
+   neighboring specs and recorded decisions.
+5. Traceability — do the IDs exist; where will a test case's `parent` attach; what
+   is missing for the RTM (`sh-traceability`).
+6. Never invent the missing requirements — findings and questions only.
+7. A finding becomes a question through the `qa-failure-triage` gate — with the top
+   source file + section + the concrete source scenarios; without that citation it
+   does not enter the registry.
 
-| ID | Тип дефекта | Цитата (БФТ 4.X УС N) | Вопрос / рекомендация | Блокирует TC? |
+## 3. The defect types
+
+| Type | Example | What to ask for |
+|---|---|---|
+| Ambiguity | "fast" | a metric |
+| Incompleteness | no payment-failure case | the missing AC/scenario |
+| Inconsistency | conflicting ACs | a priority ruling |
+| Untestable | "a convenient UI" | a measurable criterion |
+| Missing trace | no ID / no parent | the ID per the project's scheme |
+
+## 4. The reader checklist
+
+**Value**
+
+- The requirement states the need, not the solution.
+- The ACs are sufficient and not redundant relative to the value.
+- The spec's scenarios prove every target AC; errors are described concretely.
+
+**Content / testability**
+
+- ACs are binary; no open questions left before anything is built on them.
+- The happy path and the boundaries/errors are in the spec — or the gap is itself a
+  finding.
+- No contradictions with neighboring requirements or decisions.
+
+**Structure / traceability**
+
+- YAML `id`/`parent`/`status` present and consistent (children ↔ parents, both ways).
+- For an API spec — contract completeness (endpoints, examples, status codes) as
+  the basis of the API tests.
+
+**Decomposition (when reviewing a spec's size)**
+
+- A spec with no standalone value, or visibly more than 1–2 days of work → a
+  question to the owner; do not split the file unprompted.
+
+## 5. The sufficiency pass (the reviewer's extra)
+
+- Are the spec's scenarios enough to prove each AC?
+- For an API spec — is the contract complete enough to design the API tests?
+- Produce the two-list verdict: **what QA can cover now** vs **what is blocked by a
+  requirement defect**.
+
+The report format follows `qa-review-artifact` (blockers / warnings / suggestions) —
+but the object is the requirements package, not a test case. Never edit the
+requirements without an explicit request; at most — a proposed diff in the chat.
+
+## 6. The exit
+
+| ID | Defect type | Citation (file + section + source scenario) | Question / recommendation | Blocks test design? |
 |---|---|---|---|---|
 
-Итог: готово к тест-дизайну / нужна доработка владельца требований.
+The **Citation** column is mandatory — the top source file + section + the concrete
+source scenarios (+ the AC number where relevant) + the fragment
+(`qa-failure-triage`). A missing spec file is stated **in addition**; an empty
+citation or a chapter number without a scenario is a defect of the report itself.
+Questions enter the open-questions registry (`qa-update-ba-open-questions`).
+
+Verdict: ready for test design / needs the requirement owner's rework.
+
+## 7. Never rewrite a requirement source — append only
+
+Top-level requirement sources are often exports from a wiki or an external system;
+their numbering anchors a web of linked artifacts (specs, test cases, `source_us`,
+registries) — any shift breaks them. **Never** rewrite or renumber such a document,
+even with a full owner answer in hand. The only allowed edit — **append the missing
+piece verbatim** from its source (or the verbatim quote of the owner's answer — not
+a paraphrase), in place, without shifting the existing numbering. No verbatim source
+at hand (only an oral retelling) — ask for the exact citation; an agent's temporary
+wording without a citation is itself an ambiguity finding, not an edit.

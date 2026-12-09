@@ -1,6 +1,6 @@
 ---
 name: qa-environment-checker
-description: "Verify test environment readiness by checking services, databases, required accounts, configurations, dependencies, and tool availability before test execution."
+description: Verify test-environment readiness before execution — services, databases, required accounts, configurations, dependencies, and tool availability. Use before a run or a suite on a new or long-idle environment.
 ---
 
 # QA Environment Checker
@@ -88,7 +88,7 @@ See `references/health-checks.md` for service health patterns and `references/de
 
 | Need | Skill | Usage |
 |------|-------|-------|
-| Run tests after env ready | qa-playwright-ts-writer, qa-pytest-writer | Environment checker runs first |
+| Run tests after env ready | qa-pytest-writer, qa-playwright-py-writer | Environment checker runs first |
 | API contract for health | qa-api-contract-curator | Health endpoint specs |
 | Test data setup | qa-data-factory | Seed data after DB check passes |
 

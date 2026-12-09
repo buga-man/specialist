@@ -1,6 +1,6 @@
 ---
 name: qa-test-reviewer
-description: "Code review for test files analyzing structure, assertions, coverage, anti-patterns, and providing a code-smell catalog with before/after improvement examples."
+description: Code review for test code — structure, assertion quality, coverage alignment, anti-patterns, and a code-smell catalog with before/after examples, ending in a ready-for-merge verdict. Use when test code needs a review; product code belongs to code-review.
 ---
 
 # QA Test Reviewer
@@ -26,6 +26,8 @@ Perform code review on test files to assess quality, identify anti-patterns, and
 | **Test structure** | describe/it nesting, setup/teardown placement, logical grouping |
 | **Assertion quality** | Specific vs vague assertions; one logical assertion per test |
 | **Coverage alignment** | Test ↔ requirement traceability; tests map to intended behavior |
+| **TC/AC correspondence** | Every step/expect of the linked test case is reflected in the code; no speculative "just in case" asserts |
+| **Stability** | Explicit waits and conditions; no brittle timeout hacks without a reason |
 | **Anti-patterns** | Hardcoded data, shared state, sleep waits, implementation coupling |
 | **Naming conventions** | Descriptive test names; consistent style (should/expect format) |
 | **DRY vs DAMP** | Shared setup where appropriate; readable tests over excessive abstraction |
@@ -46,6 +48,18 @@ See `references/anti-patterns.md` for the full catalog with before/after example
 | **Hardcoded URLs/selectors** | Brittle strings; should use constants or config | `references/anti-patterns.md` |
 
 Each smell includes before/after examples in `references/anti-patterns.md`.
+
+## The code-hygiene compact check
+
+The same disciplines development code is held to, applied to test code — one pass,
+not a second review:
+
+- principles where they pay (SRP, DRY, KISS, YAGNI) — function length, nesting,
+  naming, shared fixtures;
+- no secrets or credentials in fixtures, constants, or code — they belong in the
+  environment;
+- linter-clean per the project's configuration;
+- traceability markers present — the test-case ID and the requirement link.
 
 ## Output Format
 
@@ -94,6 +108,7 @@ Each smell includes before/after examples in `references/anti-patterns.md`.
 4. **Assign severity** — Critical/High/Medium/Low per impact
 5. **Suggest fixes** — Provide before/after examples where applicable
 6. **Produce report** — Structured output per template above
+7. **Verdict** — ready for merge / not ready, from the severity table
 
 ## Scope
 
@@ -129,6 +144,7 @@ Each smell includes before/after examples in `references/anti-patterns.md`.
 - [ ] Report follows template format
 - [ ] No hardcoded secrets in examples
 - [ ] Traceability preserved (test case IDs, requirement links)
+- [ ] The hygiene pass ran (principles, secrets, linter) and the merge verdict is stated
 
 ## Troubleshooting
 

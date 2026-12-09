@@ -1,6 +1,6 @@
 ---
 name: qa-visual-regression-writer
-description: "Generate visual regression tests using Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout drift detection, and baseline management."
+description: Generate visual regression tests — Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout-drift detection, and baseline management. Use when screenshot/layout-drift coverage is wanted.
 ---
 
 # QA Visual Regression Writer
@@ -31,7 +31,7 @@ Write visual regression tests to detect unintended UI changes. Transform test ca
 
 ## Workflow
 
-1. **Read test cases** — From qa-testcase-from-docs, qa-testcase-from-ui, or manual specs
+1. **Read test cases** — From qa-testcase-from-ui, qa-manual-test-designer, or manual specs
 2. **Define visual checkpoints** — Identify pages/elements to capture
 3. **Set baselines** — Initial capture; store reference images
 4. **Generate visual tests** — Produce test scripts with assertions
