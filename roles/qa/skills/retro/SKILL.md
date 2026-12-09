@@ -92,14 +92,27 @@ say-so.**
 
 ## 5. Record
 
-- Save as `docs/specs/YYYY-MM-DD-<topic>-retro.md`: the candidates with their session
-  evidence, the mechanical/judgement split, the proposal table, what the user chose,
-  and what got wired — each wired line with its `file:line`.
-- Durable rejections (a concept, not a circumstance) land in `docs/not-adopted.md`;
-  "not this release" stays out of the ledger — it is a deferral and stays open.
+- Save as `docs/specs/YYYY-MM-DD-<topic>-retro.md`. The report follows the report
+  contract v2 (`references/report-contract.md`) — the core sections in order, domain
+  sections in the two zones only:
+  - **Summary** — the BLUF plus the count of what got wired.
+  - **Findings** — the candidates with their session evidence and the
+    mechanical/judgement split, then the proposal table: friction | class |
+    mechanism | what it would have caught this session.
+  - **Verdict** — no scale: the terminal fact is what the user chose — wired N,
+    rejected M; each wired line carries its `file:line`.
+  - **Next actions** — the unwired proposals re-raised by name, awaiting the user —
+    an environment debt ages exactly like a defect.
+  - **Set aside** — the declined candidates, one line each with the reason. Durable
+    rejections (a concept, not a circumstance) land in `docs/not-adopted.md`; "not
+    this release" stays out of the ledger — it is a deferral and stays open.
 - The next retro reads the previous report first: an unwired proposal from last time is
-  re-raised by name before new candidates are collected — an environment debt ages
-  exactly like a defect.
+  re-raised by name before new candidates are collected.
+- The report's last line is `Recurring: <class>[, <class>…]` (`Recurring: none` when
+  empty) — the friction classes this retro shares with the previous one; report-scale
+  classes still flow through tech-writer's review memory.
+
+Report core: Summary / Findings / Verdict / Next actions.
 
 ## Rules
 

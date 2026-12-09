@@ -28,6 +28,15 @@ See `references/health-checks.md` for service health patterns and `references/de
 
 ## Output Format
 
+The readiness report carries the report core (report contract v2 — mirrored in
+`references/report-contract.md` of this skill): `## Summary` (the BLUF + totals),
+`## Findings` (the per-check rows, Pass / Fail / Skip), `## Verdict` (the checker's
+scale: Ready / Not ready), the failed-checks summary as the impact zone, and
+`## Next actions` — the setup steps **are** the next actions when the verdict is
+Not ready; when Ready, `Next actions: none — proceed to the run`.
+
+Report core: Summary / Findings / Verdict / Next actions.
+
 ### Environment Readiness Report Template
 
 ```markdown
@@ -37,15 +46,14 @@ See `references/health-checks.md` for service health patterns and `references/de
 **Target:** [project/env name]
 
 ## Summary
+[BLUF: what was checked (scope, test type, environment) and how it came out — one line.]
 | Status | Count |
 |--------|-------|
 | Pass   | X     |
 | Fail   | Y     |
 | Skip   | Z     |
 
-**Overall:** Ready / Not ready
-
-## Checks
+## Findings
 
 ### [Category]: [Check name]
 - **Status:** Pass / Fail / Skip
@@ -53,12 +61,16 @@ See `references/health-checks.md` for service health patterns and `references/de
 - **Fix (if failed):** [setup instructions or command]
 - **Auto-fix available:** Yes / No
 
+## Verdict
+**Overall:** Ready / Not ready
+
 ## Failed Checks Summary
 1. [Check] — [Brief fix]
 2. [Check] — [Brief fix]
 
-## Setup Instructions
-[Step-by-step for failed checks]
+## Next actions
+[Setup instructions for the failed checks — step-by-step, commands included.
+When every check passed: `Next actions: none — proceed to the run.`]
 
 ## References
 - Health checks: references/health-checks.md

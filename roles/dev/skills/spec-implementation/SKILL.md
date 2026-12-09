@@ -160,8 +160,13 @@ read it when the first findings arrive: verify before implementing, unclear stop
 
 ## Final report
 
-State what was implemented (tasks, commits), then the review points — a human or the
-next session reads only that list. The section set lives in
+The report travels with the branch (chat) and runs the report core (the report
+contract v2, `references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+State what was implemented (tasks, commits) — that is the Summary — then the review
+points, a human or the next session reads only that list. The slot mapping lives in
 `references/final-report.md`: the touched surface, merge evidence, decisions the specs
 did not cover, ambiguous readings, deviations, amendments, unproven tests, self-review
 notes.

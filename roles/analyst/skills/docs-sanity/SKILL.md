@@ -93,10 +93,21 @@ closed / fixed with regression), dedup by scenario, and carry a `Recurring:`
 line of finding classes. A previous report is input, never truth. The blocks,
 the caps and the re-verification duty follow the repository's findings-report
 contract (`references/report-contract.md`); the skeleton with a worked example
-is `references/report-format.md`. Body: a summary table (class × count ×
-route), findings with quotes, a routing table (fix / edge / delete / wontfix —
-the owner decides), and the set-aside list. Write the report in the corpus's
-working language.
+is `references/report-format.md`.
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+The sections, in order: `## Summary` — the BLUF and the summary table
+(class × count × route);
+`## Findings` — the C-xxx findings with quotes from both sides, the
+`Re-verified:` line opening the section on a re-sweep; `## Verdict` — this
+sweep keeps no scale, so the section states the terminal fact: the counts by
+route and the chain-health statement; the routing table (fix / edge / delete /
+wontfix — the owner decides) rides between Verdict and Next actions;
+`## Next actions` — what the user owes: the fix, edge and delete decisions are
+the owner's, never the sweep's; `## Set aside` — the smells without both
+quotes. The final line is the `Recurring:` review-memory line. Write the
+report in the corpus's working language.
 
 ## Caps
 

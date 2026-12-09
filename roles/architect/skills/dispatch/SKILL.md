@@ -101,13 +101,15 @@ role reads from the same map:
 
 | Path | What lives there | Written by |
 |---|---|---|
-| `docs/specs/` | business / system / repo specs, dated (`YYYY-MM-DD-<topic>.md`; repo specs carry the `-implementation.md` suffix) | `brainstorm`, `system-analysis`, `system-thinking`, `spec-implementation` |
-| `docs/plans/` | implementation plans under the spec-gate (id/status frontmatter, `- Files:` task scopes) | `implementation-plan`, the spec-gate hook |
+| `docs/specs/` | business / system / repo specs, dated (`YYYY-MM-DD-<topic>.md`; repo specs carry the `-implementation.md` suffix) plus the findings reports (`-quality`, `-audit`, `-arch`, `-review`, `-retro`, `-trace`) | `brainstorm`, `system-analysis`, `system-thinking`, `spec-implementation`, the review family |
+| `docs/plans/` | implementation plans under the spec-gate (id/status frontmatter, `- Files:` task scopes) | `implementation-plan`, `refactor` (hard mode), the spec-gate hook |
 | `docs/qa/` | dated QA reports flat (`*-gaps.md`, `*-triage.md`) | `test-analysis`, `defect-triage` |
 | `docs/qa/runs/` | run analyses — the junit beside the report; cluster cards in `clusters/`, questions + registry in `questions/`, answer protocols in `questions/answers/` | the `qa-*` triage family |
 | `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design` |
-| `docs/decisions/` | decision records | `adr` |
+| `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
+| `docs/audits/` | the doc-sync audits | `tech-writer` (audit mode) |
 | `docs/kb/` | docs-sanity findings (outside the digest requirement) | `docs-sanity` |
+| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
 
 The split rule from `role-qa` holds: run analyses live in `runs/`, the other dated QA

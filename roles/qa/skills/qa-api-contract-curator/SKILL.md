@@ -37,10 +37,26 @@ this skill formalizes the API traffic only.
 
 ## Output
 
+Artifacts:
+
 - **OpenAPI 3.x specification** (YAML) — Single source of truth for the API contract
 - **Request/response examples** — Per-operation examples for documentation and testing
 - **Versioning rules** — Semantic versioning guidance, deprecation notes
-- **Breaking change report** — When comparing versions: list of breaking changes with severity and migration notes
+
+The **breaking change report** runs the report core (the report contract v2,
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — the contract scope: which versions were compared, the paths and
+  schemas covered.
+- **Findings** — one row per change: the change type, the affected path/schema, the
+  severity class, the migration note.
+- **Verdict** — the scale is per change, Breaking / Non-breaking (the Breaking
+  Change Detection table): the verdict states the counts of each and whether the
+  release ships without a major version bump.
+- **Next actions** — the versioning-rule consequences: the bump guidance (major for
+  breaking changes, minor for additive ones), the deprecation notes, the owners.
 
 ## Breaking Change Detection
 

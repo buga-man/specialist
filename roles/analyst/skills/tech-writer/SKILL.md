@@ -56,15 +56,46 @@ is not a verdict — same bar as spec-review.
 
 ### 4. Report, then apply after approval
 
-- Save the report as `docs/audits/YYYY-MM-DD-doc-sync.md`: the commit range, verdicts
-  with evidence, and for each finding a ready-to-paste amendment text.
-- End the report with a cycle-times table: per completed chain — plan date → review
-  date in days, derived from the slug file names (the same derivation as spec-review's
-  cycle line, aggregated). A metric that costs no state: if acceptance starts taking
-  longer, the table shows it before anyone complains.
+- Save the report as `docs/audits/YYYY-MM-DD-doc-sync.md`. It follows the report contract v2
+  (`references/report-contract.md`) — the core sections in order, domain sections in the two zones:
+  - **Summary** — the BLUF plus the commit range and the last-audited commit hash — it is the next
+    run's sync point.
+  - **Findings** — the verdicts per candidate with evidence (file and line, or an observed behavior;
+    "looks outdated" is not a verdict — same bar as spec-review): undocumented / stale claim /
+    orphan amendment / unowned feature / broken trace. Where this audit re-verifies the
+    predecessor's still-proposed amendments against the code, the
+    `Re-verified: N closed, M not closed, K regressions` line opens the section.
+  - **Verdict** — no overall scale: the terminal fact is the counts by class plus the confirmation
+    rate (closed ÷ re-verified, from the report card below). Where a CODESTYLE Principles change
+    is proposed, the version bump and its sync-impact line land here.
+  - **Next actions** — for each finding the ready-to-paste amendment text awaiting acceptance;
+    empty is written `Next actions: none`, never omitted.
+  - **Set aside** — candidates checked and dropped, one line each with its reason (only when something was declined).
+  - **Impact zone** (between Verdict and Next actions):
+    - **Cycle-times table** — per completed chain — plan date → review date in days, derived from
+      the slug file names (the same derivation as spec-review's cycle line, aggregated). A metric
+      that costs no state: if acceptance starts taking longer, the table shows it before anyone
+      complains.
+    - **Review report card** — per review report in the range: findings by class and severity,
+      plus the re-verification counts (`closed / not closed / regressions`) where a successor
+      report exists. The confirmation rate (closed ÷ re-verified) is the review's own metric: a
+      rate stuck low means findings do not survive — either the fixes are cosmetic or the hunt
+      cries wolf; a class that keeps regressing means the fixes treated the symptom.
+    - **Amendment ledger** — the proposed amendments across the reports, by status — accepted /
+      rejected / still proposed with their age; an amendment proposed in one review and still
+      `proposed` in the next is re-raised to the user by name: the pipeline's undecided debts,
+      not lost in old files.
+    - **Architect card** — per completed feature chain: the plan's Decision-log rulings and the
+      executor report's ambiguous readings (how many decisions the specs left to dev — the
+      design side's own metric), the spec Amendments applied after approval, and the
+      hard-to-reverse records vs `docs/decisions/` (quote `adr`'s `check-corpus.mjs` when the
+      project keeps a corpus). A chain that left dev guessing is the finding this card makes
+      visible.
+
+Report core: Summary / Findings / Verdict / Next actions.
+
 - **Review memory → CODESTYLE:** collect the `Recurring:` lines from the `*-quality`,
-  `*-audit`, and `*-arch`
-  reports in the audited range; a finding class recurring in two or more
+  `*-audit`, and `*-arch` reports in the audited range; a finding class recurring in two or more
   reports is a candidate anti-pattern — propose a ready-to-paste rule for
   `CODESTYLE.md`'s Anti-patterns section (evidence: the findings' `file:line`s),
   applied only after the user's approval. That loop — review findings become
@@ -99,7 +130,6 @@ is not a verdict — same bar as spec-review.
   **Amendments** section — the writer proposes, the user approves, nothing is silent.
   Unowned features go back upstream: the user decides between a brainstorm run and
   documenting them directly.
-- Record the last audited commit hash in the report — it is the next run's sync point.
 
 ## Mode 2 — User manual
 

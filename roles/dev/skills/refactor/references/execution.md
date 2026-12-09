@@ -74,9 +74,14 @@ Two pre-declarations the executor must expect:
 
 ## The report
 
-1. The moves and their commits — one line per move.
-2. The contract inventory with `surface: unchanged`, or the approved deltas listed.
-3. The characterization tests added, by name.
-4. The bugs and out-of-scope findings — for `root-cause` or the next session.
-5. The declined candidates — the set-aside list (`candidates.md`).
-6. What was not verified.
+The report runs the report core (the report contract v2) — the slots hold:
+
+- **Summary** — the moves and their commits, one line per move, and the coverage line:
+  what was not verified.
+- **Findings** — the bugs and out-of-scope findings — for `root-cause` or the next
+  session.
+- **Verdict** — no scale: the terminal fact is the contract inventory with
+  `surface: unchanged`, or the approved deltas listed, plus the characterization tests
+  added, by name.
+- **Next actions** — what the branch still owes before merge.
+- **Set aside** — the declined candidates — the set-aside list (`candidates.md`).
