@@ -52,32 +52,32 @@ def test_pagination():
 ### Before
 
 ```typescript
-it('validates email format for gmail', () => {
-  expect(validateEmail('user@gmail.com')).toBe(true);
+it('validates email format for example.com', () => {
+  expect(validateEmail('user@example.com')).toBe(true);
 });
-it('validates email format for outlook', () => {
-  expect(validateEmail('user@outlook.com')).toBe(true);
+it('validates email format for example.org', () => {
+  expect(validateEmail('user@example.org')).toBe(true);
 });
-it('validates email format for yahoo', () => {
-  expect(validateEmail('user@yahoo.com')).toBe(true);
+it('validates email format for example.net', () => {
+  expect(validateEmail('user@example.net')).toBe(true);
 });
 ```
 
 ```python
-def test_email_gmail():
-    assert validate_email('user@gmail.com') is True
+def test_email_example_com():
+    assert validate_email('user@example.com') is True
 
-def test_email_outlook():
-    assert validate_email('user@outlook.com') is True
+def test_email_example_org():
+    assert validate_email('user@example.org') is True
 
-def test_email_yahoo():
-    assert validate_email('user@yahoo.com') is True
+def test_email_example_net():
+    assert validate_email('user@example.net') is True
 ```
 
 ### After
 
 ```typescript
-const validEmails = ['user@gmail.com', 'user@outlook.com', 'user@yahoo.com'];
+const validEmails = ['user@example.com', 'user@example.org', 'user@example.net'];
 validEmails.forEach((email) => {
   it(`validates email format: ${email}`, () => {
     expect(validateEmail(email)).toBe(true);
@@ -87,7 +87,7 @@ validEmails.forEach((email) => {
 ```
 
 ```python
-@pytest.mark.parametrize('email', ['user@gmail.com', 'user@outlook.com', 'user@yahoo.com'])
+@pytest.mark.parametrize('email', ['user@example.com', 'user@example.org', 'user@example.net'])
 def test_valid_email_formats(email):
     assert validate_email(email) is True
 ```
