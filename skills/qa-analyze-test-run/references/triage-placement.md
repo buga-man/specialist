@@ -50,7 +50,7 @@ update N fail in the card; do not rewrite the card from scratch.
 | The test case is stale / models a wrong UI (controls absent by design, a precondition that cannot exist) | `tc-review` | first make sure it is not a missing feature — grep the code + a live UI check |
 | The screen/API/integration is not built | `wait-implementation` | a code grep + a live 404/missing-UI beat a hypothesis |
 | N fail = 0 and holding (or a false bucket) | `closed` | the closure paragraph in the card; never delete the card |
-| The same root as an already-closed cluster | do not reopen the old one | a twin card with a link; a new ID only if the mechanical label differs |
+| The same root as an already-closed cluster | do not reopen the old one | the ID rules of `qa-fail-cluster` "A new cluster" |
 | The root is unclear, a live re-pass is unavailable | `untriaged`, the note "suspicion" | the card gets a body when there is something to extract (root + work items); say in the chat — the triage is **not** closed |
 | A side finding outside this run's scope | do not bloat this report | one line in the relevant cluster, or "next pass" — never a new dated pocket |
 

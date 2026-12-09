@@ -1,15 +1,15 @@
 ---
 name: qa-fail-cluster
-description: The failure-cluster card — create, update, move between statuses, close. One cluster = one root = one decision. A human summary first, then the technical evidence and the root, risks and forecast, work items, history. Use when a new cluster comes out of a run analysis or the user asks to work a cluster card. The run-wide pipeline is qa-test-run-triage.
+description: The failure-cluster card — create, update, move between statuses, close. One cluster = one root = one decision. A human summary first, then the technical evidence and the root, risks and forecast, work items, history. Use when a new cluster comes out of a run analysis or the user asks to work a cluster card. The run-wide pipeline is qa-test-run-triage; one failure's verdict against the requirements is qa-failure-triage.
 ---
 
-# Skill: qa-fail-cluster
+# Failure-cluster cards
 
 A cluster card records one problem that makes several different tests fail. One
 cluster = one root = one decision. Cards live in `docs/qa/clusters/C<N>.md`; the
 status lives in the card's frontmatter — one copy of the status, no status folders,
 no date pockets. Work items (W1..Wnn) live in the card's Work section; questions go
-out as separate files — `qa-update-ba-open-questions`.
+out as separate files — `qa-requirement-questions`.
 
 ## The readers and the layers
 
@@ -59,7 +59,8 @@ On **every** status change, in the same step:
 ## A new cluster
 
 1. The ID — `max(C)+1` across the cards; never reuse a number. "The same root as a
-   closed C<M>" — do not reopen C<M>; a new ID with a link to the twin.
+   closed C<M>" — do not reopen C<M>; a new ID with a link to the twin — a separate
+   ID only when the mechanical label differs.
 2. The card follows the template; anchors in lowercase (`<a id="c{n}">`,
    `<a id="c{n}-w-01">`).
 3. A mechanical bucket covering several roots — split into separate clusters; never
@@ -88,6 +89,6 @@ changed in the cluster, the moves between statuses. No commit.
 ## Related
 
 - `qa-test-run-triage` — the orchestrator, the step order after a run analysis.
-- `qa-update-ba-open-questions` — the question files.
-- `qa-failure-triage` — the requirements gate, the evidence grade, the status axes.
+- `qa-requirement-questions` — the question files, the answer protocols.
+- `qa-failure-triage` — the requirements gate, the status axes.
 - `qa-bug-ticket-creator` — when a defect matures into a ticket.

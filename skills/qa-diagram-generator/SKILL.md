@@ -3,28 +3,13 @@ name: qa-diagram-generator
 description: Generate Mermaid diagrams of 14 types — standalone or as an embedded service for the other skills, which reference this skill's pattern files and render inline. Use when a diagram is wanted.
 ---
 
-# QA Diagram Generator
+# Diagram generator (Mermaid)
 
 ## Purpose
 
 Universal diagram generator for the QA skills ecosystem. Works in two modes:
 - **Standalone:** User directly asks for a diagram (e.g., "create a flowchart for the login test process")
 - **Embedded:** Other QA skills invoke this skill's patterns when they need visualizations
-
-## Trigger Phrases
-
-- "Draw a flowchart for [process/flow]"
-- "Create a sequence diagram for [API/auth flow]"
-- "Generate a Mermaid diagram from [description/screenshot]"
-- "Visualize the [test process/architecture/data model]"
-- "Diagram from screenshot" / "Create diagram from this image"
-- "State diagram for [bug lifecycle/test case states]"
-- "Gantt chart for [test schedule/sprint plan]"
-- "ER diagram for [test data model]"
-- "Mind map for [test coverage/feature decomposition]"
-- "C4 diagram for [system architecture]"
-- "User journey for [E2E scenario]"
-- "Pie chart / quadrant chart for [results/risk matrix]"
 
 ## Dual-Use Pattern
 
@@ -87,30 +72,18 @@ When another skill needs a diagram, reference the appropriate file:
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate any of the 14 diagram types from description
-- Infer diagram type from content when not specified
-- Produce valid Mermaid syntax per reference guides
-- Support embedded invocation from other skills
-- Analyze screenshots/images to suggest diagram type and content
-
-**Cannot do (requires confirmation):**
-- Render diagrams (output is Mermaid source only)
-- Modify source documents or code
-- Choose diagram type that contradicts user intent
-
-**Will not do (out of scope):**
-- Non-Mermaid diagram formats (PlantUML, etc.) unless explicitly requested
-- Hand-drawn or raster image output
+Can do: generate any of the 14 diagram types, infer the type from content,
+serve as the embedded diagram service for other skills, suggest a diagram from
+a screenshot. Will not do: render (output is Mermaid source only), modify
+source documents, non-Mermaid formats unless explicitly requested. Diagram
+type contradicting the user's intent — ask, do not guess.
 
 ## Quality Checklist
 
 - [ ] Diagram type matches content and purpose
 - [ ] Mermaid syntax is valid (no parse errors)
 - [ ] Labels and nodes are descriptive and QA-relevant
-- [ ] Diagram fits intended audience (technical vs business)
 - [ ] No sensitive data in labels
-- [ ] Reference file patterns followed when embedded
 
 ## Troubleshooting
 

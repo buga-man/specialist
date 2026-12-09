@@ -1,9 +1,9 @@
 ---
 name: qa-api-contract-curator
-description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate schema completeness, detect breaking changes, and produce versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's own spec-authoring process.
+description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate schema completeness, detect breaking changes, and produce versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec-authoring process, and verifying a requirements package is qa-verify-requirements.
 ---
 
-# QA API Contract Curator
+# API contract curator
 
 ## The project's spec process
 
@@ -24,11 +24,14 @@ Manage and formalize API contracts. Detect breaking changes, generate OpenAPI (O
 | **Developer interviews/descriptions** | Natural language API descriptions | Extract endpoints, methods, parameters, responses; formalize into OAS |
 | **Codebase analysis** | Express routes, FastAPI endpoints, Spring controllers, etc. | Scan route definitions, decorators, DTOs; derive contract from implementation |
 
+A live-app UI exploration (pages, flows, screenshots) is `qa-browser-data-collector`;
+this skill formalizes the API traffic only.
+
 ## Workflow
 
 1. **Collect endpoint data** — Gather from one or more input sources; merge and deduplicate.
 2. **Normalize into OpenAPI 3.x** — Convert all data into a single OpenAPI 3.x specification (YAML preferred).
-3. **Validate schema completeness** — Ensure paths, schemas, parameters, and responses are documented; flag gaps.
+3. **Validate schema completeness** — Ensure paths, schemas, parameters, and responses are documented; flag gaps (the contract-completeness gate for test design is `qa-verify-requirements`).
 4. **Detect breaking changes** — Compare against previous version (if available); produce breaking change report.
 5. **Generate request/response examples** — Add realistic examples for each operation.
 
@@ -55,40 +58,25 @@ See `references/breaking-changes.md` for catalog and mitigation strategies.
 
 ## Feeds into
 
-- **qa-security-test-writer** — security scenarios against the contract
+- **qa-nfr-test-writer** — security scenarios against the contract
 - **qa-pytest-writer** — the API/integration test layer from the contract
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate OpenAPI 3.x from any supported input source
-- Merge multiple sources into one spec
-- Validate schema completeness and flag gaps
-- Detect breaking changes vs previous version
-- Generate request/response examples
-- Document authentication schemes
-- Define versioning strategy
-
-**Cannot do (requires confirmation):**
-- Modify production API implementation
-- Change business logic or endpoint behavior
-- Override stakeholder decisions on versioning
-
-**Will not do (out of scope):**
-- Implement API endpoints
-- Deploy or modify live services
-- Make business decisions about API design
+Can do: generate and merge OpenAPI 3.x from any input source, validate
+completeness, detect breaking changes, generate examples, define versioning.
+Requires confirmation: overriding stakeholder decisions on versioning. Will not
+do: implement API endpoints, deploy or modify live services, make business
+decisions about API design.
 
 ## Quality Checklist
 
 Before delivering an OpenAPI specification:
 
-- [ ] All endpoints are documented (paths, methods, parameters)
 - [ ] Request/response examples provided for each operation
 - [ ] Error responses defined (4xx, 5xx) where applicable
 - [ ] Authentication documented (security schemes, scopes)
 - [ ] Versioning strategy defined (info.version, deprecation notes)
-- [ ] Schemas are complete (no `{}` or placeholder types)
 - [ ] Breaking change report included when comparing versions
 
 ## Troubleshooting

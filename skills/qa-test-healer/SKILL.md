@@ -1,22 +1,13 @@
 ---
 name: qa-test-healer
-description: "Self-healing test system that runs failing tests, debugs with MCP tools, auto-fixes broken selectors/assertions/waits, and marks unfixable tests as test.fixme() with explanation."
+description: Heal broken tests — run the failing test in headed or debug mode, diagnose the failure (selector, assertion, timeout, missing element, network change), apply the targeted fix, and mark unfixable cases as test.fixme() with an explanation. Use when tests broke after a code or UI change; classifying run-wide flakiness belongs to qa-flaky-detector, and intentional behavior changes go through the requirements triage (qa-failure-triage), not a silent fix.
 ---
 
-# QA Test Healer
+# Test healer
 
 ## Purpose
 
 Automatically fix broken tests after code changes. The skill runs failing tests in headed/debug mode, analyzes failures, applies targeted fixes, and either restores passing tests or marks unfixable cases as `test.fixme()` with a clear explanation.
-
-## Trigger Phrases
-
-- "Heal my failing tests"
-- "Fix broken Playwright/Cypress tests"
-- "Auto-fix test failures"
-- "Tests are failing after my changes"
-- "Debug and fix selector/assertion failures"
-- "Run failing test and fix it"
 
 ## Healing Workflow
 
@@ -54,23 +45,13 @@ Use `references/diagnosis-patterns.md` for:
 
 ## Scope
 
-**Can do (autonomous):**
-- Fix broken selectors by finding new locators via DOM inspection
-- Update assertions when expected values have legitimately changed
-- Add or adjust waits and timeouts for flaky/timeout failures
-- Update network mocks, routes, or retry logic
-- Mark unfixable tests as `test.fixme()` with explanation
-- Run tests in headed mode to reproduce and verify fixes
-
-**Cannot do (requires confirmation):**
-- Rewrite test logic or change test intent
-- Add new test cases or modify test structure significantly
-- Change production code
-
-**Will not do (out of scope):**
-- Modify production/application code
-- Execute tests in CI without user request
-- Approve or merge code changes
+Can do: fix broken selectors, assertions, waits, mocks and routes; mark
+unfixable tests as `test.fixme()` with an explanation; verify by re-run.
+Requires confirmation: rewriting test logic or changing test intent; new test
+cases; significant structure changes. Will not do: modify production or
+application code, execute tests in CI without the user's request, approve or
+merge changes. An intentional product change behind a "broken" assertion is not
+healed silently — it goes through the requirements triage (`qa-failure-triage`).
 
 ## References
 
@@ -85,9 +66,7 @@ Use `references/diagnosis-patterns.md` for:
 - [ ] Fix strategy matches failure type per `references/fix-strategies.md`
 - [ ] Test passes after fix (re-run verified)
 - [ ] Unfixable tests marked with `test.fixme('clear explanation')`
-- [ ] No production code modified
 - [ ] POM updated if selector changed in shared locator
-- [ ] Traceability preserved (test case IDs, comments)
 
 ## Troubleshooting
 

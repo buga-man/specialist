@@ -1,6 +1,6 @@
 # OWASP Web Security Testing Guide — Baseline Scenarios
 
-Baseline security testing scenarios aligned with OWASP WSTG v4.2. Use for NFR security criteria and test case design.
+Baseline security testing scenarios aligned with OWASP WSTG v4.2. Use for NFR security criteria and test case design. The executable scenarios with example code per Top-10 category — `qa-nfr-test-writer` (`references/owasp-top10.md`).
 
 ---
 

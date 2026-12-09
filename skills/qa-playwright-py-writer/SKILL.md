@@ -3,22 +3,11 @@ name: qa-playwright-py-writer
 description: Generate Playwright E2E tests for Python — async/sync API, pytest-playwright integration, the POM pattern, and an optional live record mode through the Playwright MCP. Use when browser E2E automation for Python is wanted; the unit and integration layers belong to qa-pytest-writer.
 ---
 
-# QA Playwright Python Writer
+# Playwright Python test writer
 
 ## Purpose
 
 Write Playwright E2E tests for Python from test case specifications. Transform structured test cases into executable Playwright Python test files with pytest-playwright, Page Object Model, auto-waiting, multi-browser support, and optional live browser record mode.
-
-## Trigger Phrases
-
-- "Write Playwright Python tests for [feature/flow]"
-- "Generate Playwright E2E tests in Python"
-- "Create pytest-playwright tests"
-- "Add Playwright tests with record mode (Python)"
-- "Playwright Python tests for [URL/flow]"
-- "POM-based Playwright tests in Python"
-- "pytest-playwright tests for [page]"
-- "Heal my failing Playwright Python tests"
 
 ## Three Modes
 
@@ -55,7 +44,9 @@ Write Playwright E2E tests for Python from test case specifications. Transform s
 - **Network:** `page.route()` for API mocking, request/response interception
 - **Auto-wait:** Playwright auto-waits; avoid `page.wait_for_timeout()`
 
-See `references/patterns.md` for navigation, forms, auth, file upload, drag-drop, iframes, multi-tab, API mocking, visual comparison.
+See `references/patterns.md` for navigation, forms, auth, file upload, drag-drop,
+iframes, multi-tab, API mocking. Screenshot-comparison coverage is
+`qa-visual-regression-writer`.
 
 ## Page Object Model (POM)
 
@@ -104,42 +95,25 @@ See `references/config.md` for full config guide.
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate Playwright E2E tests in Python from test case specs
-- Use Record Mode with Playwright MCP to capture and generate tests
-- Apply POM pattern, stable locators, auto-wait
-- Configure conftest.py, pytest.ini, pyproject.toml for pytest-playwright
-- Use `page.route()` for API mocking
-- Delegate to qa-test-healer when tests fail (Heal Mode)
-- Use Context7 MCP for Playwright Python docs
-
-**Cannot do (requires confirmation):**
-- Change production code structure
-- Add dependencies not in requirements.txt / pyproject.toml
-- Override project pytest/playwright config without approval
-- Navigate to URLs not provided (Record Mode)
-
-**Will not do (out of scope):**
-- Execute tests (user runs `pytest`)
-- Write pytest unit tests without Playwright (use qa-pytest-writer)
-- Modify CI/CD pipelines
-- Bypass security or access restricted areas
+Can do: generate Playwright E2E tests from the specs, Record Mode through the
+Playwright MCP, POM, stable locators, API mocking, pytest-playwright config.
+Requires confirmation: changing production code structure; new dependencies;
+navigating to URLs not provided in Record Mode. Will not do: execute tests
+(user runs `pytest`), pytest unit tests without a browser (`qa-pytest-writer`),
+modify CI/CD pipelines.
 
 ## References
 
 - `references/patterns.md` — Sync vs async, pytest fixtures, POM, network mocking
-- `references/config.md` — pytest-playwright, conftest.py, pytest.ini, browser config
+- `references/config.md` — pytest-playwright, conftest.py, browser config
 - `references/best-practices.md` — POM, locators, async patterns, test isolation
 
 ## Quality Checklist
 
 - [ ] Auto-wait used; no `page.wait_for_timeout` (use `expect` with timeout or `wait_for`)
-- [ ] No hardcoded waits; prefer `expect` auto-retry
 - [ ] POM pattern applied for page-specific logic
 - [ ] Stable locators (get_by_role, get_by_test_id preferred)
-- [ ] Tests independent (no shared state, order-independent)
 - [ ] Proper teardown (fixtures, conftest if needed)
-- [ ] Traceability to test case IDs where applicable
 - [ ] No hardcoded secrets (use env vars)
 
 ## Troubleshooting

@@ -1,22 +1,13 @@
 ---
 name: qa-testcase-from-ui
-description: Generate test cases from screenshots, UI mockups, and Figma exports — vision analysis identifies the interactive elements and derives the scenarios. Use when UI artifacts are the only source available.
+description: Generate test cases from screenshots, UI mockups, and Figma exports — vision analysis identifies the interactive elements and derives the scenarios. Use when UI artifacts are the only source available; cases from a written spec are qa-manual-test-designer, exploring a live app is qa-browser-data-collector.
 ---
 
-# QA Test Case from UI
+# Test cases from UI artifacts
 
 ## Purpose
 
 Generate UI-specific test cases from visual representations of interfaces. Use vision analysis to identify interactive elements, infer user actions, and produce structured test scenarios with visual references (element descriptions, coordinates) for manual or automated testing.
-
-## Trigger Phrases
-
-- "Generate test cases from this screenshot" / "Create tests from UI image"
-- "Test cases from Figma export" / "Tests from mockup"
-- "Analyze this wireframe and write test scenarios"
-- "UI test cases from [screenshot/mockup/wireframe]"
-- "Identify interactive elements and create test cases"
-- "Vision-based test case generation" / "Visual UI testing scenarios"
 
 ## Input Types
 
@@ -79,7 +70,8 @@ Test cases include visual references for traceability:
 - Generate assertions for dynamic behavior (e.g., API responses) without context
 
 **Will not do (out of scope):**
-- Execute tests or interact with live applications
+- Execute tests or interact with live applications (a live app is
+  `qa-browser-data-collector`; cases from specs are `qa-manual-test-designer`)
 - Modify source images or designs
 - Generate test code (hand off to a code writer — qa-playwright-py-writer for browser E2E)
 
@@ -90,7 +82,6 @@ Test cases include visual references for traceability:
 - [ ] Visual references included (element descriptions, approximate location)
 - [ ] Categories cover forms, navigation, modals, tables, states
 - [ ] Edge cases considered (empty, invalid, loading)
-- [ ] Output format matches project convention
 - [ ] No assumptions about backend behavior without context
 
 ## Troubleshooting

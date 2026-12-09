@@ -23,6 +23,7 @@ import {
   BANNED_TOKENS,
   corpusLanguageFindings,
   descriptionHygieneFindings,
+  donorSkeletonFindings,
 } from "./compliance.mjs";
 import { roleNames } from "./roles.mjs";
 
@@ -304,6 +305,24 @@ test("description hygiene: name and description only, no colon-space — passes"
   const findings = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
     fm("name: alpha\ndescription: Use when asked — the em dash carries the pause\n"),
   ));
+  assert.deepEqual(findings, []);
+});
+
+test("donor skeleton: a Trigger Phrases section in a SKILL.md is flagged — triggers live in the description", () => {
+  const findings = donorSkeletonFindings([
+    { rel: "skills/alpha/SKILL.md", text: "# Alpha\n\n## Trigger Phrases\n\n- \"do it\"\n\n## Scope\n", skill: true },
+    { rel: "skills/alpha/references/notes.md", text: "## Trigger Phrases\n", skill: false },
+  ]);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /skills\/alpha\/SKILL\.md:3/);
+  assert.match(findings[0], /triggers live in the description/);
+});
+
+test("donor skeleton: a corpus without the section passes", () => {
+  const findings = donorSkeletonFindings([
+    { rel: "skills/alpha/SKILL.md", text: "# Alpha\n\n## Scope\n\nCan do: things.\n", skill: true },
+    { rel: "skills/beta/SKILL.md", text: "# Beta\n\n## Quality Checklist\n", skill: true },
+  ]);
   assert.deepEqual(findings, []);
 });
 

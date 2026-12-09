@@ -1,24 +1,15 @@
 ---
 name: qa-browser-data-collector
-description: Explore a live web application through the Playwright MCP — collect the page structure, form fields, validation rules, API endpoints, and user flows as the input for test-case design. Use when a live app must be explored before cases can be written; requires the Playwright MCP.
+description: Explore a live web application through the Playwright MCP — collect the page structure, form fields, validation rules, API endpoints, and user flows as the input for test-case design. Use when a live app must be explored before cases can be written; requires the Playwright MCP; formalizing the captured API traffic is qa-api-contract-curator.
 ---
 
-# QA Browser Data Collector
+# Browser data collector
 
 ## Purpose
 
 Use Playwright MCP to autonomously explore live web applications and collect structured data for test generation.
 
 Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the pack's case designers (qa-testcase-from-ui, qa-manual-test-designer) and code writers (qa-playwright-py-writer).
-
-## Trigger Phrases
-
-- "Collect data from [URL]" / "Explore [app URL] and gather UI spec"
-- "Capture form fields and validation from [URL]"
-- "Map navigation and API calls for [application]"
-- "Generate UI spec from live app at [URL]"
-- "Browser data collection for test generation"
-- "Explore [URL] and extract page structure, forms, and endpoints"
 
 ## Data Collection Workflow
 
@@ -79,27 +70,13 @@ Markdown output is also supported for human-readable specs. See `references/data
 
 ## Scope
 
-**Can do (autonomous):**
-- Navigate to provided URLs and follow links within scope
-- Capture accessibility snapshots and extract structure
-- Inspect forms (fields, types, validation) without submitting real data
-- Record network requests (endpoints, methods, status codes)
-- Map navigation paths and document user flows
-- Take screenshots for reference
-- Produce structured JSON/markdown UI spec
-- Reference `references/data-collection-checklist.md` and `references/playwright-mcp-patterns.md`
-
-**Cannot do (requires confirmation):**
-- Navigate to URLs not explicitly provided
-- Submit forms with real user data (use placeholders/test data only)
-- Access authenticated areas without credentials provided by user
-- Modify app state beyond read-only exploration
-
-**Will not do (out of scope):**
-- **Modify any data in the application** — No form submissions with real data, no create/update/delete actions
-- Execute tests or assertions
-- Generate test code (hand off to a code writer — qa-playwright-py-writer)
-- Bypass security or access restricted areas without permission
+Can do: navigate the provided URLs, capture snapshots and structure, inspect
+forms without submitting real data, record network requests, map flows,
+screenshots, the structured UI spec. Requires confirmation: URLs not explicitly
+provided; authenticated areas (credentials from the user). Will not do: modify
+any application data (read-only exploration), execute tests or assertions,
+generate test code (`qa-playwright-py-writer`). Formalizing the captured API
+traffic into a contract is `qa-api-contract-curator`.
 
 ## Quality Checklist
 
@@ -110,11 +87,8 @@ Before delivering a UI spec:
 - [ ] Forms documented with field types, required/optional, validation
 - [ ] API endpoints recorded with method, path, and status
 - [ ] Navigation paths mapped (links, menus, flows)
-- [ ] Error/validation messages captured where applicable
 - [ ] Screenshots taken for key pages
-- [ ] Output format valid (JSON or markdown)
 - [ ] No real user data submitted or stored
-- [ ] Scope boundaries respected (no unintended modifications)
 
 ## Troubleshooting
 

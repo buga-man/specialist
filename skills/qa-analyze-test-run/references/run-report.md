@@ -38,8 +38,9 @@ user keeps one.
    divergence.
 
    **The second axis — goal impact** (`qa-failure-triage`): `blocking` /
-   `deferral-candidate` / `deferred-accepted` / `not-applicable`. The root type and
-   the goal impact are independent. In a standalone regression analysis the agent
+   `deferral-candidate` / `deferred-accepted` / `deferral-rejected` /
+   `not-applicable`. The root type and the goal impact are independent. In a
+   standalone regression analysis the agent
    **does not accept** a deferral — it only formulates the candidate.
 
    For a cluster with a requirements question: the top source file + section +

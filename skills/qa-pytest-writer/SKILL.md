@@ -3,22 +3,11 @@ name: qa-pytest-writer
 description: Generate pytest unit and integration tests for Python — fixtures, parametrize, markers, and conftest patterns, from test-case specifications or code. Use when Python test code is wanted; browser E2E automation belongs to qa-playwright-py-writer.
 ---
 
-# QA Pytest Writer
+# Pytest test writer
 
 ## Purpose
 
 Write pytest unit and integration tests from test case specifications. Transform structured test cases (from qa-manual-test-designer, qa-testcase-from-ui, or specs) into executable pytest code with fixtures, parametrization, markers, and conftest patterns.
-
-## Trigger Phrases
-
-- "Write pytest tests for [module/function]"
-- "Generate pytest unit tests from test cases"
-- "Create pytest integration tests"
-- "Add pytest tests with fixtures for [feature]"
-- "Pytest parametrized tests for [function]"
-- "Pytest tests with conftest fixtures"
-- "Pytest async tests for [API handler]"
-- "Pytest tests with mocking (monkeypatch/patch)"
 
 ## Key Features
 
@@ -41,12 +30,9 @@ Write pytest unit and integration tests from test case specifications. Transform
 
 ## Context7 MCP
 
-Use **Context7 MCP** for current pytest documentation when:
-- Fixture scope or parametrize syntax is uncertain
-- Plugin APIs (pytest-asyncio, pytest-cov) need verification
-- Marker or configuration options require up-to-date reference
-
-No Context7 configured — work from the installed pytest documentation; do not block on the MCP.
+Optional — for current pytest documentation when fixture/parametrize syntax or
+plugin APIs need verification. Without it, work from the installed pytest
+documentation; never block on the MCP.
 
 ## Key Patterns
 
@@ -89,6 +75,9 @@ See `references/config.md` for configuration patterns.
 | pytest-html | HTML test reports |
 | pytest-factoryboy | Factory fixtures for models |
 
+The test-data strategy and the seeded factories — `qa-data-factory`; this skill
+consumes the fixtures.
+
 ## File Naming
 
 - `test_{module}.py` — Preferred (e.g., `test_calculator.py`)
@@ -96,24 +85,11 @@ See `references/config.md` for configuration patterns.
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate pytest unit and integration tests from test case specs
-- Add fixtures (function/class/module/session scope), conftest.py
-- Use @pytest.mark.parametrize for data-driven tests
-- Apply markers (skip, skipif, xfail, custom)
-- Mock with patch, MagicMock, monkeypatch, pytest-mock
-- Configure pytest.ini / pyproject.toml
-- Call qa-diagram-generator for test flow diagrams if needed
-
-**Cannot do (requires confirmation):**
-- Change production code to satisfy tests
-- Add tests for requirements not in source documents
-- Override project-level pytest config without approval
-
-**Will not do (out of scope):**
-- Execute tests (user runs `pytest`)
-- Write Playwright/Selenium E2E tests (out of scope here — qa-playwright-py-writer owns Python browser E2E)
-- Modify CI/CD pipelines
+Can do: generate the tests from the specs, add fixtures and conftest, parametrize,
+markers, mocking, pytest config. Requires confirmation: changing production code to
+satisfy tests; tests for requirements not in the source documents; overriding
+project-level pytest config. Will not do: execute tests (user runs `pytest`),
+Python browser E2E (`qa-playwright-py-writer`), modify CI/CD pipelines.
 
 ## References
 
@@ -126,11 +102,9 @@ See `references/config.md` for configuration patterns.
 
 - [ ] Tests match test case steps and expected results
 - [ ] Fixtures are properly scoped (function vs session)
-- [ ] No hardcoded secrets or sensitive data
 - [ ] Assertions are specific (avoid only truthiness where value matters)
 - [ ] Teardown via yield in fixtures where resources need cleanup
-- [ ] File naming follows `test_{module}.py` convention
-- [ ] Parametrize used for data-driven cases; markers for categorization
+- [ ] No hardcoded secrets or sensitive data
 - [ ] Coverage targets considered if specified in requirements
 
 ## Troubleshooting

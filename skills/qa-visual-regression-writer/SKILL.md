@@ -1,25 +1,13 @@
 ---
 name: qa-visual-regression-writer
-description: Generate visual regression tests — Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout-drift detection, and baseline management. Use when screenshot/layout-drift coverage is wanted.
+description: Generate visual regression tests — Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout-drift detection, and baseline management. Use when screenshot/layout-drift coverage is wanted; the browser E2E layer itself belongs to qa-playwright-py-writer.
 ---
 
-# QA Visual Regression Writer
+# Visual regression test writer
 
 ## Purpose
 
 Write visual regression tests to detect unintended UI changes. Transform test cases and visual checkpoints into executable visual tests using Playwright built-in screenshots, Percy (cloud-based), or BackstopJS (Docker-based).
-
-## Trigger Phrases
-
-- "Write visual regression tests for [page/component]"
-- "Generate screenshot comparison tests"
-- "Create visual tests with Playwright toHaveScreenshot"
-- "Add Percy visual tests for [flow]"
-- "BackstopJS visual regression for [viewports]"
-- "Visual tests for layout drift detection"
-- "Screenshot baseline tests for [feature]"
-- "Mask dynamic content in visual tests"
-- "Visual regression with viewport variations"
 
 ## Tools
 
@@ -127,24 +115,12 @@ See `references/config.md` for BackstopJS configuration.
 
 ## Scope
 
-**Can do (autonomous):**
-- Generate visual regression tests from test case specs
-- Use Playwright toHaveScreenshot, Percy, or BackstopJS
-- Apply masking for dynamic content (timestamps, avatars, ads)
-- Configure viewport variations (desktop/tablet/mobile)
-- Set thresholds (maxDiffPixels, maxDiffPixelRatio)
-- Disable animations for stable captures
-- Create backstop.json scenarios
-
-**Cannot do (requires confirmation):**
-- Add Percy/BackstopJS dependencies without approval
-- Configure Percy project token (user must provide)
-- Override existing baseline images without approval
-
-**Will not do (out of scope):**
-- Execute tests (user runs `npx playwright test`, `backstop test`)
-- Modify production UI code
-- Set up Percy/BrowserStack accounts
+Can do: generate the visual tests (Playwright toHaveScreenshot, Percy,
+BackstopJS), masking, viewports, thresholds, baselines. Requires confirmation:
+new Percy/BackstopJS dependencies; the Percy project token; overriding existing
+baselines. Will not do: execute tests (user runs them), modify production UI
+code, set up Percy/BrowserStack accounts. The E2E layer itself is
+`qa-playwright-py-writer`.
 
 ## References
 
@@ -156,11 +132,9 @@ See `references/config.md` for BackstopJS configuration.
 
 - [ ] Dynamic content masked (timestamps, avatars, ads)
 - [ ] Animations disabled or reduced for stable captures
-- [ ] Viewport variations defined where needed
 - [ ] Thresholds configured to avoid false positives
 - [ ] Baselines stored in version control (Playwright/BackstopJS)
-- [ ] Traceability to test case IDs where applicable
-- [ ] No hardcoded secrets (Percy token via env)
+- [ ] Percy token via env — no hardcoded secrets
 
 ## Troubleshooting
 

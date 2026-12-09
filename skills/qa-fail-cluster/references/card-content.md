@@ -6,7 +6,7 @@
    to recall before the point. If the cluster spans several screens/roles — list the
    main ones, the rest as "and others". No UI (API, environment) — `Where:` names the
    service/surface. The same rule for the "Short, to forward" block of a question
-   (`qa-update-ba-open-questions`).
+   (`qa-requirement-questions`).
 1. **The point first (BLUF).** The first sentence of "Summary" (after the Where/Role
    line) answers "what broke and how badly". Context, history, and caveats come after.
 2. **No paths, no code, no HTTP codes, no test names, no DB fields.** Screens are
@@ -29,7 +29,7 @@ The substitution glossary for the human layer:
 | test failed, fail | the check did not pass |
 | seed | the test data of the environment, recreating the test data |
 | missing feature | the function (screen, button) is not implemented yet |
-| ACK | a decision was made |
+| open question | a decision is needed from the owner |
 | locator, selector | the way the test finds an element on the screen |
 | flaky | the test passes and fails with no product change |
 | prototype | a temporary implementation, not accepted as final |
@@ -43,7 +43,8 @@ The substitution glossary for the human layer:
 - **The type line under "Summary"** — do not mix the axes: the proof grade (how many
   independent sources), the decision (a QA hypothesis / an owner decision), the
   priority, and the **goal impact** (`impact`: `blocking` / `deferral-candidate` /
-  `deferred-accepted` / `not-applicable` — the rules of `qa-failure-triage`). While
+  `deferred-accepted` / `deferral-rejected` / `not-applicable` — the rules of
+  `qa-failure-triage`). While
   the triage is not done — instead of the type line, a "⚠ Triage not done" block,
   `status: untriaged`, `type: undetermined`, `impact: undetermined`.
 - **"The user-facing contradiction"** — only when there is a requirements-vs-product
@@ -62,8 +63,8 @@ The substitution glossary for the human layer:
   hypothesis it supports or refutes). A list by default; a table — at more than 5
   evidence items or for an umbrella cluster. Never reuse an ID; a refuted evidence
   item is not deleted — it is marked.
-- **The grade** — by the number of **independent** sources (a method or an attempt):
-  1 — suspicion, 2 — unconfirmed, ≥3 — confirmed (`qa-failure-triage`). Under the
+- **The grade** — the evidence grading of `qa-analyze-test-run` (independent
+  sources: 1 — suspicion, 2 — unconfirmed, ≥3 — confirmed). Under the
   evidence list — one line with the grade and the list of sources.
 - **Hypotheses** — refuted ones stay in the table with "refuted <date>" and their
   evidence. This protects against re-checking the same version.
