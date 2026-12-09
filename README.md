@@ -431,13 +431,17 @@ The frame everything above hangs on:
   cross-repo contract never takes the fast lane.
 - **Fail closed** — an unsure agent stops and asks; it never guesses.
 
-## Merged skill-pack skills (2026-12)
+## Merged QA toolkit (2026-12)
 
-Merged from `pdlc/skills-pack` (X5 generalization waves 1–4). Skills keep their original
-working language (Russian for the triage family and the shared models); the specialist
-conventions (size cap, strict frontmatter, roles map, docs parity) apply. Full catalog —
-`docs/skills.md` §«Merged skill-pack skills».
+Thirty skills merged from a donor pack and rewritten fully abstract — every
+donor-project value (IDs, protocols, paths, profiles) replaced by the framework's own
+conventions (`docs/qa/`, explicit user asks); English throughout; the de-identification
+norm is now a compliance gate. Each skill's description carries its negative space.
+Full catalog — `docs/skills.md`; the role card — `role-qa` §The merged QA toolkit.
 
-- Triage of test runs: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-update-ba-open-questions`, `qa-record-ba-answer`, `qa-requirements-verification`, `qa-failure-triage`.
-- Shared models: `sh-traceability` (requirements traceability), `sh-tracker` (tracker read/write discipline).
+- Run triage: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-update-ba-open-questions`, `qa-record-ba-answer`, `qa-check-tc`, `qa-review-artifact`.
+- Requirement verification: `qa-verify-requirements`. Test review: `qa-test-reviewer`.
+- Writers: `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`.
+- Utilities: `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
+- Shared models: `sh-traceability` (traceability model), `sh-tracker` (tracker and commit discipline).
 - QA utilities: `qa-playwright-py-writer`, `qa-pytest-writer`, `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-test-reviewer`, `qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`, `qa-changelog-analyzer`, `qa-nfr-analyst`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-review-artifact`, `qa-review-autotest-code`, `qa-review-br-spec`, `qa-verify-requirements`, `qa-api-contract-curator`, `playwright-cli`, `qa-check-tc`.
