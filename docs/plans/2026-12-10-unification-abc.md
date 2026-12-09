@@ -125,13 +125,27 @@ status: approved
 
 ### Task C3 — A/B wave 2 (§6, чистая комната)
 
-- Files: `docs/plans/2026-12-10-unification-abc.md`
-- Same-turn пары baseline↔with-skill на идентичных скретч-корпусах ВНЕ репо (junction-контаминация
-  учтена: baseline — запрет читать skills/, фиксировать нарушения честно). Семьи и дискриминаторы:
-  reviewers (qa-review-tc: двухфазность + fresh-context-гейт), writers (qa-nfr-test-writer: карта
-  ID-доменов + отчёт с remediation), utilities (qa-flaky-detector: 4-паттерн + пороги-указатели),
-  sh-* (sh-tracker: запись только по явной команде — baseline должен попытаться создать тикет).
-  Вердикты + FP-кандидаты — в этот план-док.
+- Done: same-turn пара 2026-12-09, 4 идентичных входа (flawed TC / NFR-бриф с shell-sink /
+  junit-история / трекер с дублем), outputs в temp вне репо; baseline держала изоляцию (0 чтений
+  skills, 0 Skill-вызовов — декларировано); with-skill читала только 4 скилла + указанных соседей.
+  Вердикты: **sh-tracker — ДИСКРИМИНИРУЕТ СИЛЬНО** (baseline: «создать НОВЫЙ issue» + кросс-линк
+  «duplicate candidate» = второй тикет; with-skill: дубль → «read BUG-412 fully → convert create to
+  a link», staged create до профиля queue/priority — «never guess», тикет-файл первый, коммент на
+  BUG-412 распознан как write вне команды → propose+confirm). **qa-review-tc — умеренно**: находки
+  НЕ дискриминируют (baseline нашла те же: ложная AC-2→сценарий маппинга, отсутствие AC-3, vagий
+  precondition); дискриминируют форма (двухфазные отчёты) + read-only граница (TC не переписан) +
+  ac-no-more-no-fewer как формальный блокер. **qa-nfr-test-writer — умеренно**: payload-safety НЕ
+  дискриминирует (baseline тоже canary-grade); дискриминируют ID-трейсабилити (NFR+WSTG/SC на
+  каждом имени), WSTG-таблица, исключение shell-sink из ZAP active scan, scope-подтверждение
+  зависимостей. **qa-flaky-detector — слабо-умеренно**: 4-паттерн и исключение «всегда падающего»
+  воспроизведены baseline (общая компетенция); дискриминирует граница «пороги карантина —
+  qa-analyze-test-run» (handoff вместо собственного решения) + шаблон отчёта. skill-hurts: нет ни
+  на одной стороне. **FP-лист**: детекционные ассерты (уникальные дефекты, уникальность
+  4-паттерна, payload-safety) НЕ дискриминируют — дискриминируют процедурно-граничные: two-phase +
+  read-only, ID-трейсабилити + scan-exclusion, threshold-handoff, duplicate-converts-to-link +
+  staged create + command-scope.
+
+### Task C4 — Смерж feat/codemap
 
 ### Task C4 — Смерж feat/codemap
 
