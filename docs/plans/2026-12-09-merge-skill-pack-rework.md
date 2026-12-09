@@ -86,6 +86,8 @@ skill names) does not survive the rewrite.
   vs `trace-audit` in the description.
 
 ### Task 4: writers — eight skills
+- Done: committed on feat/merge-skill-pack-rework (light edits + the own
+  test-design-techniques reference authored; ban-grep 0)
 - Files: `skills/qa-pytest-writer/SKILL.md`, `skills/qa-playwright-py-writer/SKILL.md`,
   `skills/qa-accessibility-test-writer/SKILL.md`, `skills/qa-security-test-writer/SKILL.md`,
   `skills/qa-visual-regression-writer/SKILL.md`, `skills/qa-manual-test-designer/SKILL.md`,
@@ -97,6 +99,8 @@ skill names) does not survive the rewrite.
   (the pack pointed it at a missing skill's file).
 
 ### Task 5: reviewers — the collapses land
+- Done: committed on feat/merge-skill-pack-rework (the triplet absorbed into
+  qa-verify-requirements, the autotest review into qa-test-reviewer)
 - Files: `skills/qa-verify-requirements/SKILL.md`, `skills/qa-test-reviewer/SKILL.md`
 - Do: `qa-verify-requirements` absorbs the reader checklist (ex-requirements-verification)
   and the template/report-to-owner pass (ex-review-br-spec); `qa-test-reviewer` absorbs the
@@ -104,6 +108,8 @@ skill names) does not survive the rewrite.
   check #6); boundaries vs `code-review`, `spec-review`, `stand-acceptance`.
 
 ### Task 6: utilities — ten skills
+- Done: committed on feat/merge-skill-pack-rework (the two X5 blocks generalized,
+  integrations re-routed, references cleaned; ban-grep 0 across skills/)
 - Files: `skills/qa-data-factory/SKILL.md`, `skills/qa-diagram-generator/SKILL.md`,
   `skills/qa-flaky-detector/SKILL.md`, `skills/qa-test-healer/SKILL.md`,
   `skills/qa-plan-creator/SKILL.md`, `skills/qa-environment-checker/SKILL.md`,
