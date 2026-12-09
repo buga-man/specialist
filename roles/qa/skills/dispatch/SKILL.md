@@ -94,6 +94,26 @@ even if the producing role's skills are not installed on that side.
 | qa → analyst | proposed amendments (spec gaps) inside the same report — the user approves them |
 | any → user | decisions only a human makes: changed intent, risk, scope |
 
+## Where artifacts live
+
+The relay has a fixed geography — the artifacts above land in these places, and every
+role reads from the same map:
+
+| Path | What lives there | Written by |
+|---|---|---|
+| `docs/specs/` | business / system / repo specs, dated (`YYYY-MM-DD-<topic>.md`; repo specs carry the `-implementation.md` suffix) | `brainstorm`, `system-analysis`, `system-thinking`, `spec-implementation` |
+| `docs/plans/` | implementation plans under the spec-gate (id/status frontmatter, `- Files:` task scopes) | `implementation-plan`, the spec-gate hook |
+| `docs/qa/` | dated QA reports flat (`*-gaps.md`, `*-triage.md`) | `test-analysis`, `defect-triage` |
+| `docs/qa/runs/` | run analyses — the junit beside the report; cluster cards in `clusters/`, questions + registry in `questions/`, answer protocols in `questions/answers/` | the `qa-*` triage family |
+| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design` |
+| `docs/decisions/` | decision records | `adr` |
+| `docs/kb/` | docs-sanity findings (outside the digest requirement) | `docs-sanity` |
+| `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
+
+The split rule from `role-qa` holds: run analyses live in `runs/`, the other dated QA
+reports flat under `docs/qa/`. Per-project layout overrides are asked once and recorded
+in the session report — the instance-profile pattern (CODESTYLE §13).
+
 ## Context boundaries — decide in order, at the boundary
 
 The pipeline spans sessions; when a phase ends or the context fills, choose the move

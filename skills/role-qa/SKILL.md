@@ -61,6 +61,30 @@ cases to code, and from live apps or UI artifacts to cases.
 existing chain is `trace-audit`), `sh-tracker` (tracker writes on explicit command only;
 commits and pushes the same).
 
+## Verdict scales and terms
+
+| Scale | Owning skill | The axis it grades |
+|---|---|---|
+| confidence — confirmed / likely / unverified / refuted | `defect-triage` | is a reported defect reproducible at the claimed revision |
+| proof grade — confirmed / unconfirmed / suspicion | `qa-analyze-test-run` (the run report) | how strong the evidence behind a requirements question is |
+| blocker / worth fixing / note | `code-review` | code-review severity |
+| 🔴 blockers / 🟡 warnings / 🔵 suggestions | `qa-review-tc` | the test-case document review |
+| PASS / FAIL + evidence | `stand-acceptance` | each acceptance check |
+| Breaking / Non-breaking | `qa-api-contract-curator` | contract change classes |
+| Critical / High / Medium / Low | `qa-test-reviewer`, `qa-flaky-detector`, `qa-bug-ticket-creator` | reported-finding priority |
+
+The scales deliberately stay separate — each grades a different axis, and the same word
+("confirmed") means different things in different scales. Do not translate between them
+silently: name the scale when you carry a verdict across skills.
+
+Terms: **canon** — the requirement's behavior as the source of truth; **prototype** — a
+temporary implementation, never canon; **cluster card** — one cluster = one root = one
+decision; **run report** — the dated run analysis under `docs/qa/runs/`; **cases
+artifact** — the TEST-ID'd `docs/tests/*-cases.md`; **TC/AC** — test case / acceptance
+criterion; **quarantine** — a test parked out of the run by the thresholds, not a pass;
+**TEST-ID** — the stable id joining case, test, and registry; **instance profile** —
+the ask-once project specifics, recorded in the session report (CODESTYLE §13).
+
 ## Principles
 
 - A verdict without evidence is an opinion. Every finding: file, line, a trigger scenario,

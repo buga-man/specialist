@@ -205,3 +205,25 @@ The doctrine for writing the skills themselves — the input to §6's clean room
   is crowded ("X belongs to `<neighbor-skill>`"). In a framework this size the
   unpushed negative is how two skills co-trigger on one request; write the boundary
   where the crowding is real, not everywhere.
+
+## 13. Corpus conventions
+
+The conventions every skill in the corpus already shares — what the compliance gates
+enforce, and what they deliberately leave to the skill's origin.
+
+- **Two legal skill formats**: the native prose format (a flowing argument — purpose →
+  method → boundaries; `skills/defect-triage`) and the pack workflow format (the
+  Purpose / Workflow / Scope / References sections; `skills/qa-pytest-writer`). The
+  canon is what both share — the boundary sentences in the description, the 220-line /
+  13 KB cap (§10), the English-only surface — not a forced section shape:
+  `skills/qa-flaky-detector` (pack) and `skills/root-cause` (native) pass the same gates.
+- **Name prefixes**: `qa-*` — the merged pack family; `sh-*` — cross-role shared models;
+  `role-*` — role entry points; unprefixed — the native corpus. Evidence:
+  `scripts/roles.mjs:21` (`ROLE_MAP`); the compliance gate `corpusSkillNameFindings`
+  (`scripts/compliance.mjs:457`) enforces that every family-prefixed mention resolves.
+- **The instance-profile pattern**: project-specific concreteness — artifact layouts,
+  tracker instances, skip classes, requirement-source locations — is asked from the
+  user ONCE at first contact and recorded in the session report; it is never written
+  into a skill. Evidence: `skills/sh-tracker` ("Every concrete value of the instance …
+  ask the user on first tracker work"), `skills/qa-analyze-test-run:15` (skip classes
+  asked on first analysis), the closing line of dispatch's "Where artifacts live" map.

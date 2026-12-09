@@ -59,7 +59,7 @@ status: approved
 
 ## Wave B (0.55.0)
 
-### Task B1 — Карта артефактов в dispatch
+### Task B1 — Карта артефактов в dispatch — done
 
 - Files: `skills/dispatch/SKILL.md`
 - Новая секция после «The relay artifacts»: таблица «Where artifacts live» — path → что → чей скилл:
@@ -69,7 +69,7 @@ status: approved
   `.specialist/` (граф задач, untracked). Строка-правило: «конкретику лэйаута спрашивать один раз —
   паттерн instance-profile (codestyle)».
 
-### Task B2 — Карта шкал + мини-глоссарий в role-qa
+### Task B2 — Карта шкал + мини-глоссарий в role-qa — done
 
 - Files: `skills/role-qa/SKILL.md`
 - Компактная секция «Verdict scales and terms»: шкала → владелец → ось (defect-triage confidence
@@ -80,15 +80,17 @@ status: approved
   Мини-глоссарий: canon, prototype, cluster card, run report, cases artifact, TC/AC, quarantine,
   TEST-ID.
 
-### Task B3 — CODESTYLE §13: форматы, префиксы, instance-profile
+### Task B3 — CODESTYLE §13: форматы, префиксы, instance-profile — done
 
-- Files: `skills/codestyle/SKILL.md`
-- §13 «Corpus conventions»: (1) два легальных формата скилла — нативный прозаический и паковый
-  workflow (Purpose/Workflow/Scope/References); канон = границы в описании + размерные гейты,
-  формат не унифицируется насильно; (2) префиксы имён: qa-* = семья мердж-пака, sh-* = разделяемые
-  модели, role-* = входы ролей, остальное = нативные; (3) паттерн instance-profile: конкретика
-  проекта (лэйауты, трекеры, классы пропусков) спрашивается у юзера ОДИН раз при первом заходе и
-  фиксируется в отчёте сессии — никогда не пишется в скилл; каноническая формулировка одна.
+- Files: `CODESTYLE.md`, `docs/plans/2026-12-10-unification-abc.md`
+- Дом доктрин — корневой CODESTYLE.md (§11 Writing for agents, §12 Authoring skills уже там);
+  skill codestyle — его писец. §13 «Corpus conventions»: (1) два легальных формата скилла —
+  нативный прозаический и паковый workflow (Purpose/Workflow/Scope/References); канон = границы
+  в описании + размерные гейты, формат не унифицируется насильно; (2) префиксы имён: qa-* =
+  семья мердж-пака, sh-* = разделяемые модели, role-* = входы ролей, остальное = нативные;
+  (3) паттерн instance-profile: конкретика проекта (лэйауты, трекеры, классы пропусков)
+  спрашивается у юзера ОДИН раз при первом заходе и фиксируется в отчёте сессии — никогда
+  не пишется в скилл; каноническая формулировка одна.
 
 ### Task B4 — Релиз 0.55.0
 
