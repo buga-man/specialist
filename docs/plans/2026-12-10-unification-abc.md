@@ -100,11 +100,22 @@ status: approved
 
 ### Task C1 — CHANGELOG.md
 
+- Done: `CHANGELOG.md` написан — 39 секций по всем тегам v0.28.0…v0.55.0 (дат из creatordate);
+  последние шесть (0.51.0, 0.53.0, 0.53.1, 0.54.0, 0.54.1, 0.55.0) детально по 2–5 буллетов,
+  старые 33 — по одной строке из тел мердж-коммитов диапазона.
+
 - Files: `CHANGELOG.md`
 - Единая линия релизов: Keep a Changelog формат; детально с 0.51.0 (docs-sanity) по 0.54.x,
   старые версии — конденсированно по тегам git log (0.29…0.50 группами).
 
 ### Task C2 — Сжать mermaid-референсы qa-diagram-generator
+
+- Done: 11 файлов → 3: `references/` держит diagram-syntax.md (224 строки — 10 типов + gitGraph/
+  block-beta/bpmn в секции Flowchart), diagram-recipes.md (53 строки — таблица потребность→тип +
+  6 QA-рецептов), from-screenshot.md (45, указатели на консолидированный файл). 701 → 322 строки.
+  SKILL.md (103 строки) — 14 типов ссылаются на два файла; 10 per-type файлов сняты git rm;
+  стэйл-указатели поправлены: qa-plan-creator (3 строки → diagram-syntax.md), from-screenshot
+  (колонка Reference). Nothing invented — сжато из оригиналов.
 
 - Files: `skills/qa-diagram-generator/SKILL.md`, `skills/qa-diagram-generator/references/diagram-syntax.md`, `skills/qa-diagram-generator/references/diagram-recipes.md`, `skills/qa-diagram-generator/references/from-screenshot.md`
 - 11 файлов → 3: diagram-syntax.md (общий синтаксис + отличия по типам, из 10 per-type файлов),
