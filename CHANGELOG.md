@@ -2,6 +2,18 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.57.0] — 2026-12-09
+
+- The report contract v2 (`skills/code-review/references/report-contract.md`): one skeleton for every document the corpus writes — five slots (identity → summary → body → status → memory), the document classes R/S/P/D/G, and the Report core (`Summary / Findings / Verdict / Next actions`) with the two domain zones; eleven skills mirror the contract, guarded by compliance.
+- The corpus gate `reportCoreFindings`: every Report-class skill pins the core marker in its SKILL.md; 25 reporters re-slotted — the review family's ten file reporters, eight qa reporters, seven chat reporters.
+- The verdict vocabulary stays per-scale: role-qa's registry keeps its "scales stay separate" rule, and a `## Verdict` names its scale (🔴🟡🔵, Critical/High/Medium/Low, READY/NOT READY, Breaking/Non-breaking — unchanged).
+- Record-, plan- and spec-class qa skills name their skeleton slots; dispatch's artifact map gains `docs/audits/` and `docs/not-adopted.md`; CODESTYLE §13 gains the one-skeleton doctrine.
+- The A/B record: root-cause and qa-test-reviewer clean-room pairs — the new text produces the core in order where the old text produced free-form sections; the domain specifics survive.
+
+## [0.56.0] — 2026-12-09
+
+- A/B wave 2 across the families: sh-tracker proves a strong discriminator (a duplicate → "never a second ticket", staged create), the FP sheet records that detection does not discriminate while procedural-boundary asserts do; the codemap-integration premise was corrected (PR #41 was already merged).
+
 ## [0.55.0] — 2026-12-09
 
 - `skills/dispatch/SKILL.md`: the "Where artifacts live" map — specs, plans, QA reports, triage runs, test cases, decisions, kb findings, task graph, each with its owning skill.
@@ -26,16 +38,11 @@ Release history of the specialist corpus, newest first. Versions and dates come 
 
 ## [0.53.0] — 2026-12-09
 
-- The merge-skill-pack abstraction wave: 34 → 30 skills — four pack skills out (playwright-cli, the requirement/autotest review collapses), reviewers collapsed to one requirement verifier and one test reviewer with the hygiene pass.
-- Writers' boundaries named, dangling handoffs re-routed; shared models (traceability, tracker) translated and de-profiled; the run-triage core rewritten fully abstract — method kept, donor mechanics dropped.
-- De-identification and frontmatter hygiene gates in compliance; the toolkit catalogs land (30 catalog sections, the role card, dispatch routing).
-- The clean-room A/B record: the discipline layer proven; one contaminated baseline rerun isolated.
+- The merge-skill-pack abstraction wave 34 → 30 skills — reviewers collapsed, writers' boundaries named, shared models de-profiled, the catalogs land; de-identification and frontmatter gates; the clean-room A/B record proves the discipline layer.
 
 ## [0.51.0] — 2026-12-08
 
-- docs-sanity joins the analyst role cycle — kb findings in `docs/kb/`, the superseded-without-an-edge sweep class.
-- kb-index: the change date rides search hits and map rows; the hardened audit and its new keys documented; the freshness split pinned by a fixture test.
-- The branch spec-review accepted with notes; the A/B record for the sweep shipped.
+- docs-sanity joins the analyst cycle (kb findings, the superseded-without-an-edge sweep); kb-index change-dates and audit hardening; the A/B record for the sweep shipped.
 
 ## [0.49.0] — 2026-12-07
 
