@@ -122,12 +122,24 @@ picturesque:
 - Persist as `docs/specs/YYYY-MM-DD-pipeline-trace.md` — a repo-level report, not a
   feature's (the `-trace` suffix keeps it out of the `-quality`/`-audit`/`-review`
   report family).
-- Findings table: `location | check | finding | owner`. Counts per check in the
-  summary; the outcome line is **clean** (nothing owed) / **findings listed** /
-  **uncovered acceptance** (implementation shipped without review — the release-blocking
-  class).
-- In-flight chains (mid-implementation, honest blocks) are listed in a separate
-  "working as intended" section — the audit must not cry wolf about normal work.
+- The report follows the report contract v2 (`references/report-contract.md`) — the
+  core sections in order, domain sections in the two zones only:
+  - **Summary** — the BLUF (what was walked, how it came out) plus the counts per
+    check; a check with nothing to walk counts as "nothing to check", never passed.
+  - **Findings** — the table `location | check | finding | owner`, location column
+    first; every judgment finding cites `path:line` (§2–§3). The "working as
+    intended" section for in-flight chains (mid-implementation, honest blocks) sits
+    right under the table — the audit must not cry wolf about normal work.
+  - **Verdict** — trace-audit names no severity scale; the outcome line states the
+    terminal fact in its own words: **clean** (nothing owed) / **findings listed** /
+    **uncovered acceptance** (implementation shipped without review — the
+    release-blocking class).
+  - **Next actions** — the owners from the table's last column (§4); empty is
+    written `Next actions: none`, never omitted.
+  - **Set aside** — checks declined this run, one line each with the reason (only
+    when something was declined).
+
+Report core: Summary / Findings / Verdict / Next actions.
 
 ## Rules
 

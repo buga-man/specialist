@@ -108,34 +108,56 @@ the existing suite and produce three lists:
   a check is a change like any other — the most consequential ones look like cleanup.
 
 Tag each entry **Must / Should / Optional** by what it protects: a lying test on a hot
-path is a Must; a leaf's coverage gap is Optional. The three lists ride in the report
-(§5) next to the findings.
+path is a Must; a leaf's coverage gap is Optional. The three lists ride in the
+report's impact zone (§5), between the verdict and the next actions.
 
 ## 5. Findings and report
 
+Report core: Summary / Findings / Verdict / Next actions.
+
 - Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`, next to the
   specs of the feature — findings must stay navigable, not live in chat.
-- The report opens with a **change map** — the review order of §1 made visible to the
-  reader: the **heart** (the files carrying the change's intent), the
-  **consequences** (what the heart moves: callers, tests, config), the **glue**
-  (generated files, renames, mechanical churn) — one sentence on why the heart is
-  the heart, not a file-by-file retelling; the diff itself is the inventory. A
-  small diff's map is a single line. The map ends with the coverage line
-  `Not reviewed: N — <files>`, written as `Not reviewed: none` when N is 0: every
-  changed file is in the map, in the findings, or named as not reviewed — a
-  reviewer quietly skipping files is the report's blind spot.
-- Findings live in a table — one row per finding: `location | class | severity |
-  direction` — classes from the passes (naming, structure, duplication, dead
-  weight, error idioms, tests; needless work, data fit, hot path, accidental
-  complexity, premature optimization; decisions — a recorded decision contradicted)
-  — so the next pass and tech-writer's report card can count them.
-- Each finding: location (`file:line`), what and why, a proposed direction — a
-  direction, not a patch; the reviewer does not fix.
-- The findings table follows the **report contract** (`references/report-contract.md`):
-  the 50-row cap with its overflow line, dedup on filing, the re-verification trio
-  and its `Re-verified:` header, the `Recurring:` review-memory line, and the
-  source-kind rule — the blocks the `*-quality` and `*-audit` reports carry verbatim
-  while they re-verify each other.
+- The sections, in the report contract's fixed order (`references/report-contract.md`):
+  - `## Summary` — the BLUF: what was reviewed (the topic, the diff) and the outcome
+    in the verdict words below, in one or two lines.
+  - **Context zone — the change map**: the review order of §1 made visible to the
+    reader: the **heart** (the files carrying the change's intent), the
+    **consequences** (what the heart moves: callers, tests, config), the **glue**
+    (generated files, renames, mechanical churn) — one sentence on why the heart is
+    the heart, not a file-by-file retelling; the diff itself is the inventory. A
+    small diff's map is a single line. The map ends with the coverage line
+    `Not reviewed: N — <files>`, written as `Not reviewed: none` when N is 0: every
+    changed file is in the map, in the findings, or named as not reviewed — a
+    reviewer quietly skipping files is the report's blind spot.
+  - `## Findings` — the table, one row per finding: `location | class | severity |
+    direction` — classes from the passes (naming, structure, duplication, dead
+    weight, error idioms, tests; needless work, data fit, hot path, accidental
+    complexity, premature optimization; decisions — a recorded decision contradicted)
+    — so the next pass and tech-writer's report card can count them. Each finding:
+    location (`file:line`), what and why, a proposed direction — a direction, not a
+    patch; the reviewer does not fix. When a previous `*-quality` report exists, the
+    `Re-verified: N closed, M not closed, K regressions` line opens the section. The
+    table follows the **report contract**: the 50-row cap with its overflow line,
+    dedup on filing, the re-verification trio, and the source-kind rule — the blocks
+    the `*-quality` and `*-audit` reports carry verbatim while they re-verify each
+    other.
+  - `## Verdict` — the outcome in the scale's words: **clean** / **worth a pass** /
+    **rework required** — clean is an approve, never withheld for the look of rigor.
+    The loop's terminal marker lands here: a re-review after fixes that yields zero
+    blockers and zero worth-fixing findings is terminal — `Converged: pass N`, no
+    new sections written to look busy. Until then every pass names what is still
+    open.
+  - **Impact zone — the stale-impact lists** (§4): re-run / may-now-lie /
+    no-longer-covered, each entry with its Must/Should/Optional tag; an empty pass
+    is written as empty ("the diff leaves the existing suite untouched" is a claim
+    the report owns).
+  - `## Next actions` — blockers and worth-fixing findings go back into the plan as
+    tasks; notes ride along. Empty is written `Next actions: none`, never omitted.
+  - `## Set aside` — everything considered but not judged: the smell dismissed, the
+    risky pattern read as deliberate — one line each; the executor rules on each,
+    and nothing dies silently in the reviewer's head.
+  - The report ends with the `Recurring:` review-memory line (`Recurring: none`
+    when empty) — the contract owns it.
 - **Pre-report gate** — four checks before a finding enters the table; any fail → not
   a finding:
   1. the exact spot can be quoted (`file:line`) — "somewhere in the auth layer" is a
@@ -157,26 +179,13 @@ path is a Must; a leaf's coverage gap is Optional. The three lists ride in the r
   - **note** — the reader should know; style nits live here.
   - A blocker carries proof: the snippet, its line, the hurt scenario, and why the
     defenses in place — tests, types, middleware — do not catch it. No proof → downgrade.
-- The stale-impact lists (§4) close the report — re-run / may-now-lie / no-longer-covered,
-  each entry with its Must/Should/Optional tag; an empty pass is written as empty ("the
-  diff leaves the existing suite untouched" is a claim the report owns).
 - **Spec silence is not permission**: unnamed behavior is graded by its effect on a
   reasonable user, not waved through because no criterion mentions it — the spec chain's
   `unrequested` class routes on it. Grading a finding Minor because the spec was silent
   has graded the spec, not the effect.
-- **The set-aside list**: everything considered but not judged — the smell dismissed, the
-  risky pattern read as deliberate — lands in the report, one line each; the executor
-  rules on each, and nothing dies silently in the reviewer's head.
 - **Zero findings is a valid verdict** — filler nits and speculative "consider using X"
   are the reviewer's chief failure mode. Final test of every finding: would a senior
   here actually change this? No → drop it.
-- **The loop converges or says so**: a re-review after fixes that yields zero blockers
-  and zero worth-fixing findings is terminal — `Converged: pass N` in the header next
-  to the `Re-verified:` line, no new sections written to look busy. Until then every
-  pass names what is still open.
-- Outcome: **clean** / **worth a pass** / **rework required** — clean is an approve,
-  never withheld for the look of rigor.
-- Blockers and worth-fixing findings go back into the plan as tasks; notes ride along.
 
 ## Rules
 
