@@ -36,7 +36,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 1 — Мерж TC-пары → qa-review-tc
 
-- Files: skills/qa-review-tc/SKILL.md, scripts/roles.mjs, skills/qa-verify-requirements/SKILL.md, skills/qa-test-reviewer/SKILL.md, docs/skills.md, skills/role-qa/SKILL.md, README.md
+- Files: `skills/qa-review-tc/SKILL.md`, `scripts/roles.mjs`, `skills/qa-verify-requirements/SKILL.md`, `skills/qa-test-reviewer/SKILL.md`, `docs/skills.md`, `skills/role-qa/SKILL.md`, `README.md`
 - Новый skills/qa-review-tc/SKILL.md: фаза 1 — самопроверка автора (read-only, алгоритм qa-check-tc,
   форки, отчёт 🔴🟡🔵 в чат), фаза 2 — независимое ревье свежим контекстом (алгоритм
   qa-review-artifact: structure/coverage/scenario quality/traceability/contradictions, отчёт,
@@ -49,7 +49,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 2 — Мерж вопросов-пары → qa-requirement-questions
 
-- Files: skills/qa-requirement-questions/SKILL.md, scripts/roles.mjs, skills/qa-failure-triage/SKILL.md, skills/qa-test-run-triage/SKILL.md, skills/qa-analyze-test-run/references/triage-placement.md, skills/qa-fail-cluster/SKILL.md, skills/qa-fail-cluster/references/card-content.md, skills/qa-nfr-analyst/SKILL.md, docs/skills.md, skills/role-qa/SKILL.md, README.md
+- Files: `skills/qa-requirement-questions/SKILL.md`, `scripts/roles.mjs`, `skills/qa-failure-triage/SKILL.md`, `skills/qa-test-run-triage/SKILL.md`, `skills/qa-analyze-test-run/references/triage-placement.md`, `skills/qa-fail-cluster/SKILL.md`, `skills/qa-fail-cluster/references/card-content.md`, `skills/qa-nfr-analyst/SKILL.md`, `docs/skills.md`, `skills/role-qa/SKILL.md`, `README.md`
 - Новый skills/qa-requirement-questions/SKILL.md: жизненный цикл — когда заводить (гейт
   qa-failure-triage, 4 не-случая), файл вопроса (ID C<N>-Q-<nn>, short-to-forward по правилам
   qa-fail-cluster, закрытый вопрос A/B + orphan-набор, proposal, техдетали, frontmatter), реестр,
@@ -64,7 +64,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 3 — Мерж NFR-райтеров → qa-nfr-test-writer
 
-- Files: skills/qa-nfr-test-writer/SKILL.md, skills/qa-nfr-test-writer/references/owasp-top10.md, skills/qa-nfr-test-writer/references/zap-config.md, skills/qa-nfr-test-writer/references/security-best-practices.md, skills/qa-nfr-test-writer/references/wcag-tests.md, skills/qa-nfr-test-writer/references/axe-core-patterns.md, skills/qa-nfr-test-writer/references/accessibility-best-practices.md, scripts/roles.mjs, skills/qa-api-contract-curator/SKILL.md, docs/skills.md, skills/role-qa/SKILL.md, README.md
+- Files: `skills/qa-nfr-test-writer/SKILL.md`, `skills/qa-nfr-test-writer/references/owasp-top10.md`, `skills/qa-nfr-test-writer/references/zap-config.md`, `skills/qa-nfr-test-writer/references/security-best-practices.md`, `skills/qa-nfr-test-writer/references/wcag-tests.md`, `skills/qa-nfr-test-writer/references/axe-core-patterns.md`, `skills/qa-nfr-test-writer/references/accessibility-best-practices.md`, `scripts/roles.mjs`, `skills/qa-api-contract-curator/SKILL.md`, `docs/skills.md`, `skills/role-qa/SKILL.md`, `README.md`
 - Новый skills/qa-nfr-test-writer/SKILL.md: общий workflow один раз (NFR-анализ → навести
   доменные ID → скрипты → конфиг тулз → аудит), блок security (OWASP-таблица + techniques/tools
   слиты в одну таблицу — третья энумерация категорий уходит; ZAP; указатели owasp-top10/zap-config/
@@ -79,7 +79,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 4 — Триаж-семья: дедуп правил (O1–O12, C1)
 
-- Files: skills/qa-test-run-triage/SKILL.md, skills/qa-analyze-test-run/references/run-report.md, skills/qa-analyze-test-run/references/triage-placement.md, skills/qa-failure-triage/SKILL.md, skills/qa-fail-cluster/SKILL.md, skills/qa-fail-cluster/references/card-content.md, skills/qa-flaky-detector/SKILL.md, skills/qa-flaky-detector/references/ci-analysis.md, skills/defect-triage/SKILL.md, skills/qa-test-run-triage/SKILL.md
+- Files: `skills/qa-test-run-triage/SKILL.md`, `skills/qa-analyze-test-run/references/run-report.md`, `skills/qa-analyze-test-run/references/triage-placement.md`, `skills/qa-failure-triage/SKILL.md`, `skills/qa-fail-cluster/SKILL.md`, `skills/qa-fail-cluster/references/card-content.md`, `skills/qa-flaky-detector/SKILL.md`, `skills/qa-flaky-detector/references/ci-analysis.md`, `skills/defect-triage/SKILL.md`
 - qa-test-run-triage → чистый диспетчер: убрать пересказы suitability/классов (→ run-report.md —
   владелец), same-root/mechanical-bucket/prohibitions (→ владельцы), оставить таблицу сущностей,
   порядок размещения, форки-маршруты, запрет «New findings» одной строкой со ссылкой. H1 →
@@ -99,7 +99,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 5 — Writers/утилиты: хирургический трим + описания + указатели
 
-- Files: skills/qa-pytest-writer/SKILL.md, skills/qa-playwright-py-writer/SKILL.md, skills/qa-visual-regression-writer/SKILL.md, skills/qa-data-factory/SKILL.md, skills/qa-testcase-from-ui/SKILL.md, skills/qa-diagram-generator/SKILL.md, skills/qa-environment-checker/SKILL.md, skills/qa-browser-data-collector/SKILL.md, skills/qa-changelog-analyzer/SKILL.md, skills/qa-flaky-detector/SKILL.md, skills/qa-plan-creator/SKILL.md, skills/qa-bug-ticket-creator/SKILL.md, skills/qa-test-healer/SKILL.md, skills/qa-manual-test-designer/SKILL.md, skills/qa-verify-requirements/SKILL.md, skills/qa-nfr-analyst/SKILL.md, skills/qa-nfr-analyst/references/nfr-templates.md, skills/test-design/SKILL.md, skills/qa-fail-cluster/SKILL.md, skills/qa-test-reviewer/SKILL.md
+- Files: `skills/qa-pytest-writer/SKILL.md`, `skills/qa-playwright-py-writer/SKILL.md`, `skills/qa-visual-regression-writer/SKILL.md`, `skills/qa-data-factory/SKILL.md`, `skills/qa-testcase-from-ui/SKILL.md`, `skills/qa-diagram-generator/SKILL.md`, `skills/qa-environment-checker/SKILL.md`, `skills/qa-browser-data-collector/SKILL.md`, `skills/qa-changelog-analyzer/SKILL.md`, `skills/qa-flaky-detector/SKILL.md`, `skills/qa-plan-creator/SKILL.md`, `skills/qa-bug-ticket-creator/SKILL.md`, `skills/qa-test-healer/SKILL.md`, `skills/qa-manual-test-designer/SKILL.md`, `skills/qa-verify-requirements/SKILL.md`, `skills/qa-nfr-analyst/SKILL.md`, `skills/qa-nfr-analyst/references/nfr-templates.md`, `skills/test-design/SKILL.md`, `skills/qa-fail-cluster/SKILL.md`, `skills/qa-test-reviewer/SKILL.md`
 - Секция «## Trigger Phrases» удаляется во всех файлах пака (триггеры несёт description; если
   уникальный триггер не в описании — перенести в описание). Scope-триада → ~5 строк (Can do /
   Will not do + explicit-command). Quality Checklist: убрать строки, дублирующие тело (no-secrets,
@@ -124,7 +124,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 6 — Референс-дедуп
 
-- Files: skills/qa-nfr-test-writer/references/wcag-tests.md, skills/qa-nfr-test-writer/references/owasp-top10.md, skills/qa-playwright-py-writer/references/config.md, skills/qa-plan-creator/references/plan-skeleton.md, skills/qa-plan-creator/references/plan-types.md, skills/qa-nfr-analyst/references/owasp-wstg-baseline.md, skills/qa-nfr-analyst/references/nfr-templates.md
+- Files: `skills/qa-nfr-test-writer/references/wcag-tests.md`, `skills/qa-nfr-test-writer/references/owasp-top10.md`, `skills/qa-playwright-py-writer/references/config.md`, `skills/qa-plan-creator/references/plan-skeleton.md`, `skills/qa-plan-creator/references/plan-types.md`, `skills/qa-nfr-analyst/references/owasp-wstg-baseline.md`, `skills/qa-nfr-analyst/references/nfr-templates.md`
 - wcag-tests.md: убрать строки «**Checkpoint:**» (владелец чекпойнтов —
   qa-nfr-analyst/references/wcag-checklist.md, указатель в шапке).
 - qa-playwright-py-writer/references/config.md: убрать генерическую pytest-секцию (pytest.ini/
@@ -137,7 +137,7 @@ Scope-триаду сжать, чек-листы/Troubleshooting почисти�
 
 ### Task 7 — Гейт, карточки, каталог
 
-- Files: scripts/compliance.mjs, scripts/compliance.test.mjs, skills/role-qa/SKILL.md, docs/skills.md, README.md
+- Files: `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `skills/role-qa/SKILL.md`, `docs/skills.md`, `README.md`
 - compliance.mjs: corpus-гейт «Trigger Phrases запрещена в SKILL.md (триггеры несёт description)» —
   regex `^## Trigger Phrases`; тесты на гейт (плюс / минус кейсы).
 - role-qa: семьи обновить (Reviewers — qa-review-tc; вопросы — qa-requirement-questions; Writers —
