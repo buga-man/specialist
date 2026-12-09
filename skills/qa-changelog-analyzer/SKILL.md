@@ -39,6 +39,15 @@ See `references/impact-mapping.md` for mapping strategies.
 
 ### Change Impact Report Template
 
+The report carries the report core (the report contract v2,
+`references/report-contract.md`): `## Summary` (the change totals), `## Findings`
+(the regression scope — the Must / Should / Optional tiers stay the impact
+vocabulary), `## Verdict` (no overall scale — the terminal fact: the
+regression-scope statement, what must run before merge), `## Next actions` (the
+task suggestions).
+
+Report core: Summary / Findings / Verdict / Next actions.
+
 ```markdown
 # Change Impact Report — [Branch/PR/Commit]
 
@@ -49,7 +58,7 @@ See `references/impact-mapping.md` for mapping strategies.
 | Modified | N | [list] |
 | Deleted | N | [list] |
 
-## Regression Scope
+## Findings
 
 ### Must Run (High Impact)
 - [test file paths]
@@ -60,7 +69,11 @@ See `references/impact-mapping.md` for mapping strategies.
 ### Optional (Low Impact)
 - [test file paths]
 
-## Task Suggestions
+## Verdict
+[The terminal fact, in plain words — the regression-scope statement: what must run
+before merge (e.g., "N must-run tests across [modules]; merge waits on them").]
+
+## Next actions
 - **Add:** [new modules/files needing tests]
 - **Update:** [tests that may need assertion/import updates]
 - **Remove:** [obsolete tests for deleted code]

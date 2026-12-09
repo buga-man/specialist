@@ -53,6 +53,15 @@ not a second review:
 
 ## Output Format
 
+The review report carries the report core (the report contract v2,
+`references/report-contract.md`): `## Summary` (files reviewed, issue counts per
+severity), `## Findings` (the `### [Severity] [Issue title]` entries —
+Critical / High / Medium / Low is the scale), `## Verdict` (the overall assessment
+in the scale's words + the merge call it carries), `## Next actions` (the
+prioritized fixes).
+
+Report core: Summary / Findings / Verdict / Next actions.
+
 ### Review Report Template
 
 ```markdown
@@ -61,9 +70,8 @@ not a second review:
 ## Summary
 - **Files reviewed:** [count]
 - **Issues found:** [count] (Critical: X, High: Y, Medium: Z, Low: W)
-- **Overall assessment:** Pass / Needs improvement / Fail
 
-## Issues
+## Findings
 
 ### [Severity] [Issue title]
 **Location:** [file:line]
@@ -72,7 +80,11 @@ not a second review:
 **Suggested fix:**
 [before/after code or instructions]
 
-## Recommendations
+## Verdict
+**Overall assessment:** Pass / Needs improvement / Fail — the merge call:
+ready for merge / not ready
+
+## Next actions
 1. [Priority action]
 2. [Secondary action]
 
@@ -98,7 +110,9 @@ not a second review:
 4. **Assign severity** — Critical/High/Medium/Low per impact
 5. **Suggest fixes** — Provide before/after examples where applicable
 6. **Produce report** — Structured output per template above
-7. **Verdict** — ready for merge / not ready, from the severity table
+7. **Verdict** — two statements, named: the overall assessment (the template scale —
+   Pass / Needs improvement / Fail — grades the test code) and the merge call it
+   carries (ready for merge / not ready), derived from the severity table
 
 ## Scope
 
