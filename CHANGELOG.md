@@ -1,0 +1,170 @@
+# Changelog
+
+Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
+
+## [0.55.0] — 2026-12-09
+
+- `skills/dispatch/SKILL.md`: the "Where artifacts live" map — specs, plans, QA reports, triage runs, test cases, decisions, kb findings, task graph, each with its owning skill.
+- `skills/role-qa/SKILL.md`: the verdict scales map (each scale with its owner and axis) and the mini-glossary (canon, cluster card, run report, cases artifact, TEST-ID, quarantine).
+- `CODESTYLE.md` §13: corpus conventions — the two legal skill formats, family name prefixes (qa-*/sh-*/role-*), the instance-profile pattern.
+
+## [0.54.1] — 2026-12-09
+
+- Three corpus gates in compliance: backticked family-name tokens (qa-*/sh-*/role-*) must resolve to known skills; `references/<file>.md` targets must exist in the corpus; skill descriptions capped at 1024 characters.
+- The cursor-ide-browser donor name leaves the skill surfaces — "the Playwright MCP" wording and a neutral server-comparison column in the browser-data-collector reference.
+
+## [0.54.0] — 2026-12-09
+
+- Three approved pair merges, 63 → 60 skills: qa-review-tc (author self-check + independent fresh-context review), qa-requirement-questions (the question lifecycle for triage answers), qa-nfr-test-writer (the NFR-writers pair).
+- The pack dedup: triage rules single-sourced, writers' boilerplate trimmed surgically (Trigger Phrases sections out, Scope triad compressed), WCAG/pytest/plan-template references deduplicated, a Trigger Phrases gate in compliance.
+- role-qa family card, docs/skills.md 27 sections, README lists follow the merged names; the pack lands at 60 skills, 4 roles.
+
+## [0.53.1] — 2026-12-09
+
+- The corpus goes ascetic: donor and author credits leave the distributed skill text.
+- Fixture domains become example.* — no real companies or products in skill content.
+
+## [0.53.0] — 2026-12-09
+
+- The merge-skill-pack abstraction wave: 34 → 30 skills — four pack skills out (playwright-cli, the requirement/autotest review collapses), reviewers collapsed to one requirement verifier and one test reviewer with the hygiene pass.
+- Writers' boundaries named, dangling handoffs re-routed; shared models (traceability, tracker) translated and de-profiled; the run-triage core rewritten fully abstract — method kept, donor mechanics dropped.
+- De-identification and frontmatter hygiene gates in compliance; the toolkit catalogs land (30 catalog sections, the role card, dispatch routing).
+- The clean-room A/B record: the discipline layer proven; one contaminated baseline rerun isolated.
+
+## [0.51.0] — 2026-12-08
+
+- docs-sanity joins the analyst role cycle — kb findings in `docs/kb/`, the superseded-without-an-edge sweep class.
+- kb-index: the change date rides search hits and map rows; the hardened audit and its new keys documented; the freshness split pinned by a fixture test.
+- The branch spec-review accepted with notes; the A/B record for the sweep shipped.
+
+## [0.49.0] — 2026-12-07
+
+- refactor joins the dev cycle as the third executor — the plan-context boundary, neighbors name refactor, the clean-room A/B record.
+
+## [0.48.0] — 2026-12-02
+
+- The architect role wired in: the third report family (-arch), the mechanical contract bar (check-contracts.mjs, check-corpus.mjs), executor reporting moved behind references/.
+
+## [0.47.2] — 2026-12-02
+
+- Audit fixes: the architect doctrine contradictions, the system-analysis name collision, the spec-owning role routes, stale counts rot-proofed.
+
+## [0.47.1] — 2026-12-02
+
+- Release tooling: version.mjs bumps the five manifests from one command; compliance --fix refuses uncommitted skills; the prototype doctrines cross-linked.
+
+## [0.47.0] — 2026-12-02
+
+- The analyst's system-analysis and the architect's arch-prototyping skills.
+
+## [0.46.0] — 2026-11-30
+
+- The harness-mining adoption: the clean-room A/B protocol and the grader doctrine in codestyle.
+
+## [0.45.1] — 2026-11-30
+
+- The two longest skill descriptions shrink to triggers and boundaries; the adr ruling shape matches its definition.
+
+## [0.45.0] — 2026-11-30
+
+- The architect role — system truth as a fourth plugin seat; the skill dedup; adr and arch-review wording fixes.
+
+## [0.43.0] — 2026-11-24
+
+- The omp-only layer: role commands, the plan-discipline rule, prompts, the settle budget.
+
+## [0.42.0] — 2026-11-23
+
+- oh-my-pi as the sixth host: kb-gate via session_stop, the omp manifest key, the omp skills target.
+
+## [0.41.0] — 2026-11-23
+
+- The frontier: the README shop window current, FP qualifiers restored, Must-not wired.
+
+## [0.40.1] — 2026-11-20
+
+- Source-kind: every finding names where it lives (live code, fixture, example, demo, dead code); the clean room audits its false positives.
+
+## [0.40.0] — 2026-11-20
+
+- The change map: review reports open with the diff they read; the skill-size gate (220 lines, 13 KB) and link resolution; the clean-room doctrine.
+
+## [0.39.0] — 2026-11-20
+
+- The convergence doctrine: gap classes, terminal convergence, the append-only cases table, the 50-row findings cap, question ordering, the versioned CODESTYLE Principles.
+
+## [0.38.1] — 2026-11-20
+
+- Bilingual markers: (must)/(обязательно) and Verify/Проверка across the four criteria gates.
+
+## [0.38.0] — 2026-11-20
+
+- Scouts: subagents as a plugin feature — the explicit grant, one-mission charters, fan-in dedup; wave 1 and wave 2 consumers.
+
+## [0.37.3] — 2026-11-20
+
+- spec-gate reads wrapped Files lists — continuation lines no longer lost; the plan contract re-documented.
+
+## [0.37.2] — 2026-11-20
+
+- All four criteria gates read wrapped numbered criteria as one item; one regression test per gate.
+
+## [0.37.1] — 2026-11-20
+
+- Audit fixes: bilingual criteria headings, the trace-audit mechanical walk (walk.mjs), the canonical corner-case axis list.
+
+## [0.37.0] — 2026-11-20
+
+- The QA field: test-analysis, test-design, defect-triage; stand-acceptance exploratory charters; the trace-audit criterion-case walk; the qa role 5 → 8 skills.
+
+## [0.36.0] — 2026-11-20
+
+- The full-plugin audit fixes: kb search filters, BOM handling, guard paths, CI naming, README/compliance syncs.
+
+## [0.35.0] — 2026-11-20
+
+- kb-index query language and weighted graph: exclusions, frontmatter aliases, keyboard-layout retyping, Dijkstra paths, --updated-since.
+
+## [0.34.1] — 2026-11-20
+
+- kb-index trust audit: dependency cycles and hub documents, body hits marked, default limit 10.
+
+## [0.34.0] — 2026-11-20
+
+- kb-index search answers instead of pointing: the answering line, did-you-mean, --status/--type/--service, --json.
+
+## [0.33.1] — 2026-11-19
+
+- The Next tails: every stage skill names its successor explicitly.
+
+## [0.33.0] — 2026-11-19
+
+- Precision guards: the dev-to-qa bridges, the mock-shape doctrine, the invisible-unicode check.
+
+## [0.32.0] — 2026-11-19
+
+- Review discipline: the survey adoption — the decisions pass, contract gate, charters, edit classification.
+
+## [0.31.1] — 2026-11-18
+
+- Role follow-ups: the plan-context pin line, the EARS mirror check, relay artifacts.
+
+## [0.31.0] — 2026-11-18
+
+- The role split: analyst / dev / qa plugins, dispatch, role entry skills.
+
+## [0.30.1] — 2026-11-17
+
+- The review loop: re-verification, self-review, aimed hunting, review memory.
+
+## [0.30.0] — 2026-11-17
+
+- The review deep pass: the code-review and bug-hunt skills.
+
+## [0.29.0] — 2026-11-17
+
+- The agent-readable pass: suite-gate, CODESTYLE §10, why-comments preserved on refactor.
+
+## [0.28.0] — 2026-11-16
+
+- First tagged release: the compliance gates and the handoff.

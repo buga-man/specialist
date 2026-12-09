@@ -14,24 +14,24 @@ When the user provides a screenshot or image, analyze it to infer structure and 
 
 | Image Content | Diagram Type | Reference |
 | ------------- | ------------ | --------- |
-| Multi-step wizard, form flow | Flowchart | flowchart.md |
-| Login/auth screens | Sequence | sequence.md |
-| Form with fields, entities | Class/ER | class-diagram.md, er-diagram.md |
-| Status badges, lifecycle | State | state-diagram.md |
-| Dashboard with charts | Pie/Quadrant | charts.md |
-| Calendar, timeline view | Gantt | gantt.md |
+| Multi-step wizard, form flow | Flowchart | diagram-syntax.md (Flowchart) |
+| Login/auth screens | Sequence | diagram-syntax.md (Sequence) |
+| Form with fields, entities | Class/ER | diagram-syntax.md (Class, ER diagram) |
+| Status badges, lifecycle | State | diagram-syntax.md (State diagram) |
+| Dashboard with charts | Pie/Quadrant | diagram-syntax.md (Pie and quadrant) |
+| Calendar, timeline view | Gantt | diagram-syntax.md (Gantt) |
 
 ## Example: Login Screen → Sequence
 Given a login screenshot with email, password, submit:
 - Actors: User, Browser, API
 - Steps: Enter credentials → Submit → Validate → Redirect
-- Output: `references/sequence.md` pattern
+- Output: `references/diagram-syntax.md` pattern (Sequence section)
 
 ## Example: Multi-Step Form → Flowchart
 Given screenshots of Step 1 → Step 2 → Step 3:
 - Nodes: Each step
 - Edges: Next/Back/Submit
-- Output: `references/flowchart.md` pattern
+- Output: `references/diagram-syntax.md` pattern (Flowchart section)
 
 ## When to Use
 - User provides screenshot instead of text description

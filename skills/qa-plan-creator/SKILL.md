@@ -53,9 +53,9 @@ Without skills: same steps typically take 2-3 months. With skills: ~1 month.
 ## Embedding: Diagram Generator
 
 Auto-include Gantt timelines for all plans. Reference qa-diagram-generator:
-- **Timelines** → `references/gantt.md` (Mermaid `gantt` syntax)
-- **Phase flow** → `references/flowchart.md`
-- **Resource allocation** → `references/mindmap.md`
+- **Timelines** → `references/diagram-syntax.md` (Gantt section, Mermaid `gantt` syntax)
+- **Phase flow** → `references/diagram-syntax.md` (Flowchart section)
+- **Resource allocation** → `references/diagram-syntax.md` (Mind map section)
 
 ## Workflow
 
