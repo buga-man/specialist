@@ -26,6 +26,9 @@ import {
   corpusReferenceTargetFindings,
   descriptionHygieneFindings,
   donorSkeletonFindings,
+  reportCoreFindings,
+  REPORT_CORE_MARKER,
+  REPORT_CORE_SKILLS,
 } from "./compliance.mjs";
 import { knownSkills, roleNames } from "./roles.mjs";
 
@@ -264,6 +267,33 @@ test("mirrorFindings: a consistent mirror passes; missing and drifted mirrors ar
 test("mirrorFindings: the real mirrors hold — EARS and every report-contract mirror", () => {
   // The same list the main run reads — a pair is listed once (REAL_MIRRORS).
   assert.deepEqual(mirrorFindings(REAL_MIRRORS), []);
+});
+
+test("reportCoreFindings: a Report-class skill without the marker is named; the marker passes; non-report skills are free", () => {
+  const files = (skillText, extra = []) => [
+    { rel: "skills/qa-test-reviewer/SKILL.md", text: skillText, skill: true },
+    { rel: "skills/qa-data-factory/SKILL.md", text: "no marker needed", skill: true },
+    { rel: "skills/qa-test-reviewer/references/x.md", text: REPORT_CORE_MARKER, skill: false },
+    ...extra,
+  ];
+  const missing = reportCoreFindings(files("# Test Review Report\n\nno core here\n"));
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /skills\/qa-test-reviewer\/SKILL\.md: no report-core marker/);
+  assert.deepEqual(
+    reportCoreFindings(files(`## Verdict\n\n${REPORT_CORE_MARKER}\n`)),
+    [],
+  );
+  // A reference file carrying the marker does not satisfy the SKILL.md pin (skill=false is skipped).
+  assert.equal(reportCoreFindings(files("body", [])).length, 1);
+});
+
+test("reportCoreFindings: every registered Report-class skill pins the marker in the real tree", () => {
+  const files = REPORT_CORE_SKILLS.map((name) => ({
+    rel: `skills/${name}/SKILL.md`,
+    text: readFileSync(join("skills", name, "SKILL.md"), "utf8"),
+    skill: true,
+  }));
+  assert.deepEqual(reportCoreFindings(files), []);
 });
 
 test("wip guard: only a fix over a dirty skills/ is refused; --force and clean trees pass", () => {
