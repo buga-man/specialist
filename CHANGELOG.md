@@ -2,6 +2,11 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.58.0] — 2026-12-09
+
+- `bootstrap` runs the full init in one confirmed pass: the gap list now offers the codestyle generate flow (the document lands uncommitted — committing stays the user's command), the kb-index build (from then on the Stop gate polices index freshness), and an opt-in `docs/decisions/` skeleton (directory + README index; the first ADR belongs to the adr skill). The survey checks `docs/decisions/` too.
+- The plan-context hook gains the bootstrap advisory — the inverse of the onboarding reminder: a git repository with no `.spec-gate` gets one line naming the bootstrap skill; any `.spec-gate` (any mode, `off` included) silences it; non-git directories stay silent. One core, all five hosts; the marker is the config itself, no state file.
+
 ## [0.57.0] — 2026-12-09
 
 - The report contract v2 (`skills/code-review/references/report-contract.md`): one skeleton for every document the corpus writes — five slots (identity → summary → body → status → memory), the document classes R/S/P/D/G, and the Report core (`Summary / Findings / Verdict / Next actions`) with the two domain zones; eleven skills mirror the contract, guarded by compliance.

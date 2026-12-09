@@ -74,7 +74,7 @@ six hosts (oh-my-pi counts through the pi column — the note under the table).
 | `config-guard` | PreToolUse: Edit/Write/MultiEdit/NotebookEdit | — | an edit of an existing linter/formatter config or its ignore file — blocked; creation allowed | Node | — |
 | `git-watch` | PostToolUse: Bash | `tool_result` bash | after tree-changing git operations, a signal about stale derived artifacts | Node, git | — |
 | `edit-guard` | PostToolUse: Edit/Write/MultiEdit | `tool_result` edit/write | after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order | Node + the project's prettier/eslint/ruff/ktlint | — |
-| `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; names the open plan's cited documents below the digest contract | Node | — |
+| `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; a git repository with no `.spec-gate` gets the bootstrap advisory; names the open plan's cited documents below the digest contract | Node | — |
 | `codestyle-reminder` | SessionStart (startup/resume/clear/compact) | `session_start` | reminds about a stale CODESTYLE.md | Node, git | — |
 | `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk, or a digest of a `digestRequired` namespace sits below the contract — one block: refresh each digest, then rebuild | Node | — |
 
@@ -392,6 +392,15 @@ or `.kbindex/index.json` is missing — a reminder line is added naming the skil
 the gap. The opt-in marker is the mere presence of `.spec-gate`: without it, other
 repositories are left untouched. A missing artifact is incomplete onboarding, not an error,
 so the hook does not block.
+
+Bootstrap: the inverse of that reminder — a git repository with **no** `.spec-gate` has
+never opted in, and one line names the skill that closes the gap: `Bootstrap: no
+.spec-gate — the framework is not set up in this repository; run the bootstrap skill to
+survey it and propose the setup (a one-line .spec-gate, any mode, silences this line)`.
+The config is the marker — creating it, in any mode including `off`, is the opt-out; no
+state file exists and none may. Non-git directories stay silent: the framework is
+offered, never pushed where it cannot live. The two lines never fire together — the
+advisory needs the marker's absence, onboarding needs its presence.
 
 The digest contract: when an approved plan has open tasks and the project holds an index
 with `digestRequired`, the hook names the documents the open plan files cite in backticks

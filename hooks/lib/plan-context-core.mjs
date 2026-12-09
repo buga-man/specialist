@@ -19,6 +19,11 @@
  *     built documentation index — missing pieces get one line. Absence is unfinished
  *     onboarding, not an error, so the reminder never blocks and never fires in
  *     projects without the marker;
+ *   - the bootstrap advisory: the inverse of the onboarding reminder — a git
+ *     repository with no .spec-gate never opted in, and one line names the skill
+ *     that closes the gap. Any .spec-gate (any mode, "off" included) silences it;
+ *     non-git directories stay silent — the framework is offered, never pushed
+ *     where it cannot live;
  *   - the spec-chain resume pointer (below). Unlike the onboarding reminder it needs
  *     no marker: a docs/specs/ tree is itself the opt-in signal — the project is
  *     mid-pipeline by definition, and the line only names where it stopped.
@@ -80,6 +85,23 @@ function onboardingBlock(projectDir) {
     missing.push("no documentation index — run the kb-index skill (build)");
   }
   return missing.length ? `Onboarding: ${missing.join("; ")}.` : null;
+}
+
+/** The bootstrap advisory, or null: a git repository with no .spec-gate never opted
+ *  into the framework, and one line names the skill that closes the gap. The mirror
+ *  of the onboarding reminder — that one speaks to a project that opted in and
+ *  misses pieces, this one to a repository that never opted in. Any .spec-gate (any
+ *  mode, "off" included) silences it: the config is the marker, no state file
+ *  exists. Non-git directories stay silent — home, temp, a donor checkout kept for
+ *  reading; the framework is offered, never pushed where it cannot live. */
+function bootstrapBlock(projectDir) {
+  if (existsSync(join(projectDir, ".spec-gate"))) return null;
+  if (!existsSync(join(projectDir, ".git"))) return null;
+  return (
+    "Bootstrap: no .spec-gate — the framework is not set up in this repository; run " +
+    "the bootstrap skill to survey it and propose the setup (a one-line .spec-gate, " +
+    "any mode, silences this line)."
+  );
 }
 
 /** The pinned-role line, or null: .spec-gate's `role:` directive (a name from the
@@ -290,10 +312,12 @@ function digestCitationBlock(projectDir, openPlans) {
  *   since fast is soft for files) plus the fast-profile block; with no open tasks the
  *   fast-profile block plus the chain line — the process orientation is needed before
  *   any plan exists.
- * - The role-pin and onboarding lines (when present) are appended in every case.
+ * - The role-pin, onboarding and bootstrap-advisory lines (when present) are appended
+ *   in every case; the three are mutually exclusive in practice — the advisory needs
+ *   a missing .spec-gate, the other two need one.
  * - Plan/spec-derived content (the plan orientation, the chain line) carries the stale
- *   wrapper as its closing line; config-derived lines (role pin, onboarding, the fast
- *   profile) are not historical and carry no wrapper.
+ *   wrapper as its closing line; config-derived lines (role pin, onboarding, the
+ *   bootstrap advisory, the fast profile) are not historical and carry no wrapper.
  */
 export function buildPlanContext(projectDir) {
   try {
@@ -301,7 +325,8 @@ export function buildPlanContext(projectDir) {
     const role = roleBlock(projectDir);
     if (mode === "off") return role;
     const onboarding = onboardingBlock(projectDir);
-    const extras = [role, onboarding].filter(Boolean).join("\n");
+    const bootstrap = bootstrapBlock(projectDir);
+    const extras = [role, onboarding, bootstrap].filter(Boolean).join("\n");
     const withExtras = (text) => (extras ? `${text}\n${extras}` : text);
 
     const info = activePlanInfo(projectDir);
