@@ -102,9 +102,9 @@ Changed file → tests that cover it:
 
 ---
 
-## 6. Task Handoff to qa-task-creator
+## 6. Follow-up handoff to the triage
 
-Format suggestions for qa-task-creator:
+Format suggestions for the follow-ups (routed by qa-test-run-triage):
 
 ```markdown
 ## Tasks

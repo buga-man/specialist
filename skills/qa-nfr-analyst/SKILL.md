@@ -1,15 +1,16 @@
 ---
 name: qa-nfr-analyst
-description: "NFR analysis per ISO/IEC 25010 with measurable criteria. In X5 do not invent BR/SPEC; map to glossary/constraints or BA questions (qa/09, BFT+US). Use when analyzing non-functional quality characteristics (performance, security, usability, etc.)."
+description: NFR analysis per ISO/IEC 25010 with measurable criteria — performance, security, usability, reliability, maintainability, portability. Use when non-functional quality characteristics need testable criteria; requirements authoring belongs to the analyst role.
 ---
 
 # QA NFR Analyst
 
-## X5 workspace
+## The project's requirements
 
-Measurable NFR only. Do not create BR/SPEC from this skill. Gaps → `update-ba-open-questions`
-with BFT file + specific УС (`qa/09-failure-triage.mdc`). Existing NFR live in stream
-`constraints.md` / glossary when present.
+Measurable NFR only — do not invent requirements from this skill. Where the project
+keeps its NFRs (constraints documents, a glossary, the requirements package), work
+from those sources. A gap becomes a question to the requirement owner through
+`qa-update-ba-open-questions`, with the source citation per `qa-failure-triage`.
 
 ## Purpose
 
@@ -158,7 +159,7 @@ Produce an **NFR Specification Document** with:
 
 ## MCP Tools Used
 
-- **Sequential Thinking MCP:** For decomposition of complex NFRs into testable criteria; use when analyzing multi-characteristic requirements or reconciling conflicting targets.
+- **Sequential Thinking MCP:** for decomposing complex NFRs into testable criteria (optional — without it, decompose directly; nothing here depends on the MCP).
 
 ## Quality Checklist
 

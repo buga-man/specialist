@@ -1,6 +1,6 @@
 ---
 name: qa-plan-creator
-description: "Universal QA plan generator supporting 10 plan types including test plans, sprint plans, regression plans, release plans, UAT plans, performance plans, migration plans, onboarding plans, and custom plans."
+description: Generate QA plans of ten types — test, sprint, regression, release, UAT, performance, migration, onboarding, and custom plans. Use when a plan document is wanted; executable case design belongs to test-design.
 ---
 
 # QA Plan Creator
@@ -56,8 +56,8 @@ Accelerated onboarding using QA skills ecosystem:
 | Phase | Activities | Skills Used |
 | ----- | ---------- | ----------- |
 | **Day 1-2** | Environment setup, tools access | `qa-environment-checker` |
-| **Day 3-5** | Documentation generation, codebase familiarity | `qa-requirements-generator` (from-code, from-url) |
-| **Week 2** | Test case generation, first reviews | `qa-testcase-from-docs`, `qa-testcase-from-ui` |
+| **Day 3-5** | Documentation review, codebase familiarity | `qa-verify-requirements` on the found documents |
+| **Week 2** | Test case generation, first reviews | `qa-testcase-from-ui`, `qa-manual-test-designer` |
 | **Week 3** | First automation, CI/CD setup | Phase 3 skills (Playwright, API, etc.) |
 | **Week 4** | Independent testing, coverage analysis | Coverage tools, bug reporting |
 

@@ -1,6 +1,6 @@
 ---
 name: qa-bug-ticket-creator
-description: "Generate structured bug reports from test failures with expected/actual results, reproduction steps, evidence, severity/priority, and auto-create GitHub Issues via GitHub MCP with duplicate detection."
+description: Generate structured bug reports from test failures — expected/actual, reproduction steps, evidence, severity and priority — and create the tracker or GitHub issue only on the user's explicit command, with duplicate detection. Use when a defect matures into a ticket; the cluster card comes first (qa-fail-cluster).
 ---
 
 # QA Bug Ticket Creator
@@ -59,14 +59,11 @@ Structure aligns with ISO/IEC/IEEE 29119-3 incident report:
 - Status and lifecycle
 - Related test cases / requirements
 
-## Pairing with qa-task-creator
+## Pairing with the tracker
 
-When a bug is created, optionally auto-create a linked **fix task** via qa-task-creator:
-
-- Bug → Fix task (development)
-- Bug → Verification task (QA re-test)
-
-See `references/linking-patterns.md` in qa-task-creator for patterns.
+The ticket file comes first; the tracker write (an issue, a task) happens only on the
+user's explicit command — the discipline of `sh-tracker`. A linked verification task
+(QA re-test) is proposed in the ticket, not auto-created.
 
 ## Trigger Phrases
 
@@ -84,15 +81,14 @@ See `references/linking-patterns.md` in qa-task-creator for patterns.
 3. **Structure** — Map to bug report template; assign severity/priority per `references/severity-guide.md`
 4. **Duplicate check** — Search GitHub Issues for similar open issues
 5. **Create or link** — Create new issue or comment on duplicate with additional context
-6. **Optional** — Invoke qa-task-creator for linked fix task
+6. **Optional** — propose the linked fix/verification task in the ticket
 
 ## Integrations
 
 | Integration | Use |
 | ----------- | --- |
 | **GitHub MCP** | Create issues, search for duplicates, add labels/milestones/assignees |
-| **qa-task-creator** | Create linked fix/verification tasks |
-| **qa-test-reporter** | Consume failure data from aggregated reports |
+| **sh-tracker** | The explicit-command discipline for any tracker write |
 
 ## Scope
 
@@ -102,7 +98,7 @@ See `references/linking-patterns.md` in qa-task-creator for patterns.
 - Search GitHub for duplicate issues before creating
 - Create GitHub Issues with full body, labels, milestones
 - Assign severity/priority per `references/severity-guide.md`
-- Invoke qa-task-creator for linked fix tasks when requested
+- Propose linked fix tasks when requested
 
 **Cannot do (requires confirmation):**
 - Create issues in repos without write access
