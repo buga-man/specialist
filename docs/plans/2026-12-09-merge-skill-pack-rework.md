@@ -78,6 +78,8 @@ skill names) does not survive the rewrite.
   «is this a requirements defect?» gate, closed questions.
 
 ### Task 3: shared models — traceability and tracker
+- Done: committed on feat/merge-skill-pack-rework (both in English, de-profiled;
+  the commit/push rule absorbed into sh-tracker)
 - Files: `skills/sh-traceability/SKILL.md`, `skills/sh-tracker/SKILL.md`
 - Do: translate to English, de-profile (`<проект>-traceability`, `<проект>-<трекер>` →
   ask-the-user idiom), absorb the commit/push-only-on-explicit-command rule; boundary
