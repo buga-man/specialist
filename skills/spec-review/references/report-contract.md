@@ -95,7 +95,11 @@ Every report-class SKILL.md carries the marker line
 `Report core: Summary / Findings / Verdict / Next actions.` — the
 machine-checkable pin (compliance.mjs `reportCoreFindings`). Chat reports run
 the same core in chat; a chat report never grows a file destination the skill
-does not declare.
+does not declare. A micro-report — an exit of a few lines (the lazy skip
+report, a G-class announcement) — collapses the core to two lines: the Summary
+line (what was done or skipped, what was not checked) and the Next actions
+line (the risk or the decision the user owes); the marker still names the
+full core, the collapse is a rendering, not a different contract.
 
 ## The findings table caps at 50 rows
 
