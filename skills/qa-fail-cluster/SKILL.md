@@ -1,101 +1,93 @@
 ---
 name: qa-fail-cluster
-description: "Карточка кластера падений C{N}: создать, дополнить, перенести между папками по статусу, закрыть. Один кластер = один корень = одно решение; «человеческая» шапка и противоречие для пользователя, затем технические улики/корень, риски/прогноз/результат, работы C{N}-WP-nn, история. Триггер: «заведи кластер», «оформи C{N}», «допиши в C{N}», «перенеси C{N}», «закрой C{N}», новый C из разбора прогона."
-type: prompt
+description: The failure-cluster card — create, update, move between statuses, close. One cluster = one root = one decision. A human summary first, then the technical evidence and the root, risks and forecast, work items, history. Use when a new cluster comes out of a run analysis or the user asks to work a cluster card. The run-wide pipeline is qa-test-run-triage.
 ---
 
 # Skill: qa-fail-cluster
 
-**Роль:** QA. **Оркестратор:** `qa-test-run-triage`. Пути (`fails/<папка>/C{N}.md`,
-шаблон карточки, каталоги ID, YAML механических меток) — в профиле
-`<проект>-run-triage`; здесь — содержание и правила.
+A cluster card records one problem that makes several different tests fail. One
+cluster = one root = one decision. Cards live in `docs/qa/clusters/C<N>.md`; the
+status lives in the card's frontmatter — one copy of the status, no status folders,
+no date pockets. Work items (W1..Wnn) live in the card's Work section; questions go
+out as separate files — `qa-update-ba-open-questions`.
 
-`C{N}` — это внутренний аналог бага в трекере: одна проблема, из-за которой падают несколько
-разных тестов. Один кластер = один корень = одно решение. Работы по нему (`C{N}-WP-nn`,
-аналог задач) живут в самой карточке — `qa-work-package`. Вопросы (`C{N}-Q-nn`, аналог
-вопроса в трекере) — отдельными файлами, `qa-update-ba-open-questions`.
+## The readers and the layers
 
-## Читатели и слои
+Three audiences read the card. The section order goes from the widest audience to the
+narrowest — each stops when it has its answer:
 
-Карточку читают три аудитории. Порядок разделов — от широкой к узкой, каждая останавливается,
-когда получила своё:
-
-| Слой | Разделы | Кто читает | Что получает |
+| Layer | Sections | Who reads | What it gets |
 |---|---|---|---|
-| Человеческий | «Кратко», «Противоречие для пользователя» | PM, BA, заказчик, новый человек | что сломалось, чем грозит, что нужно решить |
-| Технический | «Технические подробности», «Риски и выводы» | QA, dev, архитектор | улики, корень, что проверено и что нет |
-| Рабочий | «Работы», «История» | QA | что делать дальше, как пришли к текущему |
+| Human | "Summary", "The user-facing contradiction" | PM, owner, customer, a newcomer | what broke, what it threatens, what needs a decision |
+| Technical | "Technical details", "Risks and conclusions" | QA, dev, architect | the evidence, the root, what is checked and what is not |
+| Working | "Work", "History" | QA | what to do next, how we got here |
 
-Технические подробности **не сокращать** — они нужны для дальнейшего разбора. Их нужно
-**предварять** человеческим пояснением, а не заменять им.
+The technical details are **not** shortened — the next analysis needs them. They get
+**preceded** by the human explanation, not replaced by it.
 
-## Содержание карточки — references
+## The card content — references
 
-Правила человеческого слоя (BLUF, словарь замен) и содержание разделов
-(frontmatter, улики, гипотезы, риски, прогноз, результат, история) —
-`references/card-content.md`. Технические подробности не сокращать.
+The human-layer rules (BLUF, the substitution glossary) and the section content
+(frontmatter, evidence, hypotheses, risks, forecast, result, history) —
+`references/card-content.md`.
 
-## Статус и папка
+## Status
 
-Папка — по текущему статусу кластера, не по типу дефекта:
+The status lives in the card frontmatter and in the compact record the run report
+references. Never keep a second copy of a status anywhere else.
 
-| `status` | Папка | Когда |
-|---|---|---|
-| `untriaged` | `wip/` | собран по сигнатуре, триаж не проведён |
-| `wip` | `wip/` | QA действует сама, внешнего блокера нет |
-| `blocked_ba` | `ask-ba/` | ждём решения по требованиям (`C{N}-Q-nn` open) |
-| `blocked_dev` | `bugs/` | канон ясен, ждём фикс разработки |
-| `wait_dev` | `wait-dev/` | экран/функция не реализованы |
-| `tc_review` | `tc-review/` | наш TC устарел или описывает неверную модель — переписать TC (долг QA; в тестах `blocked(tc_review)`) |
-| `closed` | `closed/` | N fail = 0 и держится; карточку не удалять |
+| `status` | When |
+|---|---|
+| `untriaged` | collected by signature, the triage not yet done |
+| `wip` | QA acts on it itself — no external blocker |
+| `blocked-on-answer` | waiting on a requirements decision (an open question) |
+| `blocked-on-fix` | the requirement is clear — waiting on a dev fix |
+| `wait-implementation` | the screen/function is not built yet |
+| `tc-review` | the test case is stale or models a wrong UI — rewrite the test (a QA debt; mark the test `blocked(tc_review)`) |
+| `closed` | N fail = 0 and holding; the card is never deleted |
 
-Кластер, у которого есть только строка в индексе (короткое подозрение без перепрохода),
-в карточки не выносится — ему пока нечего описывать.
+A cluster that only has a suspicion line in the report (no re-pass yet) does not get
+a card — it has nothing to describe yet.
 
-При **любой** смене статуса, в том же шаге:
+On **every** status change, in the same step:
 
-1. `git mv` карточки в папку нового статуса; обновить входящие ссылки на старый путь
-   (индекс, сводка, вопросы, реестр, задачи, код, TC) — одна копия, «на память» не оставлять.
-2. `status`, `folder`, `status_since` во frontmatter; строка в «Истории».
-3. Строку кластера в индексе перенести в таблицу нового статуса и пересортировать
-   (`qa-triage-index`).
+1. Update `status` and `status_since` in the frontmatter; add a History line.
+2. Update the incoming references to the old status — the run report's deferral
+   table, question files, the tracker if the project uses one. One copy of the
+   status — no "for memory" duplicates.
 
-## Новый кластер
+## A new cluster
 
-1. ID — `max(C)+1` по проекту (каталог ID + Glob по карточкам); N не переиспользовать.
-   Подозрение «тот же корень, что закрытый C{M}» — не переоткрывать C{M}, завести новый ID
-   со ссылкой на близнеца.
-2. Механическая метка инструмента разбора (`report`/junit-классификатор) → пара
-   `"<label>": C{N}` в YAML-каталог меток тем же шагом (путь — профиль), иначе отчёты
-   продолжат показывать кластер без префикса `C{N}`.
-3. Карточка по шаблону; якоря в нижнем регистре: `<a id="c{n}">`, `<a id="c{n}-wp-01">`.
-4. Строка в индексе (`qa-triage-index`).
-5. Механический bucket из нескольких корней — разрезать на отдельные `C{N}`, не клеить «для
-   удобства отчёта».
+1. The ID — `max(C)+1` across the cards; never reuse a number. "The same root as a
+   closed C<M>" — do not reopen C<M>; a new ID with a link to the twin.
+2. The card follows the template; anchors in lowercase (`<a id="c{n}">`,
+   `<a id="c{n}-w-01">`).
+3. A mechanical bucket covering several roots — split into separate clusters; never
+   glue them "for the report's convenience".
 
-## Закрытие
+## Closure
 
-1. Условие: N fail = 0 на verify-прогоне (полном или точечном по тестам кластера) и все WP
-   `done`. Открытый WP на закрытом кластере — ошибка раскладки: вернуть кластер или разрезать.
-2. Заполнить «Результат», `status: closed`, `git mv` в `closed/`, строка в «Истории».
-3. Абзац в файле закрытий и строка в разделе «Закрыто» индекса (`qa-triage-index`).
+1. The condition — N fail = 0 on a verify run (full, or spot over the cluster's
+   tests) and all work items done. An open work item on a closed cluster is a
+   placement error — move the cluster back or split it.
+2. Fill in "Result", set `status: closed`, add the History line.
+3. A closure paragraph in the card — what it was, how it was closed; the card stays.
 
-## Старые карточки
+## Old cards
 
-Шаблон обязателен для новых карточек. Существующую приводить к шаблону **при следующей
-содержательной правке** (не ради формата): переписать шапку и «Кратко», разнести текст по
-разделам, дописи с датами превратить в «Историю». Закрытые карточки не трогать.
+The template is mandatory for new cards. Bring an existing card to the template **at
+its next substantive edit** (never for format's sake): rewrite the header and the
+Summary, split the text into sections, turn dated appendices into History. Closed
+cards stay untouched.
 
-## Выход
+## Exit
 
-Карточка, при переносе — обновлённые ссылки и индекс. В чате: что изменилось в
-кластере одной фразой, переносы между папками. Коммит не делать (`sh-commit-rule`).
+The card; on a move — the updated references. In the chat — one sentence on what
+changed in the cluster, the moves between statuses. No commit.
 
-## Связанные
+## Related
 
-- `qa-test-run-triage` — оркестратор, порядок шагов при разборе прогона.
-- `qa-work-package` — раздел «Работы» (`C{N}-WP-nn`).
-- `qa-update-ba-open-questions` — вопросы `C{N}-Q-nn`.
-- `qa-triage-index` — индекс, сводка, закрытия.
-- `qa-failure-triage` — гейт «это к BA?», грейд, три оси статуса.
-- `qa-file-bug` — `BUG-*.md` рядом с карточкой, когда дефект дозрел до тикета.
+- `qa-test-run-triage` — the orchestrator, the step order after a run analysis.
+- `qa-update-ba-open-questions` — the question files.
+- `qa-failure-triage` — the requirements gate, the evidence grade, the status axes.
+- `qa-bug-ticket-creator` — when a defect matures into a ticket.

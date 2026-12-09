@@ -1,74 +1,79 @@
 ---
 name: qa-test-run-triage
-description: "Оркестратор ведения триажа AT после разбора прогона: раскладывает изменения по сущностям через профильные скиллы — кластеры C{N} (qa-fail-cluster), работы C{N}-WP-nn (qa-work-package), вопросы C{N}-Q-nn (qa-update-ba-open-questions), сводные файлы (qa-triage-index). Триггер: «обнови триаж», «обнови план фиксов», разбор прогона, закрытие WP, ACK в ba_answer."
-type: prompt
+description: The orchestrator of post-analysis triage — places every outcome of a run where it lives. Cluster changes go to qa-fail-cluster cards, requirements questions to qa-update-ba-open-questions, mature defects to qa-bug-ticket-creator, summaries stay in the run report. Use after qa-analyze-test-run, when the user says "update the triage", or when a run analysis needs its follow-ups placed.
 ---
 
 # Skill: qa-test-run-triage
 
-**Роль:** QA. Раскладка артефактов триажа (каталоги, имена сводных файлов, шаблоны,
-правило-обёртка) — в профиле проекта `<проект>-run-triage`; здесь — порядок шагов.
+It places nothing itself — it decides which entity to touch and hands over to the
+owning skill. The analysis (clustering, grading, the report) — `qa-analyze-test-run`;
+this skill is the "place the results" step.
 
-Сам ничего не оформляет — решает, какую сущность трогать, и передаёт профильному скиллу.
-Разбор прогона (кластеризация, грейд, отчёт) — `qa-analyze-test-run`; этот скилл — шаг
-«разложить результаты». Живая очередь «разбираем сейчас» — `qa-triage-batch`.
+Artifacts live in `docs/qa/` (cards in `clusters/`, questions in `questions/`). If
+the project keeps its own layout, the user names it — once, recorded in the session
+report.
 
-## Сущности
+## The entities
 
-| Сущность | Аналог в трекере | Где живёт | Скилл |
+| Entity | Tracker analog | Where it lives | Skill |
 |---|---|---|---|
-| Кластер `C{N}` | баг | карточка в папке по статусу (`fails/…`) | `qa-fail-cluster` |
-| Работа `C{N}-WP-nn` | задача | раздел «Работы» карточки | `qa-work-package` |
-| Вопрос `C{N}-Q-nn` | вопрос / запрос решения | файл вопроса + строка в реестре | `qa-update-ba-open-questions` |
-| Баг-тикет `BUG-*` | тикет разработчику | файл рядом с карточкой (+ трекер по команде) | `qa-file-bug` |
-| Сводка / индекс / прогоны | дашборд | сводные файлы (пути — профиль) | `qa-triage-index` |
+| Cluster `C<N>` | a bug | a card in `docs/qa/clusters/` | `qa-fail-cluster` |
+| Work item `C<N>-W-nn` | a task | the card's Work section | `qa-fail-cluster` |
+| Question `C<N>-Q-nn` | a question / a decision request | a question file + a registry row | `qa-update-ba-open-questions` |
+| Bug ticket | a ticket to dev | a ticket file next to the card (+ a tracker write on command) | `qa-bug-ticket-creator` |
+| Run summary / journal | a dashboard | the dated analysis report | `qa-analyze-test-run` |
 
-Каталог `C{N}` общий для прогона, карточек, вопросов и индексов. Вопросы и работы не
-дублировать — ссылаться по ID.
+The cluster ID space is shared across cards, questions, and the report. Do not
+duplicate questions and work items — reference them by ID.
 
-## Порядок
+## The order
 
-1. **Источник.** При разборе — отчёт этого прогона; иначе последний полный: журнал
-   прогонов / история (`qa-find-qa-history`), не YAML `related:`.
-2. **Кластеры.** Для каждого C из прогона: новый → `qa-fail-cluster` «Новый кластер»
-   (включая механические метки); существующий → обновить `n_fail`/`n_skip`, улики,
-   «Историю». Каждый C из отчёта, которого нет в индексе, получает строку в индексе
-   в той же сессии — не «разложим потом».
-3. **Вопросы.** Корень в требованиях (гейт `qa-failure-triage`) → `qa-update-ba-open-questions`.
-   После протокола ACK — там же раздел «Ответ».
-4. **Работы.** Новые действия, смена статусов, снятие `blocked_ba` после ACK →
-   `qa-work-package`.
-5. **Статусы кластеров.** Любая смена статуса → `qa-fail-cluster` «Статус и папка» (`git mv`,
-   ссылки, `status_since`). N fail = 0 и всё `done` → «Закрытие».
-6. **Дефект дозрел до тикета** → `qa-file-bug`.
-7. **Сводные файлы** → `qa-triage-index`: строка прогона в журнале, пересортировка индекса,
-   переписанная сводка, закрытия.
+1. **The source.** Fresh from an analysis — that run's report; otherwise the latest
+   full report under `docs/qa/runs/` — never a YAML `related:` list.
+2. **Clusters.** For every cluster from the report — new → `qa-fail-cluster` "A new
+   cluster" (including the mechanical labels); existing → update `n_fail`/`n_skip`,
+   the evidence, the History. Every cluster from the report gets its placement in the
+   same session — never "we'll place it later".
+3. **Questions.** The root is in the requirements (the `qa-failure-triage` gate) →
+   `qa-update-ba-open-questions`. After an answer protocol — the Answer section goes
+   there too.
+4. **Work.** New actions, status changes, lifting `blocked-on-answer` after an answer
+   → the card's Work section (`qa-fail-cluster`).
+5. **Cluster statuses.** Every status change → `qa-fail-cluster` "Status". N fail = 0
+   and everything done → "Closure".
+6. **A defect matures into a ticket** → `qa-bug-ticket-creator`.
+7. **Summaries** → the run report: the run row, the re-sorted deferral table, the
+   closures.
 
-## Классы исходов прогона
+## The run outcome classes
 
-Skip/fail при разборе раскладывать на классы проекта (недопоставка, стори не готова,
-ждём разработку, вне скоупа, внешние условия, настоящие красные, TC на переписывание,
-принятый перенос — конкретные коды и механика — в профиле). Триажу (кластеры `C{N}`)
-подлежат только настоящие красные; TC на переписывание ведётся отдельно (долг QA);
-остальные классы — строки/счётчики, не поштучные кластеры. Пригодность прогона =
-красные / (красные + pass); принятый перенос не входит ни в красные, ни в pass.
-Причина skip — из метки `blocked:<kind>` в junit, не из догадки.
+Split the run's skips and fails into the project's outcome classes (ask the user on
+first analysis; the generic set — a missing feature, an unready story, waiting on
+development, out of scope, external conditions, real reds, tests queued for a rewrite,
+an accepted deferral). Only **real reds** are triaged into clusters; tests queued for
+a rewrite are tracked separately (a QA debt); the other classes are rows/counts, not
+per-item clusters. Run suitability = reds / (reds + pass); an accepted deferral counts
+into neither reds nor pass. A skip's reason comes from its label in the junit — not
+from a guess.
 
-## Развилки
+## The forks
 
-- Корень без `C{N}` → сначала завести кластер, не плодить WP в вакууме.
-- `blocked_ba` без открытого `C{N}-Q-nn` → завести Q или снять блок.
-- Подозрение «тот же корень, что закрытый C{M}» → не переоткрывать, новый ID со ссылкой.
-- Механический bucket из нескольких корней → разрезать.
-- ACK не разрешает чинить design-AT под прототип, пока не выбран вариант **B**.
+- A root without a cluster → create the cluster first; do not spawn work items in a
+  vacuum.
+- `blocked-on-answer` without an open question → create the question or lift the block.
+- A suspicion "the same root as a closed C<M>" → do not reopen; a new ID with a link.
+- A mechanical bucket with several roots → split it.
+- An answer does not license fixing a spec-based test under a prototype until the
+  **B** variant is explicitly chosen.
 
-## Запреты
+## Prohibitions
 
-Не чинить design-AT под прототип. Не чинить продукт, «чтобы тест прошёл». Не обещать «весь
-suite зелёный» одним seed. Не писать рекапы и «Новые находки» в сводные файлы. Commit/push —
-только по команде (`sh-commit-rule`).
+Do not fix the product "so the test passes". Do not promise "the whole suite green"
+from one seed. Do not write recaps or "New findings" pockets into summaries. Commit
+and push — only on the user's explicit command (`sh-tracker` carries the same
+discipline for tracker writes).
 
-## Выход
+## Exit
 
-Обновлённые карточки, вопросы и сводные файлы. В чате: открытые `C{N}-WP-nn` по N fail,
-что `blocked_ba`, какие карточки сменили папку, какие кластеры закрыты.
+Updated cards, questions, and the report. In the chat: the open work items by N fail,
+what is `blocked-on-answer`, which clusters changed status, which closed.

@@ -1,73 +1,81 @@
-## Правила человеческого слоя
+## The human-layer rules
 
-0. **Всегда первой строкой «Кратко» — контекст: `Где:` экран/форма (как подписан в UI,
-   раздел/сценарий источника требований) и `Роль:` под кем работает пользователь
-   (бизнес-название).** Это сужает, что читателю нужно вспомнить, ещё до сути. Если кластер
-   охватывает несколько экранов/ролей — перечислить главные, остальное «и др.». Нет UI
-   (API, окружение) — `Где:` = сервис/поверхность. Тот же принцип в «Коротко для пересылки»
-   вопросов `C{N}-Q-nn` (`qa-update-ba-open-questions`).
-1. **Главное — первым предложением (BLUF).** Первое предложение абзаца «Кратко» (после строки
-   «Где/Роль») отвечает на вопрос «что сломалось и насколько». Контекст, история и оговорки идут после.
-2. **Без путей, кода, HTTP-кодов, имён тестов и полей БД.** Экраны называть так, как они
-   подписаны в UI, роли — бизнес-названиями. Допустимы только ссылки на `C{N}` / `C{N}-Q-nn`.
-3. **Проверка на пересылку:** абзац «Кратко» и раздел «Противоречие» можно отправить PM в чат
-   без правок. Если для понимания нужен остальной файл — переписать.
-4. **Длина.** «Кратко» — 3–5 предложений. «Противоречие» — не больше экрана: 2–5 тем, 2–5 рисков.
-5. **Термины — через словарь ниже.** Если без термина никак — пояснить его при первом употреблении.
-6. **Не оценочно.** «Продукт принимает отрицательное количество», а не «разработчики забыли валидацию».
+0. **The first line of "Summary" is always the context — `Where:` the screen/form the
+   way the UI labels it (or the section/the source scenario of the requirement), and
+   `Role:` the business role the user works under.** This narrows what the reader has
+   to recall before the point. If the cluster spans several screens/roles — list the
+   main ones, the rest as "and others". No UI (API, environment) — `Where:` names the
+   service/surface. The same rule for the "Short, to forward" block of a question
+   (`qa-update-ba-open-questions`).
+1. **The point first (BLUF).** The first sentence of "Summary" (after the Where/Role
+   line) answers "what broke and how badly". Context, history, and caveats come after.
+2. **No paths, no code, no HTTP codes, no test names, no DB fields.** Screens are
+   named the way the UI labels them; roles — by their business names. Only cluster
+   and question references are allowed.
+3. **The forwardability test:** the "Summary" paragraph and the "Contradiction"
+   section can be pasted into a chat with the PM without edits. If the rest of the
+   file is needed to understand — rewrite.
+4. **Length.** "Summary" — 3–5 sentences. "Contradiction" — at most one screen:
+   2–5 topics, 2–5 risks.
+5. **Terms — through the glossary below.** If a term cannot be avoided — explain it
+   at first use.
+6. **Non-judgmental.** "The product accepts a negative quantity", not "the devs
+   forgot validation".
 
-Словарь замен для человеческого слоя:
+The substitution glossary for the human layer:
 
-| Технически | По-человечески |
+| Technical | Human |
 |---|---|
-| AT, автотест упал, fail | автотест не прошёл / проверка не прошла |
-| seed, сид | тестовые данные стенда, пересоздание тестовых данных |
-| недопоставка | функция (экран, кнопка) ещё не реализована |
-| ACK | согласование, решение принято |
-| BA / девлид | аналитик / ведущий разработчик |
-| RBAC, permission | права доступа ролей |
-| 4xx / 5xx, 422, 500 | система отказала с ошибкой / сервер вернул ошибку |
-| локатор, селектор | способ, которым тест находит элемент на экране |
-| флак, нестабильный | тест то проходит, то нет без изменений в продукте |
-| прототип | временная реализация, которую не принимаем как финальную |
-| канон, design-TC | ожидаемое поведение по требованиям |
+| test failed, fail | the check did not pass |
+| seed | the test data of the environment, recreating the test data |
+| missing feature | the function (screen, button) is not implemented yet |
+| ACK | a decision was made |
+| locator, selector | the way the test finds an element on the screen |
+| flaky | the test passes and fails with no product change |
+| prototype | a temporary implementation, not accepted as final |
+| canon, spec-based test | the expected behavior per the requirements |
 
-## Разделы — что где писать
+## Sections — what goes where
 
-Шаблон (путь — профиль) содержит подсказки в каждом разделе; ниже — то, чего в шаблоне нет.
-
-- **Frontmatter** — только значения из перечней (`status`, `type`, `impact`, `grade`,
-  `authority`). Свободный текст о состоянии — в «Кратко», не в `status:`. `folder` — производная от `status`
-  (таблица ниже). `n_fail`/`n_skip` — по исходному прогону, пересчитывать при каждом разборе.
-- **Строка типа под «Кратко»** — оси из `qa-failure-triage` не смешивать: грейд (сколько
-  улик), решение (гипотеза QA / ACK), приоритет, **влияние на цель** (`impact`:
-  `blocking` / `deferral-candidate` / `deferred-accepted` / `not-applicable` — правила
-  переносов проекта). Пока триаж не проведён — вместо строки типа блок «⚠ Триаж не
-  проведён», `status: untriaged`, `type: не определён`, `impact: не определено`.
-- **«Противоречие для пользователя»** — только когда есть расхождение требований с продуктом
-  или тестом (канон/ТЗ, scope, недопоставка против источника, дефект против явного AC). Для
-  чисто технических кластеров (AT, seed, окружение) раздел не пишется, а в «Кратко» — фраза
-  «Противоречия с требованиями нет — продукт работает как задумано, ошибается <тест|данные|стенд>».
-  Состав: «В чём противоречие» (темы списком) → «Чем это грозит бизнесу» (нумерованный список,
-  жирный лид) → «Что нужно и от кого» (роль + варианты + ссылки на Q). Несколько тем в одном
-  кластере — только если это честно один корень; иначе разрезать.
-- **Улики `C{N}-E-nn`** — обязательны у любого кластера после триажа. У каждой три части:
-  *Простыми словами* (1–2 фразы, по правилам человеческого слоя), *Технически* (источник,
-  факт, файл:строка, запрос/ответ, дата), *Доказывает* (какую гипотезу подтверждает или
-  опровергает). По умолчанию список; таблица — при >5 уликах или для зонтичного кластера.
-  ID не переиспользовать; опровергнутую улику не удалять — пометить.
-- **Грейд** — по числу **независимых** источников (метод или попытка): 1 — подозрение,
-  2 — неподтверждённый, ≥3 — подтверждённый (`qa-failure-triage`). Под списком улик — строка
-  с грейдом и перечнем источников.
-- **Гипотезы** — опровергнутые остаются в таблице со статусом «опровергнута <дата>» и уликой.
-  Это защищает от повторной проверки той же версии.
-- **Риски** — в «Рисках и выводах» только технические (тестирование, разработка, данные).
-  Бизнес-риски — в «Противоречии», без повторения.
-- **Прогноз** — все три пункта: как закроется (кто, что, когда, чем подтвердим), что будет,
-  если не решать (N fail, блок сторей и демо, потеря покрытия), вероятный исход (ожидаемый
-  ответ и его последствия для TC / AT / seed).
-- **Результат** — до закрытия одна строка «Не закрыт»; при закрытии заполняется по шаблону.
-- **История** — одна строка на событие (заведён, сменил папку/статус, опровергнута гипотеза,
-  ACK, закрыт), новые сверху. Шапку и разделы при этом **переписывать** под текущее
-  состояние: датированные баннеры («Допись …», «Перенесено …») в тело не вставлять.
-
+- **Frontmatter** — only values from the enums (`status`, `type`, `impact`, `grade`,
+  `authority`). Free text about the state goes into "Summary", not into `status:`.
+  `n_fail`/`n_skip` — from the original run, recomputed at every analysis.
+- **The type line under "Summary"** — do not mix the axes: the proof grade (how many
+  independent sources), the decision (a QA hypothesis / an owner decision), the
+  priority, and the **goal impact** (`impact`: `blocking` / `deferral-candidate` /
+  `deferred-accepted` / `not-applicable` — the rules of `qa-failure-triage`). While
+  the triage is not done — instead of the type line, a "⚠ Triage not done" block,
+  `status: untriaged`, `type: undetermined`, `impact: undetermined`.
+- **"The user-facing contradiction"** — only when there is a requirements-vs-product
+  or requirements-vs-test divergence (the canon, the scope, a missing feature against
+  the source, a defect against an explicit AC). For purely technical clusters
+  (automation, seed, environment) — no such section, and "Summary" carries the phrase
+  "No contradiction with the requirements — the product works as designed; the
+  <test | data | environment> is wrong". Composition: "What the contradiction is"
+  (topics as a list) → "What it threatens the business with" (a numbered list, bold
+  leads) → "What is needed and from whom" (the role + the options + the question
+  links). Several topics in one cluster — only if it is honestly one root; otherwise
+  split.
+- **Evidence E1..En** — mandatory for any cluster after the triage. Three parts
+  each: *In plain words* (1–2 sentences, by the human-layer rules), *Technically*
+  (the source, the fact, file:line, the request/response, the date), *Proves* (which
+  hypothesis it supports or refutes). A list by default; a table — at more than 5
+  evidence items or for an umbrella cluster. Never reuse an ID; a refuted evidence
+  item is not deleted — it is marked.
+- **The grade** — by the number of **independent** sources (a method or an attempt):
+  1 — suspicion, 2 — unconfirmed, ≥3 — confirmed (`qa-failure-triage`). Under the
+  evidence list — one line with the grade and the list of sources.
+- **Hypotheses** — refuted ones stay in the table with "refuted <date>" and their
+  evidence. This protects against re-checking the same version.
+- **Risks** — only technical ones (testing, development, data) in "Risks and
+  conclusions". Business risks — in the "Contradiction" section, without repetition.
+- **Forecast** — all three parts: how it closes (who, what, when, how it will be
+  confirmed), what happens if it is not solved (N fail, blocked features and demos,
+  lost coverage), the likely outcome (the expected answer and its consequences for
+  the tests / automation / seed).
+- **Result** — until closure, one line "Not closed"; at closure — filled per the
+  template.
+- **History** — one line per event (created, status changed, a hypothesis refuted, a
+  decision received, closed), newest first. The header and the sections are
+  **rewritten** to the current state at the same time: no dated banners ("Appendix
+  …", "Moved …") inside the body.

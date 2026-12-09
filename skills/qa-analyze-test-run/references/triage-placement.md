@@ -1,88 +1,75 @@
-## 3. Триаж: куда класть и что делать с каждым C
+## 3. Triage — what to do with each cluster
 
-Отчёт — датированная копия **этого** прогона. Живой статус кластера живёт в другом месте
-(раскладка — профиль). Не копировать тела кластеров и WP обратно в отчёт «для удобства» и
-**не** заводить в сводку/индекс раздел «Новые находки <дата>»: он не обновляется, начинает
-противоречить индексу (коллизии и «смеси» из истории проектов — типовая ошибка).
+The report is a dated copy of **this** run. The live cluster status lives in the
+cluster card (`docs/qa/clusters/`) — one copy of the status. Do not copy cluster
+bodies back into the report "for convenience" and **never** open a "New findings
+<date>" pocket in any summary or index: it never gets updated, starts contradicting
+the cards, and diverges from the real status — a classic drift.
 
-Карточка, папки, `git mv` — `qa-fail-cluster`; индекс и сортировка — `qa-triage-index`;
-порядок шагов — `qa-test-run-triage`. Гейт «это к BA?» — `qa-failure-triage`. Живая очередь
-уже разложенного wip (батчи по 3) — не здесь, а `qa-triage-batch`.
+Card rules — `qa-fail-cluster`; the step order — `qa-test-run-triage`; the
+"is this a requirements question?" gate — `qa-failure-triage`.
 
-### 3.1 Где что лежит (одна копия статуса)
+### 3.1 Where what lives (one copy of the status)
 
-Точные пути — профиль; раскладка по смыслу:
-
-| Что | Куда | Не класть |
+| What | Where | Not in |
 |---|---|---|
-| Рекап **этого** прогона (цифры, diff, список C, что нового) | отчёт разбора (+ junit рядом) | сводка, индекс, заметки |
-| Живая строка индекса (таблица по статусу, N fail) | индекс кластеров | датированный карман, журнал, `related:` YAML |
-| Сводка и план (переписать под этот прогон) | сводка триажа | таблицы кластеров, рекапы, датированные абзацы |
-| Строка прогона (цифры, pass rate) | журнал прогонов | разбор прогона — он в отчёте |
-| Тело кластера + WP + улики | карточка `fails/<папка по статусу>/C{N}.md` | копия в индекс / отчёт / заметки |
-| Закрытый: строка | индекс §«Закрыто» → якорь в файле закрытий | оставлять в wip/blocked |
-| Закрытый: абзац «что было / чем закрыли» | файл закрытий | дублировать WP/DoD |
-| Q к BA (`C{N}-Q-nn`) | файл вопроса + строка в реестре | полный текст Q в карточке или в реестре (там — ссылка) |
-| Метка инструмента → `C{N}` | YAML-каталог меток | откладывать «на потом» |
-| Кандидат на перенос (находка не блокирует цель стори) | строка в таблице переносов задачи приёмки | индекс, сводка, отчёт |
-| Поиск прогона / карточки | каталоги истории | список файлов в `related:` |
-| Архив старых сессионных журналов | файл заметок (если есть) | **новые** рекапы; статус отсюда не читать |
+| The recap of **this** run (numbers, diff, the cluster list, what is new) | the analysis report (+ junit beside) | summaries, cards |
+| The live status of a cluster (frontmatter, N fail) | the cluster card | the report, dated pockets |
+| The summary and the plan (rewritten for this run) | the project's summary file, if the user keeps one | cluster tables, recaps |
+| The cluster body + work items + evidence | `docs/qa/clusters/C<N>.md` | copies in the report |
+| A closed cluster | `status: closed` + the closure paragraph in the card | stale open rows |
+| A question to the requirement owner | a question file + a registry row | the full question text in the card or the registry |
+| A deferral candidate (the finding does not block the goal) | the deferral table of the analysis report | cards — until the user decides |
 
-Папки `fails/` (= статус, не тип дефекта): `wip/` · `ask-ba/` · `bugs/` · `wait-dev/` · `tc-review/` · `closed/`.
+### 3.2 What to check before writing a status
 
-### 3.2 Что проверить, прежде чем писать статус
+1. The environment — if a live re-pass is needed, bring up/check the surroundings the
+   way the project does; an expired token → refresh. Not the whole suite.
+2. Does the cluster already exist: match the signature against the cards and the run
+   report history. Never spawn a second ID for the same root.
+3. One ID = one root (one fix/decision). A mechanical bucket (matched by error text)
+   is a blank: a mix of roots in one cluster — **split it**.
+4. No new questions while the question registry is paused by the user — but still
+   place the cluster.
+5. The `qa-failure-triage` gate: a question only when the root is a requirement, a
+   scope boundary, or a canon clash — with a source and a concrete scenario.
+   A prototype smoke / a parent outside the chain / no scenario — not a question.
 
-1. Стенд: если нужен живой перепроход — поднять/проверить окружение по скилам проекта
-   (`qa-local-env` или аналог); токен истёк → обновить. Не полный suite.
-2. Уже есть ли `C{N}`: YAML меток → Glob по карточкам → строка в индексе. Не плодить второй
-   ID на тот же корень.
-3. Один ID = один корень (один фикс/решение). Механический bucket (текст ошибки) — заготовка:
-   смесь корней в одном C — **разрезать**. Открытый WP не держать на **закрытом** C.
-4. Пауза модуля в реестре вопросов — новые Q не заводить; кластер всё равно разложить в индекс.
-5. Гейт `qa-failure-triage`: Q только если корень — ТЗ/scope/канон + источник + конкретный
-   сценарий. Prototype-smoke / `parent` вне цепочки / нет сценария — не карточка BA.
+### 3.3 Situation → action (after the report, for every cluster)
 
-### 3.3 Ситуация → действие (после отчёта, по каждому C прогона)
+New clusters first, then the ones that lived only in a report. Re-confirmed old ones —
+update N fail in the card; do not rewrite the card from scratch.
 
-Сначала новые и «висели только в журнале/кармане». Переподтверждённые старые — обновить
-N fail в строке индекса, карточку не переписывать с нуля.
+| Situation | Card status | Also |
+|---|---|---|
+| QA fixes it itself (locator, POM, seed helper, automation) — no external blocker | `wip` | a live spot run of a representative test |
+| The requirement is unresolved and the gate passed | `blocked-on-answer` | the question goes out through `qa-update-ba-open-questions` |
+| The gate did not pass, but a QA fix exists | `wip` | do not disguise it as a question |
+| A product bug, the requirement is clear, waiting on dev | `blocked-on-fix` | a tracker write only on the user's command (`sh-tracker`) |
+| The finding **does not block the goal** (a secondary scenario, part of a non-key AC, UX/text without function loss, doc debt, adjacent new scope) | `deferral-candidate` | a row in the run's deferral table — the residual risk and the workaround are mandatory; the user decides; internal QA debt is not this row |
+| The test case is stale / models a wrong UI (controls absent by design, a precondition that cannot exist) | `tc-review` | first make sure it is not a missing feature — grep the code + a live UI check |
+| The screen/API/integration is not built | `wait-implementation` | a code grep + a live 404/missing-UI beat a hypothesis |
+| N fail = 0 and holding (or a false bucket) | `closed` | the closure paragraph in the card; never delete the card |
+| The same root as an already-closed cluster | do not reopen the old one | a twin card with a link; a new ID only if the mechanical label differs |
+| The root is unclear, a live re-pass is unavailable | `untriaged`, the note "suspicion" | the card gets a body when there is something to extract (root + work items); say in the chat — the triage is **not** closed |
+| A side finding outside this run's scope | do not bloat this report | one line in the relevant cluster, or "next pass" — never a new dated pocket |
 
-| Ситуация | Куда строка индекса | Файл | Ещё |
-|---|---|---|---|
-| QA чинит сама (локатор, POM, seed-хелпер, AT), внешнего ACK/поставки нет | «В работе» | `fails/wip/C{N}.md` + WP | живой точечный pytest представителя |
-| Канон/ТЗ не решён, гейт пройден | «Заблокировано → вопросы по требованиям» | `fails/ask-ba/` + `C{N}-Q-nn` | текст Q только в файле вопроса |
-| Гейт не пройден, но QA-фикс есть | «В работе» | `fails/wip/` | не маскировать под Q |
-| Баг продукта, канон известен (ТЗ=TC≠факт), ждём dev | «Дефекты / баги» | `fails/bugs/` | трекер — только по команде |
-| Находка **не блокирует цель** стори (второстепенный сценарий, часть неключевого AC, UX/тексты без потери функции, документационный долг, новый смежный объём) | «Перенос (кандидат)» — таблица переносов стори | строка в задаче приёмки (шаблон переносов — профиль) | обязательны остаточный риск и workaround; решение принимает пользователь, карточку создаёт пользователь; внутренний долг QA — не сюда (`C{N}-WP-nn`) |
-| TC устарел / описывает неверную модель (кнопки/поля нет по дизайну, precondition невоспроизводим) | «TC на переписывание» | `fails/tc-review/` (+ `blocked(tc_review)` в тесте) | сначала убедиться, что это не недопоставка: grep кода + живой UI |
-| Экран/API/интеграция не построены | «Недопоставка» | `fails/wait-dev/` | grep кода + живой 404/UI «нет» сильнее гипотезы |
-| N fail = 0 и держится (или ложный bucket) | §«Закрыто» | `fails/closed/` + абзац в файле закрытий | карточку не удалять |
-| Тот же корень, что уже closed | не переоткрывать старый | карточка близнеца со ссылкой | отдельный ID, если механическая метка другая |
-| Корень неясен, живой перепроход недоступен | «В работе», статус «подозрение» | индексная строка; карточка — когда есть что вынести (корень+WP) | в чате явно: триаж **не** закрыт |
-| Побочная находка вне скопа прогона | не раздувать этот отчёт | одна строка в нужном C или «следующий заход» | не новый датированный карман |
+A live re-pass (new clusters / first placements / a card contradicting the report) —
+spot runs the way the project runs its tests, not the whole suite. Run evidence +
+product code + a live run are different sources (the grading, §2).
 
-Живой перепроход (новые / впервые раскладываемые / конфликт журнала с индексом): точечно
-по скилу запуска тестов проекта, не весь сьют. Улика с прогона + код продукта + живой
-pytest — разные источники (грейд, §2 п.3).
+The card update happens **in the same session** as the report. Never leave a cluster
+only in the report text "to place later".
 
-Индексная строка **в той же сессии**, что и отчёт. Не оставлять C только в тексте отчёта
-«разложим потом».
+### 3.4 Step 3 is not done until
 
-Q: `qa-update-ba-open-questions`. WP без копирования текста Q: `qa-work-package`.
-
-### 3.4 Шаг 3 не закончен, пока
-
-- у каждого нового или сменившего статус C есть строка в **правильной** таблице индекса со
-  ссылкой на карточку (или явная пометка «только индекс, карточки ещё нет»);
-- нет раздела «Новые находки …» и нет дубля тела кластера в сводке / индексе / заметках;
-- закрытые ушли в файл закрытий + `fails/closed/`, не торчат в wip;
-- смешанные корни разрезаны; открытый WP не висит на closed C;
-- YAML меток знает новые метки;
-- по каждой находке, не блокирующей цель, — строка в таблице переносов соответствующей
-  стори со статусом `deferral-candidate` (решения пользователя на момент разбора нет);
-  если стора не в приёмке — кандидат зафиксирован в отчёте разбора, без «принято»;
-- новые карточки — по шаблону («Кратко» + улики с «Простыми словами»);
-  сводка переписана под этот прогон, строка прогона — в журнал;
-- в чате: какие C новые, куда легли, какие WP открыты без блокера, что `blocked_ba` /
-  wait-dev, что не живили.
-
+- every new or status-changed cluster has its card updated (or an explicit
+  "report-only, no card yet" note);
+- there is no "New findings…" pocket and no duplicated cluster body anywhere;
+- closed clusters carry `status: closed` + the closure paragraph;
+- mixed roots are split; no open work item hangs on a closed cluster;
+- for every non-blocking finding — a row in the deferral table with the status
+  `deferral-candidate` (no user decision yet); the decision itself belongs to the user;
+- new cards follow the template ("Summary" first, evidence with "In plain words");
+- in the chat — which clusters are new, where they landed, which are
+  `blocked-on-answer` / `wait-implementation`, which were not re-passed live.

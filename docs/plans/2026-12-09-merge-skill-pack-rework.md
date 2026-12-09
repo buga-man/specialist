@@ -50,6 +50,8 @@ skill names) does not survive the rewrite.
    separate functions, not amendments.
 
 ### Task 1: the deletions — four skills out
+- Done: committed on feat/merge-skill-pack-rework (dirs + mirrors removed, ROLE_MAP
+  entries dropped)
 - Files: `scripts/roles.mjs`, `skills/playwright-cli/**`, `skills/qa-requirements-verification/**`,
   `skills/qa-review-br-spec/**`, `skills/qa-review-autotest-code/**`, `roles/qa/skills/playwright-cli/**`,
   `roles/qa/skills/qa-requirements-verification/**`, `roles/qa/skills/qa-review-br-spec/**`,
@@ -59,6 +61,8 @@ skill names) does not survive the rewrite.
   lags until Task 8 — expected mid-branch).
 
 ### Task 2: the run-triage core — eight skills, fully abstract
+- Done: committed on feat/merge-skill-pack-rework (12 files — 8 SKILL.md + 4 references;
+  ban-grep over the family returns 0)
 - Files: `skills/qa-analyze-test-run/SKILL.md`, `skills/qa-analyze-test-run/references/run-report.md`,
   `skills/qa-analyze-test-run/references/triage-placement.md`, `skills/qa-analyze-test-run/references/followup.md`,
   `skills/qa-test-run-triage/SKILL.md`, `skills/qa-fail-cluster/SKILL.md`,
