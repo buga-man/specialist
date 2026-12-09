@@ -121,6 +121,7 @@ skill names) does not survive the rewrite.
   vs `arch-review`, `implementation-plan`, `defect-triage`.
 
 ### Task 7: the gates — de-ident and frontmatter hygiene
+- Done: committed on feat/merge-skill-pack-rework (corpusLanguageFindings + descriptionHygieneFindings, 8 tests, 34/34 green; scope ruling — Cyrillic bans SKILL.md only, references keep the bilingual marker vocabulary and are token-scanned)
 - Files: `scripts/compliance.mjs`, `scripts/compliance.test.mjs`
 - Do: two new pure checks, Pattern A. (a) `corpusLanguageFindings`: every `.md` under
   `skills/**` free of Cyrillic and of the banned-token list (x5, kaiten, xtracker,
@@ -131,6 +132,7 @@ skill names) does not survive the rewrite.
   Cyrillic, each banned token, colon-space, unknown key.
 
 ### Task 8: routing and catalogs
+- Done: committed on feat/merge-skill-pack-rework (30 catalog sections in the repo format, role-qa toolkit section, dispatch signals, README without the donor wording)
 - Files: `skills/role-qa/SKILL.md`, `skills/dispatch/SKILL.md`, `docs/skills.md`, `README.md`
 - Do: role-qa gains «The merged QA toolkit» (30 skills grouped by family, one line each,
   description ≤1024 chars); dispatch Classify triggers updated without name dumps;
@@ -139,6 +141,7 @@ skill names) does not survive the rewrite.
   waves», no «original working language»).
 
 ### Task 9: the derived trees follow
+- Done: compliance --fix from a clean tree; npm test green (fail 0; 63 skills, 144 SKILL.md in budget)
 - Files: `docs/skill-index.md`, `roles/**`
 - Do: `node scripts/compliance.mjs --fix` from a clean committed tree (WIP guard); full
   `npm test` green.
