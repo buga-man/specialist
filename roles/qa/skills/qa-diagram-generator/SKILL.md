@@ -16,9 +16,15 @@ Universal diagram generator for the QA skills ecosystem. Works in two modes:
 | Mode | Trigger | Output |
 |------|---------|--------|
 | **Standalone** | User: "Draw a sequence diagram for API auth flow" | Full Mermaid diagram + explanation |
-| **Embedded** | another skill needs a state diagram | Reference `references/state-diagram.md` + generate inline |
+| **Embedded** | another skill needs a state diagram | Reference `references/diagram-recipes.md` + generate inline |
 
-When embedded, the calling skill references the appropriate `references/*.md` file and generates Mermaid code following those patterns.
+When embedded, the calling skill maps its need in `references/diagram-recipes.md` and generates Mermaid code following `references/diagram-syntax.md`.
+
+## Reference Files
+
+- `references/diagram-syntax.md` — one section per type: the use-when line, the minimal syntax skeleton, the pitfalls. All 14 types.
+- `references/diagram-recipes.md` — the embedded service: need → type mapping table plus the QA recipe patterns.
+- `references/from-screenshot.md` — the screenshot/image workflow: image content → diagram type.
 
 ## Input Sources
 
@@ -31,20 +37,20 @@ When embedded, the calling skill references the appropriate `references/*.md` fi
 
 | Type | Use Cases | Mermaid Syntax | Reference |
 |------|-----------|----------------|-----------|
-| **Flowchart** | Test process flows, decision trees, regression flow | `flowchart` | `references/flowchart.md` |
-| **Sequence Diagram** | API interactions, login flow, test execution flow | `sequenceDiagram` | `references/sequence.md` |
-| **Class Diagram** | Test architecture, Page Object Model | `classDiagram` | `references/class-diagram.md` |
-| **State Diagram** | Bug lifecycle, test case states, user session states | `stateDiagram-v2` | `references/state-diagram.md` |
-| **ER Diagram** | Test data models, database schemas | `erDiagram` | `references/er-diagram.md` |
-| **Mind Map** | Test coverage mapping, feature decomposition | `mindmap` | `references/mindmap.md` |
-| **Gantt Chart** | Test schedules, sprint planning, release timelines | `gantt` | `references/gantt.md` |
-| **C4 Model** | System architecture (context/container/component) | `C4Context`, `C4Container`, `C4Component` | `references/c4-model.md` |
-| **User Journey** | User experience testing flows, E2E scenarios | `journey` | `references/journey.md` |
-| **Pie Chart** | Test result distribution, coverage breakdown | `pie` | `references/charts.md` |
-| **Quadrant Chart** | Risk matrix, priority vs effort, impact vs likelihood | `quadrantChart` | `references/charts.md` |
-| **Git Graph** | Branch strategy, release flow, merge workflows | `gitGraph` | `references/flowchart.md` (see note) |
-| **Block Diagram** | System components, data flow blocks | `block-beta` | `references/flowchart.md` |
-| **BPMN** | Business process flows, approval workflows | `bpmn` | `references/flowchart.md` |
+| **Flowchart** | Test process flows, decision trees, regression flow | `flowchart` | `references/diagram-syntax.md` (Flowchart) |
+| **Sequence Diagram** | API interactions, login flow, test execution flow | `sequenceDiagram` | `references/diagram-syntax.md` (Sequence) |
+| **Class Diagram** | Test architecture, Page Object Model | `classDiagram` | `references/diagram-syntax.md` (Class) |
+| **State Diagram** | Bug lifecycle, test case states, user session states | `stateDiagram-v2` | `references/diagram-syntax.md` (State diagram) |
+| **ER Diagram** | Test data models, database schemas | `erDiagram` | `references/diagram-syntax.md` (ER diagram) |
+| **Mind Map** | Test coverage mapping, feature decomposition | `mindmap` | `references/diagram-syntax.md` (Mind map) |
+| **Gantt Chart** | Test schedules, sprint planning, release timelines | `gantt` | `references/diagram-syntax.md` (Gantt) |
+| **C4 Model** | System architecture (context/container/component) | `C4Context`, `C4Container`, `C4Component` | `references/diagram-syntax.md` (C4 model) |
+| **User Journey** | User experience testing flows, E2E scenarios | `journey` | `references/diagram-syntax.md` (User journey) |
+| **Pie Chart** | Test result distribution, coverage breakdown | `pie` | `references/diagram-syntax.md` (Pie and quadrant) |
+| **Quadrant Chart** | Risk matrix, priority vs effort, impact vs likelihood | `quadrantChart` | `references/diagram-syntax.md` (Pie and quadrant) |
+| **Git Graph** | Branch strategy, release flow, merge workflows | `gitGraph` | `references/diagram-syntax.md` (Flowchart section) |
+| **Block Diagram** | System components, data flow blocks | `block-beta` | `references/diagram-syntax.md` (Flowchart section) |
+| **BPMN** | Business process flows, approval workflows | `bpmn` | `references/diagram-syntax.md` (Flowchart section) |
 
 ## Embedding Pattern for Other Skills
 
@@ -52,15 +58,15 @@ When another skill needs a diagram, reference the appropriate file:
 
 | Visualization Need | Reference | Example |
 |--------------------|-----------|---------|
-| State machines, lifecycle | `references/state-diagram.md` | Bug lifecycle, test case states |
-| API flows, interactions | `references/sequence.md` | Login flow, API contract validation |
-| Decision logic, process flow | `references/flowchart.md` | Test process, regression flow |
-| Timelines, schedules | `references/gantt.md` | Sprint plan, release schedule |
-| Architecture layers | `references/c4-model.md` | System context, container diagram |
-| Test data structure | `references/er-diagram.md` | Test DB schema, fixture models |
-| Coverage/feature breakdown | `references/mindmap.md` | Test coverage map, feature tree |
-| User flows, E2E scenarios | `references/journey.md` | UAT journey, UX test flow |
-| Result distribution, risk | `references/charts.md` | Pass/fail pie, risk quadrant |
+| State machines, lifecycle | `references/diagram-recipes.md` | Bug lifecycle, test case states |
+| API flows, interactions | `references/diagram-recipes.md` | Login flow, API contract validation |
+| Decision logic, process flow | `references/diagram-recipes.md` | Test process, regression flow |
+| Timelines, schedules | `references/diagram-recipes.md` | Sprint plan, release schedule |
+| Architecture layers | `references/diagram-recipes.md` | System context, container diagram |
+| Test data structure | `references/diagram-recipes.md` | Test DB schema, fixture models |
+| Coverage/feature breakdown | `references/diagram-recipes.md` | Test coverage map, feature tree |
+| User flows, E2E scenarios | `references/diagram-recipes.md` | UAT journey, UX test flow |
+| Result distribution, risk | `references/diagram-recipes.md` | Pass/fail pie, risk quadrant |
 | From screenshot/image | `references/from-screenshot.md` | UI → flowchart, whiteboard → diagram |
 
 ## Workflow
