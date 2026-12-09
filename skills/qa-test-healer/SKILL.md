@@ -40,7 +40,7 @@ Use `references/diagnosis-patterns.md` for:
 
 ## MCP Integration
 
-- **Playwright MCP (cursor-ide-browser)** — Run tests, navigate to failure state, take accessibility snapshots, inspect DOM, verify fixes
+- **Playwright MCP** — Run tests, navigate to failure state, take accessibility snapshots, inspect DOM, verify fixes
 - **Lock/unlock workflow** — Lock browser before interactions; unlock when done
 
 ## Scope

@@ -3,7 +3,7 @@
  * the catalog builder. The full-repo audit itself runs via `npm run compliance`.
  * Run: node --test scripts/compliance.test.mjs
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -22,17 +22,35 @@ import {
   wipGuardFindings,
   BANNED_TOKENS,
   corpusLanguageFindings,
+  corpusSkillNameFindings,
+  corpusReferenceTargetFindings,
   descriptionHygieneFindings,
   donorSkeletonFindings,
 } from "./compliance.mjs";
-import { roleNames } from "./roles.mjs";
+import { knownSkills, roleNames } from "./roles.mjs";
 
 const fm = (body) => `---\n${body}\n---\n\n# Title\n`;
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** Every entry skill the real roles map knows, backtick-quoted — router-test fixtures
  *  track the map instead of hardcoding a role list that drifts on the next role. */
 const allEntrySkills = () => roleNames().map((r) => `\`role-${r}\``).join(", ");
 const allEntrySkillNames = () => roleNames().map((r) => `role-${r}`);
+
+/** Every reference basename that exists in this checkout's skills/ — reference-target
+ *  fixtures track the real corpus instead of hardcoding filenames that drift. */
+const corpusReferenceBasenames = () => {
+  const out = [];
+  const root = join(repoRoot, "skills");
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const refs = join(root, dir.name, "references");
+    if (!existsSync(refs)) continue;
+    for (const f of readdirSync(refs)) if (f.endsWith(".md")) out.push(f);
+  }
+  return out;
+};
 
 test("strict frontmatter: plain and quoted scalars parse, quoting is stripped", () => {
   const ok = parseFrontmatterStrict(fm('name: alpha\ndescription: "Do things: fast"\n'));
@@ -349,5 +367,63 @@ test("description hygiene: Cyrillic in the description is the corpus gate's busi
   const findings = descriptionHygieneFindings("delta", parseFrontmatterStrict(
     fm("name: delta\ndescription: Разбор прогона\n"),
   ));
+  assert.deepEqual(findings, []);
+});
+
+test("description hygiene: a description over the 1024 corpus cap is flagged — under it passes", () => {
+  const long = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
+    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(1100))}\n`),
+  ));
+  assert.equal(long.length, 1);
+  assert.match(long[0], /the description is 1100 chars/);
+  assert.match(long[0], /the corpus cap is 1024/);
+  const short = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
+    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(200))}\n`),
+  ));
+  assert.deepEqual(short, []);
+});
+
+test("corpus skill names: a fabricated family-prefixed token in a SKILL.md is flagged — the corpus cannot lie", () => {
+  const findings = corpusSkillNameFindings([
+    { rel: "skills/alpha/SKILL.md", text: "Delegate to `qa-nonexistent-skill` for the second pass.\n", skill: true },
+    { rel: "skills/alpha/references/notes.md", text: "a reference may name `qa-nonexistent-skill` — not this gate's surface\n", skill: false },
+  ], ["qa-fail-cluster", "role-qa"]);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /skills\/alpha\/SKILL\.md:1/);
+  assert.match(findings[0], /`qa-nonexistent-skill`/);
+  assert.match(findings[0], /the corpus cannot lie/);
+});
+
+test("corpus skill names: real family names resolve; pytest, wip, docs are not family tokens", () => {
+  const findings = corpusSkillNameFindings([
+    {
+      rel: "skills/alpha/SKILL.md",
+      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-fail-cluster` " +
+        `(entries: ${roleNames().map((r) => `\`role-${r}\``).join(", ")}).\n`,
+      skill: true,
+    },
+  ], knownSkills());
+  assert.deepEqual(findings, []);
+});
+
+test("corpus reference targets: a dangling references/ path is flagged with the line", () => {
+  const findings = corpusReferenceTargetFindings([
+    { rel: "skills/alpha/SKILL.md", text: "# Alpha\n\nSee `references/does-not-exist.md` for details.\n", skill: true },
+    { rel: "skills/alpha/references/notes.md", text: "`references/does-not-exist.md` in prose is not the surface\n", skill: false },
+  ], ["run-report.md"]);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /skills\/alpha\/SKILL\.md:3/);
+  assert.match(findings[0], /`references\/does-not-exist\.md`/);
+  assert.match(findings[0], /no skill in the corpus carries this reference file/);
+});
+
+test("corpus reference targets: real and cross-skill mentions resolve — the resolver is corpus-wide", () => {
+  const findings = corpusReferenceTargetFindings([
+    {
+      rel: "skills/beta/SKILL.md",
+      text: "Own report: `references/run-report.md`; borrow the checklist: `references/wcag-checklist.md`.\n",
+      skill: true,
+    },
+  ], corpusReferenceBasenames());
   assert.deepEqual(findings, []);
 });
