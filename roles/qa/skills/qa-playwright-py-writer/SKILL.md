@@ -13,7 +13,7 @@ Write Playwright E2E tests for Python from test case specifications. Transform s
 
 | Mode | When to Use | Behavior |
 |------|-------------|----------|
-| **Record Mode** | User wants live browser capture | Use Playwright MCP (e.g., cursor-ide-browser) → navigate, interact, capture interactions → generate Python test code from recorded steps |
+| **Record Mode** | User wants live browser capture | Use the Playwright MCP → navigate, interact, capture interactions → generate Python test code from recorded steps |
 | **Generate Mode** | Default; from test case specs | Read test cases (from qa-testcase-from-ui, qa-manual-test-designer, or specs) → generate Playwright Python code |
 | **Heal Mode** | Tests fail after changes | Delegate to **qa-test-healer** to auto-fix broken selectors, assertions, waits; mark unfixable as `pytest.mark.skip` |
 
