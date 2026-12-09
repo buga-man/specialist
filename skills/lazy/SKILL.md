@@ -62,5 +62,6 @@ reading suggests — say so explicitly. That is the user's call to confirm, not 
 
 ---
 
-Discipline adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT) —
-the lazy senior dev. Local additions: think-once rules and the spec-pipeline integration.
+Discipline adapted from an MIT-licensed open-source practice — the lazy senior dev.
+Local additions: think-once rules and the spec-pipeline integration. Provenance lives in
+the repository's mining ledger, not in the distributed skill.
