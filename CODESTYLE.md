@@ -227,3 +227,10 @@ enforce, and what they deliberately leave to the skill's origin.
   into a skill. Evidence: `skills/sh-tracker` ("Every concrete value of the instance …
   ask the user on first tracker work"), `skills/qa-analyze-test-run:15` (skip classes
   asked on first analysis), the closing line of dispatch's "Where artifacts live" map.
+- **One report skeleton, many scales**: every document the corpus writes maps onto the
+  five-slot skeleton (identity → summary → body → status → memory), and every
+  Report-class artifact carries the same core — `Summary / Findings / Verdict / Next
+  actions` (the report contract v2, `skills/code-review/references/report-contract.md`;
+  the pin is the compliance gate `reportCoreFindings`, the file reporters also mirror
+  the contract). The skeleton unifies sections, not verdict vocabulary: the scales
+  registry (`role-qa`) stays the owner of the words, and a `## Verdict` names its scale.
