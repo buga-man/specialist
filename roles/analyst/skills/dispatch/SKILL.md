@@ -30,9 +30,12 @@ Read the task and name the role:
   "implement", "fix", "refactor", "add a dependency", "make it work".
 - **qa** — proving it. Probing the specs for holes and missed criteria, test design,
   acceptance against the specs, quality review, bug and security hunting, live-stand
-  acceptance, defect triage. Signals: "review", "does it match the spec",
+  acceptance, defect triage — and the merged toolkit: run analysis and triage,
+  requirement verification, test writers and reviewers, tracker and traceability
+  discipline. Signals: "review", "does it match the spec",
   "find bugs", "accept the feature", "find gaps in the spec", "write test cases",
-  "triage these defects".
+  "triage these defects", "analyze this test run", "verify these requirements",
+  "write pytest/playwright tests".
 - **outside the framework** — ops, git chores, questions about the repo, plain chat.
   Say so in one line and just do the work; no role skill is needed.
 

@@ -1,6 +1,6 @@
 ---
 name: qa-testcase-from-ui
-description: "Generate test cases from screenshots, UI mockups, and Figma exports using vision analysis to identify interactive elements and derive test scenarios."
+description: Generate test cases from screenshots, UI mockups, and Figma exports — vision analysis identifies the interactive elements and derives the scenarios. Use when UI artifacts are the only source available.
 ---
 
 # QA Test Case from UI
@@ -81,7 +81,7 @@ Test cases include visual references for traceability:
 **Will not do (out of scope):**
 - Execute tests or interact with live applications
 - Modify source images or designs
-- Generate test code (hand off to qa-playwright-ts-writer or similar)
+- Generate test code (hand off to a code writer — qa-playwright-py-writer for browser E2E)
 
 ## Quality Checklist
 

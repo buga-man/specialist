@@ -28,6 +28,11 @@
  *      trees and the catalog — green locally, drift on a fresh clone — and is refused;
  *      commit the skills/ changes first, then rebuild, or pass --force to override
  *      deliberately.
+ *   7. The corpus gates: every .md under skills/ is English and free of
+ *      customer/project tokens (the de-identification norm, made mechanical after the
+ *      merged pack carried both past every other gate); the frontmatter schema is
+ *      name+description only, and the description — the autoload trigger surface —
+ *      carries no ": " (the trap that bit a host before).
  *
  * Version sync across the host manifests is enforced by hooks/lib/hooks-manifest.test.mjs
  * (npm test) and deliberately not duplicated here.
@@ -356,6 +361,81 @@ export function freshContextFindings(name, text) {
   return [];
 }
 
+/** The de-identification ban list: tokens naming a customer, a customer system, or a
+ *  customer workflow that must never appear in the distributed skill corpus. The list
+ *  is data — extend it when a new donor pack brings new names. Matched as word-boundary
+ *  regexes, case-insensitive, per line. */
+export const BANNED_TOKENS = ["x5", "kaiten", "xtracker", "delecto", "dishflow", "ba/workflows"];
+
+const CYRILLIC_RE = /[А-Яа-яЁё]/;
+
+/** The corpus language gate: every markdown file under skills/ (SKILL.md, references,
+ *  templates) is part of the distributed plugin and carries no customer context. The
+ *  norm lived as discipline since 0.32.0 and the merged skill pack carried both a
+ *  Cyrillic corpus and customer names past every other gate, so it is a gate now.
+ *  Scope ruling: the Cyrillic ban covers SKILL.md files — the surface hosts autoload
+ *  and agents execute. A reference may legitimately document the bilingual marker
+ *  vocabulary the hooks read in target repos (spec-format's `(обязательно)`), so
+ *  references/templates are scanned for the banned tokens only — a customer name is
+ *  never legitimate anywhere, a marker glossary is. `files` — [{rel, text, skill}]
+ *  over every markdown file under skills/ (skill=true for SKILL.md). Returns findings
+ *  with file:line. */
+export function corpusLanguageFindings(files) {
+  const findings = [];
+  for (const { rel, text, skill } of files) {
+    const lines = String(text ?? "").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (skill && CYRILLIC_RE.test(line)) {
+        findings.push(`${rel}:${i + 1}: Cyrillic text — the SKILL.md corpus is English`);
+      }
+      for (const token of BANNED_TOKENS) {
+        const re = new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (re.test(line)) {
+          findings.push(`${rel}:${i + 1}: banned token "${token}" — customer/project context in a distributed artifact`);
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+/** The description hygiene: the skill schema is name+description only — any other
+ *  frontmatter key is a foreign schema (the merged pack carried `type: prompt/flow`),
+ *  and the description value carries no ": " — hosts parse that surface, and a colon
+ *  inside has broken skill loading before. Takes the parseFrontmatterStrict result.
+ *  Cyrillic here is corpusLanguageFindings's business, not this check's. */
+export function descriptionHygieneFindings(name, parsed) {
+  const findings = [];
+  for (const key of Object.keys(parsed.data)) {
+    if (key !== "name" && key !== "description") {
+      findings.push(`${name}: frontmatter key "${key}" is outside the skill schema (name, description)`);
+    }
+  }
+  const description = parsed.data.description ?? "";
+  if (description.includes(": ")) {
+    findings.push(`${name}: the description value carries ": " — rephrase with an em dash`);
+  }
+  return findings;
+}
+
+/** Every markdown file under skills/, repo-relative — the corpus the language gate
+ *  scans. */
+function corpusMarkdownFiles() {
+  const out = [];
+  const walk = (absDir, relPrefix) => {
+    for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(join(absDir, entry.name), rel);
+      else if (entry.name.endsWith(".md")) {
+        out.push({ rel: `skills/${rel}`, text: read(join("skills", rel)), skill: entry.name === "SKILL.md" });
+      }
+    }
+  };
+  walk(join(REPO_ROOT, "skills"), "");
+  return out;
+}
+
 /** Extract a top-level `const NAME = …;` statement's source from a module, whitespace-
  *  normalized. Single-line statements end on their first line (`;` at the end); the
  *  array form runs to the bare `];` line. Comments between lines are skipped: the
@@ -518,8 +598,10 @@ function main() {
   const infos = [];
   for (const name of names) {
     const text = read(join("skills", name, "SKILL.md"));
+    const fm = parseFrontmatterStrict(text);
     findings.push(...validateSkill(name, text));
-    infos.push({ name, description: parseFrontmatterStrict(text).data.description ?? "", role: roleOf(name) });
+    findings.push(...descriptionHygieneFindings(name, fm));
+    infos.push({ name, description: fm.data.description ?? "", role: roleOf(name) });
   }
   findings.push(...validateRoleMap(names));
 
@@ -527,6 +609,10 @@ function main() {
   for (const name of names) {
     findings.push(...freshContextFindings(name, read(join("skills", name, "SKILL.md"))));
   }
+
+  // The corpus language gate — see corpusLanguageFindings: English corpus, no
+  // customer tokens, over every markdown file the plugin ships.
+  findings.push(...corpusLanguageFindings(corpusMarkdownFiles()));
 
   // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
   // that regenerates the roles trees reads the same list.

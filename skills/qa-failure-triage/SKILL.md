@@ -1,148 +1,143 @@
 ---
 name: qa-failure-triage
-description: "Триаж падения vs ТЗ: гейт «это к BA?», три слоя + SPEC может не быть, грейд улик, закрытый вопрос + rebuttal, статус-оси кластера. Workflows — analyze-test-run / ba-open-questions / ba_answer."
-type: prompt
+description: Single-failure triage against requirements — decide whether a failure or a discrepancy is a requirements question, compare the three layers, grade the evidence, and frame the closed decision for the requirement owner. Use when one failed test or one product-vs-spec mismatch needs a verdict. Run-wide cluster analysis belongs to qa-analyze-test-run; incoming defect reports belong to defect-triage.
 ---
 
-# Триаж падения vs требования
+# Skill: qa-failure-triage
 
-Политика **одного падения / одного расхождения** (не пайплайн прогона).
+The scope of this skill is **one failure / one discrepancy** — not the run pipeline.
+The framework's artifacts live under `docs/qa/` (cluster cards in `docs/qa/clusters/`,
+questions in `docs/qa/questions/`). On first triage work in a project, ask the user
+where its requirement sources live and whether it keeps its own artifact layout;
+record the answer in the session report, not in this skill.
 
-| Что делать | Куда |
+## The gate — is this a requirements question?
+
+First, the failure gets a cluster (see `qa-analyze-test-run`). The requirement owner
+(analyst, PO, solution architect) gets a question **only** when the root cause is:
+
+- a requirement, a scope boundary, or an acceptance criterion — ambiguous, missing,
+  or contradicting what the product does;
+- a referenced spec that does not exist in the repo;
+- an acceptance canon the tests and the product disagree about.
+
+**Not** a requirements question (owner is QA or dev — say so explicitly in the card):
+a selector, a wait, an auth token, throttling, test-data setup, an API alias made
+"so the test passes".
+
+## Three layers, plus the spec may not exist
+
+Add the requirements comparison to the code evidence:
+
+| Layer | What |
 |---|---|
-| Кластеры прогона, типы корня, отчёт | `qa-analyze-test-run` |
-| Раскладка C в индекс / `fails/` (куда класть) | `qa-analyze-test-run` §3, `qa-test-run-triage` |
-| Карточка `C{N}` (шаблон, человеческий слой, улики) | `qa-fail-cluster` |
-| Вопрос `questions/C{N}-Q-nn.md` + реестр | `qa-update-ba-open-questions` |
-| WP `C{N}-WP-nn` | `qa-work-package` |
-| ACK | `qa-record-ba-answer` |
-| Типы дыр ТЗ (static) | `qa-requirements-verification` |
-| Правила приёмочных переносов проекта (влияние на цель, таблица, экспертный гейт) | профиль проекта (ниже) |
-| Модель требований и путей документа | профиль `<проект>-traceability` |
+| Requirement | the top source file + section + **the concrete scenario** (an AC number if that is what the question is about) + the quote |
+| Test expectation | the step / the expected result |
+| Observed fact | environment, date, role, HTTP/UI behavior |
+| Proof grade | confirmed / unconfirmed / suspicion — see `qa-analyze-test-run` |
 
-## Профиль проекта — до триажа
+Quote the top source **by file**, never from memory. A prototype or a legacy test is
+**not** a requirement. Cite scenarios the way the source's own headings name them —
+not "the feature in general words" and not just a chapter number. A link to a spec
+without a scenario does **not** substitute the scenario.
 
-Загрузи профиль `<проект>-failure-triage` (если есть) и `<проект>-traceability`:
-пути к верхним источникам требований, терминология сценариев источника, ссылки на
-правила приёмочных переносов, авторизованные роли ACK, доменные справочники.
-Профиля нет — триаж по этой модели с явно заданными пользователем источниками.
+**The spec may be missing.** Check the repo's documentation and the parent requirement
+for it. If there is no file, write "spec NNN is not in the repo" — this is an
+**addition** to the citation, not a replacement for source + scenario. What exists /
+what does not — as a table. After the search comes up empty, write "not found in the
+source" plus the search contour (which files and sections were looked at) — not a
+guess and not an invented scenario number.
 
-## Гейт: это вопрос к BA?
+## Routing the discrepancy
 
-Сначала кластер `C{N}` (каталог — в прогоне / `clusters.md`).
+| Discrepancy | Owner |
+|---|---|
+| Test ↔ product, the spec agrees | a product or automation defect — not a question |
+| Spec ↔ test, the product is right | fix the test — no question needed |
+| Spec ↔ product, the test is right | a question on the canon (the A/B decision below) |
 
-К BA — только если корень: требование, scope, канон приёмки, нет SPEC при ссылке на неё.
-Не Q: селектор, wait, JWT, throttle, состав seed/`ensure_*`, алиас API «чтобы тест прошёл».
-Не Q — явно: «не вопрос к BA», владелец QA/dev.
+## The second axis — does it block the goal?
 
-## Вторая ось: влияет ли находка на приёмку
+The root type does not answer "does this block acceptance". The second axis is the
+**goal impact**; the two axes are independent — the same product defect can block one
+feature and be deferrable for another.
 
-Тип корня не отвечает на вопрос «блокирует ли это приёмку карточки».
-Вторая ось — **влияние на цель** (правила переносов — из профиля). Оси независимы:
-один и тот же дефект продукта может блокировать одну стори и быть переносимым для другой.
-
-| Статус | Смысл | Кто снимает |
+| Status | Meaning | Who moves it |
 |---|---|---|
-| `blocking` | цель или ключевой результат стори не достигнут | фикс продукта / ACK по требованиям |
-| `deferral-candidate` | QA предлагает перенос; решение не принято | пользователь |
-| `deferred-accepted` | перенос принят, ограничение и карточка зафиксированы | — |
-| `deferral-rejected` | перенос не согласован; находка снова `blocking` | — |
-| `not-applicable` | внутренний долг QA/AT/seed, в карточку доработок не переносится | QA сама |
+| `blocking` | the goal or the key result is not reached | product fix / an answered question |
+| `deferral-candidate` | QA proposes the deferral; no decision yet | the user decides |
+| `deferred-accepted` | deferral accepted; the constraint and the card are recorded | — |
+| `deferral-rejected` | deferral declined; the finding is `blocking` again | — |
+| `not-applicable` | internal QA/automation/test-data debt — not a product card | QA itself |
 
-Всегда `blocking`: цель или основной результат стори не достигнут; основной сценарий
-неработоспособен без обхода; риск потери/искажения данных, безопасность, compliance;
-нарушено обязательное ограничение; основной AC непроверяем; открытый вопрос меняет канон
-основного поведения; перенос меняет AC/цель/границы (это изменение требований, не перенос).
+Always `blocking`: the goal or the primary result is not reached; the primary scenario
+does not work without a workaround; a data-loss/corruption, security, or compliance
+risk; a mandatory constraint violated; the primary AC is unverifiable; an open question
+changes the canon of the primary behavior; the "deferral" would change the AC, the
+goal, or the boundaries — that is a requirements change, not a deferral.
 
-**QA не принимает перенос единолично** — формулирует кандидата с фактами, уликами,
-оценкой влияния на цель, риском и workaround; решение принимает пользователь, карточку
-создаёт пользователь. Внутренний долг QA (локатор, seed, оракул TC) — не кандидат на
-перенос, а `C{N}-WP-nn`.
+**QA never accepts a deferral alone** — QA formulates the candidate with facts,
+evidence, the goal-impact estimate, the risk, and the workaround; the user decides
+and creates the card. Internal QA debt (a locator, seed data, a test oracle) is not a
+deferral candidate — it is a work item on the cluster card.
 
-## Три слоя + SPEC
+## The closed question
 
-К коду **добавить** сравнение с требованиями:
+Without a citation to **the place in the source and the concrete scenario** — no
+question. The only exception — "not found in the source" + the search contour. "The
+spec is missing" by itself is not grounds for a question. Language for the owner:
+the role, the screen, **the source scenario**, the fact vs the spec — no tracebacks
+and no locators.
 
-| Слой | Что |
-|---|---|
-| Требование | файл верхнего источника + раздел + **конкретные сценарии источника** (терминологию сценариев — из профиля; AC-n если вопрос про AC) + цитата |
-| Ожидание TC | шаг / expected |
-| Факт | стенд, дата, роль, HTTP/UI |
-| Грейд (качественная мера) | подтверждённый / неподтверждённый / подозрение — см. `qa-analyze-test-run` п.2 |
+The question record carries, in order:
 
-Цитировать верхний источник **по файлу**, не «по памяти» (пути — из профиля). Прототип и
-legacy-TC **не** цитировать как ТЗ. Сценарии источника — как в его заголовках, не «про
-фичу словами» и не только номер главы. Несколько сценариев — перечислить явно. Ссылка
-только на SPEC/UC/TC **не заменяет** сценарий источника.
+1. The fact (environment / run / test / cluster + N fail) + the proof grade —
+   confirmed (≥3 independent sources) / unconfirmed (2) / suspicion (1); a source is
+   a method or an attempt of observation, not an artifact (junit + trace + screenshot
+   of one run = **1** source); at least three evidence items listed briefly.
+2. The citation — file + section + **the source scenario** + the quote; otherwise
+   "not found" + the contour; "the spec is missing" as a separate line, if relevant.
+3. The discrepancy in one sentence.
+4. The **closed** decision (mutually exclusive options):
+   - **A** — the source is the canon (the product catches up; the test stays);
+   - **B** — the observed system behavior is the canon (correct the requirement /
+     move to later / archive the test).
+   An orphan finding (no spec at all): **in-scope — write the spec** / **later** /
+   **archive the test** / **prototype-smoke only**. Do not mix this set with the A/B
+   canon decision.
+5. QA's proposal — which option and why.
+6. The rebuttal — which evidence would dissolve the discrepancy without a decision
+   (what to re-check before treating the question as settled) — one line.
 
-**SPEC может отсутствовать.** Проверить репо документации (пути — профиль + `x5-traceability`/
-`<проект>-traceability`: обязательность уровней) и parent BR/UC. Нет файла — «SPEC-NNN в репо
-нет»; **это дополнение**, не замена отсылки к источнику + сценарий. Что **есть** / чего
-**нет** — таблицей. После поиска пусто — «в источнике не найдено» + контур (какие файлы /
-разделы смотрели), не догадка и не выдуманный номер сценария.
+Each option carries its consequence for the tests / automation / coverage. Never offer
+an automation or seed workaround as the product canon. One question = one decision.
 
-| Расхождение | Кто |
-|---|---|
-| TC ↔ продукт, ТЗ совпадает | дефект продукта или AT, не Q |
-| ТЗ ↔ TC, факт верный | чинить TC, BA не нужен |
-| ТЗ ↔ продукт, TC верный | Q на канон (A/B) |
+## Cluster status — the axes, never mixed
 
-## Вопрос аналитику
+Compact record in the card and the question files:
+`C<N> [proof | authority | impact | P?]`.
 
-Без отсылки к **месту в источнике и конкретным сценариям** Q не писать. Исключение: «в
-источнике не найдено» + контур поиска. «SPEC нет» само по себе — не основание карточки.
-Язык для BA/PM: роль, экран, **сценарий источника**, факт vs ТЗ. Без traceback и локаторов.
-Тип дыры — из каталога дыр (`qa-requirements-verification`). ID и дубли —
-`qa-update-ba-open-questions`. Стрим без источника: аналог — файл parent + ID сценария/AC.
-
-Формат отсылки: путь к файлу источника + раздел + сценарий [AC-n] + цитата (точный формат —
-в профиле проекта).
-
-В чате и в реестре:
-
-1. факт (стенд / прогон / TC / `C{N}` + N fail) + грейд: подтверждённый (≥3 независимых
-   источника) / неподтверждённый (2) / подозрение (1) — источник = метод/попытка
-   наблюдения, не артефакт (junit+trace+screenshot одного прогона = 1); улики
-   `C{N}-E-nn`, не менее 3 кратко, полный список — по запросу;
-2. отсылка: файл + раздел + **сценарий источника** [AC-n] + цитата; иначе «не найдено» +
-   контур; «SPEC нет» — отдельной строкой, если релевантно;
-3. расхождение одним предложением;
-4. закрытый вопрос (взаимоисключающие варианты):
-   - **A** — канон = источник (продукт догоняет; TC оставляем);
-   - **B** — канон = факт системы (править ТЗ / later / archive TC).
-   Orphan (нет SPEC): **in + завести SPEC** / **later** / **archive TC** / **prototype-smoke**.
-   Не смешивать этот набор с A/B канона поведения.
-5. предложение QA (какой вариант и почему).
-6. rebuttal: какая улика сняла бы расхождение без ACK (что перепроверить, прежде чем
-   считать вопрос закрытым) — одна строка.
-
-## Статус кластера (оси, не смешивать)
-
-Компактная запись в `clusters.md` / карточке `C{N}.md` / `questions/`: `C{N} [грейд | авторитет | влияние | P?]`.
-
-| Ось | Значения | Смысл |
+| Axis | Values | Meaning |
 |---|---|---|
-| Доказанность | подтверждённый (≥3) / неподтверждённый (2) / подозрение (1) | грейд улик, `qa-analyze-test-run` |
-| Авторитет | гипотеза QA / ACK получен | закрыт ли Q профильным лицом (`qa-record-ba-answer`) |
-| Влияние на цель | `blocking` / `deferral-candidate` / `deferred-accepted` / `not-applicable` | вторая ось триажа |
-| Покрытие (claim про AC/фичу, не про кластер) | в рамках покрытия / ограничено / нестабильно N% / не проверялось | `qa-analyze-test-run` п.5 |
+| Proof | confirmed (≥3) / unconfirmed (2) / suspicion (1) | the evidence grade |
+| Authority | QA hypothesis / owner decision received | whether the question is settled by the owning role |
+| Goal impact | `blocking` / `deferral-candidate` / `deferred-accepted` / `not-applicable` | the second triage axis |
+| Coverage claim (about an AC or a feature, not the cluster) | within coverage / limited / unstable N% / not checked | the wording bands of `qa-analyze-test-run` |
 
-Доказанность и авторитет — разные вещи: «подтверждённый» факт может не иметь ACK, а
-ACK может стоять на «неподтверждённом» (тогда — переспросить, не хватает улик, а не
-решения). P0/P1 на основании только «подозрение» — не поднимать выше P2, пока грейд
-не дойдёт до «неподтверждённый», кроме случаев, где цена простоя оправдывает немедленное
-действие (пометить это явно).
+Proof and authority are different things — a "confirmed" fact may have no decision
+yet, and a decision may sit on an "unconfirmed" fact (then push for evidence, not for
+a decision). Do not raise a P0/P1 from a bare "suspicion" — keep it at P2 until the
+grade reaches "unconfirmed", unless the cost of downtime justifies acting immediately
+(and then say so explicitly).
 
-У каждого варианта — следствие для TC / AT / coverage. Обход AT/seed **не** предлагать
-как продуктовый канон. Один Q = одно решение.
+## While there is no decision
 
-## Пока нет ACK
+Do not close a question by silently editing the requirements. Do not fix the product
+"so the test passes". Do not rewrite the expected behavior of a spec-based test before
+the **B** decision is made by an authorized owner (default — analyst, PO, or solution
+architect; the project may name others through the user). Allowed meanwhile: skip with
+a reason, a missing-prerequisite gate. Mark automation/seed workarounds as
+workarounds — they are not the canon.
 
-Не закрывать Q молча правкой BR/SPEC. Не чинить production «чтобы тест прошёл».
-Не переписывать expected design-TC под UI, пока нет ACK **B** (роль из авторизованных —
-профиль; дефолт: аналитик, солюшн-архитектор или PO).
-Допустимо: skip / `prereq_missing` / гейт «экрана нет». Обход seed помечать: не ответ на канон.
-
-Снятие Q — только `qa-record-ba-answer` (`ba_answer-YYYY-MM-DD.md`), не зелёный pytest.
-ACK авторизован от ролей, перечисленных в профиле проекта; повтор другим авторизованным
-не нужен. Дев-лид ≠ этот ACK, если профиль не сказал иное.
+A question is settled only by a recorded answer (`qa-record-ba-answer`), never by a
+green test run and never by "we did it this way in the automation".

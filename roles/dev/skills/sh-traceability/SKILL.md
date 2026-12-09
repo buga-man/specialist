@@ -1,179 +1,186 @@
 ---
 name: sh-traceability
-description: "Трассировка — универсальная модель: цепочки requirement→spec→TC→tests, поле parent, статусы RTM (для всех ролей); конкретика проекта — в профильном скиле"
-type: prompt
+description: The shared traceability model for every role — requirement→spec→test case→test chains, the parent field, and the RTM link statuses. Use when building or maintaining traceability links; auditing an existing chain is trace-audit. Role skills execute the syncs against this model — never duplicate the model in a role skill.
 ---
 
-Единый источник модели трассировки; дублировать модель в ролевых скилах запрещено.
-Ролевые скилы (qa-traceability, ba-traceability и аналоги) — исполнители синхронизации
-по этой модели.
+The single source of the traceability model; duplicating the model in role skills is
+forbidden. Role skills (a QA-side or analyst-side sync skill, if a project defines
+one) are executors of syncs against this model.
 
-## Профиль проекта — обязательный шаг перед трассировкой
+## The project specifics — ask, do not assume
 
-Конкретика инстанса — пути документов, схема репозиториев, колонки-гейты трекера,
-ID-конвенции — в **проектном профиле**: скиле вида `<проект>-traceability`
-(пример: `x5-traceability`). Перед трассировкой/аудитом загрузи профиль проекта;
-профиля нет — трассируй по этой модели с явно заданными пользователем значениями.
+The instance specifics — document paths, the repo layout, the tracker gate column,
+the ID conventions — come from the user on first traceability work in a project;
+record the answers in the session report, not in this skill. No project specifics
+yet — trace by this model with the values the user gives explicitly.
 
-## Канон цепочки
+## The chain canon
 
 ```
-REQ (обязателен; бизнес-требование / бриф, со своими AC)
-  → SPEC + AC (опционален)
-    → UC + US (опциональны) → тикет трекера
-      → TC (test cases) → tests (автокод, связанный tc_id → us_id)
+REQ (mandatory — the business requirement / brief, with its ACs)
+  → SPEC + ACs (optional)
+    → UC / US (optional) → a tracker ticket
+      → TC (test cases) → tests (automation code, tc_id → us_id linked)
 ```
 
-Только верхний уровень (REQ/бриф с AC — или обязательный SPEC-слой проекта, см. профиль)
-железно обязателен; промежуточные уровни — опциональные уточнения.
+Only the top level (the REQ/brief with its ACs — or the project's mandatory spec
+layer, if the user names one) is hard-mandatory; the intermediate levels are optional
+refinements.
 
-## Обязательность уровней
+## Which levels are mandatory
 
-| Уровень | Обязателен? | Если отсутствует |
+| Level | Mandatory? | If absent |
 |---|---|---|
-| REQ / бриф (AC) | **Да** — базовый источник AC | — |
-| Обязательный SPEC-слой проекта (техспека и т.п.) | **Да**, если профиль его объявляет | — |
-| SPEC (BA-стиль, AC + карта) | Нет | Ориентируемся на AC из REQ напрямую; TC.`parent` = REQ или строка внешнего источника |
-| UC / US | Нет | TC без `source_us`/`ticket` |
+| REQ / brief (ACs) | **Yes** — the base source of the ACs | — |
+| The project's mandatory spec layer | **Yes**, if the user named one | — |
+| SPEC (ACs + a map) | No | Work from the REQ's ACs directly; the TC's `parent` = the REQ or an explicit external-source string |
+| UC / US | No | A TC without `source_us`/`ticket` |
 
-**Приоритет №1 — всегда AC верхнего источника.** SPEC и UC/US — конкретизация и навигация
-(спеки часто не пишут — их пишем сами, конкретизируя бриф; отсюда часто пропущен этап между
-брифом и техспекой). Если SPEC/UC противоречит AC источника — источник побеждает, это
-находка (qa-requirements-verification), не молчаливое расхождение.
+**Priority №1 — always the ACs of the top source.** SPEC and UC/US are
+specifications and navigation (specs are often written by us, concretizing a brief —
+hence the frequently missing step between a brief and a tech spec). If a SPEC/UC
+contradicts the source's ACs — the source wins, and that is a finding
+(`qa-verify-requirements`), not a silent divergence.
 
-SPEC может существовать не на все REQ, новые могут не появляться — это нормально.
-Если SPEC **есть** — трассируем и ориентируемся на неё. Если UC/US **есть** — то же самое
-для технической декомпозиции.
+A SPEC may not exist for every REQ and new ones may not appear — that is normal.
+If a SPEC **exists** — trace and orient by it. If UC/US **exist** — the same for the
+technical decomposition.
 
-### `status` в SPEC — не используется как гейт
+### The `status` field of a SPEC is not a gate
 
-Поле `status` (`draft → review → approved → implemented → deprecated`) остаётся в шаблоне
-SPEC (не убирать). Но раз спеки часто пишем мы сами и статус редко продвигается дальше
-`draft`, трассировка/тест-дизайн **не блокируется** статусом: `status: draft` не повод
-игнорировать SPEC. Оценка достоверности — через AC/тестируемость, не через `status`.
+The `status` field (`draft → review → approved → implemented → deprecated`) stays in
+the SPEC template. But since specs are often written by us and the status rarely
+moves past `draft`, traceability and test design are **not blocked** by the status:
+`status: draft` is not a reason to ignore the SPEC. Trustworthiness is judged by the
+ACs and testability — not by the status.
 
-### Похожие аббревиатуры разных сущностей
+### Look-alike abbreviations of different entities
 
-Если в проекте два разных понятия используют похожие ID (например «УС» заказчика внутри
-брифа и технические «US» в документации) — при цитировании всегда явно указывать, какое
-из двух имеется в виду (файл + тип), голое «US4» в отчёте — дефект отчёта
-(`qa-failure-triage`). Конвенции проекта — в профиле.
+If a project uses similar IDs for two different concepts — when citing, always state
+which of the two is meant (file + type); a bare "US4" in a report is a report defect
+(`qa-failure-triage`). The project's conventions come from the user.
 
-## Две схемы (заказчик может принести любую)
+## The two schemes (a customer may bring either)
 
 ### A. BR → FR → TS → TC
 
-Классическая многоуровневая (учебники RTM, часть заказчиков).
-Пример: `БТ-001` → `ФТ-001.01` → `ТС-001.01.01` → `ТК-001.01.01.01`.
+The classic multi-level scheme (RTM textbooks): a business requirement decomposes
+into functional requirements, then tech specs, then test cases.
 
 ### B. REQ → SPEC → TC → tests
 
-Канон этой модели.
-Пример: `BR-001` → `SPEC-001` (AC-1..N) → `TC-014` → pytest + `tc_id`.
+This model's canon: `BR-001` → `SPEC-001` (AC-1..N) → `TC-014` → pytest with a
+`tc_id`.
 
-### Маппинг A → B
+### Mapping A → B
 
 | A | B |
 |---|---|
-| BR / БТ | `REQ` (BR-NNN) |
-| FR / ФТ | содержимое **SPEC** и/или AC |
-| TS / ТС | **SPEC** (UI/API) |
-| NFR | AC / constraints |
-| TC / ТК | `TC-NNN` или доменный `TC-<MM>-NNN` (номер независим от SPEC) |
+| BR | `REQ` (BR-NNN) |
+| FR | the SPEC content and/or ACs |
+| TS | **SPEC** (UI/API) |
+| NFR | ACs / constraints |
+| TC | `TC-NNN` or a domain-scoped `TC-<MM>-NNN` (the number independent of the SPEC) |
 
-ID заказчика можно хранить в отчётах/колонке «источник»; в e2e — `parent` на SPEC **или**
-явная строка внешнего источника.
+Customer IDs may be kept in reports / a "source" column; in the e2e chain — a
+`parent` to the SPEC **or** an explicit external-source string.
 
-## Upstream YAML: `parent` (не `spec`)
+## Upstream YAML — `parent`, never `spec`
 
-Универсальное поле «родитель» — **`parent`**. Устаревшие имена той же связи (`spec`,
-`requirement`) — не второй вид связи; канон: `parent`.
+The universal parent field is **`parent`**. Older names of the same relation
+(`spec`, `requirement`) are not a second relation kind — the canon is `parent`.
 
 ```yaml
 # SPEC
 parent: REQ-NNN
 
 # TC
-parent: SPEC-NNN   # канон; не spec: — опционально, если SPEC нет
+parent: SPEC-NNN   # the canon; fall back to REQ when there is no SPEC
 ac: [AC-1, AC-2]
-source_us: US-NNN-N     # опционально: техническая US
-ticket: "https://<tracker>/XXXXXXX"   # опционально: тикет трекера по source_us
+source_us: US-NNN-N   # optional — a technical user story
+ticket: "https://<tracker>/XXXXXXX"   # optional — the tracker ticket for the source_us
 ```
 
-`source_us`/`ticket` — отдельная от `parent` связь (может присутствовать с/без SPEC).
-Список, если TC покрывает несколько US: `source_us: [US-NNN-1, US-NNN-2]`. Номер UC
-выводится из самой US (`US-NNN-*` → `UC-NNN`) — отдельного поля `uc` не заводим.
+`source_us`/`ticket` is a relation separate from `parent` (may exist with or without
+a SPEC). A list, when one TC covers several stories:
+`source_us: [US-NNN-1, US-NNN-2]`. The UC number derives from the US itself
+(`US-NNN-*` → `UC-NNN`) — no separate `uc` field.
 
-Маркер `us_id` на автотестах проставляется **автоматически** из `source_us` TC-файла,
-на который ссылается `tc_id` теста — вручную его не пишем. Фильтр по стори и прогон по ней —
-скил запуска e2e проекта (флаг `--us-id` или аналог).
+The `us_id` marker on automation tests is set **automatically** from the
+`source_us` of the TC file the test's `tc_id` references — never written by hand.
+Filtering by story and running a story — the project's own e2e runner (a `--us-id`
+flag or similar).
 
-## DoR-гейт по колонке трекера (`dor`/`dor_reason`)
+## The DoR gate over a tracker column (`dor` / `dor_reason`)
 
-При (пере)трассировке TC, у которого заполнен `source_us`/`ticket`, проверяется **живая**
-колонка тикета в трекере — не текст статуса в US-файле (он не синхронизируется), а факт
-через MCP/API трекера. Гейт-колонка («готово к тестированию») и порядок колонок — из
-профиля; сверять по истории перемещений карточек, не полагаться только на название колонки.
+When (re)tracing a TC that carries `source_us`/`ticket`, check the **live** tracker
+column of the ticket — not the status text in the story file (it does not sync) —
+through the tracker's MCP/API. The gate column ("ready for testing") and its order
+come from the user; verify by the card-move history, not by the column name alone.
 
-Если стори **левее гейта** — TC/сценарии, которые она покрывает, не готовы к проверке:
+If a story sits **to the left of the gate** — the TCs/scenarios it covers are not
+ready to be checked:
 
-- в YAML TC проставить `dor: false` и `dor_reason: "<US-id> в колонке «<название>»
-  (тикер #<id>) — левее гейт-колонки"`;
-- на гейте или правее — `dor: true` (без `dor_reason`);
-- **несколько `source_us` на одном TC** — единый `dor` на весь файл допустим только если
-  сценарии реально и неразделимо зависят от **всех** перечисленных стори одновременно.
-  Если сценарии распределены по стори 1:1, единый `dor` **неверен** (блокирует готовые
-  сценарии из-за одной отставшей стори) — обязателен `source_us_override`: **список**
-  блоков (`- source_us / ticket / dor / dor_reason / ids: [...]`), каждый со своим
-  `dor`/`dor_reason` для своих `ids`. Сценарий вне всех `ids` падает на базовый блок —
-  оставляй у базового **безопасный дефолт** `dor: false` с явной причиной («сценарий не
-  покрыт ни одним override»), чтобы забытый сценарий скипался заметно;
-- если сценарии не разбиваются по стори 1:1 (сценарий тестирует взаимодействие двух US
-  вместе) — не разбивать TC и не писать override; `ticket` такого TC обычно указывает на
-  баг-тикет, не на карточку стори, и не должен попадать в сводку по стори. Если карточка
-  каждой стори нужна в сводке — отдельный однозначный TC/override.
+- set `dor: false` and `dor_reason: "<US-id> in column <name> (ticket #<id>) — left
+  of the gate column"` in the TC YAML;
+- at or right of the gate — `dor: true` (no `dor_reason`);
+- **several `source_us` on one TC** — a single `dor` for the whole file is valid only
+  when the scenarios genuinely and inseparably depend on **all** the listed stories
+  at once. If the scenarios map to the stories 1:1, a single `dor` is **wrong** (it
+  blocks ready scenarios because of one lagging story) — use `source_us_override`:
+  a **list** of blocks (`- source_us / ticket / dor / dor_reason / ids: [...]`),
+  each with its own `dor`/`dor_reason` for its `ids`. A scenario outside all `ids`
+  falls to the base block — keep a **safe default** `dor: false` with an explicit
+  reason on the base block ("the scenario is covered by no override"), so a skipped
+  scenario is visibly skipped;
+- if the scenarios do not split per story (a scenario tests two stories
+  interacting) — do not split the TC and do not write an override; such a TC's
+  `ticket` usually points at a bug ticket, not a story card, and does not belong in
+  a per-story summary. If every story's card is needed in the summary — separate
+  unambiguous TCs (or overrides).
 
-**Скип по `dor: false`** — механический, в проектном conftest: тест с `tc_id`, чей TC
-(или подходящий override по имени сценария) несёт `dor: false`, скипается с `dor_reason`
-как сообщением. Это отдельный, более ранний гейт, чем гейты окружения (`prereq_gate`/
-`depends_on`) — тот проверяет доступность окружения, этот — готовность реализации по
-трекеру. Механика скипа — в профиле проекта.
+**A skip by `dor: false`** is mechanical, in the project's conftest: a test with a
+`tc_id` whose TC (or the matching override by scenario name) carries `dor: false`
+skips with the `dor_reason` as the message. This is an earlier, separate gate from
+environment gates — that one checks environment availability, this one checks
+implementation readiness per the tracker.
 
-`dor` не проставляется, если у TC нет `source_us`/`ticket` вовсе — тогда действует тег
-`no_spec` ниже, а не `dor`.
+`dor` is not set when the TC has no `source_us`/`ticket` at all — then the `no_spec`
+tag below applies, not `dor`.
 
-## Тег `no_spec`
+## The `no_spec` tag
 
-Если у TC **нет** `source_us`/`ticket` **и/или** `parent` не ссылается на `SPEC-NNN[-NN]`
-(например указывает прямо на REQ/бриф, на инфраструктурный тест вне цепочки, или источник
-не найден) — в `tags:` TC добавляется `no_spec`.
+If a TC has **no** `source_us`/`ticket` **and/or** its `parent` does not point at a
+`SPEC-NNN[-NN]` (it points straight at a REQ/brief, at an infrastructure test
+outside the chain, or the source was not found) — add `no_spec` to the TC's `tags:`.
 
-Условие — **или**, не «и»: TC с `source_us`, но без заведённого SPEC, тоже получает
-`no_spec`, даже если по нему проставлен `dor` (метки независимы: `no_spec` — про
-задокументированность, `dor` — про готовность разработки).
+The condition is **or**, not "and": a TC with a `source_us` but no SPEC also gets
+`no_spec`, even when its `dor` is set (the tags are independent — `no_spec` is about
+documentation, `dor` is about development readiness).
 
-`no_spec` — **не гейт выполнения** и не противоречит «Обязательности уровней». Тег —
-навигационный сигнал: по нему фильтруются TC, для которых нельзя механически проверить
-статус разработки через трекер; отчёты/аудиты показывают их отдельно от `dor`-гейтованных.
+`no_spec` is **not an execution gate** and does not contradict the mandatory-levels
+rule. The tag is a navigation signal: reports/audits show such TCs separately from
+the `dor`-gated ones.
 
-## Статусы связей (RTM)
+## The link statuses (RTM)
 
-| Статус | Смысл |
+| Status | Meaning |
 |---|---|
-| `verified` | Подтверждено файлами |
-| `proposed` | Гипотеза агента / draft / `AI-PROPOSED-*` |
-| `stale` | Parent изменился позже дочернего |
-| `rejected` | Отклонено человеком |
+| `verified` | confirmed by the files |
+| `proposed` | an agent hypothesis / draft / AI-PROPOSED |
+| `stale` | the parent changed later than the child |
+| `rejected` | declined by a human |
 
-Pass прогона ≠ verified link.
+A passing run ≠ a verified link.
 
-## Жизненный цикл SPEC
+## The SPEC lifecycle
 
 `draft → review → approved → implemented → deprecated`
 
-## Статусы REQ/TC (справочно, не гейт — тот же принцип, что для SPEC)
+## REQ/TC statuses (for reference, not a gate — the same principle as for a SPEC)
 
-Канон: REQ — `draft → review → active → deprecated`; TC — `draft | active | deprecated`,
-либо вариант проекта (`ready` после self-check) — расхождения проекта фиксируются в
-профиле, не менять молча на канон. Как и `status` SPEC — навигационная информация,
-не автоматический гейт (гейт готовности — `dor`).
+The canon: REQ — `draft → review → active → deprecated`; TC —
+`draft | active | deprecated`, or the project's variant (`ready` after a self-check)
+— project divergences are recorded by the user's answer, never silently rewritten to
+the canon. Like the SPEC's `status` — navigation information, not an automatic gate
+(the readiness gate is `dor`).

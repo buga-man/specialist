@@ -1,51 +1,55 @@
 ---
 name: qa-review-artifact
-description: "Независимое рецензирование тест-кейса (TC) свежим взглядом, отдельно от того кто его создавал. Использовать когда просят \"отревьюй TC-NNN\", \"проверь этот тест-кейс как ревьюер\""
-type: prompt
+description: An independent review of a test case with a fresh context — separate from whoever created it. Catches mismatches, gaps, and contradictions before the TC moves on. Use when the user asks "review this test case" or "check this TC as a reviewer". The author's own self-check is qa-check-tc.
 ---
 
 # Workflow: review-artifact
 
-> Источник: `DelectoCore_local/documentation/meta/agent-pack/workflows/review-artifact.md`, оставлен TC-ветвление (роль
-> Reviewer в каноне покрывает BR/SPEC/ADR/TC/Code — здесь оставлен только TC-путь + краткие
-> указатели на остальные, т.к. они не в зоне QA).
+**The role**: the reviewer — a separate pass from the role that created the artifact.
+Never reuse the same dialogue context for creating and reviewing: a fresh session or
+a subagent takes the reviewer seat.
 
-**Роль**: Reviewer (отдельный проход от роли, создавшей артефакт — не переиспользовать один и
-тот же контекст диалога для создания и оценки, см. соглашение «разделение создателя и рецензента»
-в `constraints.md` канона).
+**The goal**: find the mismatches, the gaps, and the contradictions before the test
+case moves to its next status.
 
-**Цель**: выявить несоответствия, пропуски, противоречия до перехода TC в следующий статус.
+## The input
 
-## Вход
+The path/ID of the test case. If the artifact type is not a test case (a business
+requirement, a spec, a decision record, product code) — it is outside the QA
+checklist set; say so and do not run this skill — the owning role reviews its own
+artifact types (spec-review for specs, code-review for code, arch-review for
+architecture decisions).
 
-Путь/ID TC. Если тип артефакта не TC (BR/SPEC/ADR/Code) — это вне зоны QA-набора правил,
-сообщить и не выполнить (соответствующие чек-листы — в каноне `agent-pack/rules/quality-gates.md`
-у роли, ответственной за этот тип).
+## The algorithm (a test case)
 
-## Алгоритм (TC)
+1. Read the TC + the related spec + the parent requirement.
+2. **Structure**: the fields are filled, the naming follows the project's
+   convention, the mandatory sections are present.
+3. **Coverage**: `ac` matches the parent's AC; every AC has a positive scenario plus
+   at least one negative/edge; the coverage table is in sync with the content.
+4. **Scenario quality**: concrete preconditions, atomic steps, observable results,
+   real boundaries.
+5. **Traceability**: `parent`/`children` point at existing artifacts.
+6. **Contradictions**: cross-check against the adjacent specs and recorded decisions
+   — flag conflicts.
+7. Assemble the report by severity — coverage misses (the step above) are always 🔴
+   blockers.
 
-1. Прочитать TC + связанную SPEC (`paths.specifications`) + parent BR (`paths.business_requirements`).
-2. **Структура**: YAML заполнен, именование по `sh-naming`, обязательные разделы на месте.
-3. **Покрытие** (`qa-quality-gates` 3.0–3.1): `ac` совпадает с AC родителя; для каждого AC —
-   positive + хотя бы один negative/edge; таблица «Покрытие» синхронна с содержимым.
-4. **Качество сценариев** (3.2–3.3).
-5. **Трассировка**: `parent`/`children` ссылаются на существующие артефакты.
-6. **Противоречия**: сверить с ADR и соседними SPEC — нет ли конфликтов.
-7. Собрать отчёт по severity — замечания из п.3 (покрытие) всегда 🔴 блокеры.
+## The control points
 
-## Точки контроля
+Before starting — confirm the artifact and its type. After — the report goes to the
+chat; the user decides whether to hand the findings to the creating role or accept
+without fixes.
 
-До начала — подтвердить артефакт и тип. После — отчёт в чат, пользователь решает: передать
-замечания создающей роли или принять без исправлений.
-
-## Выход
+## The exit
 
 ```
-## Отчёт рецензента: [TC-NNN-slug]
-### 🔴 Блокеры (исправить до перехода в следующий статус)
-### 🟡 Предупреждения
-### 🔵 Предложения
-### Итог: ✅ Готов к следующему шагу / ❌ Требует доработки
+## Reviewer report: [TC-slug]
+### 🔴 Blockers (fix before the next status)
+### 🟡 Warnings
+### 🔵 Suggestions
+### Verdict: ✅ ready for the next step / ❌ needs work
 ```
 
-Рецензент не сохраняет файлы и не меняет статус — это делает создающая роль после получения отчёта.
+The reviewer saves no files and changes no statuses — the creating role does that
+after receiving the report.

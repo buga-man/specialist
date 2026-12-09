@@ -1,6 +1,6 @@
 ---
 name: qa-data-factory
-description: "Generate realistic test data using fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments."
+description: Generate realistic test data — fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments. Use when test data must be produced or refreshed.
 ---
 
 # QA Data Factory

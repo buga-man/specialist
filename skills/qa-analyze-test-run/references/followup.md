@@ -1,39 +1,37 @@
-## 4. Трассировка
+## 4. Traceability
 
-Выполнить `qa-traceability` / `qa-traceability-matrix` по затронутым стриму/TC из прогона.
-Правки YAML — после ACK, если в том workflow так задано; в отчёте явно: что stale /
-proposed / расходится `tc_id` ↔ файл TC.
+Run `sh-traceability` over the affected chains (requirement → spec → test case → test)
+from this run. Note in the report: what is stale, what is proposed, where a test-case
+ID diverges from its file.
 
-## 5. Покрытие
+## 5. Coverage
 
-Выполнить `qa-update-coverage` → `coverage.md` (путь — `sh-project-structure` / профиль).
-В отчёте: изменился ли % / статус SPEC; pass rate UI **не** поднимает design-coverage.
-Число `passed/(passed+failed+error)` называть **pass rate**; не писать «execution NN%» —
-это пассрейт, не доля выполненных (`qa-explain-coverage-md`).
+If the project keeps a coverage document (ask the user), update it there; otherwise
+the coverage claims stay in this report. The UI pass rate **does not** raise
+spec-based coverage. The number `passed/(passed+failed+error)` is the **pass rate** —
+never write "execution NN%": that is the pass rate, not the launched share.
 
-Уверенность в claim «AC/фича работает» — не «гарантия» (конечная выборка прогонов не
-доказывает общее утверждение, только не опровергает его в проверенных рамках). Полосами,
-не в %, кроме флаки-доли — это законная эмпирическая частота:
+Confidence in a "this AC/feature works" claim is not a "guarantee" (a finite sample
+of runs does not prove a universal claim — it only fails to refute it within the
+checked bounds). Bands, not percentages — except the flaky share, which is a
+legitimate empirical frequency:
 
-| Условие | Формулировка |
+| Condition | Wording |
 |---|---|
-| 100% AC покрыты TC, ≥2 прогона подряд green | «не опровергнуто в рамках покрытия» |
-| частичное покрытие | «уверенность ограничена: AC X, Y без TC» (перечислить) |
-| green, но без повторного прогона | «воспроизводимость не проверена» |
-| нестабильно | «флаки N% за последние M прогонов» |
-| нет TC / нет SPEC | «не проверялось» — не путать с «работает» |
+| 100% of the AC covered, ≥2 consecutive green runs | "not refuted within the coverage" |
+| partial coverage | "confidence is limited — AC X, Y have no test" (list them) |
+| green, but no second run | "reproducibility not checked" |
+| unstable | "flaky N% over the last M runs" |
+| no test / no spec | "not checked" — never confuse with "works" |
 
-## 6. Дашборд QA
+## 6. A periodic report
 
-Визуальный срез прогона (если в проекте есть — профиль: как собирается, пре-флайт,
-путь). Периодический/итоговый отчёт по нескольким прогонам (status/completion, go/no-go) —
-не здесь, а `qa-generate-test-report`.
+A status/completion or go/no-go report across several runs is its own task — the
+user asks for it when they want it; this skill's scope is the single run.
 
-## Выход в чат
+## The chat exit
 
-Кратко: pass %, топ-кластеры (грейд улик, тип по ACH — если строился), P0, куда
-разложены новые C (папка + таблица индекса), открытые `C{N}-Q-nn` / `C{N}-WP-nn` без
-блокера, пути отчёта / сводки / индекса / реестра вопросов / coverage. Отдельно —
-кандидаты на перенос (не блокируют цель): в разборе регресса это кандидаты без решения,
-в приёмке стори — таблица переносов с колонкой «Решение пользователя» и ссылкой на
-карточку. Коммит не делать.
+Briefly — the pass rate, the top clusters (proof grade, the ACH type if one was
+built), the P0s, where the new clusters landed, the open questions without answers,
+the paths of the report and any updated artifacts. Separately — the deferral
+candidates (they do not block the goal): candidates without a decision. No commit.

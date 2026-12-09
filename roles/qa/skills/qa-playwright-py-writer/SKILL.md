@@ -1,6 +1,6 @@
 ---
 name: qa-playwright-py-writer
-description: "Generate Playwright E2E tests for Python with async/sync API, pytest-playwright integration, POM pattern, and live browser record mode via Playwright MCP."
+description: Generate Playwright E2E tests for Python — async/sync API, pytest-playwright integration, the POM pattern, and an optional live record mode through the Playwright MCP. Use when browser E2E automation for Python is wanted; the unit and integration layers belong to qa-pytest-writer.
 ---
 
 # QA Playwright Python Writer
@@ -25,7 +25,7 @@ Write Playwright E2E tests for Python from test case specifications. Transform s
 | Mode | When to Use | Behavior |
 |------|-------------|----------|
 | **Record Mode** | User wants live browser capture | Use Playwright MCP (e.g., cursor-ide-browser) → navigate, interact, capture interactions → generate Python test code from recorded steps |
-| **Generate Mode** | Default; from test case specs | Read test cases (from qa-testcase-from-docs, qa-testcase-from-ui, qa-manual-test-designer) → generate Playwright Python code |
+| **Generate Mode** | Default; from test case specs | Read test cases (from qa-testcase-from-ui, qa-manual-test-designer, or specs) → generate Playwright Python code |
 | **Heal Mode** | Tests fail after changes | Delegate to **qa-test-healer** to auto-fix broken selectors, assertions, waits; mark unfixable as `pytest.mark.skip` |
 
 ## Key Features
@@ -99,8 +99,8 @@ See `references/config.md` for full config guide.
 
 ## MCP Integration
 
-- **Context7 MCP** — Fetch Playwright Python documentation when needed
-- **Playwright MCP** (cursor-ide-browser, @playwright/mcp) — Record mode: navigate, snapshot, click, type; capture interactions → generate Python test code
+- **Context7 MCP** — Fetch Playwright Python documentation when needed (no Context7 configured — proceed from the installed docs; never block on it)
+- **Playwright MCP** — Record mode only: navigate, snapshot, click, type; capture interactions → generate Python test code. Generate Mode needs no MCP.
 
 ## Scope
 

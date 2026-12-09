@@ -1,14 +1,15 @@
 ---
 name: qa-api-contract-curator
-description: "Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews. In X5 SPEC-API authorship is ba/workflows/create-spec-api; this skill collects/validates OAS and breaking changes — it does not replace SPEC-API."
+description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate schema completeness, detect breaking changes, and produce versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's own spec-authoring process.
 ---
 
 # QA API Contract Curator
 
-## X5 workspace
+## The project's spec process
 
-Publish SPEC-API via `ba/workflows/create-spec-api.mdc`. This skill produces/validates
-OpenAPI and breaking-change reports; do not drop OAS-only files into `x5-docs` as SPEC.
+If the project defines its own spec-authoring workflow, follow it — this skill
+produces and validates the OpenAPI artifact and the breaking-change reports; it does
+not replace the project's spec process.
 
 ## Purpose
 
@@ -52,11 +53,10 @@ Manage and formalize API contracts. Detect breaking changes, generate OpenAPI (O
 
 See `references/breaking-changes.md` for catalog and mitigation strategies.
 
-## Feeds Into
+## Feeds into
 
-- **qa-supertest-writer** — TypeScript/Node API tests from contract
-- **qa-httpx-writer** — Python API tests from contract
-- **qa-pact-writer** — Consumer-driven contract tests from OAS
+- **qa-security-test-writer** — security scenarios against the contract
+- **qa-pytest-writer** — the API/integration test layer from the contract
 
 ## Scope
 

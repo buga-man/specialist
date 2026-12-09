@@ -20,10 +20,10 @@
 | Phase | Activities | Skills Used |
 |-------|-------------|-------------|
 | Day 1-2 | Environment setup, tools access | qa-environment-checker |
-| Day 3-5 | Docs from code/URL, codebase tour | qa-requirements-generator |
-| Week 2 | Test cases from docs/UI, first reviews | qa-testcase-from-docs, qa-testcase-from-ui |
+| Day 3-5 | Docs review, codebase tour | qa-verify-requirements |
+| Week 2 | Test cases from docs/UI, first reviews | qa-testcase-from-ui, qa-manual-test-designer |
 | Week 3 | First automation, CI/CD setup | Phase 3 automation skills |
-| Week 4 | Independent testing, coverage analysis | qa-coverage-analyzer |
+| Week 4 | Independent testing, coverage analysis | the project's coverage report |
 
 ## 5. Schedule
 <!-- Use qa-diagram-generator for Gantt -->

@@ -1,6 +1,6 @@
 ---
 name: qa-diagram-generator
-description: "Universal diagram generator supporting 14 Mermaid diagram types. Works standalone or as an embedded service for other QA skills."
+description: Generate Mermaid diagrams of 14 types — standalone or as an embedded service for the other skills, which reference this skill's pattern files and render inline. Use when a diagram is wanted.
 ---
 
 # QA Diagram Generator
@@ -31,7 +31,7 @@ Universal diagram generator for the QA skills ecosystem. Works in two modes:
 | Mode | Trigger | Output |
 |------|---------|--------|
 | **Standalone** | User: "Draw a sequence diagram for API auth flow" | Full Mermaid diagram + explanation |
-| **Embedded** | qa-spec-writer needs state diagram for spec | Reference `references/state-diagram.md` + generate inline |
+| **Embedded** | another skill needs a state diagram | Reference `references/state-diagram.md` + generate inline |
 
 When embedded, the calling skill references the appropriate `references/*.md` file and generates Mermaid code following those patterns.
 

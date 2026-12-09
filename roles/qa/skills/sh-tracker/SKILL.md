@@ -1,58 +1,61 @@
 ---
 name: sh-tracker
-description: "Дисциплина работы с трекером задач — read свободно при живом MCP/API; write (create, update, comment, transition) только по явной команде. Применять при любом обращении к трекеру проекта (Kaiten, XTracker, Jira и др.)"
-type: prompt
+description: The shared tracker discipline — read freely while the MCP/API is alive, write (create, update, comment, transition) only on an explicit user command. Use whenever the session touches a project tracker such as Jira, Linear, Azure DevOps, or a customer system. Commits and pushes follow the same explicit-command rule.
 ---
 
-## Профиль трекера — обязательный шаг перед работой
+## The tracker profile — the mandatory first step
 
-Все значения конкретного инстанса (URL, очередь/space, доски, статусы/колонки, поля,
-маппинг приоритетов, имена инструментов MCP) — в **проектном профиле**: скиле вида
-`<проект>-<трекер>` (примеры: `x5-xtracker`, `x5-kaiten`). Перед первым обращением к трекеру
-в сессии — загрузи профиль проекта из своего skill-слоя. Профиля нет — работай только со
-значениями, заданными пользователем явно, и не угадывай id очередей/статусов/полей.
+Every concrete value of the instance (the URL, the queue/space, the boards, the
+statuses/columns, the fields, the priority mapping, the MCP tool names) — ask the
+user on first tracker work in the project and record the answers in the session
+report. No profile answers yet — work only with the values the user gives explicitly
+and never guess queue/status/field IDs.
 
-Дисциплина read/write ниже — общая для любого инстанса и не переопределяется профилем
-(профиль может только **сужать** её, не расширять).
+The read/write discipline below holds for any instance and is not overridden by
+project values (a project may only **narrow** it, never widen).
 
-## Когда можно
+## When allowed
 
-- **Read** — всегда, если MCP/API жив: получить задачу, поиск, комментарии, история, допустимые переходы.
-- **Create / update / comment / transition** — только если пользователь прямо сказал
-  «создай задачу», «заведи баг в трекере», «переведи в статус …», «добавь комментарий»
-  (или эквивалент).
-- Реализация плана с этапом «закомментировать в задаче» — тоже явная команда на комментарий
-  для указанной задачи.
-- Багтикет (файл `BUG-<...>.md` + опционально задача) — профиль задаёт дефолтные очередь/тип;
-  write — явная-команда дисциплина.
-- Задачи **BUG** и **IMPROVE** (не стори): если профиль объявляет поле приоритета обязательным —
-  перед созданием или обновлением **напомнить пользователю**, что приоритет обязателен, и
-  **предложить значение** по маппингу из профиля. Не оставлять приоритет пустым после create,
-  если пользователь явно попросил завести задачу.
-- Правила для lane/очередей стори (что можно писать, что только warn) — из профиля;
-  базовая дисциплина write — та же явная-команда.
+- **Read** — always, while the MCP/API is alive: fetch a ticket, search, comments,
+  history, the allowed transitions.
+- **Create / update / comment / transition** — only when the user says so explicitly
+  ("create a ticket", "file the bug in the tracker", "move it to …", "add a
+  comment" — or an unambiguous equivalent).
+- A plan with a step "comment in the ticket" — that step is the explicit command for
+  that one comment on that one ticket.
+- A bug-ticket file (`BUG-<...>.md`) + an optional tracker task — the project
+  profile may set the default queue/type; the write stays explicit-command
+  discipline.
+- Before a create — search the queue for duplicates; a duplicate found → a link,
+  never a second ticket.
 
-## Когда нельзя
+## When forbidden
 
-- Агент сам нашёл дефект; «по умолчанию после падения AT»; предположение, что задачу ждут.
-- Create, пока пользователь не попросил и нет согласованных очереди / типа / приоритета.
-- Delete, archive, time logs, смена владельца, запись вне очереди/space профиля.
+- The agent found a defect on its own; "by default after a failed test"; assuming a
+  ticket is awaited.
+- Create, until the user asked and the queue/type/priority are agreed.
+- Delete, archive, time logs, an ownership change, writes outside the profiled
+  queue/space.
 
-## Приоритет BUG / IMPROVE
+## After a mutation
 
-Поле приоритета, шкала значений и маппинг из severity-гайда проекта — в профиле. Общая
-политика: использовать шкалу инстанса, не переиспользовать шкалы других проектов; при
-конфликте severity vs urgency — зафиксировать оба в предложении и выбрать urgency, если
-пользователь не уточнил иное. Стори: если профиль запрещает агенту писать приоритет — не писать
-(только warn в аудите); на BUG/IMPROVE это не распространяется.
+- Comment: return the comment ID and the ticket URL; do not change the status unless
+  asked.
+- Transition: fetch the allowed transitions from the current status first; return
+  the old and the new status.
+- Create: put the ticket URL into the related project artifact (a bug file / an open
+  question / a cluster card).
+- A priority field: use the instance's own scale, never another project's scale; if
+  the project declares priority mandatory — remind the user and propose a value
+  before the create; never leave it empty after an explicit create.
 
-## После мутации
+## Commits and pushes
 
-- Comment: вернуть id комментария и URL задачи; статус не менять, если не просили.
-- Transition: сначала получить допустимые переходы из текущего статуса; вернуть прежний и новый статус.
-- Create: вставить URL задачи (формат из профиля) в соответствующий артефакт проекта
-  (BUG-файл / open-questions / triage).
-- Перед create — поиск дублей в очереди профиля; найден → ссылка, не плодить.
-- Create BUG/IMPROVE: в ответе явно указать выставленное значение приоритета и краткое
-  обоснование (по severity-гайду профиля); если приоритет не согласован — не создавать,
-  сначала предложить и дождаться подтверждения.
+The same explicit-command rule governs git: **commit and push only when the user
+says so** — the triage family writes artifacts (`docs/qa/`) but never commits on its
+own. A green test run, a finished triage, or a passed gate is not a commit command.
+
+## Related
+
+- `sh-traceability` — the traceability model whose DoR gate reads the tracker.
+- `qa-bug-ticket-creator` — the bug-ticket file before any tracker write.

@@ -1,6 +1,6 @@
 ---
 name: qa-security-test-writer
-description: "Generate security tests based on OWASP Top 10 and WSTG covering injection, XSS, CSRF, authentication bypass, and DAST using ZAP and custom scripts."
+description: Generate security tests from the OWASP Top 10 and the WSTG — injection, XSS, CSRF, authentication bypass, and DAST with ZAP and custom scripts. Use when security test coverage is wanted; hunting exploitable holes in shipped code belongs to bug-hunt.
 ---
 
 # QA Security Test Writer

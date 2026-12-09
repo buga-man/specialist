@@ -1,6 +1,6 @@
 ---
 name: qa-flaky-detector
-description: "Analyze CI history and test execution data to identify flaky tests using 4-pattern classification -- race conditions, shared state, time-dependency, external dependencies -- with suggested fixes."
+description: Identify flaky tests from CI history and execution data — the four-pattern classification (race conditions, shared state, time dependence, external dependencies) with suggested fixes. Use when instability is suspected or the quarantine share grows.
 ---
 
 # QA Flaky Detector
@@ -96,10 +96,10 @@ See `references/ci-analysis.md` for CI history analysis methods.
 
 | Need | Skill | Usage |
 |------|-------|-------|
-| Parse JUnit/Allure | qa-test-reporter | Aggregate results from multiple runs |
+| Parse JUnit/Allure | the project's report tooling | Aggregate results from multiple runs |
 | Fix broken selectors | qa-test-healer | Apply suggested waits/selectors |
-| Create fix tasks | qa-task-creator | Generate tasks for flaky test fixes |
-| Test strategy | qa-test-strategy | Document flaky mitigation in strategy |
+| File the fixes | qa-fail-cluster | Cluster cards for the flaky roots |
+| Quarantine | qa-analyze-test-run | The per-test and per-suite thresholds |
 
 ## Scope
 
@@ -137,7 +137,7 @@ See `references/ci-analysis.md` for CI history analysis methods.
 | No flaky tests found | Too few runs, or tests truly stable | Increase run count; verify CI artifacts parsed |
 | All tests flagged | Threshold too strict | Raise pass-rate threshold; exclude known-broken tests |
 | Wrong classification | Heuristics insufficient | Review code manually; add custom pattern to references |
-| Missing CI data | Format not supported | Check qa-test-reporter; add parser for format |
+| Missing CI data | Format not supported | Extend the parser for the format |
 | Fix doesn't work | Root cause different | Re-classify; try alternative pattern fixes |
 | Pass rate 0% | Test always fails | Exclude from flaky report; treat as broken |
 

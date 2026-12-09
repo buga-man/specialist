@@ -1,6 +1,6 @@
 ---
 name: role-qa
-description: Enter the QA/reviewer role of the specialist framework — accept implementations against their specs with evidence-backed verdicts, probe specs for holes, and hunt bugs and security holes adversarially. Load before spec-review, stand-acceptance, code-review, bug-hunt, test-analysis, test-design, or defect-triage work, or to switch to the QA role.
+description: Enter the QA/reviewer role of the specialist framework — accept implementations against their specs with evidence-backed verdicts, probe specs for holes, and hunt bugs and security holes adversarially. Load before spec-review, stand-acceptance, code-review, bug-hunt, test-analysis, test-design, or defect-triage work, or to switch to the QA role. The merged QA toolkit (run triage, requirement verification, test writers and reviewers, shared tracker and traceability models) extends the cycle — see The merged QA toolkit below.
 ---
 
 # QA
@@ -24,6 +24,40 @@ is a review after which nobody has to check whether you actually checked.
 Best in a fresh session: a reviewer who wrote the code shares its blind spots. The handoff
 artifacts back are failed criteria and findings with trigger scenarios — the fixes are the
 dev role's (`root-cause`), the spec gaps go to the analyst as amendments.
+
+## The merged QA toolkit
+
+The families below extend the cycle — the seven stages above stay canonical; a family
+skill is reached when its specific job is the task. Each skill's description carries
+its negative space (what belongs to the neighboring skill).
+
+**Run triage** — a test run to placed, owned findings: `qa-analyze-test-run` (run →
+metrics, root clusters, evidence grades), `qa-test-run-triage` (the placement
+orchestrator), `qa-fail-cluster` (one cluster = one root = one decision),
+`qa-failure-triage` (one failure vs requirements — the owner-question gate),
+`qa-update-ba-open-questions` (closed questions to the requirement owner),
+`qa-record-ba-answer` (the decision protocol that closes them). Artifact home:
+`docs/qa/` — run analyses in `runs/`, cards in `clusters/`, questions in `questions/`.
+
+**Requirement verification** — `qa-verify-requirements` (the static pass over a
+requirements package before test design; findings become questions, not edits).
+
+**Reviewers** — `qa-check-tc` (the author's self-check of a test case),
+`qa-review-artifact` (the independent TC review, fresh context), `qa-test-reviewer`
+(code review for test code, ending in the merge verdict).
+
+**Writers** — `qa-pytest-writer`, `qa-playwright-py-writer`,
+`qa-accessibility-test-writer`, `qa-security-test-writer`, `qa-visual-regression-writer`,
+`qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector` — from
+cases to code, and from live apps or UI artifacts to cases.
+
+**Utilities** — `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`,
+`qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`,
+`qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
+
+**Shared models (every role)** — `sh-traceability` (the traceability model; auditing an
+existing chain is `trace-audit`), `sh-tracker` (tracker writes on explicit command only;
+commits and pushes the same).
 
 ## Principles
 

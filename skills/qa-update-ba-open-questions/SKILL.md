@@ -1,67 +1,68 @@
 ---
 name: qa-update-ba-open-questions
-description: "Вопросы к BA / архитектору / девлиду по кластеру: один вопрос = один файл C{N}-Q-nn (шаблон проекта) + строка в реестре открытых вопросов. Классы C{N} общие с прогоном и индексом; Q = C{N}-Q-nn. Триггер: «обнови вопросы BA», «заведи вопрос», «сформулируй вопрос аналитику/архитектору», новый Q из разбора прогона, ACK."
-type: prompt
+description: Open questions to the requirement owner — one question = one file plus a row in the open-questions registry. Filed only through the qa-failure-triage gate. Use when a cluster's root turns out to be a requirement, a scope boundary, or a canon clash, or when the user asks to draft or update a question.
 ---
 
 # Skill: qa-update-ba-open-questions
 
-**Роль:** QA. **Оркестратор:** `qa-test-run-triage`. Пути (каталог вопросов, файл реестра,
-шаблоны) — в профиле `<проект>-run-triage`; здесь — содержание и правила.
+A question appears when a failure reduces to a contradiction or a gap in the
+requirements, and nothing moves without a decision by the owning role (analyst, PO,
+solution architect). The question goes out to a person — hence a separate file, not a
+section in a shared registry. Question files live in `docs/qa/questions/`, the
+registry — `docs/qa/questions/open-questions.md`. If the project keeps its own
+layout, the user names it once; record it in the session report.
 
-Q — внутренний аналог вопроса в трекере: появляется, когда падение свелось к противоречию или
-пробелу в требованиях, и дальше без решения профильного лица не двинуться. Вопрос уходит
-наружу (BA, архитектор, девлид, PO) и пересылается целиком — поэтому отдельный файл, а не
-раздел в общем реестре. Стримы/проекты не смешивать.
+## When to file
 
-## Когда заводить
+The `qa-failure-triage` gate ("is this a requirements question?"). Do **not** file:
 
-Гейт `qa-failure-triage` («это к BA?»). Не заводить:
+- a root in the automation / seed / environment — the run report says "not a
+  requirements question";
+- without the top source file + section + **the concrete source scenarios** (or
+  "not found" + the search contour) — "the spec is missing" does not substitute a
+  scenario;
+- a duplicate root — append the fact to the existing question;
+- an already-answered cluster with the same symptom — do not reopen.
 
-- корень в AT / seed / окружении — в прогоне пишется «не вопрос к BA»;
-- без файла верхнего источника + раздела + **конкретных сценариев источника** (или «не
-  найдено» + контур поиска); «SPEC нет» не заменяет сценарий;
-- дубль корня — дописать факт к существующему `C{N}-Q-nn`;
-- ACK'нутый кластер тем же симптомом не переоткрывать.
+## The question file
 
-## Файл вопроса
-
-1. ID — `C{N}-Q-nn`, nn внутри кластера, без пропусков, не переиспользовать. Якорь
+1. The ID — `C<N>-Q-<nn>`, `nn` within the cluster, no gaps, never reused. Anchor:
    `<a id="c{n}-q-nn">`.
-2. **«Коротко для пересылки»** — по правилам человеческого слоя `qa-fail-cluster`. Два
-   абзаца, всегда: (1) **первый — контекст в одно предложение: что за форма/экран/функция
-   (раздел/сценарий источника) и под кем (роль пользователя)**; (2) 3–5 предложений без
-   путей и кода: что обнаружили, почему вопрос, какой выбор нужен, что предлагает QA.
-   Читается без остального файла. Проверка: можно вставить адресату в чат как есть, и ему
-   понятно, о каком экране и роли речь.
-3. **Вопрос** — закрытый: выбор из вариантов (A/B, in/later/archive), не «что думаете?».
-   Таблица вариантов: что это значит для пользователя, «хорошо, потому что» / «плохо, потому
-   что», последствия для TC / AT / seed. Один вопрос = одно решение; несколько решений —
-   несколько Q. Обход AT/seed не предлагать как канон продукта.
-4. **Предложение QA** — какой вариант и почему.
-5. **Технические подробности** — факт с грейдом, требование с цитатой, расхождение, rebuttal
-   (что перепроверить, прежде чем считать вопрос закрытым).
-6. Frontmatter: `addressee` — кто решает; `blocking` — что стоит до ответа.
+2. **"Short, to forward"** — by the human-layer rules of `qa-fail-cluster`. Two
+   paragraphs, always: (1) the first — a one-sentence context — which form/screen/
+   function (the source section/scenario) and under which role; (2) 3–5 sentences
+   without paths and code — what was found, why it is a question, which choice is
+   needed, what QA proposes. Readable without the rest of the file. The test: paste
+   it to the addressee as-is and they understand which screen and role it is about.
+3. **The question** — closed: a choice between the options (A/B, in/later/archive),
+   never "what do you think?". An options table — what each means for the user,
+   "good because" / "bad because", the consequences for the tests / automation /
+   seed. One question = one decision; several decisions — several questions. Never
+   offer an automation/seed workaround as the product canon.
+4. **QA's proposal** — which option and why.
+5. **The technical details** — the fact with the proof grade, the requirement with
+   the quote, the discrepancy, the rebuttal (what to re-check before treating the
+   question as settled).
+6. Frontmatter: `addressee` — who decides; `blocking` — what waits until the answer.
 
-## Реестр открытых вопросов
+## The open-questions registry
 
-Одна строка на Q: открытые (по N fail кластера убыв., затем skip) и закрытые. В ячейке
-строки держать якорь `<a id="c{n}-q-nn">` — на него ведут старые ссылки из протоколов и
-прогонов. Новые ссылки — на файл `C{N}-Q-nn.md`. Текст вопросов в реестр не копировать.
+One row per question: open (sorted by the cluster's N fail descending, then skip)
+and closed. The row cell keeps the anchor `<a id="c{n}-q-nn">` — old references from
+protocols and reports lead to it. New references lead to the question file. Never
+copy the question text into the registry.
 
-## Ответ (ACK)
+## The answer
 
-Только после протокола `ba_answer-YYYY-MM-DD.md` (`qa-record-ba-answer`):
+Only after the answer protocol (`qa-record-ba-answer`):
 
-1. Раздел «Ответ» в файле вопроса: дата, роль, выбранный вариант, последствия; `status: ack`,
-   `answered`, `answer`. Текст вопроса не удалять.
-2. Строку реестра — в «Закрытые».
-3. Снять `blocked_ba` у WP, ждавших этот Q (`qa-work-package`); если меняется статус кластера —
-   `qa-fail-cluster` «Статус и папка».
+1. The "Answer" section in the question file — the date, the role, the chosen
+   option, the consequences; update the frontmatter. Never delete the question text.
+2. The registry row moves to "Closed".
+3. Lift `blocked-on-answer` from the work items that waited on this question; if the
+   cluster's status changes — `qa-fail-cluster` "Status".
 
-Старые ID `Q-nn` (до привязки к C) — только в таблице соответствий реестра.
+## Exit
 
-## Выход
-
-Файлы вопросов и реестр. В чате: открытые `C{N}-Q-nn` по убыванию fail, что ACK'нуто в этом
-проходе. Коммит не делать.
+The question files and the registry. In the chat: the open questions by descending
+N fail, what got answered in this pass. No commit.

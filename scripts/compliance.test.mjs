@@ -20,6 +20,9 @@ import {
   vagueContractFindings,
   validateSkill,
   wipGuardFindings,
+  BANNED_TOKENS,
+  corpusLanguageFindings,
+  descriptionHygieneFindings,
 } from "./compliance.mjs";
 import { roleNames } from "./roles.mjs";
 
@@ -259,4 +262,73 @@ test("wip guard: only a fix over a dirty skills/ is refused; --force and clean t
 test("wip guard: dirtySkillFiles sees this checkout's skills/ without throwing", () => {
   const lines = dirtySkillFiles();
   assert.ok(lines === null || Array.isArray(lines));
+});
+
+test("corpus language: clean English SKILL.md and reference pass", () => {
+  const findings = corpusLanguageFindings([
+    { rel: "skills/alpha/SKILL.md", text: "# Alpha\n\nDo the thing, then verify.\n", skill: true },
+    { rel: "skills/alpha/references/detail.md", text: "Details in English.\n", skill: false },
+  ]);
+  assert.deepEqual(findings, []);
+});
+
+test("corpus language: Cyrillic in a SKILL.md is flagged with the line, in a reference it is the marker-vocabulary ruling", () => {
+  const findings = corpusLanguageFindings([
+    { rel: "skills/beta/SKILL.md", text: "# Beta\n\nПроверка: the run\n", skill: true },
+    { rel: "skills/gamma/references/markers.md", text: "must is `(must)`/`(обязательно)`\n", skill: false },
+  ]);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /skills\/beta\/SKILL\.md:3: Cyrillic text/);
+});
+
+test("corpus language: every banned token is flagged in both SKILL.md and references", () => {
+  for (const token of BANNED_TOKENS) {
+    const findings = corpusLanguageFindings([
+      { rel: "skills/delta/SKILL.md", text: `mentions ${token} here\n`, skill: true },
+      { rel: "skills/delta/references/notes.md", text: `mentions ${token} here\n`, skill: false },
+    ]);
+    assert.equal(findings.length, 2, token);
+    assert.match(findings[0], /banned token/);
+    assert.match(findings[1], /banned token/);
+  }
+});
+
+test("corpus language: word boundaries hold — x509, 0x5f and similar are not customer tokens", () => {
+  const findings = corpusLanguageFindings([
+    { rel: "skills/epsilon/SKILL.md", text: "certs use x509 and hex 0x5f, X509 padding\n", skill: true },
+  ]);
+  assert.deepEqual(findings, []);
+});
+
+test("description hygiene: name and description only, no colon-space — passes", () => {
+  const findings = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
+    fm("name: alpha\ndescription: Use when asked — the em dash carries the pause\n"),
+  ));
+  assert.deepEqual(findings, []);
+});
+
+test("description hygiene: a foreign frontmatter key is named — the merged pack's type field", () => {
+  const findings = descriptionHygieneFindings("beta", parseFrontmatterStrict(
+    fm('name: beta\ndescription: "Do things"\ntype: prompt\n'),
+  ));
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /frontmatter key "type" is outside the skill schema/);
+});
+
+test("description hygiene: colon-space inside the description value is flagged, quoted or not", () => {
+  for (const body of [
+    "name: gamma\ndescription: Trigger: analyze the run\n",
+    'name: gamma\ndescription: "Trigger: analyze the run"\n',
+  ]) {
+    const findings = descriptionHygieneFindings("gamma", parseFrontmatterStrict(fm(body)));
+    assert.equal(findings.length, 1, body);
+    assert.match(findings[0], /description value carries ": "/);
+  }
+});
+
+test("description hygiene: Cyrillic in the description is the corpus gate's business, not hygiene's", () => {
+  const findings = descriptionHygieneFindings("delta", parseFrontmatterStrict(
+    fm("name: delta\ndescription: Разбор прогона\n"),
+  ));
+  assert.deepEqual(findings, []);
 });

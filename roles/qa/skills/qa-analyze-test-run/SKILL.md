@@ -1,57 +1,54 @@
 ---
 name: qa-analyze-test-run
-description: "Разбор / триаж ЛЮБОГО тест-рана (полный регресс, сторя, баг, частный план): кластеры по корню, грейд улик, ACH при спорном типе, риски, отчёт прогона; обязательная раскладка в индекс + карточки кластеров (не карман «Новые находки»); затем открытые вопросы, трассировка, покрытие и дашборд проекта. Триггер: «проанализируй тест-ран», «разобрать тест-ран», «разбор прогона», «триаж тест-рана», «сделать триаж тест-рана»."
-type: flow
+description: Analyze any test run — a full regression, one story, a bug fix, or a partial plan — into metrics and pass rate, run suitability, failure clusters by root cause, evidence grading, and the dated analysis report. Use when the user asks to analyze or triage a test run. One failure vs requirements is qa-failure-triage; placing the clusters afterwards is qa-test-run-triage.
 ---
 
-# Workflow: analyze-test-run
+# Skill: qa-analyze-test-run
 
-**Роль:** QA. Репозиторий прогона, пути артефактов, имена сводных файлов, инструмент
-механического разбора и классы skip — в **профиле проекта** `<проект>-run-triage`;
-здесь — workflow.
+Analyze a test run. The pipeline after "analyze this run" — steps 2–3 (the report and
+the placement) **must not be skipped**; steps 4–6 (traceability, coverage, the chat
+exit) may be skipped only with an explicit qualifier ("report only" still requires
+step 2, and the placement of step 3).
 
-Пайплайн после «проанализируй / разобрать / триаж тест-рана». Шаг 3 (раскладка в индекс +
-карточки кластеров) **не пропускать** — это и есть триаж, не приложение к отчёту. Шаги 4–6
-(RTM / покрытие / дашборд) и новые Q к BA — не пропускать без явной оговорки:
-«без вопросов BA» / «без покрытия» / «без RTM» / «без дашборда» / «только отчёт».
-Оговорка «только отчёт» **не** снимает шаг 3: кластеры всё равно кладутся в индекс,
-иначе снова появятся датированные копии, которые не обновляются и расходятся со статусом.
+Framework artifacts live under `docs/qa/`: the dated analysis report in
+`docs/qa/runs/`, live cluster cards in `docs/qa/clusters/`. On first analysis in a
+project, ask the user where run artifacts should live and which skip classes the
+project uses; record the answers in the report, not in this skill.
 
-Вызов из `qa-run-regression`: разбирать **этот** только что закончившийся прогон; шаг
-«спросить про неразобранные» не задавать. Дашборд после разбора — шаг оркестратора.
+## 0. Input
 
-## 0. Вход
+The run stream/suite — its junit and/or the runner output, run artifacts, previous
+reports. The environment and the test layer come from the run; do not mix layers in
+one summary.
 
-Стрим/сьют проекта; источник: junit и/или вывод тест-раннера, артефакты прогона,
-предыдущие отчёты (пути — профиль). Стенд и слой тестов — из прогона, не смешивать слои
-в одной сводке.
+No junit and no explicit log → stop; do not invent metrics.
 
-Нет junit и нет явного лога → остановиться, не выдумывать метрики.
+The mechanical part (a summary + failure clusters, metrics and skip classes, a
+comparison with the previous slice, a spot recount across runs) — through the
+project's own analysis tooling **if the user names one**; not with one-off ad-hoc
+scripts. The tool does not decide for the agent — mechanical grouping goes by error
+text, not always by root; merging and splitting by root, and the evidence grade,
+stay the agent's judgment. If no tool exists, or its output disagrees with a spot
+check — analyze by hand, do not block.
 
-**Механическую часть — через инструмент разбора проекта** (если профиль его объявляет),
-не руками/одноразовыми скриптами: сводка + кластеры фейлов, метрики и классы skip,
-сравнение с предыдущим срезом, точечная сверка счёта по кластеру/файлу за несколько
-прогонов. Инструмент не решает за агента: механическая группировка — по тексту ошибки,
-не всегда по корню; объединять/дробить по корню, диапазон/грейд улик — суждение агента.
-Если инструмента нет или его вывод расходится с ручной проверкой — разбирать руками,
-не блокироваться.
+## 1. Unanalyzed runs (ask)
 
-## 1. Неразобранные прогоны (спросить)
+Before analyzing, **ask** whether to check for test runs **without an analysis file**.
 
-Перед разбором **спросить**: проверять ли наличие тест-ранов **без файла разбора**.
+If yes — match run artifacts against the archive of past analyses (junit
+timestamps/suites, saved slices). A run counts as "unanalyzed" when no analysis report
+references its junit. Show the list; ask which runs to analyze (the current one / all
+unanalyzed / a named one). Do not scan if the user declined.
 
-Если да — сопоставить артефакты прогона с архивом разборов (пути — профиль): текущий
-junit (mtime / suite / timestamp), прочие сохранённые срезы. Прогон «без разбора», если
-нет отчёта разбора, который ссылается на этот junit (поле `junit:` / timestamp / состав
-suite). Показать список; спросить, какой разбирать (текущий / все неразобранные /
-указанный). Не сканировать, если пользователь отказал.
+## 2–3. The report and the placement — references
 
-## 2–3. Отчёт и раскладка — references
+Detailed rules — in the references of this skill (read before the corresponding step):
 
-Детальные правила — в references этого скила (читать перед соответствующим шагом):
+- `references/run-report.md` — step 2 — the metrics, the pass rate, the suitability,
+  the clusters by root, the evidence grades, the ACH matrix, the risks, the quarantine
+  thresholds;
+- `references/triage-placement.md` — step 3 — the one-copy-of-status principle, the
+  situation → action table, the completion gate of step 3;
+- `references/followup.md` — steps 4–6 — traceability, coverage confidence, the chat exit.
 
-- `references/run-report.md` — шаг 2: отчёт прогона, метрики и пригодность, улики/грейды, ACH, риски, пороги карантина;
-- `references/triage-placement.md` — шаг 3: «одна копия статуса», раскладка ситуация → действие, гейт завершения шага 3;
-- `references/followup.md` — шаги 4–6 (трассировка, покрытие, дашборд) и выход в чат.
-
-Шаги 2–3 не пропускать: отчёт без раскладки в индекс — не триаж.
+Steps 2–3 must not be skipped — a report without the placement is not triage.

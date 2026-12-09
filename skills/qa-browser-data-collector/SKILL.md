@@ -1,13 +1,15 @@
 ---
 name: qa-browser-data-collector
-description: "Autonomously explore live web applications using Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows for test case generation."
+description: Explore a live web application through the Playwright MCP — collect the page structure, form fields, validation rules, API endpoints, and user flows as the input for test-case design. Use when a live app must be explored before cases can be written; requires the Playwright MCP.
 ---
 
 # QA Browser Data Collector
 
 ## Purpose
 
-Use Playwright MCP to autonomously explore live web applications and collect structured data for test generation. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds into test case generators (e.g., qa-testcase-from-docs, qa-playwright-ts-writer).
+Use Playwright MCP to autonomously explore live web applications and collect structured data for test generation.
+
+Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the pack's case designers (qa-testcase-from-ui, qa-manual-test-designer) and code writers (qa-playwright-py-writer).
 
 ## Trigger Phrases
 
@@ -96,7 +98,7 @@ Markdown output is also supported for human-readable specs. See `references/data
 **Will not do (out of scope):**
 - **Modify any data in the application** — No form submissions with real data, no create/update/delete actions
 - Execute tests or assertions
-- Generate test code (hand off to qa-playwright-ts-writer or similar)
+- Generate test code (hand off to a code writer — qa-playwright-py-writer)
 - Bypass security or access restricted areas without permission
 
 ## Quality Checklist

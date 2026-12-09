@@ -1009,141 +1009,336 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 ---
 
-# Merged skill-pack skills
+## qa-analyze-test-run — test run → metrics, root clusters, evidence grades
 
-## qa-analyze-test-run — test run → clusters, evidence grades, triage
+**Why:** a run lands as a pile of reds — without clustering by root cause and grading the evidence, fixes chase symptoms and the same failure returns.
 
-Разбор / триаж ЛЮБОГО тест-рана (полный регресс, сторя, баг, частный план): кластеры по корню, грейд улик, ACH при спорном типе, риски, отчёт прогона; обязательная раскладка в индекс + карточки кластеров (не карман «Новые находки»); затем открытые вопросы, трассировка, покрытие и дашборд проекта. Триггер: «проанализируй тест-ран», «разобрать тест-ран», «разбор прогона», «триаж тест-рана», «сделать триаж тест-рана».
+- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus cluster placements.
 
-## qa-test-run-triage — triage orchestration across cluster artifacts
+- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes.
 
-Оркестратор ведения триажа AT после разбора прогона: раскладывает изменения по сущностям через профильные скиллы — кластеры C{N} (qa-fail-cluster), работы C{N}-WP-nn (qa-work-package), вопросы C{N}-Q-nn (qa-update-ba-open-questions), сводные файлы (qa-triage-index). Триггер: «обнови триаж», «обнови план фиксов», разбор прогона, закрытие WP, ACK в ba_answer.
+- **When:** "analyze this run", "triage the run".
 
-## qa-fail-cluster — the failure-cluster card (one root, one decision)
+- **Not for:** one failure vs requirements — `qa-failure-triage`; incoming defect reports — `defect-triage`.
 
-Карточка кластера падений C{N}: создать, дополнить, перенести между папками по статусу, закрыть. Один кластер = один корень = одно решение; «человеческая» шапка и противоречие для пользователя, затем технические улики/корень, риски/прогноз/результат, работы C{N}-WP-nn, история. Триггер: «заведи кластер», «оформи C{N}», «допиши в C{N}», «перенеси C{N}», «закрой C{N}», новый C из разбора прогона.
+## qa-test-run-triage — the post-analysis placement orchestrator
 
-## qa-update-ba-open-questions — one question per file + the open-questions registry
+**Why:** an analysis without placement decays — the report says what broke, nothing owns the follow-up, and the same root reappears next run.
 
-Вопросы к BA / архитектору / девлиду по кластеру: один вопрос = один файл C{N}-Q-nn (шаблон проекта) + строка в реестре открытых вопросов. Классы C{N} общие с прогоном и индексом; Q = C{N}-Q-nn. Триггер: «обнови вопросы BA», «заведи вопрос», «сформулируй вопрос аналитику/архитектору», новый Q из разбора прогона, ACK.
+- **Input → output:** a run analysis report → placed cluster cards, questions, bug tickets, updated summaries.
 
-## qa-record-ba-answer — the BA-answer protocol that unblocks work packages
+- **Method:** every outcome class routed — real reds to clusters, requirements roots to questions, mature defects to tickets; placements happen in the same session.
 
-Протокол ответов BA (ba_answer-YYYY-MM-DD.md, путь — профиль проекта). Закрывает C{N}-Q-nn в реестре; разблокирует C{N}-WP-nn в карточках кластеров.
+- **When:** after `qa-analyze-test-run`, "update the triage".
 
-## qa-requirements-verification — static requirements verification (ISTQB)
+- **Not for:** the analysis itself — `qa-analyze-test-run`.
 
-Верификация требований QA — дефекты ТТ/ТЗ + чек-лист читателя из BA QG (без роли BA-автора). Применять при verify-requirements / review-br-spec
+## qa-fail-cluster — one cluster = one root = one decision
 
-## qa-failure-triage — failure vs requirements — the BA gate, evidence grades, A/B question
+**Why:** several failing tests usually share one cause — a card per test breeds duplicate work, a card per root makes one fix close them all.
 
-Триаж падения vs ТЗ: гейт «это к BA?», три слоя + SPEC может не быть, грейд улик, закрытый вопрос + rebuttal, статус-оси кластера. Workflows — analyze-test-run / ba-open-questions / ba_answer.
+- **Input → output:** a cluster from a run analysis → `docs/qa/clusters/C<N>.md` with status, work items, history.
 
-## qa-playwright-py-writer — QA utility
+- **Method:** three reader layers (human summary first, then technical evidence, then working state), the status model, closure only on a sustained zero-fail verify run.
 
-Generate Playwright E2E tests for Python with async/sync API, pytest-playwright integration, POM pattern, and live browser record mode via Playwright MCP.
+- **When:** a new cluster from an analysis; "work cluster C3".
 
-## qa-pytest-writer — QA utility
+- **Not for:** asking the requirement owner — `qa-update-ba-open-questions`; a tracker ticket — `qa-bug-ticket-creator`.
 
-Generate pytest unit and integration tests for Python with fixtures, parametrize, markers, conftest patterns, and plugin ecosystem support.
+## qa-failure-triage — one failure vs requirements — the owner-question gate
 
-## qa-data-factory — QA utility
+**Why:** the costliest triage mistake is filing automation noise as requirements questions (and the reverse) — the gate, the three-layer comparison and the proof grade keep the question legitimate.
 
-Generate realistic test data using fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments.
+- **Input → output:** one failed test or one product-vs-spec mismatch → the verdict, the A/B (or orphan) decision framing, the cluster status axes.
 
-## qa-diagram-generator — QA utility
+- **Method:** the BA gate, requirement/test/fact layers with a by-file citation, the goal-impact axis (blocking / deferral-candidate / not-applicable), closed-question discipline with a rebuttal line.
 
-Universal diagram generator supporting 14 Mermaid diagram types. Works standalone or as an embedded service for other QA skills.
+- **When:** a single failure needs a verdict; "is this a requirements defect?".
 
-## qa-flaky-detector — QA utility
+- **Not for:** run-wide analysis — `qa-analyze-test-run`.
 
-Analyze CI history and test execution data to identify flaky tests using 4-pattern classification -- race conditions, shared state, time-dependency, external dependencies -- with suggested fixes.
+## qa-update-ba-open-questions — closed questions to the requirement owner
 
-## qa-test-healer — QA utility
+**Why:** an open-ended "what do you think?" stalls — one closed question per file, forwardable as-is, with options and consequences, gets a decision.
 
-Self-healing test system that runs failing tests, debugs with MCP tools, auto-fixes broken selectors/assertions/waits, and marks unfixable tests as test.fixme() with explanation.
+- **Input → output:** a gated cluster root → `docs/qa/questions/C<N>-Q<nn>.md` + a row in `open-questions.md`.
 
-## qa-test-reviewer — QA utility
+- **Method:** the forwardability test, the A/B (or in/later/archive) options table with consequences, QA's proposal, the rebuttal line.
 
-Code review for test files analyzing structure, assertions, coverage, anti-patterns, and providing a code-smell catalog with before/after improvement examples.
+- **When:** the `qa-failure-triage` gate passed; "draft the question".
 
-## qa-accessibility-test-writer — QA utility
+- **Not for:** automation/seed/environment roots — those are QA's own work items.
 
-Generate accessibility tests for WCAG 2.2 compliance using axe-core, Pa11y, and Lighthouse with automated checks for ARIA patterns, keyboard navigation, color contrast, and screen reader support.
+## qa-record-ba-answer — the decision protocol that closes questions
 
-## qa-security-test-writer — QA utility
+**Why:** a decision without a recorded protocol is folklore — the question reopens, the requirement edits silently, the test expectations drift.
 
-Generate security tests based on OWASP Top 10 and WSTG covering injection, XSS, CSRF, authentication bypass, and DAST using ZAP and custom scripts.
+- **Input → output:** the owner's decisions → `docs/qa/questions/answers/YYYY-MM-DD.md` + closed registry rows + unblocked work items.
 
-## qa-visual-regression-writer — QA utility
+- **Method:** verbatim choices (A/B or in/later/archive), consequences per answer, what stays open; only the requirement owner (analyst / PO / solution architect) authorizes an answer.
 
-Generate visual regression tests using Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout drift detection, and baseline management.
+- **When:** "the analyst answered", "record the meeting decisions".
 
-## qa-manual-test-designer — QA utility
+- **Not for:** a green test run — it never settles a question.
 
-Design manual test cases and exploratory testing charters using specification-based techniques, risk-based prioritization, and persona-based testing approaches.
+## qa-check-tc — the author's self-check of a test case
 
-## qa-testcase-from-ui — QA utility
+**Why:** review cycles burn on missing blockers a five-minute self-check catches — an empty parent, AC mismatch, happy-path-only coverage.
 
-Generate test cases from screenshots, UI mockups, and Figma exports using vision analysis to identify interactive elements and derive test scenarios.
+- **Input → output:** a test case → a chat-only report (blockers / warnings / suggestions + the verdict).
 
-## qa-browser-data-collector — QA utility
+- **Method:** traceability (ac matches the parent's ACs), completeness (positive + negative/edge per AC), scenario quality, structure.
 
-Autonomously explore live web applications using Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows for test case generation.
+- **When:** "is this TC ready for review?".
 
-## qa-changelog-analyzer — QA utility
+- **Not for:** the independent review — `qa-review-artifact`; it changes no files.
 
-Analyze git diff and commit history to recommend which tests to add, update, or run based on code changes.
+## qa-review-artifact — independent review of a test case — fresh context
 
-## qa-nfr-analyst — QA utility
+**Why:** the author re-reads their own blind spots — a fresh-context reviewer catches the mismatches and contradictions the creator cannot.
 
-NFR analysis per ISO/IEC 25010 with measurable criteria. In X5 do not invent BR/SPEC; map to glossary/constraints or BA questions (qa/09, BFT+US). Use when analyzing non-functional quality characteristics (performance, security, usability, etc.).
+- **Input → output:** a test case → a reviewer report (blockers / warnings / suggestions + the verdict); no files changed.
 
-## qa-plan-creator — QA utility
+- **Method:** creator/reviewer separation (a fresh session or subagent), coverage misses are always blockers, contradiction cross-check against adjacent specs and decisions.
 
-Universal QA plan generator supporting 10 plan types including test plans, sprint plans, regression plans, release plans, UAT plans, performance plans, migration plans, onboarding plans, and custom plans.
+- **When:** "review this TC as a reviewer".
 
-## qa-environment-checker — QA utility
+- **Not for:** specs — `spec-review`; code — `code-review`; the author's own pass — `qa-check-tc`.
 
-Verify test environment readiness by checking services, databases, required accounts, configurations, dependencies, and tool availability before test execution.
+## sh-traceability — the shared traceability model — parent, DoR, RTM statuses
 
-## qa-bug-ticket-creator — QA utility
+**Why:** every role chains requirements to tests differently and the chains rot — one model (the parent field, the DoR gate, four RTM statuses) keeps them comparable.
 
-Generate structured bug reports from test failures with expected/actual results, reproduction steps, evidence, severity/priority, and auto-create GitHub Issues via GitHub MCP with duplicate detection.
+- **Input → output:** requirement/spec/test-case documents → traced chains and RTM statuses (verified / proposed / stale / rejected).
 
-## qa-review-artifact — QA utility
+- **Method:** the REQ→SPEC→TC→tests canon with optional levels, `parent` as the only upstream field, the tracker-based DoR gate, the `no_spec` tag as navigation.
 
-Независимое рецензирование тест-кейса (TC) свежим взглядом, отдельно от того кто его создавал. Использовать когда просят "отревьюй TC-NNN", "проверь этот тест-кейс как ревьюер"
+- **When:** building or maintaining traceability links, any role.
 
-## qa-review-autotest-code — QA utility
-
-Review кода автотестов — читаемость, TC/AC, паттерны qa-playwright-py (практики как у разработки)
-
-## qa-review-br-spec — QA utility
-
-QA-ревью BR/SPEC (валидация ТТ/ТЗ) — оркестрирует qa-verify-requirements и добавляет проверку шаблона; акцент на отчёт для владельца требований
-
-## qa-verify-requirements — QA utility
-
-Статическая верификация пакета требований (BR/SPEC/внешний ТТ) — дефекты ТТ/ТЗ, тестируемость, вопросы
-
-## qa-api-contract-curator — QA utility
-
-Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews. In X5 SPEC-API authorship is ba/workflows/create-spec-api; this skill collects/validates OAS and breaking changes — it does not replace SPEC-API.
-
-## playwright-cli — browser automation CLI (snapshots, refs, commands)
-
-Automate browser interactions, test web pages and work with Playwright tests.
-
-## qa-check-tc — QA utility
-
-Self-check тест-кейса (TC) на полноту покрытия и качество перед передачей на review. Использовать когда просят "проверь TC-NNN", "готов ли этот тест-кейс к ревью"
-
-## sh-traceability — the requirements-traceability model (parent, DoR, RTM statuses)
-
-Трассировка — универсальная модель: цепочки requirement→spec→TC→tests, поле parent, статусы RTM (для всех ролей); конкретика проекта — в профильном скиле
+- **Not for:** auditing an existing chain — `trace-audit`.
 
 ## sh-tracker — tracker discipline — free read, write only on explicit command
 
-Дисциплина работы с трекером задач — read свободно при живом MCP/API; write (create, update, comment, transition) только по явной команде. Применять при любом обращении к трекеру проекта (Kaiten, XTracker, Jira и др.)
+**Why:** an agent that files tickets on its own judgment floods the tracker — read is always safe, every write needs the user's explicit command.
 
+- **Input → output:** tracker MCP/API reads → information; explicit commands → create/update/comment/transition with reported results.
+
+- **Method:** the instance profile comes from the user (never guessed IDs), duplicate search before create, post-mutation reporting, the same rule for commits and pushes.
+
+- **When:** any session touch of a project tracker.
+
+- **Not for:** the bug-ticket content itself — `qa-bug-ticket-creator`.
+
+## qa-pytest-writer — pytest unit and integration tests for Python
+
+**Why:** converting test cases to code by hand drifts from the AC — the writer works from the case spec with the framework's patterns built in.
+
+- **Input → output:** test-case specifications or code → pytest code (fixtures, parametrize, markers, conftest).
+
+- **Method:** case-driven generation, marker/conftest conventions, parametrization over copy-paste.
+
+- **When:** Python test code is wanted.
+
+- **Not for:** browser E2E — `qa-playwright-py-writer`.
+
+## qa-playwright-py-writer — Playwright E2E tests for Python
+
+**Why:** E2E code from vague steps is flaky by construction — POM, stable locators and auto-wait patterns are the writer's defaults, not afterthoughts.
+
+- **Input → output:** test cases or a live record session → Playwright Python E2E code with POM and pytest-playwright wiring.
+
+- **Method:** Generate Mode from cases; optional Record Mode through the Playwright MCP (Generate needs no MCP).
+
+- **When:** browser E2E automation for Python is wanted.
+
+- **Not for:** unit/integration layers — `qa-pytest-writer`.
+
+## qa-accessibility-test-writer — accessibility tests for WCAG 2.2
+
+**Why:** accessibility coverage is skipped without a concrete recipe — the writer produces axe-core/Pa11y/Lighthouse checks per WCAG criterion.
+
+- **Input → output:** pages/components → accessibility test code (ARIA, keyboard, contrast, screen-reader support).
+
+- **When:** accessibility coverage is wanted.
+
+- **Not for:** the quality-attribute analysis itself — `qa-nfr-analyst`.
+
+## qa-security-test-writer — security tests from OWASP Top 10 and WSTG
+
+**Why:** security testing without a baseline misses the classic classes — the writer covers injection, XSS, CSRF, auth bypass and DAST from the catalog.
+
+- **Input → output:** the app surface → security test code (ZAP and custom scripts).
+
+- **When:** security test coverage is wanted.
+
+- **Not for:** hunting exploitable holes in shipped code — `bug-hunt`.
+
+## qa-visual-regression-writer — visual regression tests — screenshots and baselines
+
+**Why:** layout drift ships silently — baseline comparison catches what assertions do not.
+
+- **Input → output:** pages → visual regression tests (Playwright screenshots, Percy, BackstopJS) with baseline management.
+
+- **When:** screenshot/layout-drift coverage is wanted.
+
+- **Not for:** functional E2E flows — `qa-playwright-py-writer`.
+
+## qa-manual-test-designer — manual test cases and exploratory charters
+
+**Why:** manual coverage by intuition misses classes — specification-based techniques and risk prioritization make the case set defensible.
+
+- **Input → output:** a requirement/spec → manual cases and exploratory charters (`references/test-design-techniques.md` holds the technique catalog).
+
+- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions.
+
+- **When:** manual cases or charters are wanted.
+
+- **Not for:** executable automated coverage — `test-design`.
+
+## qa-testcase-from-ui — test cases from screenshots, mockups, Figma
+
+**Why:** when UI artifacts are the only source, cases get invented ad hoc — vision analysis derives scenarios from what the interface actually offers.
+
+- **Input → output:** screenshots/mockups/Figma exports → structured test cases (interactive elements, scenarios).
+
+- **When:** UI artifacts are the only source available.
+
+- **Not for:** generating test code — hand off to `qa-playwright-py-writer`.
+
+## qa-browser-data-collector — explore a live app through the Playwright MCP
+
+**Why:** designing cases against an unexplored app guesses — the collector captures structure, forms, validation and flows as a UI spec first.
+
+- **Input → output:** a live URL → a structured UI spec (pages, fields, endpoints, flows) feeding the case designers and code writers.
+
+- **Method:** autonomous exploration, accessibility snapshots, network capture; requires the Playwright MCP.
+
+- **When:** a live app must be explored before cases can be written.
+
+- **Not for:** running tests or mutating application data.
+
+## qa-verify-requirements — static verification of a requirements package
+
+**Why:** untestable requirements surface as test noise late — the static pass finds ambiguity, gaps, contradictions and missing traceability before any test is designed.
+
+- **Input → output:** a requirements package (BR/spec/external document) → the findings table with mandatory source citations + ready-for-test-design verdict.
+
+- **Method:** the defect types (ambiguity, incompleteness, inconsistency, untestable, missing trace), the reader checklist, the sufficiency pass, append-only rule for customer-exported sources.
+
+- **When:** requirements arrive and tests must be designed against them.
+
+- **Not for:** reviewing a test case — `qa-review-artifact`; accepting an implementation — `stand-acceptance`; authoring requirements — the analyst role.
+
+## qa-test-reviewer — code review for test code — with the merge verdict
+
+**Why:** test code rots faster than product code and nobody reviews it — the anti-pattern catalog and the hygiene pass keep the suite trustworthy.
+
+- **Input → output:** test files → a review report (smells, severities, before/after fixes) + the ready-for-merge verdict.
+
+- **Method:** structure, assertion quality, TC/AC correspondence, stability, the code-hygiene compact check (principles, secrets, linter, traceability markers).
+
+- **When:** test code needs a review.
+
+- **Not for:** product code — `code-review`.
+
+## qa-data-factory — realistic test data — fixtures, factories, faker seeds
+
+**Why:** hand-made test data hides edge shapes — factories and seeded generators make data consistent and reproducible.
+
+- **Input → output:** data requirements → fixtures, factory classes, seed scripts, cleanup utilities.
+
+- **When:** test data must be produced or refreshed.
+
+- **Not for:** generating the tests themselves — the writer skills.
+
+## qa-diagram-generator — Mermaid diagrams of 14 types — standalone or embedded
+
+**Why:** every skill redrawing diagram conventions produces inconsistent art — one service owns the patterns, others reference its files.
+
+- **Input → output:** a described structure → a Mermaid diagram (sequence, state, flowchart, and more).
+
+- **When:** a diagram is wanted — standalone or embedded by another skill.
+
+- **Not for:** interpreting what the diagram means — the calling skill's job.
+
+## qa-flaky-detector — flaky tests from CI history — four patterns
+
+**Why:** flakiness judged from one run guesses — the four-pattern classification (race, shared state, time dependence, external deps) over run history names it.
+
+- **Input → output:** CI history and execution data → flaky test list with pattern class and suggested fixes.
+
+- **When:** instability is suspected or the quarantine share grows.
+
+- **Not for:** the quarantine thresholds themselves — `qa-analyze-test-run`.
+
+## qa-test-healer — self-healing automation — run, debug, fix or fixme
+
+**Why:** broken automation rots unattended — the healer reproduces the failure, fixes selectors/assertions/waits, and marks the unfixable with an explanation.
+
+- **Input → output:** failing automation → fixed tests or honest `test.fixme()` markers.
+
+- **Method:** MCP debugging with a terminal fallback; never "fix" the product to make a test pass.
+
+- **When:** automation code is failing for tool reasons.
+
+- **Not for:** product bugs — the triage family; refactors — `refactor`.
+
+## qa-plan-creator — QA plans of ten types
+
+**Why:** a plan template invented per request drifts — the generator covers test, sprint, regression, release, UAT, performance, migration, onboarding and custom plans.
+
+- **Input → output:** the context and scope → a plan document of the chosen type.
+
+- **When:** a plan document is wanted.
+
+- **Not for:** executable case design — `test-design`; implementation planning — `implementation-plan`.
+
+## qa-environment-checker — environment readiness before a run
+
+**Why:** a suite run against a half-alive environment produces noise triage — check services, accounts, configs and tools first.
+
+- **Input → output:** the environment definition → a readiness verdict with gaps.
+
+- **When:** before a run or a suite on a new or long-idle environment.
+
+- **Not for:** bringing the environment up — the project's own tooling.
+
+## qa-bug-ticket-creator — bug tickets from test failures — file first, tracker on command
+
+**Why:** a raw traceback is not a ticket — expected/actual, reproduction, evidence and severity make the defect actionable for dev.
+
+- **Input → output:** a failure → a structured ticket file; the tracker/GitHub issue only on the user's explicit command (duplicate detection included).
+
+- **When:** a defect matures into a ticket.
+
+- **Not for:** the cluster card — `qa-fail-cluster`; tracker discipline — `sh-tracker`.
+
+## qa-changelog-analyzer — which tests a change needs — from the git diff
+
+**Why:** regression scope chosen by memory misses files — the diff and history map the change to add/update/run recommendations.
+
+- **Input → output:** a commit range → add/update/run suggestions with a must-run list.
+
+- **When:** a change needs a regression-scope recommendation.
+
+- **Not for:** filing the follow-ups — route them through `qa-test-run-triage`.
+
+## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
+
+**Why:** an informal API contract breaks clients silently — the curator turns endpoints, swagger, traffic or interviews into one validated, versioned OAS.
+
+- **Input → output:** endpoint sources → an OpenAPI 3.x spec, examples, versioning rules, a breaking-change report.
+
+- **When:** an API contract must be formalized, validated, or versioned.
+
+- **Not for:** the project's own spec-authoring process — follow it; API test code — the writer skills.
+
+## qa-nfr-analyst — NFR criteria per ISO/IEC 25010 — measurable, testable
+
+**Why:** "fast" and "secure" are not testable — the 25010 characteristics turn expectations into criteria with measurement methods and thresholds.
+
+- **Input → output:** stakeholder expectations → an NFR specification (criteria, measurement, targets, environment), WCAG and OWASP-WSTG baselines, SLA templates.
+
+- **When:** non-functional quality characteristics need testable criteria.
+
+- **Not for:** inventing requirements — gaps become questions to the owner; running the load tests or scans.
