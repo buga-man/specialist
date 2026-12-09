@@ -5,7 +5,7 @@ Release history of the specialist corpus, newest first. Versions and dates come 
 ## [0.57.0] — 2026-12-09
 
 - The report contract v2 (`skills/code-review/references/report-contract.md`): one skeleton for every document the corpus writes — five slots (identity → summary → body → status → memory), the document classes R/S/P/D/G, and the Report core (`Summary / Findings / Verdict / Next actions`) with the two domain zones; eleven skills mirror the contract, guarded by compliance.
-- The corpus gate `reportCoreFindings`: every Report-class skill pins the core marker in its SKILL.md; 25 reporters re-slotted — the review family's ten file reporters, eight qa reporters, seven chat reporters.
+- The corpus gates `reportCoreFindings` + `reportCoreStructureFindings`: every Report-class skill pins the core marker in its SKILL.md, and its surface (SKILL.md + references) must prescribe the four core sections in the contract's order; 25 reporters re-slotted — the review family's ten file reporters, eight qa reporters, seven chat reporters.
 - The verdict vocabulary stays per-scale: role-qa's registry keeps its "scales stay separate" rule, and a `## Verdict` names its scale (🔴🟡🔵, Critical/High/Medium/Low, READY/NOT READY, Breaking/Non-breaking — unchanged).
 - Record-, plan- and spec-class qa skills name their skeleton slots; dispatch's artifact map gains `docs/audits/` and `docs/not-adopted.md`; CODESTYLE §13 gains the one-skeleton doctrine.
 - The A/B record: root-cause and qa-test-reviewer clean-room pairs — the new text produces the core in order where the old text produced free-form sections; the domain specifics survive.

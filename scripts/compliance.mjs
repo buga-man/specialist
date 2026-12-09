@@ -712,6 +712,50 @@ export function reportCoreFindings(files) {
   return findings;
 }
 
+/** Micro-reporters (REPORT_CORE_MICRO_REPORTERS): their exits run the core's
+ *  collapsed rendering — two lines, Summary + Next actions (the report contract
+ *  v2's micro-report clause) — so the full four-section structure check does not
+ *  apply; the marker gate still does. */
+export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
+
+/** The marker proves a skill PINS the core; this gate proves the skill
+ *  PRESCRIBES it: across the skill's surface (SKILL.md plus its own
+ *  references/*.md — the templates may live in either), the four core sections
+ *  must appear as section headers or slot bullets (a `## Heading`, also inside
+ *  a fenced template, or a `- **Slot**` bullet) and in the contract's order —
+ *  Summary before Findings before Verdict before Next actions. A structure that
+ *  drifted back into per-skill templates fails here even with the marker
+ *  intact. `surfaces` — [{skill, text}] with the concatenated text; built in
+ *  main() from the corpus walk. Returns findings with skill identity. */
+export function reportCoreStructureFindings(surfaces) {
+  const findings = [];
+  const core = ["Summary", "Findings", "Verdict", "Next actions"];
+  const micro = new Set(REPORT_CORE_MICRO_REPORTERS);
+  const tokenRe = (t) =>
+    new RegExp(
+      "(^|\\n)\\s*(#{2,4}\\s+" + t + "(?=\\s*(?:[:.]|$))|[-*]\\s+\\*\\*" + t + "(\\s*[:.])?\\*\\*)",
+      "m",
+    );
+  for (const { skill, text } of surfaces) {
+    if (micro.has(skill)) continue;
+    const body = String(text ?? "").replace(/\r\n/g, "\n");
+    const pos = core.map((t) => body.search(tokenRe(t)));
+    if (pos.some((p) => p === -1)) {
+      const missing = core.filter((_, i) => pos[i] === -1);
+      findings.push(
+        `skills/${skill}: the report surface never prescribes the core section${missing.length > 1 ? "s" : ""} ${missing.join(", ")} as headers or slot bullets (the report contract v2)`,
+      );
+      continue;
+    }
+    if (!(pos[0] < pos[1] && pos[1] < pos[2] && pos[2] < pos[3])) {
+      findings.push(
+        `skills/${skill}: the core sections are prescribed out of order — Summary, Findings, Verdict, Next actions (the report contract v2)`,
+      );
+    }
+  }
+  return findings;
+}
+
 /** The reference mirrors ({mirrorRel, sourceRel, label}): a mirror is a derived
  *  artifact — the original's full text must stay contained in the copy, or the
  *  copy has silently drifted (compared newline-insensitively, like the roles
@@ -832,8 +876,22 @@ function main() {
   findings.push(...mirrorFindings(REAL_MIRRORS));
 
   // The report core — see reportCoreFindings: every Report-class skill pins the
-  // unified report core (the report contract v2) in its SKILL.md.
+  // unified report core (the report contract v2) in its SKILL.md; and see
+  // reportCoreStructureFindings: the skill's surface (SKILL.md + its references)
+  // must prescribe the four core sections, in the contract's order.
   findings.push(...reportCoreFindings(corpusFiles));
+  const coreSurfaces = [];
+  for (const name of REPORT_CORE_SKILLS) {
+    let text = read(join("skills", name, "SKILL.md"));
+    const refs = join(REPO_ROOT, "skills", name, "references");
+    if (existsSync(refs)) {
+      for (const entry of readdirSync(refs).sort()) {
+        if (entry.endsWith(".md")) text += "\n" + read(join("skills", name, "references", entry));
+      }
+    }
+    coreSurfaces.push({ skill: name, text });
+  }
+  findings.push(...reportCoreStructureFindings(coreSurfaces));
 
   // The vague-word contract between the two criteria scripts (see the function's
   // comment — the drift already happened once).

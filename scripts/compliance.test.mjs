@@ -27,7 +27,9 @@ import {
   descriptionHygieneFindings,
   donorSkeletonFindings,
   reportCoreFindings,
+  reportCoreStructureFindings,
   REPORT_CORE_MARKER,
+  REPORT_CORE_MICRO_REPORTERS,
   REPORT_CORE_SKILLS,
 } from "./compliance.mjs";
 import { knownSkills, roleNames } from "./roles.mjs";
@@ -294,6 +296,50 @@ test("reportCoreFindings: every registered Report-class skill pins the marker in
     skill: true,
   }));
   assert.deepEqual(reportCoreFindings(files), []);
+});
+
+test("reportCoreStructureFindings: ordered headers and slot bullets pass; missing and out-of-order cores are named; micro-reporters are exempt", () => {
+  const full = [
+    "- **Summary** — bluf\n- **Findings** — rows\n- **Verdict** — scale words\n- **Next actions** — routes\n",
+    "## Summary\n\n## Findings\n\n## Verdict: ready / needs work\n\n## Next actions\n",
+  ].map((text) => ({ skill: "qa-x", text }));
+  for (const surface of full) assert.deepEqual(reportCoreStructureFindings([surface]), []);
+
+  const missing = reportCoreStructureFindings([
+    { skill: "qa-x", text: "## Summary\n\n## Findings\n\nno verdict section\n" },
+  ]);
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /qa-x: the report surface never prescribes the core sections? Verdict, Next actions/);
+
+  const unordered = reportCoreStructureFindings([
+    { skill: "qa-x", text: "## Findings\n\n## Summary\n\n## Verdict\n\n## Next actions\n" },
+  ]);
+  assert.equal(unordered.length, 1);
+  assert.match(unordered[0], /out of order/);
+
+  // A prose mention is not a prescription — no header, no slot bullet.
+  const prose = reportCoreStructureFindings([
+    { skill: "qa-x", text: "the Verdict section names its scale\nand Findings come first\n## Next actions\n" },
+  ]);
+  assert.equal(prose.length, 1);
+
+  for (const name of REPORT_CORE_MICRO_REPORTERS) {
+    assert.deepEqual(reportCoreStructureFindings([{ skill: name, text: "two-line collapse only\n" }]), []);
+  }
+});
+
+test("reportCoreStructureFindings: every registered Report-class skill prescribes the ordered core on its real surface", () => {
+  const surfaces = REPORT_CORE_SKILLS.map((name) => {
+    let text = readFileSync(join("skills", name, "SKILL.md"), "utf8");
+    const refs = join("skills", name, "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs).sort()) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(join(refs, f), "utf8");
+      }
+    }
+    return { skill: name, text };
+  });
+  assert.deepEqual(reportCoreStructureFindings(surfaces), []);
 });
 
 test("wip guard: only a fix over a dirty skills/ is refused; --force and clean trees pass", () => {
