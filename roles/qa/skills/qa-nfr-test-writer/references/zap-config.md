@@ -1,6 +1,6 @@
 # OWASP ZAP Configuration
 
-Configuration guide for OWASP ZAP (Zed Attack Proxy) for DAST scanning. Use with qa-security-test-writer when generating ZAP automation configs.
+Configuration guide for OWASP ZAP (Zed Attack Proxy) for DAST scanning. Use with qa-nfr-test-writer when generating ZAP automation configs.
 
 ---
 

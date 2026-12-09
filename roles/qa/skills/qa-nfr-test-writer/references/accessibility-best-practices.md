@@ -1,6 +1,6 @@
 # Accessibility Testing Best Practices
 
-Best practices for automated and manual accessibility testing. Use with qa-accessibility-test-writer when generating tests and planning audits.
+Best practices for automated and manual accessibility testing. Use with qa-nfr-test-writer when generating tests and planning audits.
 
 ---
 

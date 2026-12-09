@@ -35,17 +35,21 @@ Flaky tests are identified by analyzing test execution history across multiple C
 
 ---
 
-## 2. Pass Rate Calculation
+## 2. Per-Test Pass Share Calculation
+
+The **per-test pass share** here is a different metric from the run-level pass
+rate of `qa-analyze-test-run` (`P/(P+F+E)` over one run): this one is per test,
+across runs.
 
 ### Formula
 
 ```
-pass_rate = passes / (passes + failures)
+pass_share = passes / (passes + failures)
 ```
 
-- **Flaky threshold:** `pass_rate < 1.0` and `pass_rate > 0` (i.e., at least one pass and one fail)
-- **Always failing:** `pass_rate = 0` → exclude from flaky report (treat as broken)
-- **Always passing:** `pass_rate = 1.0` → stable, not flaky
+- **Flaky threshold:** `pass_share < 1.0` and `pass_share > 0` (i.e., at least one pass and one fail)
+- **Always failing:** `pass_share = 0` → exclude from flaky report (treat as broken)
+- **Always passing:** `pass_share = 1.0` → stable, not flaky
 
 ### Minimum Runs
 

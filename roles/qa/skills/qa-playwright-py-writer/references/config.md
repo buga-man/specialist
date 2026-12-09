@@ -52,30 +52,9 @@ def authenticated_page(page: Page, base_url: str):
     return page
 ```
 
-## pytest.ini / pyproject.toml
+## Pytest configuration
 
-### Basic pytest.ini
-
-```ini
-[pytest]
-testpaths = tests
-addopts = -v --tb=short
-markers =
-    e2e: end-to-end browser tests
-    slow: slow tests
-```
-
-### pyproject.toml (Preferred)
-
-```toml
-[tool.pytest.ini_options]
-testpaths = ["tests", "e2e"]
-addopts = "-v --tb=short"
-markers = [
-    "e2e: end-to-end browser tests",
-    "slow: marks tests as slow",
-]
-```
+The generic pytest.ini / pyproject.toml setup (testpaths, addopts, markers) is taught by `qa-pytest-writer` (`references/config.md`) — configure the pytest layer there. Playwright-specific settings below.
 
 ### Async Mode (Optional)
 

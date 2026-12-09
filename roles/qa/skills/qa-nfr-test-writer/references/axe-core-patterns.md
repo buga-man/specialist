@@ -1,6 +1,6 @@
 # axe-core Integration Patterns
 
-Integration patterns for axe-core with Playwright, Cypress, and Jest. Use with qa-accessibility-test-writer when generating accessibility tests.
+Integration patterns for axe-core with Playwright, Cypress, and Jest. Use with qa-nfr-test-writer when generating accessibility tests.
 
 ---
 

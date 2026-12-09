@@ -1,6 +1,6 @@
 # Security Testing Best Practices
 
-Best practices for safe, effective security testing. Use with qa-security-test-writer when generating tests and configuring scans.
+Best practices for safe, effective security testing. Use with qa-nfr-test-writer when generating tests and configuring scans.
 
 ---
 

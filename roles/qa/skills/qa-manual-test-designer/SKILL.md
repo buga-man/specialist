@@ -1,24 +1,13 @@
 ---
 name: qa-manual-test-designer
-description: Design manual test cases and exploratory testing charters — specification-based techniques, risk-based prioritization, and persona-based approaches. Use when manual cases or charters are wanted; executable automated coverage belongs to test-design.
+description: Design manual test cases and exploratory testing charters — specification-based techniques, risk-based prioritization, and persona-based approaches. Use when manual cases or charters are wanted; the automated cases artifact belongs to test-design, and the test code belongs to the qa-*-writer skills.
 ---
 
-# QA Manual Test Designer
+# Manual test designer
 
 ## Purpose
 
 Design manual test cases and exploratory testing charters for human testers. Combines specification-based test models, risk-based prioritization, and persona-based testing to produce structured test case sets, exploratory session charters, and session report templates.
-
-## Trigger Phrases
-
-- "Design manual test cases for [feature]"
-- "Create exploratory testing charter" / "Exploratory charter for [area]"
-- "Manual test design from [spec/requirements]"
-- "Risk-based manual test prioritization"
-- "Persona-based test scenarios" / "Test as [Novice/Power User/Admin]"
-- "Session charter for [new feature/regression/security]"
-- "Manual test case set with decision tables"
-- "Exploratory session report template"
 
 ## Specification-Based Test Models
 

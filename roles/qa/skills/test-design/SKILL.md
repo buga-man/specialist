@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact — a scenario matrix (main / alternate / exception / regression), boundary values per data element, decision and state tables for formalization, and a grader type on every case (command / stand / manual / model). The artifact is the one contract three skills consume — spec-review walks it case by case, spec-implementation mines it for red tests, stand-acceptance runs its stand cases; root-cause's regression tests join the same registry. Use when the user asks to design test cases, write a test suite or a test plan from a spec, prepare acceptance material, or extend coverage after new criteria were accepted.
+description: Turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact — a scenario matrix (main / alternate / exception / regression), boundary values per data element, decision and state tables for formalization, and a grader type on every case (command / stand / manual / model). The artifact is the one contract three skills consume — spec-review walks it case by case, spec-implementation mines it for red tests, stand-acceptance runs its stand cases; root-cause's regression tests join the same registry. Use when the user asks to design test cases, write a test suite from a spec, prepare acceptance material, or extend coverage after new criteria were accepted; a QA plan document is qa-plan-creator.
 ---
 
 # Test design (the cases artifact)

@@ -18,8 +18,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-analyze-test-run`
 - `qa-test-run-triage`
 - `qa-fail-cluster`
-- `qa-update-ba-open-questions`
-- `qa-record-ba-answer`
+- `qa-requirement-questions`
 - `qa-failure-triage`
 - `qa-playwright-py-writer`
 - `qa-pytest-writer`
@@ -28,8 +27,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-flaky-detector`
 - `qa-test-healer`
 - `qa-test-reviewer`
-- `qa-accessibility-test-writer`
-- `qa-security-test-writer`
+- `qa-review-tc`
+- `qa-nfr-test-writer`
 - `qa-visual-regression-writer`
 - `qa-manual-test-designer`
 - `qa-testcase-from-ui`
@@ -39,10 +38,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-plan-creator`
 - `qa-environment-checker`
 - `qa-bug-ticket-creator`
-- `qa-review-artifact`
 - `qa-verify-requirements`
 - `qa-api-contract-curator`
-- `qa-check-tc`
 - `dispatch`
 - `bootstrap`
 - `scouts`

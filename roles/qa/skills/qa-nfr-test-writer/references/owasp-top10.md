@@ -1,8 +1,11 @@
 # OWASP Top 10 Test Scenarios and Example Code
 
-Test scenarios and example test code for each OWASP Top 10 (2021) category. Use with qa-security-test-writer for generating security tests.
+Test scenarios and example test code for each OWASP Top 10 (2021) category. Use with qa-nfr-test-writer for generating security tests.
 
 ---
+
+The WSTG criteria catalog (chapters 4.1–4.11, the minimum baseline set) — `qa-nfr-analyst` (`references/owasp-wstg-baseline.md`).
+
 
 ## A01: Broken Access Control
 

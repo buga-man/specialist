@@ -1,26 +1,13 @@
 ---
 name: qa-plan-creator
-description: Generate QA plans of ten types — test, sprint, regression, release, UAT, performance, migration, onboarding, and custom plans. Use when a plan document is wanted; executable case design belongs to test-design.
+description: Generate QA plans of ten types — test, sprint, regression, release, UAT, performance, migration, onboarding, introduction, and custom plans. Use when a plan document is wanted; executable case design belongs to test-design.
 ---
 
-# QA Plan Creator
+# QA plan creator
 
 ## Purpose
 
 Generate any type of QA planning document. Supports 10 plan types with consistent structure, Gantt timelines, and integration with other QA skills for accelerated onboarding and execution.
-
-## Trigger Phrases
-
-- "Create a test plan" / "Generate test plan for [project]"
-- "Sprint test plan" / "Sprint plan for [sprint N]"
-- "Regression plan" / "Regression testing plan"
-- "Release test plan" / "Release readiness plan"
-- "UAT plan" / "User acceptance testing plan"
-- "Performance test plan" / "Load test plan"
-- "Migration test plan" / "Data migration test plan"
-- "QA onboarding plan" / "Onboard new QA engineer"
-- "QA introduction plan" / "Project overview for QA"
-- "Custom plan from [description]"
 
 ## Plan Types
 
@@ -101,13 +88,11 @@ Auto-include Gantt timelines for all plans. Reference qa-diagram-generator:
 
 - [ ] Plan type matches user request
 - [ ] All 8 output sections present and populated
-- [ ] Scope clearly defines in/out boundaries
 - [ ] Objectives are measurable (SMART)
 - [ ] Schedule includes phases and milestones
 - [ ] Gantt diagram generated for timeline visualization
 - [ ] Risks have mitigations
 - [ ] Approval criteria are testable
-- [ ] References to other skills correct (onboarding/introduction plans)
 
 ## Troubleshooting
 
@@ -122,14 +107,7 @@ Auto-include Gantt timelines for all plans. Reference qa-diagram-generator:
 
 ## Reference Templates
 
-| Plan Type | Reference File |
-| --------- | -------------- |
-| Test Plan | `references/test-plan.md` |
-| Sprint Plan | `references/sprint-plan.md` |
-| Regression Plan | `references/regression-plan.md` |
-| Release Plan | `references/release-plan.md` |
-| UAT Plan | `references/uat-plan.md` |
-| Performance Plan | `references/performance-plan.md` |
-| Migration Plan | `references/migration-plan.md` |
-| Onboarding Plan | `references/onboarding-plan.md` |
-| Introduction Plan | `references/introduction-plan.md` |
+| Topic | Reference File |
+| ----- | -------------- |
+| The eight standard sections + the ISO 29119-3 master structure | `references/plan-skeleton.md` |
+| Per-type deltas (sprint, regression, release, UAT, performance, migration, onboarding, introduction, custom) | `references/plan-types.md` |

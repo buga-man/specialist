@@ -3,21 +3,11 @@ name: qa-environment-checker
 description: Verify test-environment readiness before execution — services, databases, required accounts, configurations, dependencies, and tool availability. Use before a run or a suite on a new or long-idle environment.
 ---
 
-# QA Environment Checker
+# Environment checker
 
 ## Purpose
 
 Verify that the test environment is ready for test execution. Checks service health, database connectivity, required accounts, configuration files, dependencies, and tool availability. Produces an environment readiness report with pass/fail per check, setup instructions for failures, and automated fix suggestions.
-
-## Trigger Phrases
-
-- "Check test environment" / "Environment readiness"
-- "Verify environment before tests" / "Pre-test environment check"
-- "Is my test env ready?" / "Environment validation"
-- "Check services, DB, config before running tests"
-- "Environment setup verification"
-- "Dependency check for tests"
-- "Health check for test environment"
 
 ## Checks Performed
 
@@ -94,25 +84,13 @@ See `references/health-checks.md` for service health patterns and `references/de
 
 ## Scope
 
-**Can do (autonomous):**
-- Check service health (HTTP requests to health endpoints)
-- Validate config files (syntax, required keys)
-- Verify tool availability (which, version commands)
-- Check env vars from .env (without exposing secrets)
-- Produce readiness report with fix suggestions
-- Reference health-checks and dependency-matrix
-
-**Cannot do (requires confirmation):**
-- Install dependencies or modify system (suggest only)
-- Create accounts or credentials
-- Run migrations (suggest commands only)
-- Modify production or shared environments
-
-**Will not do (out of scope):**
-- Execute actual tests (only verify environment)
-- Deploy or provision infrastructure
-- Access restricted systems without permission
-- Expose secrets in reports
+Can do: check service health, config files, tool availability, env vars, ports;
+produce the readiness report with fix suggestions. Requires confirmation:
+installing dependencies or modifying the system (suggest only), creating
+accounts or credentials, running migrations. Will not do: execute actual tests
+(only verify the environment), deploy or provision infrastructure, expose
+secrets in reports. Seeding the data after the DB check passes is
+`qa-data-factory`.
 
 ## References
 
@@ -125,10 +103,8 @@ See `references/health-checks.md` for service health patterns and `references/de
 
 - [ ] All relevant checks run per test type (see dependency-matrix)
 - [ ] Report includes pass/fail and fix suggestions for failures
-- [ ] No secrets exposed in report output
 - [ ] Setup instructions are actionable (commands, steps)
 - [ ] Skip reason documented when check skipped
-- [ ] References to health-checks and dependency-matrix correct
 
 ## Troubleshooting
 

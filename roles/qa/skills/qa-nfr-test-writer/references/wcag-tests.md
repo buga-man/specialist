@@ -1,14 +1,12 @@
 # WCAG 2.2 Test Scenarios per Success Criteria
 
-Test scenarios and code examples for WCAG 2.2 success criteria. Use with qa-accessibility-test-writer when generating accessibility tests.
+Test scenarios and code examples for WCAG 2.2 success criteria. The per-criterion checkpoint definitions are owned by `qa-nfr-analyst` (`references/wcag-checklist.md`) — this file carries the executable scenarios only.
 
 ---
 
 ## Principle 1: Perceivable
 
 ### 1.1.1 Non-text Content (Level A)
-
-**Checkpoint:** All images have alt text; decorative images use `alt=""` or `aria-hidden`.
 
 ```typescript
 // Playwright + @axe-core/playwright
@@ -28,8 +26,6 @@ test('images have appropriate alt text', async ({ page }) => {
 
 ### 1.3.1 Info and Relationships (Level A)
 
-**Checkpoint:** Structure conveyed via markup (headings, lists, tables, form labels).
-
 ```typescript
 // Cypress + cypress-axe
 it('has semantic structure', () => {
@@ -40,8 +36,6 @@ it('has semantic structure', () => {
 ```
 
 ### 1.4.3 Contrast (Minimum) (Level AA)
-
-**Checkpoint:** Text contrast ratio ≥ 4.5:1 (normal), 3:1 (large).
 
 ```typescript
 // axe-core checks color-contrast automatically
@@ -59,8 +53,6 @@ test('meets color contrast requirements', async ({ page }) => {
 
 ### 1.4.4 Resize Text (Level A)
 
-**Checkpoint:** Text can be resized to 200% without loss of content/function.
-
 ```typescript
 // Playwright: simulate zoom
 test('text resizable to 200%', async ({ page }) => {
@@ -76,8 +68,6 @@ test('text resizable to 200%', async ({ page }) => {
 
 ### 1.4.10 Reflow (Level AA)
 
-**Checkpoint:** Content reflows at 320px width without horizontal scroll.
-
 ```typescript
 test('no horizontal scroll at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -89,8 +79,6 @@ test('no horizontal scroll at 320px', async ({ page }) => {
 ```
 
 ### 1.4.13 Content on Hover or Focus (Level AA)
-
-**Checkpoint:** Dismissible, hoverable, persistent on pointer hover/focus.
 
 ```typescript
 test('hover/focus content is dismissible', async ({ page }) => {
@@ -109,8 +97,6 @@ test('hover/focus content is dismissible', async ({ page }) => {
 
 ### 2.1.1 Keyboard (Level A)
 
-**Checkpoint:** All functionality available via keyboard.
-
 ```typescript
 test('modal can be closed with Escape', async ({ page }) => {
   await page.goto('/modal-demo');
@@ -123,8 +109,6 @@ test('modal can be closed with Escape', async ({ page }) => {
 ```
 
 ### 2.1.2 No Keyboard Trap (Level A)
-
-**Checkpoint:** Focus can be moved away from any component.
 
 ```typescript
 test('no keyboard trap in modal', async ({ page }) => {
@@ -143,8 +127,6 @@ test('no keyboard trap in modal', async ({ page }) => {
 
 ### 2.4.1 Bypass Blocks (Level A)
 
-**Checkpoint:** Skip link or landmark to bypass repeated content.
-
 ```typescript
 test('has skip link', async ({ page }) => {
   await page.goto('/');
@@ -157,8 +139,6 @@ test('has skip link', async ({ page }) => {
 ```
 
 ### 2.4.3 Focus Order (Level A)
-
-**Checkpoint:** Tab order is logical and meaningful.
 
 ```typescript
 test('focus order is logical', async ({ page }) => {
@@ -175,8 +155,6 @@ test('focus order is logical', async ({ page }) => {
 
 ### 2.4.7 Focus Visible (Level AA)
 
-**Checkpoint:** Keyboard focus indicator visible.
-
 ```typescript
 test('focus indicator visible', async ({ page }) => {
   await page.goto('/');
@@ -191,8 +169,6 @@ test('focus indicator visible', async ({ page }) => {
 ```
 
 ### 2.5.3 Label in Name (Level A)
-
-**Checkpoint:** Accessible name includes visible label text.
 
 ```typescript
 test('button accessible name matches visible text', async ({ page }) => {
@@ -211,8 +187,6 @@ test('button accessible name matches visible text', async ({ page }) => {
 
 ### 3.1.1 Language of Page (Level A)
 
-**Checkpoint:** Page has `lang` attribute.
-
 ```typescript
 test('page has lang attribute', async ({ page }) => {
   await page.goto('/');
@@ -222,8 +196,6 @@ test('page has lang attribute', async ({ page }) => {
 ```
 
 ### 3.3.1 Error Identification (Level A)
-
-**Checkpoint:** Input errors identified and described in text.
 
 ```typescript
 test('form errors are announced', async ({ page }) => {
@@ -237,8 +209,6 @@ test('form errors are announced', async ({ page }) => {
 ```
 
 ### 3.3.2 Labels or Instructions (Level A)
-
-**Checkpoint:** Labels/instructions provided for user input.
 
 ```typescript
 // Cypress + cypress-axe: axe-core checks label, label-title-only, etc.
@@ -255,8 +225,6 @@ it('form inputs have labels', () => {
 
 ### 4.1.1 Parsing (Level A)
 
-**Checkpoint:** Markup validates; no duplicate IDs.
-
 ```typescript
 test('no duplicate IDs', async ({ page }) => {
   await page.goto('/');
@@ -271,8 +239,6 @@ test('no duplicate IDs', async ({ page }) => {
 ```
 
 ### 4.1.2 Name, Role, Value (Level A)
-
-**Checkpoint:** UI components have accessible name, role, value.
 
 ```typescript
 // axe-core checks aria-valid-attr, aria-required-attr, etc.
@@ -289,8 +255,6 @@ test('components have name, role, value', async ({ page }) => {
 ```
 
 ### 4.1.3 Status Messages (Level AA)
-
-**Checkpoint:** Status messages identified via role or live region.
 
 ```typescript
 test('status messages use live region', async ({ page }) => {

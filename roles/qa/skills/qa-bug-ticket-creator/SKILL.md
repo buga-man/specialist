@@ -3,7 +3,7 @@ name: qa-bug-ticket-creator
 description: Generate structured bug reports from test failures — expected/actual, reproduction steps, evidence, severity and priority — and create the tracker or GitHub issue only on the user's explicit command, with duplicate detection. Use when a defect matures into a ticket; the cluster card comes first (qa-fail-cluster).
 ---
 
-# QA Bug Ticket Creator
+# Bug ticket creator
 
 ## Purpose
 
@@ -65,15 +65,6 @@ The ticket file comes first; the tracker write (an issue, a task) happens only o
 user's explicit command — the discipline of `sh-tracker`. A linked verification task
 (QA re-test) is proposed in the ticket, not auto-created.
 
-## Trigger Phrases
-
-- "Create bug report from [test failure / JUnit output / error log]"
-- "File a GitHub issue for this failure"
-- "Generate bug ticket from Playwright/pytest/Jest failure"
-- "Incident report for [defect description]"
-- "Check for duplicate before creating bug"
-- "Bug report with severity and priority"
-
 ## Workflow
 
 1. **Input** — Test failure (JUnit, Playwright, pytest output), manual description, or error log
@@ -92,32 +83,17 @@ user's explicit command — the discipline of `sh-tracker`. A linked verificatio
 
 ## Scope
 
-**Can do (autonomous):**
-- Parse test failures from JUnit XML, Playwright JSON, pytest output, or free-text description
-- Generate structured bug reports per template
-- Search GitHub for duplicate issues before creating
-- Create GitHub Issues with full body, labels, milestones
-- Assign severity/priority per `references/severity-guide.md`
-- Propose linked fix tasks when requested
-
-**Cannot do (requires confirmation):**
-- Create issues in repos without write access
-- Override user-specified severity/priority
-- Assign assignees without configured mapping
-
-**Will not do (out of scope):**
-- Modify production code or test code
-- Close or resolve issues (user/stakeholder responsibility)
-- Create issues in Jira/Linear/Azure DevOps (future adapter; use references)
+Can do: parse failures, generate the structured report per template, search for
+duplicates, create the GitHub issue with labels/milestones, assign severity per
+the severity guide. Requires confirmation: issues in repos without write access;
+overriding user-specified severity. Will not do: modify code, close or resolve
+issues, tracker writes without the explicit command (`sh-tracker`).
 
 ## Quality Checklist
 
 - [ ] Bug report includes all template fields (title, expected/actual, steps, environment, evidence)
 - [ ] Severity and priority assigned per `references/severity-guide.md`
 - [ ] Duplicate search performed before creating new issue
-- [ ] GitHub Issue body formatted for readability (headers, code blocks, lists)
-- [ ] Labels and component correctly mapped
-- [ ] No hardcoded secrets; repo/org from user input or env
 - [ ] ISO 29119-3 incident structure present where applicable
 
 ## Troubleshooting
