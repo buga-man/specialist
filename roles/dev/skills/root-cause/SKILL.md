@@ -117,10 +117,19 @@ a guess wearing a noun.
 
 ## 6. Report
 
-- The triage class first (product defect / wrong test / environment-data mismatch /
-  spec mismatch) — the reader's first question is "what kind of failure was this?".
-- Root cause in one sentence; the fix in one sentence; the regression test by name; the
-  hypothesis that turned out correct stated explicitly — the next debugger starts from
-  it, not from the ranked list.
-- Same-cause call sites checked (list them), and anything left suspicious nearby.
-- Risky fix (shared core, data, security) → send it through spec-review in a fresh session (the qa role; if it is not installed, a fresh review session before merge).
+Chat-only, and it runs the report core (the report contract v2,
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — the triage class first (product defect / wrong test / environment-data
+  mismatch / spec mismatch) — the reader's first question is "what kind of failure was
+  this?"; then root cause in one sentence and the fix in one sentence.
+- **Findings** — the evidence: the hypothesis that turned out correct stated explicitly
+  (the next debugger starts from it, not from the ranked list), same-cause call sites
+  checked (list them), and anything left suspicious nearby.
+- **Verdict** — no scale: the terminal fact is the fixed statement with the regression
+  test by name.
+- **Next actions** — the regression test to add; a risky fix (shared core, data,
+  security) → send it through spec-review in a fresh session (the qa role; if it is not
+  installed, a fresh review session before merge).

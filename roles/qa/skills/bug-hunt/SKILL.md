@@ -90,39 +90,54 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
 
 ## 4. Findings and report
 
+Report core: Summary / Findings / Verdict / Next actions.
+
 - Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`, next to the
   specs of the feature.
-- Findings live in a table — one row per finding: `location | class | severity |
-  scenario` — classes from the checklists above (boundaries, off-by-one, error paths,
-  concurrency, resources, invariants, time, injection, authz, secrets, surface,
-  dependencies), so the next hunt and tech-writer's report card can count them.
-- Every finding: location (`file:line`), the scenario that triggers it, severity.
-  - Bugs: a reproduction sketch — concrete inputs, observed vs expected outcome.
-  - Security: an exploitation sketch — who can send what, and what it yields.
-  - Severity: **critical** / **high** / **medium** / **low** — impact × plausibility.
-  - **Fix criteria**: what observation proves the bug fixed — the dev role's acceptance
-    check, written so the fixer needs no further conversation to know they are done
-    ("the retry dialog appears at most once per failure", not "fix the dialog").
-- **No scenario, no finding**: a suspicious pattern without a way to trigger it is a
-  note, never a finding.
-- The findings table follows the **report contract** (`references/report-contract.md`):
-  the 50-row cap with its overflow line, dedup on filing (the key is the trigger
-  scenario), the re-verification trio and its `Re-verified:` header, the `Recurring:`
-  review-memory line, and the source-kind rule — the blocks the `*-audit` and
-  `*-quality` reports carry verbatim while they re-verify each other.
+- The sections, in the report contract's fixed order (`references/report-contract.md`):
+  - `## Summary` — the BLUF: what was hunted (the target) and the outcome in the
+    verdict words below, then the session charter's scope line (in / out, time-box).
+  - **Context zone — the threat sketch and the session charter** (§1): the assets
+    the target guards, who can reach each, the mission, the scope boundary, the
+    time-box spent.
+  - `## Findings` — the table, one row per finding: `location | class | severity |
+    scenario` — classes from the checklists above (boundaries, off-by-one, error paths,
+    concurrency, resources, invariants, time, injection, authz, secrets, surface,
+    dependencies), so the next hunt and tech-writer's report card can count them.
+    When a previous `*-audit` report exists, the `Re-verified: N closed, M not
+    closed, K regressions` line opens the section. Every finding: location
+    (`file:line`), the scenario that triggers it, severity.
+    - Bugs: a reproduction sketch — concrete inputs, observed vs expected outcome.
+    - Security: an exploitation sketch — who can send what, and what it yields.
+    - Severity: **critical** / **high** / **medium** / **low** — impact × plausibility.
+    - **Fix criteria**: what observation proves the bug fixed — the dev role's acceptance
+      check, written so the fixer needs no further conversation to know they are done
+      ("the retry dialog appears at most once per failure", not "fix the dialog").
+    - **No scenario, no finding**: a suspicious pattern without a way to trigger it is a
+      note, never a finding.
+    The table follows the **report contract**: the 50-row cap with its overflow line,
+    dedup on filing (the key is the trigger scenario), the re-verification trio and
+    its `Re-verified:` header, and the source-kind rule — the blocks the `*-audit`
+    and `*-quality` reports carry verbatim while they re-verify each other.
+  - `## Verdict` — the outcome in the scale's words: **no findings** / **findings
+    listed** / **exploitable — fix before merge**. The loop's terminal marker lands
+    here: a re-hunt that yields no findings is terminal — `Converged: hunt N` closes
+    the loop within the agreed budget, no filler findings to look busy and no silent
+    extra pass. Until then every report names what is left and the budget line rules.
+  - `## Next actions` — fixes go back into the plan (or root-cause — the dev role, if
+    installed — for a single confirmed bug); this skill does not fix. Empty is
+    written `Next actions: none`, never omitted.
+  - `## Set aside` — the leads and suspicious patterns dropped without a trigger
+    scenario, one line of why each (the §1 rule for analyzer leads); nothing dies
+    silently in the hunter's head.
+  - The report ends with the `Recurring:` review-memory line (`Recurring: none` when
+    empty) — the contract owns it.
 - Critical security findings are reported to the user immediately, not only in the file.
 - The report never contains live secret values — a finding names the secret's location,
   not its content.
 - A two-line **debrief** closes it: what the charter got right or wrong, and where a
   follow-up hunt should aim first — the next hunter inherits the aim, not just the
   findings.
-- Outcome: **no findings** / **findings listed** / **exploitable — fix before merge**.
-- **The hunt loop converges or says so**: a re-hunt that yields no findings is
-  terminal — `Converged: hunt N` closes the loop within the agreed budget, no
-  filler findings to look busy and no silent extra pass. Until then every report
-  names what is left and the budget line rules.
-- Fixes go back into the plan (or root-cause — the dev role, if installed — for a single
-  confirmed bug); this skill does not fix.
 
 ## Parallel hunters (scouts — by explicit permission)
 

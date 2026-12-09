@@ -22,24 +22,26 @@ rule; do not generalize it to other projects.
 
 ## The acceptance report
 
-Each acceptance check lands as one line — **PASS / FAIL + evidence**: the command, URL,
-or artifact and what exactly was observed (output, status, row count, screenshot).
-"Works" without an observation is not a check.
+Chat-only, and it runs the report core (the report contract v2,
+`references/report-contract.md`):
 
-- Verdict — **READY / NOT READY** over all lines: one FAIL on a criterion is NOT READY,
-  unless the user explicitly accepted the risk — record that acceptance next to the line.
-- **Local green is not stand acceptance**: a passing pytest (the recipe's service tests)
-  or a green local build earns nothing here — only what was observed on the stand counts
-  toward the verdict.
-- What could not be checked is named with what is missing — an open item, never a silent PASS.
-- A defect observed on the stand is not debugged here — it routes to root-cause
-  (repro → red test → minimal fix); the report cites the observation and leaves the
-  fixing to that pass.
+Report core: Summary / Findings / Verdict / Next actions.
 
-## Next
-
-READY → merge is the user's call. A defect routes to `root-cause`; an open item
-goes back into the plan — never into silence.
+- **Summary** — what stand and build were accepted, the totals (checks passed, failed,
+  open), and the coverage line: what could not be checked is named with what is missing —
+  an open item, never a silent PASS.
+- **Findings** — each acceptance check is one line — **PASS / FAIL + evidence**: the
+  command, URL, or artifact and what exactly was observed (output, status, row count,
+  screenshot). "Works" without an observation is not a check.
+- **Verdict** — **READY / NOT READY** over all lines: one FAIL on a criterion is NOT
+  READY, unless the user explicitly accepted the risk — record that acceptance next to
+  the line. **Local green is not stand acceptance**: a passing pytest (the recipe's
+  service tests) or a green local build earns nothing here — only what was observed on
+  the stand counts toward the verdict.
+- **Next actions** — READY → merge is the user's call. A defect observed on the stand is
+  not debugged here — it routes to root-cause (repro → red test → minimal fix); the
+  report cites the observation and leaves the fixing to that pass. An open item goes
+  back into the plan — never into silence.
 
 ## Exploratory charters (a mode of this skill)
 

@@ -13,6 +13,11 @@ file, not a section in a shared registry. Question files live in
 answer protocols — `docs/qa/questions/answers/`. If the project keeps its own
 layout, the user names it once; record it in the session report.
 
+Question files, the registry rows, and the answer protocols are Record-class
+documents in the report contract v2 (`references/report-contract.md`):
+identity → Summary → body → status/result — the question's status frontmatter,
+the protocol's recorded decision.
+
 ## When to file
 
 The `qa-failure-triage` gate ("is this a requirements question?"). Do **not** file:

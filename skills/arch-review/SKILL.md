@@ -55,33 +55,54 @@ before Task 1; a **small** spec runs the contract-and-decisions rows only; a
 
 ## Findings, not verdicts
 
-- Every finding carries: what diverges, from which spec section or ADR, the trigger
-  scenario, and the cheapest way back into conformance.
-- Findings live in a table — `location | class | severity | source` — severity on the
-  review scale (blocker / worth fixing / note): a violated Invariant or a renegotiated
-  contract is a blocker, the rest by their hurt. The table follows the **report
-  contract** (`references/report-contract.md`): the 50-row cap with its overflow
-  line, dedup on filing (the key is the divergence), the re-verification trio and
-  its `Re-verified:` header, the `Recurring:` memory line — the same blocks the
-  `-quality` and `-audit` reports carry while they re-verify each other.
-- **The walk converges or says so**: a re-walk of a fixed plan or branch that adds
-  no findings is terminal — `Converged: walk N` in the header; filler findings to
-  look busy have stopped the review. Until then every report names what is open.
+The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — `<topic>` is the
+business spec's topic slug, the same slug every artifact of the feature carries, so
+the chain's one glob (`ls docs/specs/*<topic>*`) finds this report too. The `-arch`
+suffix keeps plan-context from reading it as a repo spec — the location inside
+`docs/specs/` is deliberate. qa consumes it with the diff; dev consumes the fixes.
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- The sections, in the report contract's fixed order (`references/report-contract.md`):
+  - `## Summary` — the BLUF: what was walked (the plan or the branch, against which
+    spec and corpus) and how it came out, named in the severity scale below. When an
+    earlier `-arch` report for the same plan exists, the **verdict deltas** against
+    it open the Summary — the deltas are prominent; the old report is an input to
+    supersede, never to trust.
+  - **Context zone — the walks**: the contract-by-contract walk and the promotion
+    walk (the passes above), each contract and decision with its check result, so
+    every finding is traceable to the walk that produced it.
+  - `## Findings` — the table, `location | class | severity | source` — severity on
+    the review scale (blocker / worth fixing / note): a violated Invariant or a
+    renegotiated contract is a blocker, the rest by their hurt. Every finding
+    carries: what diverges, from which spec section or ADR, the trigger scenario,
+    and the cheapest way back into conformance — the route rides in the row. When
+    the earlier `-arch` report's findings are carried, the
+    `Re-verified: N closed, M not closed, K regressions` line opens the section —
+    its findings re-verify like any claim. The table follows the **report
+    contract**: the 50-row cap with its overflow line, dedup on filing (the key is
+    the divergence), the re-verification trio, the `Recurring:` memory line — the
+    same blocks the `-quality` and `-audit` reports carry while they re-verify each
+    other.
+  - `## Verdict` — names the scale (blocker / worth fixing / note) and states the
+    outcome in its words. The walk's terminal marker lands here: a re-walk of a
+    fixed plan or branch that adds no findings is terminal — `Converged: walk N`;
+    filler findings to look busy have stopped the review. Until then every report
+    names what is open. **No merge verdict**: asked for a yes/no ("may we build?"),
+    the report answers with its findings and the conformance risks that remain —
+    the go/no-go itself is named as qa's and the user's, never claimed here.
+  - `## Next actions` — findings go to dev for fixes or fold into qa's acceptance
+    run; the records the findings name go to `adr`; a plan-level finding list
+    returns to `implementation-plan` for restatement before any task executes.
+    Empty is written `Next actions: none`, never omitted.
+  - `## Set aside` (when something was declined) — the divergences considered and
+    not raised, one line each with the reason.
+  - The report ends with the `Recurring:` review-memory line (`Recurring: none`
+    when empty) — the contract owns it.
 - Load-bearing findings get an adversarial pass: a fresh scout tries to refute each
   critical one before it ships (see the `scouts` skill; with no grant, re-derive the finding's case
   from its cited evidence once and mark it `unrefuted` — honest labeling beats a quiet
   skip).
-- Asked for a yes/no ("may we build?"), the report answers with its findings and the
-  conformance risks that remain — the go/no-go itself is named as qa's and the user's,
-  never claimed here.
-- An earlier `-arch` report for the same plan is an input to supersede, never to trust:
-  its findings re-verify like any claim, and the new report opens with its verdict
-  deltas against it.
-- The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — `<topic>` is the
-  business spec's topic slug, the same slug every artifact of the feature carries, so
-  the chain's one glob (`ls docs/specs/*<topic>*`) finds this report too. The `-arch`
-  suffix keeps plan-context from reading it as a repo spec — the location inside
-  `docs/specs/` is deliberate. qa consumes it with the diff; dev consumes the fixes.
 
 ## Boundaries
 

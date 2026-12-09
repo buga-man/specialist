@@ -607,7 +607,154 @@ export const REAL_MIRRORS = [
     sourceRel: "skills/code-review/references/report-contract.md",
     label: "report-contract",
   },
+  {
+    mirrorRel: "skills/spec-review/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/trace-audit/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/defect-triage/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/test-analysis/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/retro/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/tech-writer/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/qa-analyze-test-run/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/qa-environment-checker/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
 ];
+
+/** The report-class registry and the core marker (the report contract v2,
+ *  `skills/code-review/references/report-contract.md`): every skill whose output
+ *  is a Report-class artifact — a findings-or-verdict report, in a file or in
+ *  chat — pins the unified report core in its SKILL.md with the marker line, the
+ *  machine-checkable proof the skeleton did not drift back into per-skill
+ *  templates. A skill that writes its report to a FILE also joins REAL_MIRRORS
+ *  (chat reporters carry the core inline, no mirror). Sorted plain data; main()
+ *  does the walking. */
+export const REPORT_CORE_SKILLS = [
+  "arch-review",
+  "bootstrap",
+  "bug-hunt",
+  "code-review",
+  "defect-triage",
+  "docs-sanity",
+  "lazy",
+  "qa-analyze-test-run",
+  "qa-api-contract-curator",
+  "qa-changelog-analyzer",
+  "qa-environment-checker",
+  "qa-flaky-detector",
+  "qa-review-tc",
+  "qa-test-reviewer",
+  "qa-verify-requirements",
+  "refactor",
+  "retro",
+  "root-cause",
+  "scouts",
+  "spec-implementation",
+  "spec-review",
+  "stand-acceptance",
+  "tech-writer",
+  "test-analysis",
+  "trace-audit",
+];
+
+export const REPORT_CORE_MARKER =
+  "Report core: Summary / Findings / Verdict / Next actions.";
+
+/** The report core is pinned: every Report-class SKILL.md (REPORT_CORE_SKILLS)
+ *  carries the marker line (REPORT_CORE_MARKER) — a skill missing it either
+ *  stopped prescribing the unified core or never followed it; both are findings.
+ *  `files` — [{rel, text, skill}] (skill=true for SKILL.md). Returns findings
+ *  with file identity. */
+export function reportCoreFindings(files) {
+  const findings = [];
+  const reportSkills = new Set(REPORT_CORE_SKILLS);
+  for (const { rel, text, skill } of files) {
+    if (!skill) continue;
+    const name = rel.split("/")[1];
+    if (!reportSkills.has(name)) continue;
+    const has = String(text ?? "")
+      .split(/\r?\n/)
+      .some((l) => l.includes(REPORT_CORE_MARKER));
+    if (!has) {
+      findings.push(
+        `${rel}: no report-core marker — a Report-class skill pins "${REPORT_CORE_MARKER}" (the report contract v2)`,
+      );
+    }
+  }
+  return findings;
+}
+
+/** Micro-reporters (REPORT_CORE_MICRO_REPORTERS): their exits run the core's
+ *  collapsed rendering — two lines, Summary + Next actions (the report contract
+ *  v2's micro-report clause) — so the full four-section structure check does not
+ *  apply; the marker gate still does. */
+export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
+
+/** The marker proves a skill PINS the core; this gate proves the skill
+ *  PRESCRIBES it: across the skill's surface (SKILL.md plus its own
+ *  references/*.md — the templates may live in either), the four core sections
+ *  must appear as section headers or slot bullets (a `## Heading`, also inside
+ *  a fenced template, or a `- **Slot**` bullet) and in the contract's order —
+ *  Summary before Findings before Verdict before Next actions. A structure that
+ *  drifted back into per-skill templates fails here even with the marker
+ *  intact. `surfaces` — [{skill, text}] with the concatenated text; built in
+ *  main() from the corpus walk. Returns findings with skill identity. */
+export function reportCoreStructureFindings(surfaces) {
+  const findings = [];
+  const core = ["Summary", "Findings", "Verdict", "Next actions"];
+  const micro = new Set(REPORT_CORE_MICRO_REPORTERS);
+  const tokenRe = (t) =>
+    new RegExp(
+      "(^|\\n)\\s*(#{2,4}\\s+" + t + "(?=\\s*(?:[:.]|$))|[-*]\\s+\\*\\*" + t + "(\\s*[:.])?\\*\\*)",
+      "m",
+    );
+  for (const { skill, text } of surfaces) {
+    if (micro.has(skill)) continue;
+    const body = String(text ?? "").replace(/\r\n/g, "\n");
+    const pos = core.map((t) => body.search(tokenRe(t)));
+    if (pos.some((p) => p === -1)) {
+      const missing = core.filter((_, i) => pos[i] === -1);
+      findings.push(
+        `skills/${skill}: the report surface never prescribes the core section${missing.length > 1 ? "s" : ""} ${missing.join(", ")} as headers or slot bullets (the report contract v2)`,
+      );
+      continue;
+    }
+    if (!(pos[0] < pos[1] && pos[1] < pos[2] && pos[2] < pos[3])) {
+      findings.push(
+        `skills/${skill}: the core sections are prescribed out of order — Summary, Findings, Verdict, Next actions (the report contract v2)`,
+      );
+    }
+  }
+  return findings;
+}
 
 /** The reference mirrors ({mirrorRel, sourceRel, label}): a mirror is a derived
  *  artifact — the original's full text must stay contained in the copy, or the
@@ -727,6 +874,24 @@ function main() {
   // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
   // that regenerates the roles trees reads the same list.
   findings.push(...mirrorFindings(REAL_MIRRORS));
+
+  // The report core — see reportCoreFindings: every Report-class skill pins the
+  // unified report core (the report contract v2) in its SKILL.md; and see
+  // reportCoreStructureFindings: the skill's surface (SKILL.md + its references)
+  // must prescribe the four core sections, in the contract's order.
+  findings.push(...reportCoreFindings(corpusFiles));
+  const coreSurfaces = [];
+  for (const name of REPORT_CORE_SKILLS) {
+    let text = read(join("skills", name, "SKILL.md"));
+    const refs = join(REPO_ROOT, "skills", name, "references");
+    if (existsSync(refs)) {
+      for (const entry of readdirSync(refs).sort()) {
+        if (entry.endsWith(".md")) text += "\n" + read(join("skills", name, "references", entry));
+      }
+    }
+    coreSurfaces.push({ skill: name, text });
+  }
+  findings.push(...reportCoreStructureFindings(coreSurfaces));
 
   // The vague-word contract between the two criteria scripts (see the function's
   // comment — the drift already happened once).

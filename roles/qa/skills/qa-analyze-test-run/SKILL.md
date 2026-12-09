@@ -3,7 +3,7 @@ name: qa-analyze-test-run
 description: Analyze any test run — a full regression, one story, a bug fix, or a partial plan — into metrics and pass rate, run suitability, failure clusters by root cause, evidence grading, and the dated analysis report. Use when the user asks to analyze or triage a test run. One failure vs requirements is qa-failure-triage; placing the clusters afterwards is qa-test-run-triage.
 ---
 
-# Skill: qa-analyze-test-run
+# Run analysis triage
 
 Analyze a test run. The pipeline after "analyze this run" — steps 2–3 (the report and
 the placement) **must not be skipped**; steps 4–6 (traceability, coverage, the chat
@@ -50,5 +50,13 @@ Detailed rules — in the references of this skill (read before the correspondin
 - `references/triage-placement.md` — step 3 — the one-copy-of-status principle, the
   situation → action table, the completion gate of step 3;
 - `references/followup.md` — steps 4–6 — traceability, coverage confidence, the chat exit.
+
+The run report carries the report core (report contract v2 — the mirror in
+`references/report-contract.md` of this skill): `## Summary` → the slice and the
+clusters (context zone) → `## Findings` → `## Verdict` → the risks (impact zone) →
+`## Next actions` (+ optional `## Set aside`). The exact skeleton is in
+`references/run-report.md`.
+
+Report core: Summary / Findings / Verdict / Next actions.
 
 Steps 2–3 must not be skipped — a report without the placement is not triage.

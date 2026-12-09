@@ -131,20 +131,32 @@ A vague criterion does not get deleted — it gets a table:
 
 - Save as `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — a QA report, not a spec-chain link
   (it never closes a chain, so it stays out of docs/specs/).
-- Every finding is one of: **hole** (the unnamed case, as a question), **missed
-  criterion** (ready to paste — EARS shape, must/should, and a `Verify:` with a
-  grader type), **contradiction** (both sides quoted), **vague** (the proposed
-  decision table attached).
+- The report follows the report contract v2 (`references/report-contract.md`) — the
+  core sections in order, domain sections in the two zones only:
+  - **Summary** — the BLUF (what was probed, how it came out) plus the axis coverage
+    line: which axes were walked, which had nothing to find — silence per axis is
+    recorded, not assumed.
+  - **Findings** — the classed findings, location first. Every finding is one of:
+    **hole** (the unnamed case, as a question), **missed criterion** (ready to
+    paste — EARS shape, must/should, and a `Verify:` with a grader type),
+    **contradiction** (both sides quoted), **vague** (the proposed decision table
+    attached).
+  - **Verdict** — no scale: the report proposes, it does not pass sentence. The
+    terminal fact is the counts-by-class statement (holes / missed criteria /
+    contradictions / vague).
+  - **Next actions** — the proposed amendments and where they travel: to the owning
+    spec as **amendments the user approves** — this skill never edits a spec
+    silently.
+  - **Set aside** — candidates probed and dropped, one line each with the reason
+    (only when something was declined).
 - **Grader types** — every proposed `Verify:` names who decides:
   `Verify: command — <cmd> → <expected>` (deterministic; the default to aim for),
   `Verify: stand — <what is observed on the live stand>`,
   `Verify: manual — <who observes what>`,
   `Verify: model — <the judgment call>` (a last resort, marked honestly — a model
   grader never proves; it opines).
-- The report proposes, the analyst decides: findings travel to the owning spec as
-  **amendments the user approves** — this skill never edits a spec silently.
-- The report ends with counts by class and the axis coverage note (which axes were
-  walked, which had nothing to find — silence per axis is recorded, not assumed).
+
+Report core: Summary / Findings / Verdict / Next actions.
 
 ## Rules
 

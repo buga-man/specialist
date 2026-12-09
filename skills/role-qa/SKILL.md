@@ -75,7 +75,10 @@ commits and pushes the same).
 
 The scales deliberately stay separate — each grades a different axis, and the same word
 ("confirmed") means different things in different scales. Do not translate between them
-silently: name the scale when you carry a verdict across skills.
+silently: name the scale when you carry a verdict across skills. The report contract v2
+(`code-review`, `references/report-contract.md`) unifies the section skeleton, not this
+vocabulary: every report-class artifact carries the same core (`Summary / Findings /
+Verdict / Next actions`), and its `## Verdict` section names which scale it speaks in.
 
 Terms: **canon** — the requirement's behavior as the source of truth; **prototype** — a
 temporary implementation, never canon; **cluster card** — one cluster = one root = one

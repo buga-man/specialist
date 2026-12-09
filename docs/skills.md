@@ -79,6 +79,12 @@ out-of-role skills are then blocked until the user consents to a switch.
   Amendments section); changed intent — back to brainstorm.
 - **Evidence, not impressions.** Acceptance verdicts and audit findings cite a test, a place
   in the code, or observed behavior. "Looks fine" is not a verdict.
+- **One report skeleton.** Every report the system writes runs the same core —
+  `Summary / Findings / Verdict / Next actions` (+ optional `Set aside`, the `Recurring:`
+  memory line where the skill carries it) — under the report contract v2
+  (`skills/code-review/references/report-contract.md`, pinned by the compliance gate).
+  Domain sections live in two zones only; the verdict vocabulary stays per-scale (the
+  `role-qa` registry) — the skeleton unifies sections, not words.
 - **The reviewer does not fix, the writer does not edit silently** — role independence
   matters more than speed.
 - **Scouts by explicit permission.** Skills whose stages split into independent
@@ -438,7 +444,7 @@ broken until proven otherwise".
   accepted with notes / changes required; **the review loop converges or says so** —
   a re-review pass with zero failed criteria and zero actionable deviations is
   terminal (`Converged: pass N`), with nothing written to look busy.
-- **Cycle line:** the report opens with `Cycle: plan date → accepted date (N days)` —
+- **Cycle line:** the Summary closes with `Cycle: plan date → accepted date (N days)` —
   derived from the slug dates; no state stored (tech-writer's audit aggregates these
   into a cycle-times table).
 - **Scouts:** a wide spec's criterion walk (and the cases spine, TEST-ID by TEST-ID)
@@ -458,8 +464,8 @@ effort.
 - **Input → output:** diff (branch against base) + the code around each hunk +
   `CODESTYLE.md` where present + the spec chain's recorded decisions ("Decisions and
   rationale") where the feature has them → `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`
-- **Change map:** the report opens with the diff as three groups — **heart** /
-  **consequences** / **glue**, one sentence on why the heart is the heart, not a
+- **Change map:** the context zone after the Summary holds the diff as three groups —
+  **heart** / **consequences** / **glue**, one sentence on why the heart is the heart, not a
   file-by-file retelling — and closes it with the coverage line
   `Not reviewed: N — <files>` (`Not reviewed: none` when empty): every changed file
   is in the map, in the findings, or named as not reviewed; a reviewer quietly
@@ -606,7 +612,7 @@ finds five kinds of drift: undocumented (code without a spec), stale claim (a sp
 about the code), orphan amendment (an amendment never reached the manual), unowned feature
 (a feature with no spec at all), broken trace (`parent`/`children` metadata desynced along
 the chain). Each finding comes with file:line evidence and ready
-amendment text; it is applied only after approval, and the report ends with a
+amendment text; it is applied only after approval, and the impact zone carries the
 cycle-times table (per completed chain: plan date → review date in days, derived from
 the slug dates — a metric that costs no state). Mode 2 — **user manual**: a skeleton
 from the business specs (business cases → step-by-step how-tos), screenshots from the stand

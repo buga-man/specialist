@@ -42,14 +42,31 @@ Detailed patterns with code examples and fixes — `references/flaky-patterns.md
 4. **Classify** — map each flaky test to one or more of the 4 patterns (code scan +
    heuristics).
 5. **Suggest** — generate fix recommendations per pattern.
-6. **Output** — a flaky test report (per test: file:line, failure rate, runs,
-   classification, priority) and a prioritized fix list — High (high rate, critical
-   path, or easy fix), Medium, Low.
+6. **Output** — the flaky test report in chat (the report core — `The report` below)
+   and the prioritized fix list.
 
 Flakiness is measured across runs, never judged from one run (code changed between
 runs → "instability", not proven flakiness). The quarantine thresholds (per test and
 per suite) and their mechanics belong to `qa-analyze-test-run` — this skill flags
 the candidates.
+
+## The report
+
+Chat report, the report core (the report contract v2,
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — the sweep totals: runs analyzed, tests checked, the flaky count
+  (pass share < 100% over the N runs).
+- **Findings** — one row per flaky test: file:line, failure rate, runs, the
+  classification (one or more of the 4 patterns), the priority.
+- **Verdict** — the priority is the scale (High / Medium / Low): the verdict states
+  the top-priority fact and the totals — the worst offender with its failure rate,
+  and how many High / Medium / Low.
+- **Next actions** — the prioritized fix list — High first (high rate, critical
+  path, or easy fix), then Medium, then Low — routed to `qa-test-healer`; nothing
+  flaky — `Next actions: none`.
 
 ## Handoffs
 

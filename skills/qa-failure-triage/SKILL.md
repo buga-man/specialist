@@ -11,6 +11,10 @@ questions in `docs/qa/questions/`). On first triage work in a project, ask the u
 where its requirement sources live and whether it keeps its own artifact layout;
 record the answer in the session report, not in this skill.
 
+The records this skill writes — card updates, the closed question — are
+Record-class documents in the report contract v2 (`references/report-contract.md`):
+identity → Summary → body → status/result.
+
 The scales here and in `defect-triage` are deliberately different: this proof grade
 is about the evidence behind a requirements question; `defect-triage`'s confidence
 scale grades defect reproducibility at queue level, and its root-cause classes are

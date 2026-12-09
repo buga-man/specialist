@@ -84,22 +84,37 @@ threshold, environment (`spec-review`); this table only names what to ask for.
 - Produce the two-list verdict: **what QA can cover now** vs **what is blocked by a
   requirement defect**.
 
-The report format follows `qa-review-tc` (blockers / warnings / suggestions) —
-but the object is the requirements package, not a test case. Never edit the
+The report follows the report core like `qa-review-tc` — but the object is the
+requirements package, not a test case. Never edit the
 requirements without an explicit request; at most — a proposed diff in the chat.
 
 ## 6. The exit
 
-| ID | Defect type | Citation (file + section + source scenario) | Question / recommendation | Blocks test design? |
-|---|---|---|---|---|
+The report carries the report core (the report contract v2,
+`references/report-contract.md`) — the same skeleton as
+`qa-review-tc`, the object is the requirements package.
 
-The **Citation** column is mandatory — the top source file + section + the concrete
-source scenarios (+ the AC number where relevant) + the fragment
-(`qa-failure-triage`). A missing spec file is stated **in addition**; an empty
-citation or a chapter number without a scenario is a defect of the report itself.
-Questions enter the open-questions registry (`qa-requirement-questions`).
+Report core: Summary / Findings / Verdict / Next actions.
 
-Verdict: ready for test design / needs the requirement owner's rework.
+- **Summary** — the requirement set (path/IDs, the ID scheme, the mode) + the BLUF:
+  how many defects, which defect types dominate, the coverage outlook in one line.
+- **Findings** — the defect table (the defect types stay §3's vocabulary:
+  Ambiguity / Incompleteness / Inconsistency / Untestable / Missing trace):
+
+  | ID | Defect type | Citation (file + section + source scenario) | Question / recommendation | Blocks test design? |
+  |---|---|---|---|---|
+
+  The **Citation** column is mandatory — the top source file + section + the concrete
+  source scenarios (+ the AC number where relevant) + the fragment
+  (`qa-failure-triage`). A missing spec file is stated **in addition**; an empty
+  citation or a chapter number without a scenario is a defect of the report itself.
+- **Verdict** — ready for test design / needs the requirement owner's rework —
+  backed by the two lists of §5 (what QA can cover now vs what is blocked by a
+  requirement defect).
+- **Next actions** — the blocked list routed to who answers what: every
+  blocks-test-design defect becomes a question in the open-questions registry
+  (`qa-requirement-questions`) with its owner; the coverable-now list proceeds to
+  test design. Nothing blocked — `Next actions: none`.
 
 ## 7. Never rewrite a requirement source — append only
 

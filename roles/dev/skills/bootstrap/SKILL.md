@@ -69,10 +69,18 @@ When the repository already carries specs or design docs outside the structure:
 
 ## 5. Report & next steps
 
-- What was created, what was left alone and why, what the user still owes a decision
-  (mode choice, the suite command, the pilot review).
-- The next step for actual work is `dispatch` — classify the first task by role. The
-  bootstrap ends here; it does not start features.
+Chat-only, and it runs the report core (the report contract v2,
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — what was created.
+- **Findings** — the survey findings as facts, and what was left alone and why.
+- **Verdict** — no scale: the terminal fact is the created pieces count (an idempotent
+  re-run finds everything present and creates nothing).
+- **Next actions** — what the user still owes a decision (mode choice, the suite
+  command, the pilot review). The next step for actual work is `dispatch` — classify
+  the first task by role. The bootstrap ends here; it does not start features.
 
 ## Rules
 

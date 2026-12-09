@@ -16,7 +16,19 @@ them to catalogs as lists — the dated report under `docs/qa/runs/` is the entr
 The only exception — a new artifact type → one line in the project's catalog, if the
 user keeps one.
 
-1. Summary — collected / passed / failed / error / skipped / duration; **pass rate** =
+## The report skeleton
+
+The report is a Report-class artifact: the report core (report contract v2 — the
+mirror beside this file) is its fixed skeleton, and the numbered rules below carry
+each slot's content. Domain sections live in two zones only: the slice and the
+clusters between Summary and Findings (the context zone), the risks between Verdict
+and Next actions (the impact zone).
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+## Summary
+
+1. Totals — collected / passed / failed / error / skipped / duration; **pass rate** =
    `P/(P+F+E)`; the launched share = `(P+F+E)/Collected`. Never call the pass rate
    "execution" or "% done" — it is the pass rate, not the launched share.
    Comparison with the previous slice, if one exists — added/removed + a status
@@ -28,6 +40,9 @@ user keeps one.
    case queued for rewrite, and real reds. Suitability = **reds / (reds + pass)**;
    an accepted deferral counts into neither reds nor pass. Every skip class comes
    from skip reason labels in the junit — not from a guess.
+
+## The slice and the clusters — the context zone
+
 2. The slice by domain/directory — the project's own grouping, if the user names one.
 3. Clusters **by root, not by symptom**. The tool's mechanical grouping is a starting
    point, not the final list — it groups by error text; merging and splitting by root
@@ -48,6 +63,12 @@ user keeps one.
    `qa-failure-triage`); plus the check whether the spec exists. Not just the
    traceback.
 
+## Findings
+
+The clusters are the findings content — one entry per cluster (C1…): the root type,
+the goal impact, the affected tests. The evidence grade and the ACH matrix below
+carry the proof, per cluster.
+
    **Evidence and the grade.** A source is an independent method/attempt/channel of
    observation (a re-run, a manual re-pass, a product log, another test with the same
    defect) — not an artifact: junit + trace + screenshot of one run = **1** source,
@@ -63,6 +84,17 @@ user keeps one.
    by the **minimum I** (least contradicted), not the maximum C — do not crown the
    version with the most confirmations. One line on what evidence would flip the
    conclusion (the marker for a re-analysis).
+
+## Verdict
+
+No scale — the terminal fact, in plain words: the **run suitability statement**
+(suitability = reds / (reds + pass), the skip classes named) and the **P0 count**
+(how many blocking decisions the run leaves open). A clean run states that too —
+an empty claim is still a claim. A passing test is not a `verified` linkage
+(`sh-traceability`) — the verdict does not upgrade passes into coverage.
+
+## Risks — the impact zone
+
 4. Risks (false acceptance, flakiness, tests tuned to the implementation, duplicated
    layers). Not only a line in the report — when a risk outlives the report
    (systematic, not one-off), record it in the project's risk register if the user
@@ -80,7 +112,17 @@ user keeps one.
    **The quarantine threshold (a suite).** Tests marked "quarantine" >5% of the
    suite — a warning (a systematic "quarantine is growing" risk); >10% — an urgent
    stabilization signal: escalate explicitly in the chat, do not accumulate silently.
+
+## Next actions
+
 5. Decision options with a P0–P3 priority, the effect on the run, and the owner
    (QA / analyst / dev). Do not fix the product and do not rewrite spec-based tests
-   "to make it green".
-6. A passing test is not a `verified` linkage (`sh-traceability`).
+   "to make it green". The deferral candidates land as rows in the run's deferral
+   table (one copy of the status — `references/triage-placement.md`); the decision
+   belongs to the user, not to this report.
+
+## Set aside (optional)
+
+The declined items, one line each with the reason: checks skipped by the user's
+qualifier, clusters left unplaced (the question registry paused by the user),
+risks deliberately not registered.

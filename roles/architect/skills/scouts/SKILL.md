@@ -102,6 +102,19 @@ its missions to name), ask exactly one question:
 - The consumer's own contract still governs the artifact: fan-out changes who
   gathers, never what the report must contain.
 
+The scout report is a Report-class artifact in the report contract v2
+(`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — what was scoured and the coverage line (what the charter asked vs
+  what was covered).
+- **Findings** — the sourced claims: a claim rides with its primary source.
+- **Verdict** — no scale: the terminal fact is the answer to the mission question —
+  a hypothesis until the lead verifies it, never a fact by scout authority.
+- **Next actions** — the open questions returned to the lead; **Set aside** — the
+  uncertainties as a separate list, never folded into a claim.
+
 ## The boundaries — what never fans out
 
 - **Scouts read — never edit.** Editing is changing what the repo stores: no

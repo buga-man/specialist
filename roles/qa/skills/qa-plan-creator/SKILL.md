@@ -26,6 +26,10 @@ Generate any type of QA planning document. Supports 10 plan types with consisten
 
 ## Output Structure
 
+The plan is a Plan-class document in the report contract v2
+(`references/report-contract.md`): the sections below are the canonical body —
+the goal statement is the Summary slot, the approval sign-off is the Status slot.
+
 Every plan type includes these sections:
 - **Scope** — In-scope and out-of-scope items
 - **Objectives** — Clear, measurable goals

@@ -145,17 +145,40 @@ deferral, not a rejection — it stays open with its age visible.
 ## 7. The triage report
 
 - Save as `docs/qa/YYYY-MM-DD-<topic>-triage.md`.
-- The queue table: `item | scenario (one line) | class | severity | confidence @ SHA |
-  status | route`. One row per surviving item; merged duplicates named in the row.
-- **Aging** — how many reports an open item has survived; an item aging across two
-  triages is re-raised to the user by name (the queue's undecided debts).
-- **Recurring** — the defect classes this triage shares with its predecessor
-  (`Recurring: none` when empty) — tech-writer aggregates these into CODESTYLE.md
-  anti-patterns; a class that keeps returning means the fixes treat the symptom.
-- **Draft reply** for external reporters — written, shown to the user, posted only on
-  their explicit say-so (an outward action, like every outward action in this
-  framework). The draft carries an AI-generated disclaimer line and never contains
-  secrets, personal data, or internal paths the reporter should not see.
+- The report follows the report contract v2 (`references/report-contract.md`) — the
+  core sections in order, domain sections in the two zones only:
+  - **Summary** — the BLUF plus the queue totals (verified, needs-info, merged,
+    closed, wontfix).
+  - **Findings** — the queue table `item | scenario (one line) | class | severity |
+    confidence @ SHA | status | route`, location column first; one row per surviving
+    item, merged duplicates named in the row. Where re-verification ran (the next
+    triage re-proves this report's open rows — closed / not closed / fixed with
+    regression, like bug-hunt), the
+    `Re-verified: N closed, M not closed, K regressions` line opens the section.
+  - **Verdict** — no single overall verdict, no invented scale: the terminal fact is
+    the counts by route plus the aging call-out (items aging across two triages,
+    re-raised to the user by name — the queue's undecided debts).
+  - **Next actions** — the route per row (§6); empty is written
+    `Next actions: none`, never omitted.
+  - **Set aside** — the declined rows: wontfix splits three ways (§6), rejected
+    enhancements route to `docs/not-adopted.md` and the row links it and closes.
+  - **Impact zone** (between Verdict and Next actions) — the aging table (how many
+    triages an open item has survived) and the completeness-check results for
+    external reports: what was missing, the needs-info asks of §4.
+- **Recurring** — the report's last line: the defect classes this triage shares with
+  its predecessor (`Recurring: none` when empty) — tech-writer aggregates these into
+  CODESTYLE.md anti-patterns; a class that keeps returning means the fixes treat the
+  symptom.
+
+### Draft reply (external reporters — an output template, not a report slot)
+
+Written, shown to the user, posted only on their explicit say-so (an outward action,
+like every outward action in this framework). The draft carries an AI-generated
+disclaimer line and never contains secrets, personal data, or internal paths the
+reporter should not see. Its two sections are §4's: **What we've established so
+far** and **What we still need from you**.
+
+Report core: Summary / Findings / Verdict / Next actions.
 
 ## Rules
 
