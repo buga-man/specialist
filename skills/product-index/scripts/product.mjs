@@ -22,6 +22,7 @@ import {
   readHead,
   resolveExcludeUnion,
   resolveMembers,
+  searchProduct,
   saveCatalog,
   walkVisible,
   worktreeAt,
@@ -328,8 +329,39 @@ function cmdBuild(root, flags, out) {
   return 0;
 }
 
+function cmdSearch(root, flags, query, out) {
+  const manifestPath = join(root, PRODUCT_DIR, MANIFEST_NAME);
+  if (!existsSync(manifestPath)) {
+    out('product search: no ' + MANIFEST_NAME + ' above ' + root + ' — run product scan first');
+    return 2;
+  }
+  if (!query || !query.trim()) {
+    out('product search: a query is required');
+    return 2;
+  }
+  const res = searchProduct(root, query.trim());
+  if (flags.json) {
+    out(JSON.stringify(res, null, 2));
+    return 0;
+  }
+  const stampOf = (h) => {
+    const s = h.stamp;
+    const fresh = s.state === 'fresh' ? 'fresh' : s.state;
+    return '[' + s.name + (s.head ? '@' + s.head : '') + ' · ' + fresh + ']';
+  };
+  for (const h of res.hits.slice(0, 25)) {
+    const anchor = h.anchor ? ' ' + h.anchor : '';
+    out(stampOf(h) + ' ' + h.tier.padEnd(4) + ' ' + h.path + anchor);
+  }
+  if (!res.hits.length) out('no hits across the product');
+  const missing = res.missing.map((m) => m.member + '/' + m.artifact);
+  if (missing.length) out('⚠ не собрано: ' + [...new Set(missing)].join(', ') + ' — product build');
+  if (res.catalogMissing) out('⚠ каталог отсутствует — product build');
+  return 0;
+}
+
 function usage(out) {
-  out(`usage: node product.mjs <scan|status|build> [--project <root>] [--write] [--force] [--why <path>] [--json]`);
+  out(`usage: node product.mjs <scan|status|build|search> [query] [--project <root>] [--write] [--force] [--why <path>] [--json]`);
   return 2;
 }
 
@@ -338,6 +370,7 @@ function main(argv) {
   let command = null;
   let project = process.cwd();
   const flags = {};
+  const rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--project") project = args[++i];
@@ -345,7 +378,7 @@ function main(argv) {
     else if (a === "--force") flags.force = true;
     else if (a === "--why") flags.why = args[++i];
     else if (a === "--json") flags.json = true;
-    else if (!a.startsWith("--")) command = a;
+    else if (!a.startsWith("--")) { if (command === null) command = a; else rest.push(a); }
   }
   const chunks = [];
   const out = (line) => chunks.push(line);
@@ -353,6 +386,7 @@ function main(argv) {
   if (command === "scan") code = cmdScan(project, flags, out);
   else if (command === "status") code = cmdStatus(project, flags, out);
   else if (command === "build") code = cmdBuild(project, flags, out);
+  else if (command === "search") code = cmdSearch(project, flags, rest.join(" "), out);
   else code = usage(out);
   const text = chunks.join("\n");
   if (text) {

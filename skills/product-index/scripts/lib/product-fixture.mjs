@@ -52,7 +52,7 @@ export function buildProductFixture() {
     docs: ["*.md"],
   };
   mkdirSync(join(root, ".product"), { recursive: true });
-  writeFileSync(join(root, "README.md"), "# fixture product\nThe fixture product overview for the root docs tier.\n");
+  writeFileSync(join(root, "README.md"), "# fixture product\nThe root docs tier of the fixture engine product.\n");
   writeFileSync(join(root, ".product", "product.json"), JSON.stringify(manifest, null, 2));
   const seeds = [
     ["alpha", {

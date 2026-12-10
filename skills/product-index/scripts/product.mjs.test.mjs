@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildProductFixture } from "./lib/product-fixture.mjs";
+import { buildProductFixture, fixtureCommit } from "./lib/product-fixture.mjs";
 import {
   compareCatalog,
   computeCatalog,
@@ -141,6 +141,57 @@ test("build without a manifest exits non-zero with direction", () => {
   try {
     rmSync(join(fx.root, ".product", "product.json"));
     assert.throws(() => run(["build"], fx.root), /no product\.json above/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("product search prints stamped, member-grouped hits and the honest footer", () => {
+  const fx = buildProductFixture();
+  try {
+    run(["build"], fx.root);
+    const text = run(["search", "engine"], fx.root);
+    assert.match(text, /\[alpha@[0-9a-f]{7} · fresh\] docs\s+README\.md/);
+    assert.match(text, /\[beta@[0-9a-f]{7} · fresh\] docs\s+README\.md/);
+    assert.match(text, /\[product-docs · fresh\] docs\s+README\.md/);
+    assert.match(text, /⚠ не собрано: alpha\/codemap/);
+    assert.equal(text.includes("STALE"), false);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("product search shows STALE after a head moves and carries the query through", () => {
+  const fx = buildProductFixture();
+  try {
+    run(["build"], fx.root);
+    fixtureCommit(fx.members.alpha, "move the head");
+    const text = run(["search", "engine"], fx.root);
+    assert.match(text, /\[alpha@[0-9a-f]{7} · STALE\]/);
+    assert.match(text, /\[beta@[0-9a-f]{7} · fresh\]/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("product search --json parses and carries the same hits", () => {
+  const fx = buildProductFixture();
+  try {
+    run(["build"], fx.root);
+    const data = JSON.parse(run(["search", "engine", "--json"], fx.root));
+    assert.equal(data.product, "fixture");
+    assert.ok(data.hits.length >= 2);
+    assert.ok(data.hits.some((h) => h.member === "alpha" && h.tier === "docs"));
+    assert.ok(data.missing.some((m) => m.member === "alpha" && m.artifact === "codemap"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("product search without a query is a usage error", () => {
+  const fx = buildProductFixture();
+  try {
+    assert.throws(() => run(["search"], fx.root), /a query is required/);
   } finally {
     fx.cleanup();
   }
