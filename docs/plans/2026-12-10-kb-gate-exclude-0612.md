@@ -46,6 +46,7 @@ contract" digest behavior stays asserted by its current test.
 `skills/kb-index/scripts/kb.mjs`.
 
 ### Task 2: release 0.61.2
+- Done: 3d318d3 (the merge; tag v0.61.2, the cache relinked)
 Sources committed first; then `node scripts/version.mjs set 0.61.2` and
 `node scripts/compliance.mjs --fix` from a clean tree (mirrors + catalog
 rebuild, explicit staging — never `add -u` for new files, never `add -A` over
