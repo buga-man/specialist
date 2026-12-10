@@ -7,7 +7,12 @@
  * a default import, a namespace import, a dynamic import, a type-only .ts
  * import with extension probing, a Cyrillic class constructed cross-file, a
  * CRLF file, an a↔b import cycle, an external `node:` import (the one honest
- * unresolved call), a test file as a consumer, and an orphan module.
+ * unresolved call), a test file as a consumer, and an orphan module — plus,
+ * since v2: a Python package (a package-anchor `__init__`, absolute and
+ * relative imports, a from-package import that lands on a submodule, a
+ * Cyrillic def called cross-file) and a two-file Rust crate (`mod` tree, a
+ * `use crate::` edge, a `pub use` re-export, and the idiomatic lib↔module
+ * cycle).
  *
  * Doubles as a CLI printing the key as JSON:
  *   node lib/codemap-fixture.mjs
@@ -78,6 +83,54 @@ const CORPUS = {
     "boot();",
     "",
   ].join("\n"),
+  "py_pkg/__init__.py": [
+    "from . import mod",
+    "from .core import CORE",
+    "",
+  ].join("\n"),
+  "py_pkg/core.py": [
+    "LIMIT = 5",
+    "",
+    "def ядро(x):",
+    "    return x * LIMIT",
+    "",
+  ].join("\n"),
+  "py_pkg/mod.py": [
+    "from .core import ядро",
+    "",
+    "def run(x):",
+    "    return ядро(x) + 1",
+    "",
+  ].join("\n"),
+  "app_py/main.py": [
+    "import os",
+    "from py_pkg.core import ядро",
+    "from py_pkg import mod",
+    "",
+    "def boot():",
+    "    return ядро(os.getpid()) + mod.run(0)",
+    "",
+  ].join("\n"),
+  "rs_src/lib.rs": [
+    "mod util;",
+    "use crate::util::util_fn;",
+    "pub use crate::util::mk as make;",
+    "",
+    "pub(crate) fn hidden() -> u32 { 0 }",
+    "",
+    "pub fn boot() -> u32 {",
+    "    util_fn()",
+    "}",
+    "",
+  ].join("\n"),
+  "rs_src/util.rs": [
+    "use crate::hidden;",
+    "",
+    "pub fn util_fn() -> u32 { hidden() }",
+    "",
+    "pub fn mk(x: u32) -> u32 { x }",
+    "",
+  ].join("\n"),
 };
 
 /** Plant the corpus into a directory (created if needed). */
@@ -93,7 +146,7 @@ export function buildCorpus(dir) {
 /** The hand-written answer key — never derived from the code under test. */
 export function answerKey() {
   return {
-    files: 12,
+    files: 18,
     unresolved: 1, // the node:fs call in boot
     mainImportResolutions: [
       "lib/barrel.mjs",
@@ -122,7 +175,8 @@ export function answerKey() {
     orphanImpactItems: 3, // root + app/main.mjs + its consumer tests/main.test.mjs
     orphanImpactVia: ["* as ns"],
     orphanImpactSecondVia: ["boot"],
-    cycles: [["svc/a.mjs", "svc/b.mjs"]],
+    // rust joins the python cycle here; sorted by the joined cycle string
+    cycles: [["rs_src/lib.rs", "rs_src/util.rs"], ["svc/a.mjs", "svc/b.mjs"]],
     helperCallers: {
       name: "helper",
       definedIn: [{ file: "lib/util.mjs", kind: "function", line: 1, exported: true }],
@@ -130,6 +184,40 @@ export function answerKey() {
         { file: "app/main.mjs", from: "boot", line: 11 },
         { file: "lib/util.mjs", from: "internalOnly", line: 3 },
       ],
+    },
+    python: {
+      // every consumer sits one edge away: __init__, mod.py, and app_py/main.py
+      // all import core directly; depth 2 re-lists main.py (via __init__) and
+      // __init__ (via mod.py) — the closure re-lists paths across depths
+      coreImpactPaths: ["py_pkg/core.py", "app_py/main.py", "py_pkg/__init__.py", "py_pkg/mod.py", "app_py/main.py", "py_pkg/__init__.py"],
+      coreImpactVias: {
+        "app_py/main.py": ["ядро"],
+        "py_pkg/__init__.py": ["CORE"],
+        "py_pkg/mod.py": ["ядро"],
+      },
+      // `from . import mod` inside the package __init__ lands on the submodule
+      selfAnchorResolution: "py_pkg/mod.py",
+      absoluteCoreResolution: "py_pkg/core.py",
+      packageImportResolution: "py_pkg/__init__.py",
+      cyrillicCallers: {
+        name: "ядро",
+        definedIn: [{ file: "py_pkg/core.py", kind: "function", line: 3, exported: true }],
+        calls: [
+          { file: "app_py/main.py", from: "boot", line: 6 },
+          { file: "py_pkg/mod.py", from: "run", line: 4 },
+        ],
+      },
+    },
+    rust: {
+      // lib.rs imports util.rs three times — mod edge, use edge, and the
+      // `pub use` re-export edge — one closure entry per import; the fifth
+      // item is util.rs itself re-listed at depth 2 (its `use crate::hidden`)
+      utilImpactItems: 5,
+      utilImpactVias: ["mod util", "crate::util::util_fn", "crate::util::mk as make", "crate::hidden"],
+      bootCall: { from: "boot", to: "util_fn", file: "rs_src/util.rs", line: 8 },
+      hiddenCall: { from: "util_fn", to: "hidden", file: "rs_src/lib.rs", line: 3 },
+      makeReexportFrom: "rs_src/util.rs",
+      modResolution: "rs_src/util.rs",
     },
   };
 }

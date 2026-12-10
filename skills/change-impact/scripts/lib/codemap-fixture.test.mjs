@@ -61,6 +61,35 @@ test("the corpus holds the answer key end to end", () => {
 
   assert.deepEqual(findCycles(graph), key.cycles);
   assert.deepEqual(callersOf(graph, "helper"), key.helperCallers);
+
+  // Python: the package core — direct importers land one edge away, the
+  // Cyrillic symbol resolves across files in both import styles
+  const py = key.python;
+  const coreImpact = impactClosure(graph, "py_pkg/core.py");
+  assert.deepEqual(coreImpact.items.map((i) => i.path), py.coreImpactPaths);
+  for (const [path, via] of Object.entries(py.coreImpactVias)) {
+    assert.deepEqual(coreImpact.items.find((i) => i.path === path).via, via);
+  }
+  const initImports = graph.files["py_pkg/__init__.py"].imports;
+  assert.equal(initImports.find((i) => i.spec === ".").resolved, py.selfAnchorResolution);
+  const mainPyImports = graph.files["app_py/main.py"].imports;
+  assert.equal(mainPyImports.find((i) => i.spec === "py_pkg.core").resolved, py.absoluteCoreResolution);
+  assert.equal(mainPyImports.find((i) => i.spec === "py_pkg").resolved, py.packageImportResolution);
+  assert.deepEqual(callersOf(graph, "ядро"), py.cyrillicCallers);
+
+  // Rust: the idiomatic lib↔module cycle, the mod edge, and the pub use chain
+  const rs = key.rust;
+  const utilImpact = impactClosure(graph, "rs_src/util.rs");
+  assert.equal(utilImpact.items.length, rs.utilImpactItems);
+  assert.deepEqual(utilImpact.items.slice(1).map((i) => i.via[0]), rs.utilImpactVias);
+  const libImports = graph.files["rs_src/lib.rs"].imports;
+  assert.equal(libImports.find((i) => i.kind === "mod").resolved, rs.modResolution);
+  const bootCallRs = graph.files["rs_src/lib.rs"].calls.find((c) => c.to === "util_fn");
+  assert.deepEqual(bootCallRs, rs.bootCall);
+  const hiddenCall = graph.files["rs_src/util.rs"].calls.find((c) => c.to === "hidden");
+  assert.deepEqual(hiddenCall, rs.hiddenCall);
+  const make = graph.files["rs_src/lib.rs"].exports.find((e) => e.name === "make");
+  assert.equal(make.from, rs.makeReexportFrom);
 });
 
 test("rebuilds over the untouched corpus are byte-identical", () => {

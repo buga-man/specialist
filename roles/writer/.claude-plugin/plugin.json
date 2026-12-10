@@ -1,7 +1,7 @@
 {
   "name": "specialist-writer",
   "description": "The writer role of the specialist framework — after the implementation lands: the as-built delivery report (what each feature added, the impact it carries), test cases derived from the implemented logic, the docs audit and the end-user manual, corpus hygiene sweeps, and the traceability audit. The delivery report feeds the spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the full specialist bundle.",
-  "version": "0.60.0",
+  "version": "0.61.0",
   "author": {
     "name": "Specialist"
   },

@@ -33,15 +33,17 @@ gets an explicit "not touched", not silence.
 5. **Docs** — which documents describe the behavior being changed.
 6. **Release** — how it rolls out and rolls back; what breaks in the transition window.
 
-In a JS/TS repo the Code question runs the derived code map instead of eyeballing
-imports — `impact <path>` for the reverse closure (what breaks when this changes),
-`deps <path>` and `callers <name>` for the forward picture:
+In a repo with mapped sources — JS/TS, Python, or Rust — the Code question runs the
+derived code map instead of eyeballing imports — `impact <path>` for the reverse
+closure (what breaks when this changes), `deps <path>` and `callers <name>` for the
+forward picture:
 
     node <skill-dir>/scripts/codemap.mjs impact <path>
 
 The map is derived: queries auto-build it when missing or stale, and it is never
-edited by hand. Where the map has nothing to say — not JS/TS, or no files mapped —
-fall back to grep for the same proof.
+edited by hand. Where the map has nothing to say — another language, or no files
+mapped — fall back to grep for the same proof. In Rust, read `cycles` with the
+language in mind: `lib.rs → mod a; → a.rs → use crate::…` is idiomatic, not a smell.
 
 ## After the change — alignment
 
