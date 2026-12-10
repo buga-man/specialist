@@ -38,6 +38,7 @@ import {
   brokenLinks,
   chainFindings,
   classifyCycle,
+  comparableState,
   compareIndex,
   computeHash,
   cut,
@@ -930,8 +931,12 @@ function cmdStatus(projectDir) {
   }
   const config = readConfig(projectDir);
   const files = selectPaths(listMarkdownFiles(projectDir), config);
-  const byPath = new Map(index.map((record) => [record.path, record]));
-  const disk = files.map((path) => {
+  // The comparison hides the excluded paths on both sides (build keeps their
+  // stub records) — an excluded edit never shows as changed, a stub never
+  // reads as missing; the header counts stay informational.
+  const { index: compared, corpus } = comparableState(index, files, config);
+  const byPath = new Map(compared.map((record) => [record.path, record]));
+  const disk = corpus.map((path) => {
     const record = byPath.get(path);
     if (
       record &&
@@ -944,7 +949,7 @@ function cmdStatus(projectDir) {
     }
     return { path, hash: computeHash(readDoc(projectDir, path)) };
   });
-  const { changed, added, missing } = compareIndex(index, disk);
+  const { changed, added, missing } = compareIndex(compared, disk);
 
   const lines = [`kb-index: ${index.length} documents indexed, ${files.length} on disk`];
   const section = (name, list) => {

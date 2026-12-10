@@ -681,6 +681,25 @@ export function isExcluded(path, config) {
 }
 
 /**
+ * The two inputs of an index-vs-disk comparison with the excluded paths dropped
+ * from both sides. Build keeps a stub record for every excluded file (the link
+ * targets, the digest contradiction report), so hiding them on one side only
+ * makes every stub read as missing or every excluded edit as changed — the
+ * staleness verdict and `status` compare this view, never the raw inputs.
+ *
+ * @param {Record<string, unknown>[]} index — the records of the index.
+ * @param {string[]} paths — the corpus paths (a selectPaths output).
+ * @param {{ exclude?: string[] }} config
+ * @returns {{ index: Record<string, unknown>[], corpus: string[] }}
+ */
+export function comparableState(index, paths, config) {
+  return {
+    index: index.filter((record) => !isExcluded(record.path, config)),
+    corpus: paths.filter((path) => !isExcluded(path, config)),
+  };
+}
+
+/**
  * Resolves the relation fields of the records against the corpus.
  *
  * A token of a relation field is a link only when it matches an existing id
@@ -1732,11 +1751,11 @@ const TEMPLATE_ID = /^[A-Za-z]+-NNN$/;
  * @returns {{ duplicates: Array<{ id: string, paths: string[] }>, templates: Array<{ id: string, paths: string[] }> }}
  */
 export function duplicateIds(records) {
-  const groups = new Map(); // `${domain} ${id}` → paths
+  const groups = new Map(); // `${domain}\x00${id}` → paths
   for (const record of records) {
     if (!record.id) continue;
     const domain = record.path.split(/[\/]/)[0];
-    const key = `${domain} ${record.id}`;
+    const key = `${domain}\x00${record.id}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(record.path);
   }
@@ -1744,7 +1763,7 @@ export function duplicateIds(records) {
   const templates = [];
   for (const [key, paths] of groups) {
     if (paths.length < 2) continue;
-    const entry = { id: key.split(" ")[1], paths: [...paths].sort() };
+    const entry = { id: key.split("\x00")[1], paths: [...paths].sort() };
     if (TEMPLATE_ID.test(entry.id)) templates.push(entry);
     else duplicates.push(entry);
   }

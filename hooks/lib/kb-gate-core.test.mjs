@@ -88,6 +88,35 @@ test("indexStaleness: an mtime-only touch re-hashes and stays honest (content sa
   assert.equal(indexStaleness(p.dir), null);
 });
 
+test("indexStaleness: the excluded files never count — a stub may drift, appear, vanish", () => {
+  const p = project({
+    "docs/a.md": "# A\n",
+    "docs/context/source-briefs/b.md": "# B\n",
+  });
+  indexTo(p);
+  requireIn(p.dir, [], ["**/source-briefs/**"]);
+  const listed = () => [
+    "docs/a.md",
+    "docs/context/source-briefs/b.md",
+    "docs/context/source-briefs/new.md",
+  ];
+
+  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "b.md"), "# B changed\n");
+  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "new.md"), "# New\n");
+  assert.equal(indexStaleness(p.dir), null, "a drifted stub is invisible (the fallback corpus)");
+  assert.equal(indexStaleness(p.dir, listed()), null, "a drifted stub is invisible (the adapters' ready list)");
+
+  unlinkSync(join(p.dir, "docs", "context", "source-briefs", "b.md"));
+  assert.equal(indexStaleness(p.dir, listed()), null, "a vanished stub is not 'removed'");
+
+  writeFileSync(join(p.dir, "docs", "a.md"), "# A changed\n");
+  const verdict = indexStaleness(p.dir, listed());
+  assert.ok(verdict, "an included change is still named");
+  assert.deepEqual(verdict.changed, ["docs/a.md"]);
+  assert.deepEqual(verdict.added, []);
+  assert.deepEqual(verdict.missing, []);
+});
+
 test("stalenessDetail: counts, names, and the tail marker", () => {
   assert.equal(stalenessDetail([]), "0");
   assert.equal(stalenessDetail(["docs/a.md"]), "1 (docs/a.md)");

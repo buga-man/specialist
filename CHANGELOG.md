@@ -2,6 +2,10 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.61.2] — 2026-12-10
+
+- The kb-index Stop gate stops policing the files the configuration keeps out of the index: `build` writes a stub record for every excluded file, but the staleness comparison built its corpus through `selectPaths` (roots+include only) and the adapters handed it a ready list from the same call — so any edit in an excluded directory (active worktrees, source-brief dumps) read as `changed`/`added` and blocked the Stop of every session over documents that are not the index's business. The new `comparableState` drops the excluded paths from both comparison sides in one place; `indexStaleness` and `kb.mjs status` compare through it, a stub never reads as `missing`. Build semantics untouched (stubs keep serving `resolveRefs` link targets and the digest contradiction report), no index shape bump — existing indexes stay valid.
+
 ## [0.61.1] — 2026-12-10
 
 - The full-plugin audit wave (two review agents over hooks/extensions and scripts/mirrors, a manual pass over the codemap stack and the writer role, plus a user-reported trace-audit bug) — every P1/P2/P3 finding fixed. The plan doc `2026-12-10-review-fixes-0611.md` carries all six tasks with their Done markers; 1199 tests, up from 1147.
