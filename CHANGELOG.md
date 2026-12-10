@@ -2,6 +2,10 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.59.0] — 2026-12-10
+
+- The bootstrap advisory orders a question, not an action: before real work starts in a repository with no `.spec-gate`, the session asks the user once whether to run the bootstrap skill, and on a decline offers the one-line `mode: off` escape hatch that silences the line for good; a read-only visit never asks. Tests pin both halves of the contract; docs/hooks.md mirrors the wording.
+
 ## [0.58.0] — 2026-12-09
 
 - `bootstrap` runs the full init in one confirmed pass: the gap list now offers the codestyle generate flow (the document lands uncommitted — committing stays the user's command), the kb-index build (from then on the Stop gate polices index freshness), and an opt-in `docs/decisions/` skeleton (directory + README index; the first ADR belongs to the adr skill). The survey checks `docs/decisions/` too.
