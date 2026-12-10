@@ -210,3 +210,7 @@ The project may hold a `.kbindex.json` in its root:
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the
   search stays face-only. On by default.
+
+The index is also read federated: when a product layer exists above this repository
+(`.product/product.json`), `product-index` searches this index alongside the other
+members' — see `docs/product-layer-design.md`.

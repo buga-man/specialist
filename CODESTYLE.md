@@ -217,6 +217,12 @@ enforce, and what they deliberately leave to the skill's origin.
   canon is what both share — the boundary sentences in the description, the 220-line /
   13 KB cap (§10), the English-only surface — not a forced section shape:
   `skills/qa-flaky-detector` (pack) and `skills/root-cause` (native) pass the same gates.
+- **The product-layer artifacts**: `.product/` at a product root — `product.json`
+  (the person-owned declaration), `members.json` (the derived catalog: commit stamps,
+  exclude fingerprints), `index/` (the derived root-documents index). All three are
+  derived-or-declarative local state: nothing of it loads git, `.product/` erases and
+  `product build` rebuilds it (the dispatcher's artifact map knows it; design:
+  `docs/product-layer-design.md`).
 - **Name prefixes**: `qa-*` — the merged pack family; `sh-*` — cross-role shared models;
   `role-*` — role entry points; unprefixed — the native corpus. Evidence:
   `scripts/roles.mjs:21` (`ROLE_MAP`); the compliance gate `corpusSkillNameFindings`

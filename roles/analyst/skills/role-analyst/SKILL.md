@@ -17,6 +17,7 @@ closed.
 | specify | `brainstorm` | raw task → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
 | navigate | `kb-index` | find the way in the project's documentation corpus |
+| federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |
 
 The handoff artifact to the architect role is the business spec (and for small tasks, a
 mini-spec). Everything downstream reads that file — its quality is this role's product.
@@ -45,7 +46,7 @@ mini-spec). Everything downstream reads that file — its quality is this role's
 
 In role: understand and specify a feature; the business spec; the as-is system picture
 behind it (System context); acceptance criteria and
-business cases; the documentation corpus navigation (`kb-index`).
+business cases; the documentation corpus navigation (`kb-index`); the product-layer federation over the repositories of one product folder (`product-index`).
 
 Out of role: system specs, decomposition, and decision records (architect); writing or
 fixing code; implementation test plans; verdicts on implemented work; bug hunting. Those

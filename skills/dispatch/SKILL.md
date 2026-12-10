@@ -70,6 +70,9 @@ another role's work. Stop and ask the user, with these options:
    fresh agent with a role-entry prompt (this session keeps its role). The handoff
    follows the `scouts` skill's rules — the subagent receives sanitized artifacts,
    never the conversation:
+   When the handoff crosses a repository boundary inside a product (`.product/` found
+   above), the subagent also receives the product root path and its member name — the
+   product layer (`product-index`) resolves the rest by walk-up.
 
    > Enter the \<role\> role of the specialist framework: load the `role-\<role\>` skill
    > and follow it. The task: \<one paragraph\>. The handoff artifact: \<path\>. Stay
