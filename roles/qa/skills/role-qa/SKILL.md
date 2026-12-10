@@ -23,7 +23,9 @@ is a review after which nobody has to check whether you actually checked.
 
 Best in a fresh session: a reviewer who wrote the code shares its blind spots. The handoff
 artifacts back are failed criteria and findings with trigger scenarios — the fixes are the
-dev role's (`root-cause`), the spec gaps go to the analyst as amendments.
+dev role's (`root-cause`), the spec gaps go to the analyst as amendments. The writer role's
+delivery report (`docs/audits/`, `DELIVERY-<NNN>`) is an executor-class report: `spec-review`
+§4 audits its claims against the specs — the comparison the as-built record exists for.
 
 ## The merged QA toolkit
 
