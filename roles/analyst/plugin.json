@@ -1,7 +1,7 @@
 {
   "name": "specialist-analyst",
   "description": "The analyst role of the specialist framework — a raw task to a business spec and the as-is system picture behind it (system analysis), plus the knowledge index that keeps the project's documentation navigable. Skills-only plugin; the guards ship with the full specialist bundle.",
-  "version": "0.59.0",
+  "version": "0.60.0",
   "author": {
     "name": "Specialist"
   },
