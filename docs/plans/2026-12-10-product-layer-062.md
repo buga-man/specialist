@@ -345,6 +345,7 @@ status: approved
 - Commit: `docs: the product-index entry and the federated-reads note`
 
 ### Task 14: the A/B discriminators
+- Done: 82e7551
 - Source: [design §12, CODESTYLE §6]
 - Files: `skills/product-index/scripts/product.mjs.test.mjs`,
   `skills/product-index/scripts/lib/product-core.test.mjs`,
