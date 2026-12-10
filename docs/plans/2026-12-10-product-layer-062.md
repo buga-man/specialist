@@ -254,6 +254,7 @@ status: approved
 - Commit: `feat(product-index): product search output`
 
 ### Task 10: the plan-context product block
+- Done: 701c01e
 - Source: [design §9.1]
 - Files: `hooks/lib/plan-context-core.mjs`, `hooks/lib/plan-context-core.test.mjs`
 - Do:
@@ -278,6 +279,7 @@ status: approved
 - Commit: `hooks(plan-context): the product block`
 
 ### Task 11: product-gate — the never-blocking Stop gate, five hosts
+- Done: 7693c65
 - Source: [design §9.2]
 - Files: `hooks/lib/product-gate-core.mjs`, `hooks/lib/product-gate-core.test.mjs`,
   `hooks/lib/product-gate.mjs`, `hooks/lib/product-gate-codex.mjs`,
@@ -307,6 +309,7 @@ status: approved
 - Commit: `hooks(product-gate): the never-blocking Stop gate, five hosts`
 
 ### Task 12: the init workflow and the corpus wiring
+- Done: 72992eb
 - Source: [design §8, §10, CODESTYLE §13]
 - Files: `skills/product-index/SKILL.md`, `skills/role-analyst/SKILL.md`,
   `skills/kb-index/SKILL.md`, `skills/dispatch/SKILL.md`, `CODESTYLE.md`
@@ -328,6 +331,7 @@ status: approved
 - Commit: `docs(product-index): the init workflow and the corpus wiring`
 
 ### Task 13: the reference docs
+- Done: 1efa27c
 - Source: [design §1, §9, §10]
 - Files: `docs/skills.md`, `docs/kb-index-design.md`
 - Do: finalize the `## product-index` section in `docs/skills.md` (the Task 1 stub
@@ -343,6 +347,7 @@ status: approved
 ### Task 14: the A/B discriminators
 - Source: [design §12, CODESTYLE §6]
 - Files: `skills/product-index/scripts/product.mjs.test.mjs`,
+  `skills/product-index/scripts/lib/product-core.test.mjs`,
   `hooks/lib/product-gate-core.test.mjs`
 - Do: the five discriminators as named tests:
   1. cross-member hit — baseline without `.product/` finds nothing outside the cwd
@@ -405,6 +410,8 @@ status: approved
   ignored and rebuilt; `saveCatalog` writes atomically (temp + rename) — the derived
   file's self-healing is the written answer to the interleaved-Stops question
   (arch F6/F15).
+- 2026-12-10: Task 14's Files gains `product-core.test.mjs` — the cross-member, STALE and latency discriminators already live there (they landed with
+  Task 6's tests, whose Files own the file); the skill-hurts golden compare joins them.
 - 2026-12-10 (ruling candidate for the corpus): ADR-0001 is amended via `adr` before
   the release — the Spec line takes `docs/product-layer-design.md`, and a consequences
   note records the 2026-12-10 rulings' narrowing (the store in the product root; the

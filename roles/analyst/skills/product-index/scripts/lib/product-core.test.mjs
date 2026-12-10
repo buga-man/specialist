@@ -236,7 +236,7 @@ test("walkVisible marks a worktree directory as a Layer 0 duplicate", () => {
   }
 });
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { symlinkSync } from "node:fs";
 import { contentHash, readHead } from "./product-core.mjs";
 
@@ -515,6 +515,30 @@ test("docs globs never reach into the members", () => {
     const files = docsGlobFiles(fx.root, m, resolveExcludeUnion(m, { excludes: [] }, undefined));
     const rels = files.map((f) => f.rel);
     assert.deepEqual(rels, ["README.md"]);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+import { renameSync } from "node:fs";
+
+test("A/B skill-hurts: kb search is byte-identical with and without the product marker", () => {
+  const fx = buildProductFixture();
+  try {
+    execFileSync(process.execPath, [KB_MJS, "build", "--project", fx.members.alpha], { encoding: "utf8" });
+    const search = () =>
+      execFileSync(process.execPath, [KB_MJS, "search", "engine", "--project", fx.members.alpha], {
+        encoding: "utf8",
+      });
+    const withProduct = search();
+    const manifestPath = join(fx.root, ".product", "product.json");
+    const manifest = readFileSync(manifestPath, "utf8");
+    rmSync(join(fx.root, ".product"), { recursive: true, force: true });
+    const without = search();
+    assert.equal(without, withProduct);
+    // restore for the cleanup symmetry
+    mkdirSync(join(fx.root, ".product"), { recursive: true });
+    writeFileSync(manifestPath, manifest);
   } finally {
     fx.cleanup();
   }
