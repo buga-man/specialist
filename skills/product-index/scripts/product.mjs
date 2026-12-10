@@ -22,8 +22,30 @@ import {
   readHead,
   resolveExcludeUnion,
   resolveMembers,
+  saveCatalog,
+  walkVisible,
   worktreeAt,
+  writeProductIndex,
 } from "./lib/product-core.mjs";
+import {
+  INDEX_SHAPE_VERSION,
+  RELATION_FIELDS,
+  buildMaps,
+  buildRecord,
+  buildSections,
+  computeHash,
+  isExcluded,
+  resolveRefs,
+  selectPaths,
+} from "../../../skills/kb-index/scripts/lib/kb-core.mjs";
+import {
+  listMarkdownFiles,
+  readConfig,
+  readDoc,
+  writeIndex,
+  writeMaps,
+  writeSections,
+} from "../../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 /** The §5.5 name conventions — candidates for Layer 1, never auto-exclusions:
  *  a `tmp` can be load-bearing; scan proposes, the user confirms. */
@@ -219,8 +241,95 @@ function cmdStatus(root, flags, out) {
   return 0;
 }
 
+/** The in-process member build over kb-core's pure pipeline (the plan's
+ *  Task 8: no spawning; the report prints the gist coverage — the agent fills
+ *  the empty gists later, the kb-index convention). Fresh build only: build
+ *  ensures missing indexes, it never refreshes existing ones — that is
+ *  kb-gate's business in the member's own sessions. */
+function buildMemberIndex(abs) {
+  const config = readConfig(abs);
+  const files = selectPaths(listMarkdownFiles(abs), config);
+  const known = new Set(files);
+  const records = [];
+  const sections = [];
+  for (const path of files) {
+    const content = readDoc(abs, path);
+    let mtime = 0;
+    try {
+      mtime = statSync(join(abs, ...path.split("/"))).mtimeMs;
+    } catch {
+      mtime = 0;
+    }
+    const excluded = isExcluded(path, config);
+    records.push(buildRecord({ path, content, knownPaths: known, mtime, excluded }));
+    if (config.bodySearch !== false && !excluded) {
+      const entry = buildSections(path, content);
+      if (entry) sections.push(entry);
+    }
+  }
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  writeIndex(abs, records, {
+    config: computeHash(JSON.stringify({ ...config, shape: INDEX_SHAPE_VERSION })),
+  });
+  writeMaps(abs, buildMaps(records, config.gistMaxChars, null));
+  writeSections(abs, sections);
+  const gists = { usable: 0, empty: 0, short: 0 };
+  for (const r of records) {
+    if (!r.gist) gists.empty++;
+    else if (r.gist.length < 80) gists.short++;
+    else gists.usable++;
+  }
+  return { files: files.length, records: records.length, gists };
+}
+
+function cmdBuild(root, flags, out) {
+  const manifestPath = join(root, PRODUCT_DIR, MANIFEST_NAME);
+  if (!existsSync(manifestPath)) {
+    out(`product build: no ${MANIFEST_NAME} above ${root} — run product scan first`);
+    return 2;
+  }
+  const manifest = loadProductManifest(manifestPath);
+  for (const member of resolveMembers(manifest)) {
+    if (!existsSync(join(member.absPath, ".kbindex"))) {
+      const report = buildMemberIndex(member.absPath);
+      out(
+        `  built ${member.name}: ${report.files} docs, ${report.records} records · ` +
+          `gists usable ${report.gists.usable} / short ${report.gists.short} / empty ${report.gists.empty} ` +
+          `(the agent fills the empty ones)`,
+      );
+    }
+  }
+  const pd = writeProductIndex(root, manifest);
+  out(`  built product-docs: ${pd.files} files, ${pd.records} records`);
+  saveCatalog(root, computeCatalog(root, manifest));
+  // the absorbed report (§5.6 — nothing hides silently)
+  const tally = {};
+  let absorbedTotal = 0;
+  for (const member of resolveMembers(manifest)) {
+    walkVisible(member.absPath, resolveExcludeUnion(manifest, member, undefined), (_rel, v) => {
+      const key = `L${v.layer}`;
+      tally[key] ??= {};
+      tally[key][v.pattern] = (tally[key][v.pattern] ?? 0) + 1;
+      absorbedTotal++;
+    });
+  }
+  out(`absorbed: ${absorbedTotal} paths across the members`);
+  for (const key of Object.keys(tally).sort()) {
+    const total = Object.values(tally[key]).reduce((a, b) => a + b, 0);
+    const top = Object.entries(tally[key])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([p, c]) => `${p} ${Math.round((c / total) * 100)}%`)
+      .join(", ");
+    out(`  excluded Layer ${key.slice(1)}: ${total} (top: ${top})`);
+  }
+  out(`catalog written: members.json`);
+  return 0;
+}
+
 function usage(out) {
-  out(`usage: node product.mjs <scan|status> [--project <root>] [--write] [--force] [--why <path>] [--json]`);
+  out(`usage: node product.mjs <scan|status|build> [--project <root>] [--write] [--force] [--why <path>] [--json]`);
   return 2;
 }
 
@@ -243,6 +352,7 @@ function main(argv) {
   let code;
   if (command === "scan") code = cmdScan(project, flags, out);
   else if (command === "status") code = cmdStatus(project, flags, out);
+  else if (command === "build") code = cmdBuild(project, flags, out);
   else code = usage(out);
   const text = chunks.join("\n");
   if (text) {
