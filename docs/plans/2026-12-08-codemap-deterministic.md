@@ -111,6 +111,9 @@ orientation have different staleness models.
   freshness — freshness is not relevance.
 - **Language packs beyond JS/TS** — the not-adopted boundary on framework packs
   holds; other stacks fall back to grep inside the skill.
+  (Superseded 2026-12-10: Python and Rust are mapped in v2 — see
+  `docs/plans/2026-12-10-codemap-python-rust.md`. The framework-pack boundary
+  itself still holds: no framework, bundler, or build-graph knowledge.)
 
 ## Review focus (for qa and arch-review; the gate ignores this)
 
