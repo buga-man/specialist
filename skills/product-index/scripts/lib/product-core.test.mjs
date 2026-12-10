@@ -235,3 +235,68 @@ test("walkVisible marks a worktree directory as a Layer 0 duplicate", () => {
     fx.cleanup();
   }
 });
+
+import { spawnSync } from "node:child_process";
+import { symlinkSync } from "node:fs";
+import { contentHash, readHead } from "./product-core.mjs";
+
+test("readHead resolves a real member's commit and matches rev-parse", () => {
+  const fx = buildProductFixture();
+  try {
+    const head = readHead(fx.members.alpha);
+    assert.match(head, /^[0-9a-f]{7}$/);
+    const ref = spawnSync("git", ["rev-parse", "HEAD"], { cwd: fx.members.alpha, encoding: "utf8" });
+    assert.equal(head, ref.stdout.trim().slice(0, 7));
+    assert.notEqual(head, readHead(fx.members.beta));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("readHead never throws — a fake worktree gitdir resolves to null", () => {
+  const fx = buildProductFixture();
+  try {
+    assert.equal(readHead(fx.worktreeDir), null);
+    assert.equal(readHead(fx.members.notes), null);
+    assert.equal(readHead(join(fx.root, "absent")), null);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("contentHash is stable and moves on a content change", () => {
+  const fx = buildProductFixture();
+  try {
+    const before = contentHash(fx.members.notes);
+    assert.match(before, /^[0-9a-f]{8}$/);
+    assert.equal(contentHash(fx.members.notes), before);
+    writeFileSync(join(fx.members.notes, "overview.md"), "# overview\nchanged\n");
+    assert.notEqual(contentHash(fx.members.notes), before);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("walkVisible absorbs a junction as a link (win32 junction, posix symlink)", () => {
+  const fx = buildProductFixture();
+  try {
+    let made = false;
+    try {
+      symlinkSync(fx.members.alpha, join(fx.root, "alpha-junction"), "junction");
+      made = true;
+    } catch {
+      try {
+        symlinkSync(fx.members.alpha, join(fx.root, "alpha-junction"), "dir");
+        made = true;
+      } catch { /* no privilege — the skip logic is exercised where allowed */ }
+    }
+    if (!made) return;
+    const absorbed = [];
+    walkVisible(fx.root, resolveExcludeUnion({}, {}, undefined), (rel, v) => absorbed.push([rel, v]));
+    const j = absorbed.find(([rel]) => rel === "alpha-junction");
+    assert.ok(j, "the junction must be absorbed");
+    assert.equal(j[1].pattern, "<junction>");
+  } finally {
+    fx.cleanup();
+  }
+});

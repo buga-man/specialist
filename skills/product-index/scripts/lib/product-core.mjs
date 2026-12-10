@@ -5,6 +5,7 @@
  * tasks. The house rule holds — pure functions, I/O only at the edges the plan
  * names.
  */
+import { spawnSync } from 'node:child_process';
 import {
   closeSync,
   existsSync,
@@ -314,4 +315,69 @@ export function walkVisible(rootDir, union, onAbsorbed = () => {}, { relPrefix =
     }
   }
   return out;
+}
+
+// ── Git classification and head stamps ─────────────────────────────────────
+
+/** The HEAD commit of a repository directory, worktrees included (their .git
+ *  is a file pointing at the real gitdir). The read is disk-first: HEAD → the
+ *  loose ref → packed-refs; `git rev-parse HEAD` is the fallback (a real
+ *  worktree keeps its branch refs in the common dir). Never throws — null
+ *  when nothing resolves. Returns the short (7-char) hash. */
+export function readHead(dir) {
+  const gitPath = join(dir, ".git");
+  let gitDir;
+  try {
+    const st = statSync(gitPath);
+    if (st.isFile()) {
+      const line = readFileSync(gitPath, "utf8").trim();
+      const m = line.match(/^gitdir:\s*(.+)$/);
+      if (!m) return null;
+      gitDir = m[1].startsWith("/") ? m[1] : join(dir, m[1]);
+      if (!statSync(gitDir).isDirectory()) return null;
+    } else if (st.isDirectory()) {
+      gitDir = gitPath;
+    } else {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  const SHORT = /^[0-9a-f]{40}$/;
+  try {
+    const head = readFileSync(join(gitDir, "HEAD"), "utf8").trim();
+    const m = head.match(/^ref:\s*(.+)$/);
+    if (m) {
+      const ref = m[1];
+      try {
+        const h = readFileSync(join(gitDir, ref), "utf8").trim();
+        if (SHORT.test(h)) return h.slice(0, 7);
+      } catch { /* the ref is packed */ }
+      try {
+        const packed = readFileSync(join(gitDir, "packed-refs"), "utf8");
+        const line = packed.split("\n").find(
+          (l) => !l.startsWith("#") && !l.startsWith("^") && l.endsWith(` ${ref}`),
+        );
+        if (line) {
+          const h = line.split(" ")[0];
+          if (SHORT.test(h)) return h.slice(0, 7);
+        }
+      } catch { /* no packed-refs */ }
+    } else if (SHORT.test(head)) {
+      return head.slice(0, 7);
+    }
+  } catch { /* fall through to the spawn */ }
+  const res = spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" });
+  if (res.status === 0) return res.stdout.trim().slice(0, 7);
+  return null;
+}
+
+/** The freshness stamp of a `kind: docs` member: an FNV-1a over the visible
+ *  files' relative paths and content hashes, sorted — stable, order-free, and
+ *  mtime-free (design §3.3). */
+export function contentHash(dir, union = resolveExcludeUnion({}, {}, undefined)) {
+  const files = walkVisible(dir, union)
+    .map(({ rel, abs }) => ({ rel, h: fnv1a32(readFileSync(abs, "utf8")) }))
+    .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  return fnv1a32(stableStringify(files));
 }
