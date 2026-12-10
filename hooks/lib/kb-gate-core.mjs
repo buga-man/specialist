@@ -14,7 +14,7 @@
  */
 import { statSync } from "node:fs";
 import { join } from "node:path";
-import { compareIndex, isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { comparableState, compareIndex, isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import {
   computeHash,
   digestVerdict,
@@ -55,9 +55,16 @@ export function indexStaleness(projectDir, paths) {
   const index = readIndex(projectDir);
   if (!index) return null;
   const config = readConfig(projectDir);
-  const corpus = paths || selectPaths(listMarkdownFiles(projectDir), config);
+  // Both comparison sides hide the excluded paths (build keeps their stub
+  // records, the adapters' ready `paths` list keeps the excluded files) — an
+  // excluded edit never blocks, a stub never reads as missing.
+  const { index: compared, corpus } = comparableState(
+    index,
+    paths || selectPaths(listMarkdownFiles(projectDir), config),
+    config,
+  );
 
-  const byPath = new Map(index.map((record) => [record.path, record]));
+  const byPath = new Map(compared.map((record) => [record.path, record]));
   const disk = corpus.map((path) => {
     const record = byPath.get(path);
     if (record && !unchanged(projectDir, path, record)) {
@@ -67,7 +74,7 @@ export function indexStaleness(projectDir, paths) {
     return { path, hash: record ? record.hash : computeHash(readDoc(projectDir, path)) };
   });
 
-  const { changed, added, missing } = compareIndex(index, disk);
+  const { changed, added, missing } = compareIndex(compared, disk);
   if (!changed.length && !added.length && !missing.length) return null;
   return { changed, added, missing };
 }
