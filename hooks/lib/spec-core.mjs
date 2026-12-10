@@ -11,7 +11,10 @@
  *     line's continuation (a wrapped Files list is one scope line); glob patterns
  *     (e.g. "*.css" under a tree) are honored.
  *   - Edits to files outside the open tasks' file lists are a scope violation.
- *   - The markers are English-only; the prose around them is the team's language.
+ *   - The markers are bilingual — English and the Russian spellings the repo's plan
+ *     rules (rules/specialist-plan-discipline.md) standardize alongside them: a task
+ *     heading is "### Задача ...", a closure marker is "- Сделано:" / "- Готово:", a
+ *     scope line is "- Файлы:". The prose around the markers is the team's language.
  *
  * The .spec-gate mode file is not exempt from the gate: with an open plan the agent
  * cannot change the gate mode without a plan task.
@@ -70,6 +73,15 @@ export function readGateConfig(projectDir) {
 export function readMode(projectDir) {
   return readGateConfig(projectDir).mode;
 }
+
+/** The plan-contract markers, bilingual — the repo's plan rules standardize the Russian
+ *  spellings alongside the English ones (the 0.37.2 bilingual-marker precedent). The
+ *  Cyrillic branches are prefix stems with an explicit (?![\p{L}]) edge — JS \b is
+ *  ASCII-only and never fires around Cyrillic letters. The English branches stay
+ *  byte-identical to the pre-bilingual regexes. */
+const TASK_HEADING_RE = /^#{2,4}\s+(?:task\b|задач[а-яё]*(?![\p{L}]))/iu;
+const DONE_MARKER_RE = /^(?:done\s*[:—]|сделан[а-яё]*\s*[:—]|готов[а-яё]*\s*[:—])/iu;
+const FILES_MARKER_RE = /^(?:files\s*:|файл[а-яё]*\s*:)/iu;
 
 /** Files the agent may always touch: documentation, specs, plans. The .spec-gate mode
  *  file is deliberately not exempt — with an open plan, changing the gate mode requires
@@ -136,12 +148,16 @@ function planIsApproved(text) {
 }
 
 /** The committed version of a file — `git show HEAD:<path>` — or null when git cannot
- *  answer (untracked, no commits yet, not a repo, no git). Never throws. */
+ *  answer (untracked, no commits yet, not a repo, no git). Never throws. The spawn is
+ *  bounded (a 64 MiB output cap, a 15 s timeout): a huge committed file or a hung git
+ *  must degrade to "no before" (silence), never crash the hook. */
 function committedText(projectDir, rel) {
   try {
     const r = spawnSync("git", ["-C", projectDir, "show", `HEAD:./${rel}`], {
       encoding: "utf8",
       windowsHide: true,
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 15000,
     });
     return !r.error && r.status === 0 && typeof r.stdout === "string" ? r.stdout : null;
   } catch {
@@ -211,9 +227,10 @@ export function scopeChangeNotes(toolInput, projectDir) {
   }
   // A patch line carries a +/- marker before the content ("- Files:" becomes "-- Files:");
   // one leading marker is stripped before the test, so context lines (a leading space) do
-  // not count — only the lines the edit actually changes.
-  const filesLine = (s) =>
-    /^\s*[-*+]\s*files?\s*:/i.test(s) || /^\s*[-*+]\s*files?\s*:/i.test(s.replace(/^[+-]/, ""));
+  // not count — only the lines the edit actually changes. Bilingual, like the plan
+  // parser: a Russian plan's "- Файлы:" scope line is the same boundary.
+  const scopeLine = (s) => /^\s*[-*+]\s*(?:files?\s*:|файл[а-яё]*\s*:)/i.test(s);
+  const filesLine = (s) => scopeLine(s) || scopeLine(s.replace(/^[+-]/, ""));
   const touchesFilesLine = deltas.some((d) => d.split(/\r?\n/).some(filesLine));
   const statusLine = (s) =>
     /^\s*status\s*:/i.test(s) || /^\s*[-+]\s*status\s*:/i.test(s.replace(/^[+-]/, ""));
@@ -336,7 +353,7 @@ export function activePlanInfo(projectDir) {
         continue;
       }
       if (inFence) continue;
-      if (/^#{2,4}\s+task\b/i.test(line)) {
+      if (TASK_HEADING_RE.test(line)) {
         flush();
         inTask = true;
         taskOpen = true;
@@ -359,13 +376,13 @@ export function activePlanInfo(projectDir) {
       }
       filesTail = false;
       const bullet = line.trim().toLowerCase().replace(/^[-*+]+\s*/, "");
-      // Closure is the explicit marker ("- Done: <commit>"); "- [x]" checkboxes are
-      // progress notes and never close a task.
-      if (/^done\s*[:—]/.test(bullet.replace(/^\[x\]\s*/i, ""))) {
+      // Closure is the explicit marker ("- Done: <commit>", Russian "- Сделано:" /
+      // "- Готово:"); "- [x]" checkboxes are progress notes and never close a task.
+      if (DONE_MARKER_RE.test(bullet.replace(/^\[x\]\s*/i, ""))) {
         taskOpen = false; // files of a closed task are no longer editable
         continue;
       }
-      if (/^files\s*:/i.test(bullet)) {
+      if (FILES_MARKER_RE.test(bullet)) {
         taskHasFilesLine = true;
         filesTail = true;
         collectFilesPaths(line);

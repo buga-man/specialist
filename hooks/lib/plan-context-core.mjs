@@ -167,8 +167,11 @@ function specStatus(path) {
  * still cover it). Draft status at the frontier means approval is the actual next step,
  * not the next skill. Only the newest incomplete chain is reported — one line, and a
  * session opens on the current work, not on every abandoned sketch.
+ *
+ * Private: the production entry point is buildPlanContext (it decides when the chain
+ * line speaks — open plan tasks win over the chain). The tests follow that path.
  */
-export function specChainBlock(projectDir) {
+function specChainBlock(projectDir) {
   const specsDir = join(projectDir, "docs", "specs");
   const specs = listDated(specsDir);
   if (!specs.length) return null;

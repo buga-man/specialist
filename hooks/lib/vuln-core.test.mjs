@@ -13,6 +13,7 @@ import {
   readVulnMode,
   registryPacks,
   resolveConfig,
+  scanEditedFiles,
   scanSingleFile,
 } from "./vuln-core.mjs";
 
@@ -139,7 +140,7 @@ test("checkGitCommit: .vuln-allow suppresses a finding by rule-id and by path", 
   assert.equal(await checkGitCommit({ projectDir: byPath, command: "git commit -m x", run: run2 }), null);
 });
 
-test("checkGitCommit: a local semgrep.yml replaces the registry; no commit / no semgrep / broken scanner — null", async () => {
+test("checkGitCommit: a local semgrep.yml replaces the registry; no commit / no semgrep — null", async () => {
   const local = project({ "semgrep.yml": "rules: []\n" });
   const { run, calls } = fakeRun({ staged: ["src/app.py"], json: JSON.stringify(FINDING) });
   const r = await checkGitCommit({ projectDir: local, command: "git commit -m x", run });
@@ -153,9 +154,48 @@ test("checkGitCommit: a local semgrep.yml replaces the registry; no commit / no 
   const missing = fakeRun({ semgrep: false, staged: ["a.py"] });
   assert.equal(await checkGitCommit({ projectDir: project({}), command: "git commit -m x", run: missing.run }), null);
   assert.ok(!missing.calls.some((c) => c[1].includes("scan")), "no scan runs without semgrep");
+});
 
-  const broken = fakeRun({ staged: ["a.py"], json: JSON.stringify(FINDING), exitCode: 2 });
-  assert.equal(await checkGitCommit({ projectDir: project({}), command: "git commit -m x", run: broken.run }), null);
+test("unexpected semgrep exit (config error / registry failure / crash): the commit stays fail-open but 'unscanned' is loud", async () => {
+  const lines = [];
+  const origError = console.error;
+  console.error = (...a) => lines.push(a.join(" "));
+  try {
+    const broken = fakeRun({ staged: ["a.py"], json: JSON.stringify(FINDING), exitCode: 2 });
+    const r = await checkGitCommit({ projectDir: project({}), command: "git commit -m x", run: broken.run });
+    assert.equal(r, null, "scanner trouble is not a finding — the commit is not held");
+    assert.equal(lines.length, 1, "exactly one advisory line — never silent");
+    assert.match(lines[0], /^vuln-guard: semgrep exited with 2/);
+    assert.match(lines[0], /unscanned/);
+    assert.match(lines[0], /not a clean result/);
+  } finally {
+    console.error = origError;
+  }
+
+  // A non-commit command never scans, so an unexpected exit never invents a note either.
+  const quiet = [];
+  console.error = (...a) => quiet.push(a.join(" "));
+  try {
+    const { run } = fakeRun({ exitCode: 2 });
+    assert.equal(await checkGitCommit({ projectDir: project({}), command: "git push", run }), null);
+    assert.deepEqual(quiet, []);
+  } finally {
+    console.error = origError;
+  }
+});
+
+test("unexpected semgrep exit on an edit scan: the note rides the reason channel (post-hoc feedback)", async () => {
+  const dir = project({});
+  const { run } = fakeRun({ json: "", exitCode: 3 });
+  const r = await scanSingleFile({ projectDir: dir, filePath: join(dir, "src", "app.py"), run });
+  assert.ok(r && r.unscanned, "the note object is returned — the edit adapters surface the reason");
+  assert.match(r.reason, /vuln-guard: semgrep exited with 3/);
+  assert.match(r.reason, /the edited file src\/app\.py went unscanned/);
+
+  const { run: run2 } = fakeRun({ json: "", exitCode: 127 });
+  const batch = await scanEditedFiles({ projectDir: dir, files: [join(dir, "a.py"), join(dir, "b.ts")], run: run2 });
+  assert.ok(batch && batch.unscanned);
+  assert.match(batch.reason, /the edited files \(2\) went unscanned/);
 });
 
 test("regression: .vuln-guard=off disables the commit scan too (documented as \"off\")", async () => {

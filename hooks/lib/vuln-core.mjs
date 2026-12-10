@@ -14,9 +14,14 @@
  *   - Rules: the project's own semgrep.yml / .semgrep.yml when present, otherwise
  *     p/security-audit plus language packs matched to the file extensions. The first
  *     registry fetch needs the network (cached by semgrep afterwards); a failed fetch
- *     degrades to silence — fail-safe.
- *   - Exit-code mapping: 0 = clean, 1 = findings (returned), anything else = broken
- *     scanner → silence. A broken scanner must never block a commit.
+ *     yields the visible "unscanned" note (was: silence — the defect this fixes).
+ *   - Exit-code mapping: 0 = clean, 1 = findings (returned), anything else = the
+ *     "unscanned" note in the existing reason shape — never a finding, never silence.
+ *     Scanner trouble must not read as a clean scan. The note rides the reason channel
+ *     where that channel is post-hoc feedback (the edit scans) and goes to stderr as
+ *     an advisory on the commit gate, whose reason channel would hold the commit: a
+ *     broken config or a failed registry fetch must never block a commit, but "commit
+ *     unscanned" must never be silent either.
  *   - False-positive escapes: semgrep's native inline "# nosemgrep:<rule-id>" and the
  *     `.vuln-allow` file (one regex per line, matched against rule id or path).
  *
@@ -47,8 +52,10 @@ export function readVulnMode(projectDir) {
 }
 
 /** Find the semgrep binary through the injected run(): first of `semgrep`,
- *  `python -m semgrep`, `py -3 -m semgrep` that answers --version with exit 0. */
-export async function probeSemgrep(run) {
+ *  `python -m semgrep`, `py -3 -m semgrep` that answers --version with exit 0.
+ *  Private: the scan entry points (checkGitCommit / scanSingleFile /
+ *  scanEditedFiles) probe through scanFiles — no external importer. */
+async function probeSemgrep(run) {
   const attempts = [
     ["semgrep", []],
     ["python", ["-m", "semgrep"]],
@@ -147,8 +154,18 @@ async function scanFiles({ projectDir, files, run, what }) {
 
   // Semgrep exits 0 even when it reports findings (only --error would make findings exit 1) —
   // the truth lives in the JSON. Accept 0 and 1 as "scan completed"; anything else is a
-  // broken scanner/config → silence, not a block.
-  if (r.code !== 0 && r.code !== 1) return null;
+  // broken scanner/config/registry (an unexpected exit): the scan did not happen, so it
+  // must not read as clean. Not a finding either — the note says "unscanned", and the
+  // caller decides the channel (the commit gate stays fail-open, see checkGitCommit).
+  if (r.code !== 0 && r.code !== 1) {
+    return {
+      unscanned: true,
+      reason:
+        `vuln-guard: semgrep exited with ${r.code} — the ${what} went unscanned ` +
+        "(a broken semgrep config, a failed registry fetch, or a crashed scanner; this is " +
+        "not a clean result). Fix the semgrep setup and re-run, or scan manually.",
+    };
+  }
   const allowlist = readAllowlist(projectDir, ".vuln-allow");
   const findings = parseSemgrepJson(r.stdout).filter(
     (f) => !allowlist.some((re) => re.test(f.rule) || re.test(f.file)),
@@ -171,6 +188,13 @@ async function commitFiles(projectDir, rest, run) {
  * Decide whether a shell command may run. Returns null (nothing to report) or
  * { reason }. Reacts to `git commit` only — the boundary where a vulnerability
  * becomes history. `git -C <dir> commit` operates on <dir>, the same as secrets-guard.
+ *
+ * An unexpected semgrep exit keeps this gate fail-open — a broken config or a failed
+ * registry fetch must never hold every commit hostage — but the "unscanned" note is
+ * not dropped: it goes to stderr as an advisory (the user's channel), because this
+ * gate's own reason channel would block the commit and scanner trouble is not a
+ * finding. The one stderr write in the core: without it the note has no channel at
+ * all, and silence is the defect it exists to prevent.
  */
 export async function checkGitCommit({ projectDir, command, run }) {
   if (readVulnMode(projectDir) === "off") return null; // `.vuln-guard = off` disables the hook entirely
@@ -179,6 +203,10 @@ export async function checkGitCommit({ projectDir, command, run }) {
     const dir = cmdDir || projectDir;
     const files = await commitFiles(dir, rest, run);
     const result = await scanFiles({ projectDir: dir, files, run, what: "the staged changes" });
+    if (result && result.unscanned) {
+      console.error(result.reason); // visible, non-blocking — the commit proceeds
+      continue;
+    }
     if (result) return result;
   }
   return null;

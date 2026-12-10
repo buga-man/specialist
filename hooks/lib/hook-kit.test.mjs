@@ -43,23 +43,47 @@ test("run: the { code, stdout, stderr } contract every core expects", () => {
   assert.equal(failed.code, 3);
 });
 
-test("resolveProjectDir: CLAUDE_PROJECT_DIR wins, then the git root, then cwd", () => {
+test("run/runShell: the 64 MiB output cap is the default and overridable through opts", () => {
+  // Well above Node's legacy 1 MiB default — a verbose tool must not crash the spawn
+  // (a spawn error reads as silence, which would convert "blocked" into "allowed").
+  const big = run("node", ["-e", "process.stdout.write('x'.repeat(2 * 1024 * 1024))"]);
+  assert.equal(big.code, 0);
+  assert.equal(big.stdout.length, 2 * 1024 * 1024);
+
+  // An explicit opts.maxBuffer wins over the default.
+  const capped = run("node", ["-e", "process.stdout.write('x'.repeat(300 * 1024))"], { maxBuffer: 64 * 1024 });
+  assert.equal(capped.code, null); // spawn error — the child was killed by the tiny cap
+  const uncapped = run("node", ["-e", "process.stdout.write('x'.repeat(300 * 1024))"], { maxBuffer: 1024 * 1024 });
+  assert.equal(uncapped.code, 0);
+  assert.equal(uncapped.stdout.length, 300 * 1024);
+});
+
+test("resolveProjectDir: the session's own git root wins, then CLAUDE_PROJECT_DIR, then cwd", () => {
   const repo = mkdtempSync(join(tmpdir(), "hook-kit-"));
   dirs.push(repo);
+  const plain = mkdtempSync(join(tmpdir(), "hook-kit-plain-"));
+  dirs.push(plain);
   const nested = join(repo, "sub");
   mkdirSync(nested, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: repo });
 
   const saved = process.env.CLAUDE_PROJECT_DIR;
   try {
+    // The session's own git root beats the host-pinned env: a worktree or a nested
+    // repo must read its own markers, not the outer session's.
     process.env.CLAUDE_PROJECT_DIR = "/host/said/so";
-    assert.equal(resolveProjectDir({ cwd: nested }), "/host/said/so");
-    delete process.env.CLAUDE_PROJECT_DIR;
     // The git root, not the subdirectory (realpath: git resolves macOS /var → /private/var;
     // realpath on both sides: the git flavor decides the slashes — MSYS emits "C:/…",
     // realpathSync(repo) is native "C:\…").
     assert.equal(realpathSync(resolveProjectDir({ cwd: nested })), realpathSync(repo));
-    assert.equal(realpathSync(resolveProjectDir({})), realpathSync(process.cwd()));
+    delete process.env.CLAUDE_PROJECT_DIR;
+    assert.equal(realpathSync(resolveProjectDir({ cwd: nested })), realpathSync(repo));
+    // Non-git session: the host-pinned env is the fallback for the project lookups…
+    process.env.CLAUDE_PROJECT_DIR = "/host/said/so";
+    assert.equal(resolveProjectDir({ cwd: plain }), "/host/said/so");
+    delete process.env.CLAUDE_PROJECT_DIR;
+    // …and the cwd is the last resort.
+    assert.equal(realpathSync(resolveProjectDir({ cwd: plain })), realpathSync(plain));
   } finally {
     if (saved === undefined) delete process.env.CLAUDE_PROJECT_DIR;
     else process.env.CLAUDE_PROJECT_DIR = saved;

@@ -563,3 +563,54 @@ test("regression: Verify/Revert/Decision-log extras and plan-level sections do n
   assert.equal(decide({ projectDir: dir, filePath: "src/other.ts", mode: "soft" }).action, "block");
   assert.equal(decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action, "allow");
 });
+
+test("bilingual plan markers: a Russian plan parses — Задача headings, Файлы scope, Сделано/Готово closure", () => {
+  // The Russian spellings the repo's plan rules standardize (the 0.37.2 bilingual-marker
+  // precedent): the same contract, the team's language.
+  const plan = [
+    "---",
+    "status: approved",
+    "---",
+    "",
+    "# План",
+    "",
+    "### Задача 1: Экспортный эндпоинт",
+    "- Файлы: `src/api/export.ts`",
+    "- Сделано: abc1234",
+    "",
+    "### Задача 2: Маршрут",
+    "- Файлы: `src/routes.ts`",
+    "- Готово: тесты зелёные",
+    "",
+    "### Задача 3: Стили",
+    "- Файлы: `src/**/*.css`",
+  ].join("\n");
+  const dir = project({ "docs/plans/p.md": plan });
+  const info = activePlanInfo(dir);
+  assert.equal(info.hasOpenTasks, true);
+  assert.equal(info.openTaskCount, 1, "the Russian Done markers closed tasks 1 and 2");
+  assert.deepEqual(info.openTaskTitles, ["Задача 3: Стили"]);
+  assert.deepEqual(info.openFiles, ["src/**/*.css"]);
+  assert.equal(info.unparsedFiles, false);
+
+  const edit = (p) => decide({ projectDir: dir, filePath: p, mode: "soft" });
+  assert.equal(edit("src/theme.css").action, "allow"); // the open task's glob
+  assert.equal(edit("src/api/export.ts").action, "block"); // a closed task's file is out
+  assert.equal(edit("src/other.ts").action, "block"); // the soft-mode gate sees the open Russian tasks
+
+  // Near-misses stay prose: a Russian "done" word without the separator never closes.
+  const open = project({
+    "docs/plans/p.md": APP + "### Задача 1: X\n- Файлы: `src/a.ts`\n- Сделали шаг\n",
+  });
+  assert.equal(activePlanInfo(open).hasOpenTasks, true);
+});
+
+test("bilingual plan markers: an edit of a Russian plan's - Файлы: scope line is called out", () => {
+  const note = scopeChangeNotes({
+    file_path: "docs/plans/p.md",
+    old_string: "- Файлы: `src/a.ts`",
+    new_string: "- Файлы: `src/a.ts`, `src/b.ts`",
+  });
+  assert.equal(note.length, 1);
+  assert.match(note[0], /docs\/plans/);
+});

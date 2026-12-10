@@ -24,7 +24,10 @@
  */
 
 /** Protected basenames — data, not logic. eslint, prettier, biome, ruff, stylelint,
- *  markdownlint: the config family of each plus its ignore file. */
+ *  markdownlint: the config family of each plus its ignore file. `package.json` and
+ *  `pyproject.toml` carry linter configs too — as inline keys (`eslintConfig`,
+ *  `prettier`) and `[tool.*]` tables (`[tool.ruff]`, `[tool.eslint]`) — so they are
+ *  part of the same family: editing them weakens the quality tools the same way. */
 const PROTECTED_BASENAMES = [
   // eslint — the flat config and the rc family, plus the ignore file
   "eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts",
@@ -45,6 +48,10 @@ const PROTECTED_BASENAMES = [
   // markdownlint
   ".markdownlint.json", ".markdownlint.rc", ".markdownlint.rc.json", ".markdownlint.rc.yaml", ".markdownlint.rc.yml",
   ".markdownlint-ignore", ".markdownlintignore",
+  // the manifests that carry the same configs inline: package.json's `eslintConfig` /
+  // `prettier` keys, pyproject.toml's `[tool.ruff]` and friends
+  "package.json",
+  "pyproject.toml",
 ];
 
 const PROTECTED = new Set(PROTECTED_BASENAMES.map((n) => n.toLowerCase()));
