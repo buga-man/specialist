@@ -50,6 +50,7 @@ import { matchesPattern } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { digestVerdict, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { activePlanInfo, readGateConfig, readMode } from "./spec-core.mjs";
 import { roleNames } from "../../scripts/roles.mjs";
+import { loadCatalog, loadProductManifest, resolveMembers, walkUp } from "../../skills/product-index/scripts/lib/product-core.mjs";
 
 const MAX_TITLES = 5;
 const MAX_TITLE_LEN = 80;
@@ -326,6 +327,49 @@ function digestCitationBlock(projectDir, openPlans) {
  *   wrapper as its closing line; config-derived lines (role pin, onboarding, the
  *   bootstrap advisory, the fast profile) are not historical and carry no wrapper.
  */
+/** The product layer block (design §9.1): a walk-up to the nearest
+ *  .product/product.json — a member session gets the catalog marks and the
+ *  "product search first" order; a non-member under a found product gets the
+ *  init advisory (advisory text, never a question, no state file — it
+ *  disappears when the repository joins). Silenced exactly when the global
+ *  mode is `off` (the caller returns early); bare `.spec-gate` presence never
+ *  silences it — every bootstrapped member carries one. */
+function productBlock(projectDir) {
+  const root = walkUp(projectDir);
+  if (!root) return null;
+  let manifest;
+  try {
+    manifest = loadProductManifest(join(root, ".product", "product.json"));
+  } catch {
+    return null; // a broken manifest is scan/build's problem, not this block's
+  }
+  const members = resolveMembers(manifest);
+  const catalog = loadCatalog(root);
+  const norm = (p) => p.replace(/\\/g, "/").toLowerCase();
+  const mark = (m) => {
+    const e = catalog?.members?.[m.name];
+    if (!e) return `${m.name}: uncataloged`;
+    const kb = e.kbindex === "present" ? "kb+ok" : "kb+missing";
+    const cm = e.codemap === "present" ? "cm+ok" : "cm+missing";
+    return `${m.name}: ${kb}/${cm}`;
+  };
+  const here = norm(projectDir);
+  const member = members.find(
+    (m) => here === norm(m.absPath) || here.startsWith(norm(m.absPath) + "/"),
+  );
+  if (member) {
+    return (
+      `product ${manifest.product} (${members.length} участников · ${members.map(mark).join(", ")}): ` +
+      "кросс-репо вопросы начинай с `product search` (доки + кодмапы всех участников со штампами fresh/STALE); " +
+      `субагенту в другой репозиторий передай корень продукта ${root} и его member.`
+    );
+  }
+  return (
+    `product ${manifest.product} (корень ${root}): этот репозиторий не входит в продукт — ` +
+    "добавить его: `product init` в корне продукта."
+  );
+}
+
 export function buildPlanContext(projectDir) {
   try {
     const mode = readMode(projectDir);
@@ -333,7 +377,8 @@ export function buildPlanContext(projectDir) {
     if (mode === "off") return role;
     const onboarding = onboardingBlock(projectDir);
     const bootstrap = bootstrapBlock(projectDir);
-    const extras = [role, onboarding, bootstrap].filter(Boolean).join("\n");
+    const product = productBlock(projectDir);
+    const extras = [role, onboarding, bootstrap, product].filter(Boolean).join("\n");
     const withExtras = (text) => (extras ? `${text}\n${extras}` : text);
 
     const info = activePlanInfo(projectDir);

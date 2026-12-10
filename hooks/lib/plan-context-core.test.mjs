@@ -602,3 +602,51 @@ test("digest citation: a cited path absent from disk is skipped, not a reading-l
   assert.match(text, /docs\/note\.md \(stale\)/);
   assert.doesNotMatch(text, /ghost-design/);
 });
+
+import { buildProductFixture } from "../../skills/product-index/scripts/lib/product-fixture.mjs";
+
+test("the product block: a member session sees the catalog marks and the search order", () => {
+  const fx = buildProductFixture();
+  try {
+    const text = buildPlanContext(join(fx.members.alpha, "src")) ?? "";
+    assert.match(text, /product fixture \(3 участников/);
+    assert.match(text, /alpha: uncataloged/);
+    assert.match(text, /beta: uncataloged/);
+    assert.match(text, /`product search`/);
+    assert.match(text, /корень продукта/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("the product block: a non-member under a found product gets the init advisory", () => {
+  const fx = buildProductFixture();
+  try {
+    const text = buildPlanContext(fx.junkDir) ?? "";
+    assert.match(text, /не входит в продукт/);
+    assert.match(text, /`product init`/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("the product block survives .spec-gate in a live mode but dies on mode: off", () => {
+  const fx = buildProductFixture();
+  try {
+    writeFileSync(join(fx.members.alpha, ".spec-gate"), "mode: soft\n");
+    const soft = buildPlanContext(fx.members.alpha) ?? "";
+    assert.match(soft, /product fixture/);
+    writeFileSync(join(fx.members.alpha, ".spec-gate"), "mode: off\n");
+    const off = buildPlanContext(fx.members.alpha) ?? "";
+    assert.doesNotMatch(off, /product fixture/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("no product marker — nothing product-shaped in the context", () => {
+  const dir = mkdtempSync(join(tmpdir(), "no-product-cwd-"));
+  dirs.push(dir);
+  const text = buildPlanContext(dir);
+  assert.ok(!text || !text.includes("product fixture"));
+});

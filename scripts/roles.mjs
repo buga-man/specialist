@@ -24,6 +24,7 @@ export const ROLE_MAP = {
       "brainstorm",
       "system-analysis",
       "kb-index",
+      "product-index",
       "role-analyst",
     ],
     architect: [

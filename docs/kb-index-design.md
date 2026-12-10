@@ -354,6 +354,12 @@ The quality report is printed at the end of `build` always: it is the measurable
 
 A separate MCP server is unnecessary for this: a hook working in the project reads the file anyway.
 
+Since 0.62 the index is also read federated: when a product layer exists above the
+repository (`.product/product.json`), `product-index` searches this index alongside
+the other members' and stamps every hit with the member commit and fresh/STALE — see
+`docs/product-layer-design.md`. The index stays the single source of truth; the
+product layer is an aggregator and never copies bodies.
+
 ## 14. Acceptance criteria
 
 1. `kb.mjs build` on the 1796-document corpus: the index and the maps built in < 3 s; a report printed at the end: how many documents got a gist (the reference **1645**), how many without a gist (**52**), how many with a short gist (**73**), how many with an anchor (**1690**), how many duplicate `id`s (**28**), how many ambiguous relations (**184**), how many unresolved (**0** — there are no unresolved ones; there are ambiguous ones and free text).

@@ -47,6 +47,7 @@ automatically.
 - **codestyle-reminder.ts** — on `session_start` stores one persistent line when
   CODESTYLE.md may be stale (the same verdict and line the Claude Code hook injects).
   Logic: `../hooks/lib/git-watch-host.mjs` + `codestyle-core.mjs`.
+- **product-gate.ts** — on every settle the product layer's member stamp updates silently; the advisory lines (manifest drift, missing index) surface as a displayed follow-up on pi (no continuation turn) and a console line on omp — this gate never blocks and needs no fuse; verdicts: `../hooks/lib/product-gate-core.mjs`
 - **kb-gate.ts** — when the documentation index diverged from the disk, or a digest of
   a `digestRequired` namespace sits below the contract, forces a continuation turn
   carrying the one block (the stale index, the digests below the contract, refresh
