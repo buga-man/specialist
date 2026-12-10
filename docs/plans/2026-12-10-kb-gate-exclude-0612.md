@@ -27,6 +27,7 @@ together, or every stub would read as `missing`.
 ## Tasks
 
 ### Task 1: the comparison corpus and the comparison index both hide excluded paths
+- Done: 97b03a7
 A new pure helper in kb-core next to `selectPaths`/`isExcluded` — it returns
 the two comparison inputs with excluded paths dropped from both sides, one
 place owning the invariant (two separate filters could be applied unevenly and

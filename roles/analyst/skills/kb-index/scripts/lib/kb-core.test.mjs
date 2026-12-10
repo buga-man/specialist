@@ -10,6 +10,7 @@ import {
   buildRecord,
   buildSections,
   chainFindings,
+  comparableState,
   compareIndex,
   computeHash,
   classifyCycle,
@@ -357,6 +358,25 @@ test("config: exclude marks a path as not body-indexable", () => {
   assert.equal(isExcluded("docs/context/source-briefs/a.md", { exclude: ["**/source-briefs/**"] }), true);
   assert.equal(isExcluded("docs/context/br/a.md", { exclude: ["**/source-briefs/**"] }), false);
   assert.equal(isExcluded("docs/a.md", { exclude: [] }), false);
+});
+
+test("comparison view: excluded paths leave both sides — a stub never reads as missing", () => {
+  const index = [
+    { path: "docs/a.md", hash: "h1" },
+    { path: "docs/context/source-briefs/stub.md", hash: "h2" },
+  ];
+  const config = { exclude: ["**/source-briefs/**"] };
+  const view = comparableState(
+    index,
+    ["docs/a.md", "docs/context/source-briefs/stub.md", "docs/context/source-briefs/new.md"],
+    config,
+  );
+  assert.deepEqual(view, {
+    index: [{ path: "docs/a.md", hash: "h1" }],
+    corpus: ["docs/a.md"],
+  });
+  // no exclude configured — the view is the identity
+  assert.deepEqual(comparableState(index, ["docs/a.md"], {}), { index, corpus: ["docs/a.md"] });
 });
 
 test("map: the row carries the file path", () => {
