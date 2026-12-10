@@ -6,7 +6,7 @@ digest:
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
   - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
-digest-of: ded8be660145afcc9ce19bc7e2e8ecb82b707268
+digest-of: 0d842eac9d411776cb076b0bf4f6b84cfab682cd
 ---
 # kb-index — a map of documentation for agents
 
