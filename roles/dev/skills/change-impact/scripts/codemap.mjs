@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * codemap — the derived dependency map of a JS/TS project.
+ * codemap — the derived dependency map of a JS/TS, Python, or Rust project.
  *
  * Commands:
  *   build            (re)build the map — .codemap/index.json, untracked
@@ -20,8 +20,9 @@
  * project-relative or absolute path. Exit codes: 0 ok · 1 runtime error ·
  * 2 usage error. Run: node skills/change-impact/scripts/codemap.mjs
  *
- * Layers: lib/codemap-core.mjs (pure parse/graph) + lib/codemap-fs.mjs
- * (files/digests); this file is the thin CLI only.
+ * Layers: lib/codemap-core.mjs (language dispatch + graph queries, one parser
+ * per language under lib/) + lib/codemap-fs.mjs (files/digests); this file is
+ * the thin CLI only.
  */
 
 import { resolve, relative, isAbsolute } from "node:path";
@@ -31,7 +32,7 @@ import { impactClosure, depsClosure, callersOf, findCycles } from "./lib/codemap
 import { buildIndex, compareIndex, ensureFreshIndex, cleanIndex, toGraph } from "./lib/codemap-fs.mjs";
 
 const USAGE = [
-  "codemap — the derived dependency map of a JS/TS project",
+  "codemap — the derived dependency map of a JS/TS, Python, or Rust project",
   "",
   "usage:",
   "  node codemap.mjs build [--project <dir>]",
@@ -142,7 +143,7 @@ function renderStatus(data) {
 }
 
 function renderBuild(data) {
-  if (data.total === 0) out("codemap: no .mjs/.ts/.js files found — nothing to map");
+  if (data.total === 0) out("codemap: no mapped files found (.mjs/.ts/.js/.py/.rs) — nothing to map");
   else out("codemap: " + data.total + " files mapped (reused " + data.reused + ", reparsed " + data.reparsed + ", removed " + data.removed + ")");
   out("unresolved calls: " + data.unresolved);
 }
@@ -166,7 +167,7 @@ function cmdClosure(projectDir, target, json, mode) {
   const { graph, ensured } = queryGraph(projectDir);
   const root = normalizeTarget(projectDir, target, graph.files);
   if (!root) {
-    err("codemap: path not mapped — " + target + " (missing, outside the project, or not .mjs/.ts/.js)");
+    err("codemap: path not mapped — " + target + " (missing, outside the project, or not a mapped extension: .mjs/.ts/.js/.py/.rs)");
     return 1;
   }
   const closure = mode === "impact" ? impactClosure(graph, root) : depsClosure(graph, root);

@@ -223,3 +223,18 @@ test("callersOf lists definitions and call sites", () => {
   assert.deepEqual(res.calls[0], { file: "m/app.mjs", from: "wrap", line: 3 });
   assert.deepEqual(res.calls[1], { file: "m/app.mjs", from: null, line: 5 });
 });
+
+test("parseFile dispatches by extension — one record shape everywhere", () => {
+  const py = parseFile("def f():\n    return 1\n", "x.py");
+  assert.deepEqual(py.exports.map((e) => e.name), ["f"]);
+  const rs = parseFile("pub fn f() {}\n", "x.rs");
+  assert.deepEqual(rs.exports.map((e) => e.name), ["f"]);
+  const js = parseFile("export function f() {}\n", "x.mjs");
+  assert.deepEqual(js.exports.map((e) => e.name), ["f"]);
+  // .pyi parses as python, though the default include leaves it out
+  const pyi = parseFile("def stub():\n    return 0\n", "x.pyi");
+  assert.deepEqual(pyi.exports.map((e) => e.name), ["stub"]);
+  // an unmapped extension fails safe into an empty JS-shaped record
+  const txt = parseFile("hello world\n", "x.txt");
+  assert.deepEqual(txt.symbols, []);
+});

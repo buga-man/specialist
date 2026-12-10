@@ -127,3 +127,59 @@ test("--project works from another working directory", () => {
   assert.equal(res.status, 0);
   assert.match(res.stdout, /depth 1: app\.mjs/);
 });
+
+function polyglotProject() {
+  const dir = mkdtempSync(join(tmpdir(), "codemap-cli-py-rs-"));
+  mkdirSync(join(dir, "pkg"), { recursive: true });
+  mkdirSync(join(dir, "rs_src"), { recursive: true });
+  writeFileSync(join(dir, "pkg", "core.py"), "def ядро(x):\n    return x\n");
+  writeFileSync(join(dir, "pkg", "app.py"), "from .core import ядро\n\ndef run():\n    return ядро(1)\n");
+  writeFileSync(join(dir, "rs_src", "lib.rs"), "mod util;\npub fn boot() -> u32 { 0 }\n");
+  writeFileSync(join(dir, "rs_src", "util.rs"), "use crate::boot;\npub fn util_fn() -> u32 { boot() }\n");
+  process.on("exit", () => {
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  });
+  return dir;
+}
+
+test("a python file walks the reverse closure like any other", () => {
+  const dir = polyglotProject();
+  const res = run(["impact", "pkg/core.py"], { cwd: dir });
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /depth 1: pkg\/app\.py \(via: ядро\)/);
+  const callers = run(["callers", "ядро"], { cwd: dir });
+  assert.equal(callers.status, 0);
+  assert.match(callers.stdout, /pkg\/core\.py:1 \(function, exported\)/);
+  assert.match(callers.stdout, /pkg\/app\.py:4 from run/);
+});
+
+test("a rust crate: mod edges, crate:: resolution and the idiomatic cycle", () => {
+  const dir = polyglotProject();
+  const res = run(["impact", "rs_src/lib.rs"], { cwd: dir });
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /depth 1: rs_src\/util\.rs/);
+  const callers = run(["callers", "boot"], { cwd: dir });
+  assert.equal(callers.status, 0);
+  assert.match(callers.stdout, /rs_src\/util\.rs:2 from util_fn/);
+  const cycles = run(["cycles"], { cwd: dir });
+  assert.match(cycles.stdout, /rs_src\/lib\.rs -> rs_src\/util\.rs -> rs_src\/lib\.rs/);
+});
+
+test("an unmapped extension is a runtime error with the mapped list", () => {
+  const dir = polyglotProject();
+  writeFileSync(join(dir, "notes.txt"), "hello\n");
+  const res = run(["impact", "notes.txt"], { cwd: dir });
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /not a mapped extension/);
+});
+
+test("a tree with no mapped files reports nothing to map", () => {
+  const dir = mkdtempSync(join(tmpdir(), "codemap-cli-empty-"));
+  writeFileSync(join(dir, "notes.txt"), "hello\n");
+  process.on("exit", () => {
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  });
+  const res = run(["build"], { cwd: dir });
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /no mapped files found/);
+});
