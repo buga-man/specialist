@@ -844,9 +844,17 @@ not the whole file.
 
 **Why:** real tasks span the repositories of one product; the per-repo kb-indexes and
 codemaps cannot answer across their boundaries. The product layer declares the members
-in one manifest, stamps their freshness in one catalog, and fans one search out over
-all of them. *This section is the registration stub — the full entry lands with the
-0.62 tasks (`docs/plans/2026-12-10-product-layer-062.md`).*
+in one manifest (`.product/product.json`), stamps their freshness in one catalog
+(`members.json` — commit heads and content hashes, never mtime), and fans one search
+out over all of them: documents through each member's `.kbindex`, code through each
+member's derived `.codemap/index.json`, plus the product's own root documents. Every
+hit carries `[name@head · fresh|STALE]` — freshness is never silent. `product init`
+orchestrates the onboarding: analyze the root, propose the manifest, one user
+question, question-free bootstrap/refresh subagent waves of two, then `product build`.
+The Stop gate never blocks — it updates the member stamp silently; a manifest drift
+advises. Search never auto-builds; a member without an index is labeled, not fetched.
+**Trigger-Phrases:** "product init", "продуктовый поиск", "product search", "which
+repositories are in the product", "почему этот путь не находится".
 
 ## codestyle — repo conventions as a document
 
