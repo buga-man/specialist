@@ -179,3 +179,21 @@ test("dispatch: .rs parses as rust with the same record shape", () => {
   assert.equal(rec.path, "x.rs");
   assert.deepEqual(rec.exports.map((e) => e.name), ["f"]);
 });
+
+test("keyword preceding-chars are unicode-ID-class (D8): an identifier ending in a keyword cannot fake an item", () => {
+  // `данныеmod` / `данныеfn` / `данныеuse` are single identifiers whose latin
+  // keyword suffix must not read as a declaration (the ASCII \w class missed
+  // the Cyrillic tail; the unicode ID class does not)
+  const rec = parseRustFile([
+    "данныеmod glued;",
+    "данныеfn glued_fn() {}",
+    "данныеuse crate::m::Thing;",
+    "pub mod real_mod;",
+    "fn настоящий() {}",
+    "",
+  ].join("\n"), "a.rs");
+  assert.deepEqual(rec.imports.filter((i) => i.kind === "mod").map((i) => i.spec), ["real_mod"]);
+  assert.equal(rec.imports.some((i) => i.spec === "crate::m::Thing"), false);
+  assert.ok(rec.symbols.some((s) => s.name === "настоящий"));
+  assert.ok(!rec.symbols.some((s) => s.name === "glued_fn"));
+});

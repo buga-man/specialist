@@ -41,7 +41,11 @@ forward picture:
     node <skill-dir>/scripts/codemap.mjs impact <path>
 
 The map is derived: queries auto-build it when missing or stale, and it is never
-edited by hand. Where the map has nothing to say — another language, or no files
+edited by hand. Python absolute imports resolve root-relative first, then through
+a documented suffix fallback on src-layout trees (`src/pkg/sub.py` answers `pkg.sub`);
+a `from . import x` in a package `__init__` whose `x` is defined in the same file
+resolves the call to that file. What still cannot resolve is counted as `unresolved`,
+never silent. Where the map has nothing to say — another language, or no files
 mapped — fall back to grep for the same proof. In Rust, read `cycles` with the
 language in mind: `lib.rs → mod a; → a.rs → use crate::…` is idiomatic, not a smell.
 

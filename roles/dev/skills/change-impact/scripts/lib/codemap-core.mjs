@@ -25,6 +25,12 @@
  * symbol nor an import binding are dropped at parse time, and calls bound
  * to an import whose specifier cannot resolve are kept only as counts —
  * buildGraph reports them as `unresolved` (CODESTYLE §9: not silently).
+ *
+ * One deliberate exception: a py spec whose module resolves to the importing
+ * file itself (`from . import x` in the package `__init__`, with `x` defined
+ * there) anchors nothing — the import edge stays null in the first pass, so
+ * findCycles never reports a synthetic self-loop, and the second pass
+ * resolves the bound call through the file's own exports instead.
  */
 
 import { parseJsFile, resolveSpecifier } from "./codemap-js.mjs";
@@ -152,6 +158,16 @@ export function buildGraph(parsedList) {
         return [{ from: c.from, to: c.to, file: null, line: c.line }];
       }
       const resolved = specMap.get(c.target.spec);
+      if (!resolved && lang === "py") {
+        // `from . import x` in the package `__init__`, x defined locally: the
+        // spec anchors the package to the importing file itself — the call
+        // resolves through its own exports. The import EDGE stays null (set
+        // in the first pass), so findCycles never sees a synthetic self-loop.
+        if (resolvePythonModule(path, c.target.spec, known, false) === path) {
+          const own = resolveExportName(files, path, c.target.exportName, new Set());
+          if (own) return [{ from: c.from, to: own.name, file: own.file, line: c.line }];
+        }
+      }
       if (!resolved) { unresolved++; return []; }
       let hit = resolveExportName(files, resolved, c.target.exportName, new Set());
       if (!hit && lang === "py") {

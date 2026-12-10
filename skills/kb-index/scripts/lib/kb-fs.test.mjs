@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readSections, writeIndex, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -67,6 +67,83 @@ test("index: a write/read round-trip, missing — null", () => {
   assert.equal(readIndex(dir), null);
   writeIndex(dir, [{ path: "a.md", id: "X" }]);
   assert.deepEqual(readIndex(dir), [{ path: "a.md", id: "X" }]);
+});
+
+/** console.error captured around a sync thunk — the discard warnings go to stderr. */
+function captureWarns(fn) {
+  const lines = [];
+  const original = console.error;
+  console.error = (...args) => lines.push(args.join(" "));
+  try {
+    return { lines, result: fn() };
+  } finally {
+    console.error = original;
+  }
+}
+
+test("a foreign schema reads as no index — one warning, then writeIndex rebuilds it", () => {
+  const dir = project({
+    "a.md": "# a",
+    ".kbindex/index.json": JSON.stringify({ schema: 2, records: [{ path: "a.md" }] }),
+  });
+  const first = captureWarns(() => readIndex(dir));
+  assert.equal(first.result, null);
+  assert.equal(first.lines.filter((l) => l.includes("foreign index schema discarded")).length, 1);
+
+  // once per project per process: the next read of the same index stays silent
+  const second = captureWarns(() => readIndex(dir));
+  assert.equal(second.result, null);
+  assert.deepEqual(second.lines, []);
+
+  // and the rebuild restores trust
+  writeIndex(dir, [{ path: "a.md", id: "X" }]);
+  assert.deepEqual(readIndex(dir), [{ path: "a.md", id: "X" }]);
+});
+
+test("an index without the schema marker is foreign too", () => {
+  const dir = project({
+    "a.md": "# a",
+    ".kbindex/index.json": JSON.stringify({ records: [{ path: "a.md" }] }),
+  });
+  const { lines, result } = captureWarns(() => readIndex(dir));
+  assert.equal(result, null);
+  assert.equal(lines.filter((l) => l.includes("foreign index schema discarded")).length, 1);
+});
+
+test("a corrupt index.json is discarded with a warning — a rebuildable artifact, not silence", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/index.json": "{ not json" });
+  const { lines, result } = captureWarns(() => readIndex(dir));
+  assert.equal(result, null);
+  assert.equal(lines.filter((l) => l.includes("corrupt index discarded")).length, 1);
+});
+
+test("an index over the read cap reads as missing and warns; under the cap it is trusted", () => {
+  const dir = project({ "a.md": "# a" });
+  writeIndex(dir, [{ path: "a.md", id: "X" }]);
+  const { lines, result } = captureWarns(() => readIndexMeta(dir, { maxBytes: 8 }));
+  assert.equal(result, null);
+  assert.equal(lines.filter((l) => l.includes("oversized index discarded")).length, 1);
+  // the real (default) cap is untouched — the same file reads fine without the option
+  assert.deepEqual(readIndex(dir), [{ path: "a.md", id: "X" }]);
+});
+
+test("a document over the read cap reads as missing and warns; the default cap is untouched", () => {
+  const body = `# ${"x".repeat(64)}`;
+  const dir = project({ "a.md": "# a", "docs/big.md": body });
+  const { lines } = captureWarns(() => assert.equal(readDoc(dir, "docs/big.md", { maxBytes: 8 }), ""));
+  assert.equal(lines.filter((l) => l.includes("oversized document read as missing")).length, 1);
+  assert.equal(readDoc(dir, "docs/big.md"), body);
+  assert.equal(readDoc(dir, "missing.md"), "");
+});
+
+test("sections.json gets the same verdict as the index — a foreign schema reads as none", () => {
+  const dir = project({
+    "a.md": "# a",
+    ".kbindex/sections.json": JSON.stringify({ schema: 9, docs: [] }),
+  });
+  const { lines, result } = captureWarns(() => readSections(dir));
+  assert.equal(result, null);
+  assert.equal(lines.filter((l) => l.includes("foreign sections schema discarded")).length, 1);
 });
 
 test("maps: written following the path mirror, the root goes to maps/INDEX.md", () => {

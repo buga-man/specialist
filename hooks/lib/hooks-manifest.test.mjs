@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { roleNames } from "../../scripts/roles.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const readJSON = (rel) => JSON.parse(readFileSync(join(REPO_ROOT, rel), "utf8"));
@@ -54,6 +55,93 @@ test("hooks-codex.json uses the Codex-specific adapters and never the Skill tool
   assert.doesNotMatch(commands, /skill-gate\.mjs/); // Codex has no Skill tool
 });
 
+/** The guard families (adapter basenames, the -codex suffix folded away — the twins
+ *  are one guard per the house architecture) registered per event in a manifest. */
+function guardFamilies(file) {
+  const manifest = readJSON(file);
+  const byEvent = {};
+  for (const [event, groups] of Object.entries(manifest.hooks ?? {})) {
+    const families = new Set();
+    for (const group of groups) {
+      for (const handler of group.hooks ?? []) {
+        if (handler.type !== "command") continue;
+        const adapter = handler.command.replace(/^.*\/hooks\/lib\//, "").replace(/"$/, "").replace(/\.mjs$/, "");
+        families.add(adapter.replace(/-codex$/, ""));
+      }
+    }
+    byEvent[event] = [...families].sort();
+  }
+  return byEvent;
+}
+
+// The Codex manifest's documented absences, encoded exactly: bash-policy is
+// Claude Code/ZCode-only (Codex approval stays with its own config) and skill-gate
+// guards the Skill tool, which Codex does not have. Any OTHER family missing from
+// one manifest fails this test — a future guard must ship to both hosts (or the
+// absence must be consciously encoded here).
+const CODEX_ABSENCES = ["bash-policy", "skill-gate"];
+
+test("guard-set parity: every guard family on one host is on the other — except the documented Codex absences", () => {
+  const claude = guardFamilies("hooks/hooks.json");
+  const codex = guardFamilies("hooks/hooks-codex.json");
+  const events = [...new Set([...Object.keys(claude), ...Object.keys(codex)])].sort();
+  assert.ok(events.length > 0, "both manifests register hooks");
+
+  for (const event of events) {
+    const onClaude = new Set(claude[event] ?? []);
+    const onCodex = new Set(codex[event] ?? []);
+    const claudeOnly = [...onClaude].filter((f) => !onCodex.has(f)).sort();
+    const codexOnly = [...onCodex].filter((f) => !onClaude.has(f)).sort();
+
+    assert.deepEqual(
+      codexOnly,
+      [],
+      `${event}: a guard registered only on Codex — register it in hooks.json too (or encode the absence here)`,
+    );
+    // The allowed diff is exactly the documented absences — no more, no fewer. If
+    // Codex later gains one of them, the diff shrinks and this fails: update the
+    // encoding consciously.
+    assert.deepEqual(
+      claudeOnly,
+      CODEX_ABSENCES.filter((f) => onClaude.has(f)).sort(),
+      `${event}: the only Claude-side-only guards may be the documented Codex absences (${CODEX_ABSENCES.join(", ")})`,
+    );
+  }
+
+  // The documented absences are real today: both sit on Claude's PreToolUse and in
+  // no Codex event. If they disappear from hooks.json, the parity encoding above
+  // collapses to an empty diff — this keeps the documentation honest.
+  assert.ok(CODEX_ABSENCES.every((f) => (claude.PreToolUse ?? []).includes(f)), "the absences exist on Claude");
+  assert.ok(
+    CODEX_ABSENCES.every((f) => !Object.values(codex).some((fams) => fams.includes(f))),
+    "the absences are absent on Codex",
+  );
+});
+
+test("NotebookEdit asymmetry is intent: gated pre-hoc, never formatted post-hoc", () => {
+  // A notebook edit is gated BEFORE it happens (spec-gate scope, config-guard) via the
+  // PreToolUse matcher, but never gets the post-edit pipeline (edit-guard's formatter,
+  // linter, semgrep): on purpose. A .ipynb is JSON with embedded outputs — prettier's
+  // extension set does not carry it, the linters do not target it, and re-running the
+  // merged pipeline over the raw JSON risks mangling outputs for no gain. Both manifests
+  // encode the same asymmetry (Codex adds apply_patch on both sides — its own patch
+  // tool, which IS a text-editing payload the pipeline covers).
+  for (const file of ["hooks/hooks.json", "hooks/hooks-codex.json"]) {
+    const manifest = readJSON(file);
+    const preMatchers = (manifest.hooks.PreToolUse ?? []).map((g) => g.matcher ?? "").join("|");
+    assert.match(preMatchers, /NotebookEdit/, `${file}: the PreToolUse edit matcher gates notebooks`);
+
+    const editGroups = (manifest.hooks.PostToolUse ?? []).filter((g) => /Edit/.test(g.matcher || ""));
+    assert.equal(editGroups.length, 1, `${file}: one post-edit matcher group`);
+    const postMatcher = editGroups[0].matcher ?? "";
+    assert.doesNotMatch(
+      postMatcher,
+      /NotebookEdit/,
+      `${file}: the post-edit pipeline skips notebooks — a notebook edit is gated pre-hoc and never formatted post-hoc, on purpose`,
+    );
+  }
+});
+
 test("post-edit guards: exactly one merged edit-guard command per host — no concurrent format/lint processes", () => {
   const cases = [
     ["hooks/hooks.json", "edit-guard.mjs"],
@@ -88,9 +176,11 @@ test("host manifests: names are aligned and referenced paths exist", () => {
 
   // The role plugins: skills-only siblings of the full bundle, generated from the
   // roles map into roles/<role>/ (compliance flags drift; this checks the wiring —
-  // the marketplace entry resolves to a directory with a plugin manifest).
-  const roles = ["analyst", "architect", "dev", "writer", "qa"];
-  assert.equal(marketplace.plugins.length, 1 + roles.length, "the bundle + five role plugins");
+  // the marketplace entry resolves to a directory with a plugin manifest). The role
+  // names derive from the roles map — no second list to drift.
+  const roles = roleNames();
+  assert.ok(roles.length >= 5, "the roles map knows the five roles");
+  assert.equal(marketplace.plugins.length, 1 + roles.length, "the bundle + one plugin per role");
   marketplace.plugins.slice(1).forEach((entry, i) => {
     const role = roles[i];
     assert.equal(entry.name, `specialist-${role}`, `marketplace entry ${i + 1}`);
@@ -193,8 +283,9 @@ test("versions: every manifest field carries the same version (the version-sync 
     "marketplace.json root": marketplace.version,
   };
   // The role plugins' generated manifests ride the same version (compliance rebuilds
-  // them from package.json — this keeps the rule honest after a bump).
-  for (const role of ["analyst", "architect", "dev", "writer", "qa"]) {
+  // them from package.json — this keeps the rule honest after a bump). The names come
+  // from the roles map, like everywhere else.
+  for (const role of roleNames()) {
     versions[`roles/${role}/plugin.json`] = readJSON(`roles/${role}/plugin.json`).version;
     versions[`roles/${role}/.claude-plugin/plugin.json`] = readJSON(
       `roles/${role}/.claude-plugin/plugin.json`,

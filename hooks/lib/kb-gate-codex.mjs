@@ -15,12 +15,12 @@
 import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { codexContext, KB_CLI, readHookPayload, resolveProjectDir } from "./hook-kit.mjs";
-import { digestStaleness, gateMessage, indexStaleness } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
 try {
-  if (payload?.hook_event_name && payload.hook_event_name !== "Stop") process.exit(0);
+  if (!isStopPayload(payload)) process.exit(0); // Codex omits hook_event_name on Stop — an absent name is ours
   if (payload?.stop_hook_active === true) {
     console.log(
       codexContext("Stop", "kb-index: already continuing after a block — the index check is skipped."),

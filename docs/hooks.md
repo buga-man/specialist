@@ -96,16 +96,17 @@ tasks open nothing, and every code edit blocks with a "not approved" reason (doc
 editable). The constrained agent cannot grant itself authorization: the flip to `approved`
 is a boundary edit — edit-guard calls it out, and it lands in the plan's git diff.
 
-**The plan contract** (`docs/plans/*.md`, markers are English-only):
+**The plan contract** (`docs/plans/*.md`, the markers are bilingual — English and the
+Russian spellings the plan rules standardize):
 
-- a task = a `### Task ...` section;
-- task files = paths in backticks on the `- Files:` line — a wrapped list's
+- a task = a `### Task ...` / `### Задача ...` section;
+- task files = paths in backticks on the `- Files:` / `- Файлы:` line — a wrapped list's
   continuation lines count as the same line until a blank line, a new bullet, a
   heading, or a fence (globs are supported: `src/**/*.css`); if the line is present
   but no paths could be parsed from it, the gate blocks with an explanation of the
   format instead of opening silently;
 - approval = the frontmatter `status: approved` — until then the plan gates all code edits;
-- closure = an explicit `- Done: ...` line; `- [x]` checkboxes
+- closure = an explicit `- Done: ...` / `- Сделано:` / `- Готово:` line; `- [x]` checkboxes
   are step progress and do **not** close a task. That is why the plan template contains no
   `- Done:` line — the executor adds it when closing a task.
 - every other line is ignored by the gate (`- Verify:`, `- Verify (red):`, `- Risk:`,
@@ -195,12 +196,15 @@ is opt-in — `.vuln-guard` = `always` (a synonym of `edit`) — and runs inside
 - **Rules:** the project's `semgrep.yml`/`.semgrep.yml` is the recommended path (picked up
   automatically); without them — `p/security-audit` plus the registry's language packs
   (`p/python`, `p/typescript`, `p/javascript`, `p/kotlin` by extension). The first registry
-  fetch needs the network; after that semgrep caches; a network failure — a silent skip.
+  fetch needs the network; after that semgrep caches; a network failure — the visible
+  "unscanned" note, the commit never held for it.
   To be honest: registry packs are best-effort; for serious coverage, maintain your own
   `semgrep.yml`.
 - **A finding is signaled by JSON, not the exit code** (semgrep exits 0 even with
-  findings): exit codes 0 and 1 are parsed; anything else = a broken scanner → silence,
-  not a block.
+  findings): exit codes 0 and 1 are parsed; anything else = a broken scanner/config →
+  the "unscanned" note, never a block and never silence (on the commit gate it goes to
+  stderr as an advisory and the commit proceeds; on the edit scans it rides the reason
+  channel).
 - **False positives:** an inline `# nosemgrep: <rule-id>` on the line, or a regexp on the
   rule-id/path in `.vuln-allow` at the root.
 - semgrep not installed (`semgrep` / `python -m semgrep`) — a no-op (the overhead is a few
@@ -305,7 +309,9 @@ Protected by basename, case-insensitive, any directory:
 - stylelint: `stylelint.config.{js,cjs,mjs}`,
   `.stylelintrc{,.json,.js,.cjs,.yaml,.yml}`, `.stylelintignore`;
 - markdownlint: `.markdownlint{.json,.rc,.rc.json,.rc.yaml,.rc.yml}`,
-  `.markdownlint-ignore`, `.markdownlintignore`.
+  `.markdownlint-ignore`, `.markdownlintignore`;
+- the manifests that carry the same configs inline: `package.json` (the
+  `eslintConfig`/`prettier` keys), `pyproject.toml` (the `[tool.*]` tables).
 
 **Always on** — the spec-gate pattern: no opt-in marker, like the secrets/spec gates.
 The check is one basename lookup (cheap), the blocked class is narrow (an existing
@@ -313,10 +319,9 @@ quality-tool config), and the fail direction is creation-friendly: a stat error,
 unknown name, an empty payload — nothing blocks. Deletion counts as an edit (the file
 exists on disk) — removing the config is the strongest weakening there is.
 
-**Boundaries:** a config format the list does not carry — `package.json`'s inline
-`eslintConfig`/`prettier` blocks, `tsconfig.json` — is not covered; edits through Bash
-(`sed -i .eslintrc`) are not seen (the documented spec-gate boundary); the gate reads
-only the target path, never the edit's content.
+**Boundaries:** a config format the list does not carry — `tsconfig.json` — is not
+covered; edits through Bash (`sed -i .eslintrc`) are not seen (the documented spec-gate
+boundary); the gate reads only the target path, never the edit's content.
 
 ## git-watch — git changed the tree under the agent
 

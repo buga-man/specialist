@@ -6,7 +6,7 @@
  *
  *   - error: a malformed TEST-ID (TEST-<TOPIC>-NNN, letters/digits/hyphens, ≥3 digits);
  *   - error: a duplicate TEST-ID — IDs are stable, never renumbered, never reused;
- *   - note:   a TEST-ID appearing after a higher number of the same topic — the
+ *   - error:  a TEST-ID appearing after a higher number of the same topic — the
  *             table is append-only; an ID inserted between existing rows means the
  *             table was rewritten, not extended;
  *   - error: a row with a missing Type / Grader / Expected cell;
@@ -178,7 +178,7 @@ export function checkCases(casesText, specTexts) {
       const num = Number(row.id.slice(cut + 1));
       const prev = lastNo.get(prefix);
       if (prev !== undefined && num < prev) {
-        notes.push(`${where}: TEST-ID out of order — ${prefix}-${String(num).padStart(3, "0")} appears after ${prefix}-${String(prev).padStart(3, "0")}; the table is append-only, new rows join the end`);
+        errors.push(`${where}: TEST-ID out of order — ${prefix}-${String(num).padStart(3, "0")} appears after ${prefix}-${String(prev).padStart(3, "0")}; the table is append-only, new rows join the end`);
       }
       if (prev === undefined || num > prev) lastNo.set(prefix, num);
     }

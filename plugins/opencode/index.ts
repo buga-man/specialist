@@ -44,16 +44,22 @@ import { codestyleState, touchedProjectDirs, watchSignal } from "../../hooks/lib
 import { reminderLine } from "../../skills/codestyle/scripts/lib/codestyle-core.mjs";
 import { gitRoot } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
-/** Child-process runner matching the contract every core expects. */
+/** Child-process runner matching the contract every core expects. The output cap
+ *  defaults to 64 MiB (overridable through opts) — the same default as hook-kit's
+ *  run(): the git spawns here (staged-file diffs, the vuln scan) must not die on a
+ *  verbose tool, and a dead spawn reads as silence, which converts "blocked" into
+ *  "allowed". No forced timeout: the cores pass their own per-call budgets. */
 const run = (cmd: string, args: string[], opts: Record<string, unknown>) => {
-  const r = spawnSync(cmd, args, { ...opts, encoding: "utf8" } as never);
+  const r = spawnSync(cmd, args, { maxBuffer: 64 * 1024 * 1024, ...opts, encoding: "utf8" } as never);
   return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 };
 
 /** The shell-line runner for config-file command lines (`.suite-gate`) — the platform
- *  shell sorts out quoting and `&&` for them. */
+ *  shell sorts out quoting and `&&` for them. The same 64 MiB default cap; no forced
+ *  timeout — a long test suite is a legitimate use, its budget belongs to the caller. */
 const runShell = (commandLine: string, opts: Record<string, unknown>) => {
   const r = spawnSync(String(commandLine), {
+    maxBuffer: 64 * 1024 * 1024,
     ...opts,
     shell: true,
     encoding: "utf8",

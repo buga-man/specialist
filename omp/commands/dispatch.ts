@@ -13,10 +13,10 @@ export default function () {
     execute() {
       return (
         "Load the specialist `dispatch` skill and run it now: classify this session's " +
-        "current task into a role (analyst / architect / dev / qa), announce the role, and either " +
-        "continue in place or propose the switch, the role subagent, or parking the task " +
-        "for the other role — exactly per the dispatch protocol. If no task is on the " +
-        "table yet, ask for it first."
+        "current task into a role (analyst / architect / dev / qa / writer), announce the " +
+        "role, and either continue in place or propose the switch, the role subagent, or " +
+        "parking the task for the other role — exactly per the dispatch protocol. If no " +
+        "task is on the table yet, ask for it first."
       );
     },
   };

@@ -10,7 +10,7 @@
 export default function () {
   return {
     name: "role-analyst",
-    description: "Specialist: switch to the analyst role (brainstorm → spec → decomposition)",
+    description: "Specialist: switch to the analyst role (brainstorm → system-analysis → kb-index)",
     execute() {
       return (
         "Load the specialist `role-analyst` skill and run it now: adopt the analyst role " +

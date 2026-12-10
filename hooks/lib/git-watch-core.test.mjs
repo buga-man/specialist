@@ -35,6 +35,23 @@ test("tree-changing: compound commands and git -C", () => {
   assert.equal(withDir[0].sub, "checkout");
 });
 
+test("tree-changing: the shared parser sees through env prefixes, wrappers and short globals", () => {
+  for (const cmd of [
+    "ENV=x git commit -m x",
+    "command git commit -m x",
+    'bash -c "git commit -m x"',
+    "FOO=1 bash -c 'git reset --hard HEAD'",
+    "git -p checkout main",
+    "git -np switch -c feat",
+    "git --no-pager rebase main",
+  ]) {
+    assert.equal(treeChangingCommands(cmd).length, 1, cmd);
+  }
+  // wrappers around non tree-changing work stay silent
+  assert.equal(treeChangingCommands('bash -c "git push origin main"').length, 0);
+  assert.equal(treeChangingCommands("ENV=x git status").length, 0);
+});
+
 test("not tree-changing: status, add, push, stash list, non-git — silence", () => {
   for (const cmd of [
     "git status",

@@ -71,6 +71,42 @@ test("parseFrontmatter: inline and YAML-list children, missing frontmatter", () 
   assert.deepEqual(parseFrontmatter("# No frontmatter\n").children, undefined);
 });
 
+test("parseFrontmatter: block items attribute to the key they follow, never glue across keys", () => {
+  // the audited repro shape: the empty `children: []` stub must not swallow
+  // the depends-on items that follow it
+  const repro = parseFrontmatter(["---", "id: x", "children: []", "depends-on:", "  - other-spec#3", "---"].join("\n"));
+  assert.deepEqual(repro, { id: "x", children: [], "depends-on": ["other-spec#3"] });
+  // a real multi-line children list still parses whole
+  const multi = parseFrontmatter(["---", "id: y", "children:", "  - a", "  - b", "status: draft", "---"].join("\n"));
+  assert.deepEqual(multi.children, ["a", "b"]);
+  // children items followed by a scalar depends-on: each keeps its own shape
+  const mixed = parseFrontmatter(["---", "id: z", "children:", "  - a", "  - b", "depends-on: other#3", "---"].join("\n"));
+  assert.deepEqual(mixed.children, ["a", "b"]);
+  assert.equal(mixed["depends-on"], "other#3");
+  // the canonical scalar decompositor form alone stays a string
+  assert.equal(parseFrontmatter("---\nid: w\ndepends-on: other#3\n---\n")["depends-on"], "other#3");
+  // an inline depends-on list parses as a list
+  assert.deepEqual(parseFrontmatter("---\nid: v\ndepends-on: []\n---\n")["depends-on"], []);
+  // a scalar key closes collection — its indented bullets belong to no list
+  const closed = parseFrontmatter(["---", "id: u", "notes:", "  - a prose bullet", "children: [k]", "---"].join("\n"));
+  assert.deepEqual(closed.children, ["k"]);
+  assert.equal(closed.notes, undefined);
+});
+
+test("the audited repro shape walks clean — no phantom child, no false status finding", () => {
+  const docs = {
+    specs: [
+      { name: "2026-11-01-payments.md", text: ["---", "id: payments", "children: []", "depends-on:", "  - payments-api#3", "status: draft", "---", "# Payments"].join("\n") },
+      { name: "2026-11-01-payments-api.md", text: ["---", "id: payments-api", "children: []", "---", "# Repo spec"].join("\n") },
+    ],
+    plans: [],
+    tests: [],
+  };
+  // before the fix this tree produced two false findings: the depends-on item
+  // became a phantom child (a dead link) and tripped the draft status check
+  assert.deepEqual(auditArtifacts(docs).findings, []);
+});
+
 test("openQuestionNumbers: bilingual headings, table rows only; null without a section", () => {
   assert.deepEqual(openQuestionNumbers(BUSINESS), [1]);
   const ru = ["# Спека", "", "## 7. Открытые вопросы", "", "| # | Вопрос |", "|---|---|", "| 2 | Второй? |"].join("\n");

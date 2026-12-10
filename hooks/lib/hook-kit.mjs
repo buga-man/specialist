@@ -29,27 +29,43 @@ export function readHookPayload() {
   }
 }
 
-/** The child-process runner contract every core expects: { code, stdout, stderr }. */
+/** The default output cap for run()/runShell(): 64 MiB. Node's old 1 MiB default turned
+ *  a verbose tool (a formatter dumping a huge diff) into a spawn error — and a spawn
+ *  error reads as silence, which converts a "blocked" verdict into an "allowed" one. */
+const DEFAULT_MAX_BUFFER = 64 * 1024 * 1024;
+
+/** The child-process runner contract every core expects: { code, stdout, stderr }.
+ *  The output cap defaults to 64 MiB and is overridable through opts. There is NO
+ *  forced global timeout here by contract: the callers own their budgets (suite-gate
+ *  runs long test suites through runShell; the adapters pass the manifest timeouts). */
 export function run(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { ...opts, encoding: "utf8", windowsHide: true });
+  const r = spawnSync(cmd, args, { maxBuffer: DEFAULT_MAX_BUFFER, ...opts, encoding: "utf8", windowsHide: true });
   return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
 /** The shell-line runner for commands that come from project config files (`.suite-gate`)
- *  as command lines, not argv — the shell sorts out quoting and `&&` for them. */
+ *  as command lines, not argv — the shell sorts out quoting and `&&` for them. The same
+ *  64 MiB default cap (overridable through opts); no forced timeout — a long test suite
+ *  is a legitimate use, its budget belongs to the caller. */
 export function runShell(commandLine, opts = {}) {
-  const r = spawnSync(String(commandLine), { ...opts, shell: true, encoding: "utf8", windowsHide: true });
+  const r = spawnSync(String(commandLine), {
+    maxBuffer: DEFAULT_MAX_BUFFER,
+    ...opts,
+    shell: true,
+    encoding: "utf8",
+    windowsHide: true,
+  });
   return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
-/** The project directory of a hook call, resolved the same way in every adapter:
- *  the host's project root when it says so (CLAUDE_PROJECT_DIR), else the git root of
- *  the session cwd, else the cwd itself. One resolution so the per-project lookups
- *  (.spec-gate, .secrets-allow, .vuln-guard, CODESTYLE.md, .kbindex) agree across
- *  hooks regardless of the session's working directory. */
+/** The project directory of a hook call: the session's own git root wins (a worktree
+ *  or a nested repo must read its own markers), the host-pinned CLAUDE_PROJECT_DIR is
+ *  the fallback for non-git sessions, then the cwd. One resolution so the per-project
+ *  lookups (.spec-gate, .secrets-allow, .vuln-guard, CODESTYLE.md, .kbindex) agree
+ *  across hooks regardless of the session's working directory. */
 export function resolveProjectDir(payload) {
   const cwd = String(payload?.cwd || process.cwd());
-  return process.env.CLAUDE_PROJECT_DIR || gitRoot(cwd) || cwd;
+  return gitRoot(cwd) || process.env.CLAUDE_PROJECT_DIR || cwd;
 }
 
 /** The Codex PostToolUse/SessionStart envelope: the text becomes agent context

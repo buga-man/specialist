@@ -2,7 +2,9 @@
  * Tests for edit-guard.mjs / edit-guard-codex.mjs — the merged post-edit hook:
  * boundary-visibility notes, formatter, linter, opt-in semgrep, in one process and one
  * order. The formatter/linter paths need project tooling, so these adapter tests cover
- * the parts that run without any: the notes and the silence.
+ * the parts that run without any: the notes and the silence. The shared core
+ * (edit-guard-core.mjs) is tested purely: the message builders and the deadline
+ * tracker against the fixed host budget.
  * Run: node --test hooks/lib/edit-guard.test.mjs
  */
 import { test } from "node:test";
@@ -12,6 +14,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  HOST_BUDGET_MS,
+  PER_FILE_WORST_MS,
+  SEMGREP_WORST_MS,
+  budgetSkipMessage,
+  createBudgetTracker,
+  formatFailureMessage,
+  lintFailureMessage,
+} from "./edit-guard-core.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GUARD = join(HERE, "edit-guard.mjs");
@@ -106,4 +117,59 @@ test("edit-guard-codex: a plain patch — silence on stdout", () => {
   const r = runHook(GUARD_CODEX, { tool_name: "apply_patch", tool_input: { input: patch }, cwd: dir }, dir);
   assert.equal(r.status, 0);
   assert.equal(r.stdout.trim(), "");
+});
+
+// ---- edit-guard-core: the shared failure text and the host-budget deadline ----
+
+test("the failure-message builders render the exact shared text of the three host adapters", () => {
+  // Byte-identical to the hand-copied templates this core replaced — the wording is
+  // contract, the agents see it verbatim.
+  assert.equal(
+    formatFailureMessage("prettier", "src/a.ts", "oops"),
+    "format-guard (prettier) could not format src/a.ts — fix the errors:\noops",
+  );
+  assert.equal(
+    lintFailureMessage("eslint", "src/a.ts", "no-var"),
+    "lint-guard (eslint) reports violations in src/a.ts — fix the errors:\nno-var",
+  );
+});
+
+test("budget tracker: a fresh run always covers the first file; the rest fit only while the budget holds", () => {
+  let t = 0;
+  const now = () => t;
+
+  // No vuln scan: the first file (worst case) plus a second one fit the 240 s budget.
+  const fresh = createBudgetTracker({ vulnAlways: false, now });
+  assert.equal(fresh.canProcessNext(), true);
+  t = PER_FILE_WORST_MS; // one worst-case file done
+  fresh.markProcessed();
+  assert.equal(fresh.canProcessNext(), true, "two worst-case files fit the budget");
+  t = HOST_BUDGET_MS - PER_FILE_WORST_MS + 1; // elapsed 125001 ms — past the two-file envelope
+  assert.equal(fresh.canProcessNext(), false);
+
+  // With the semgrep batch opted in, the scan's window is reserved while files run.
+  t = 0;
+  const withScan = createBudgetTracker({ vulnAlways: true, now });
+  assert.equal(withScan.canProcessNext(), true);
+  t = PER_FILE_WORST_MS;
+  withScan.markProcessed();
+  assert.equal(withScan.canProcessNext(), false, "the reserved scan window leaves no room for a second file");
+  assert.equal(withScan.canScan(), true, "the reserved window still covers the scan");
+  t = HOST_BUDGET_MS;
+  assert.equal(withScan.canScan(), false, "a consumed budget skips the scan");
+});
+
+test("budget tracker: skippedFiles counts the tail; budgetSkipMessage is one loud line", () => {
+  let t = 0;
+  const tracker = createBudgetTracker({ vulnAlways: false, now: () => t });
+  tracker.markProcessed();
+  tracker.markProcessed();
+  assert.equal(tracker.skippedFiles(5), 3);
+  assert.equal(tracker.skippedFiles(2), 0);
+
+  assert.match(budgetSkipMessage(3, false), /skipped 3 file\(s\): hook time budget exhausted/);
+  assert.match(budgetSkipMessage(0, true), /skipped the semgrep scan: hook time budget exhausted/);
+  const both = budgetSkipMessage(2, true);
+  assert.match(both, /skipped 2 file\(s\) and the semgrep scan/);
+  assert.equal(both.includes("\n"), false, "one line — it rides in the summary channel");
 });

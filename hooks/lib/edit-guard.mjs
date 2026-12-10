@@ -18,6 +18,7 @@ import { formatFile } from "./format-core.mjs";
 import { lintFile } from "./lint-core.mjs";
 import { readVulnMode, scanEditedFiles } from "./vuln-core.mjs";
 import { scopeChangeNotes } from "./spec-core.mjs";
+import { formatFailureMessage, lintFailureMessage } from "./edit-guard-core.mjs";
 import { readHookPayload, resolveProjectDir, run } from "./hook-kit.mjs";
 
 const payload = readHookPayload();
@@ -31,15 +32,11 @@ try {
     if (filePath) {
       const formatted = await formatFile({ projectDir, filePath, run });
       if (formatted && !formatted.ok) {
-        messages.push(
-          `format-guard (${formatted.tool}) could not format ${filePath} — fix the errors:\n${formatted.output}`,
-        );
+        messages.push(formatFailureMessage(formatted.tool, filePath, formatted.output));
       }
       const linted = await lintFile({ projectDir, filePath, run });
       if (linted && !linted.ok) {
-        messages.push(
-          `lint-guard (${linted.tool}) reports violations in ${filePath} — fix the errors:\n${linted.output}`,
-        );
+        messages.push(lintFailureMessage(linted.tool, filePath, linted.output));
       }
       if (readVulnMode(projectDir) === "always") {
         const scanned = await scanEditedFiles({ projectDir, files: [filePath], run });

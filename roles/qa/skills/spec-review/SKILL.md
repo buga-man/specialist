@@ -10,9 +10,6 @@ as in implementation: **spec > test > code**. The reviewer's value is independen
 executor already believes the code is right; this skill assumes nothing is right until
 evidence says so.
 
-Run in a fresh session when possible — reviewing your own implementation is the weakest
-review there is.
-
 ## Flow
 
 ```
@@ -37,8 +34,8 @@ review there is.
 - Walk the acceptance criteria of the business spec and the changes of the system and
   repo specs. For each: examine the tests that claim to cover it, then the code, then
   the running behavior where reachable.
-- A criterion carrying `Verify:` is checked by running exactly that command (or performing
-  the named manual observation) — the verdict cites the run, not an impression. A must
+- A criterion carrying `Verify:` is checked by running exactly that command (or the named
+  manual observation) — the verdict cites the run, not an impression. A must
   criterion without a runnable `Verify:` is unverifiable by default; flag it as a spec
   defect (proposed amendment), not a code failure.
 - A cases artifact for the feature (`docs/tests/*-cases.md`, the `test-design` skill)
@@ -63,8 +60,8 @@ review there is.
 - **A green run is not evidence by itself — a pass ≠ a verified criterion.** The
   evidence is the *match* between the test's assertions and the criterion: cite the
   assertion against the criterion's words. A suite green because the covering test
-  asserts less than the criterion demands (checks the status code, not the payload the
-  criterion names; checks the happy path, not the error contract) is a passed run over
+  asserts less than the criterion demands (the status code, not the payload the
+  criterion names; the happy path, not the error contract) is a passed run over
   an uncovered criterion — verdict unverifiable, and the gap becomes a proposed
   amendment sharpening the test, not a quiet pass. The expectation side gets
   test-design's rule — an expectation recomputed by the algorithm the implementation
@@ -79,7 +76,7 @@ review there is.
   exists, the implementation may still be accepted, but the criteria set is weaker than
   it looks: report the gap with a proposed sharper criterion (amendment) — shaped per
   references/ears-patterns.md (EARS stems + the quality bar) — so the next
-  feature inherits teeth instead of the trap.
+  feature inherits teeth.
 
 ### Scouts — parallel criterion walks (a wide spec)
 
@@ -113,9 +110,8 @@ not the rows).
   The canon is maintained inline as terms resolve — a glossary written in a burst at
   the end is a session summary, not the session's output; it lists rejected synonyms
   (`Avoid:`) at the naming boundaries (modules, tables, status enums, CLI commands),
-  carries only concepts unique to this context (a general programming concept belongs
-  nowhere), and the reviewer quotes the code back wherever the code and the terms
-  disagree.
+  carries only concepts unique to this context, and the reviewer quotes the code back
+  wherever code and terms disagree.
 - Grep the diff's new symbols against the repo: code duplicating existing functionality is
   a finding even when the spec ordered it — the spec's `searched:` failed; propose the
   amendment (extend the existing piece instead), never pass it silently.
@@ -124,7 +120,7 @@ not the rows).
   (`docs/decisions/`, when the project keeps one) and the system spec's hard-to-reverse
   list. An architectural change with no record behind it is a finding naming the record
   that must exist — the `adr` skill writes it, this review never edits the corpus; the
-  deeper design-conformance pass itself is `arch-review`'s, this line only catches the
+  design-conformance pass itself is `arch-review`'s — this line only catches the
   missing record.
 
 ## 4. Audit the executor's report
@@ -171,10 +167,10 @@ Report core: Summary / Findings / Verdict / Next actions.
     reviewer records the decision, never makes it. An amendment left `proposed`
     stays open across reports: the next review re-verifies the gap and carries the
     amendment forward with its age — a proposal nobody decided on is a debt the
-    pipeline owes, visible until paid. An accepted clarification appends to the
+    pipeline owes. An accepted clarification appends to the
     spec's session-dated journal (`- Q: <question> → A: <answer>`) and the touched
-    section is edited atomically — no obsolete contradictory text survives next to
-    the answer. An amendment that changes an existing contract or public interface
+    section is edited atomically — no obsolete text survives next to the answer.
+    An amendment that changes an existing contract or public interface
     carries its blast-radius class — breaking / additive, the owning spec's
     contract rules — so the user decides on the blast radius, not just the wording.
   - `## Next actions` — the changes-required items back into the plan as tasks; a
@@ -191,7 +187,7 @@ Report core: Summary / Findings / Verdict / Next actions.
 - **Evidence, not impressions**: every verdict cites a test, a code location, or an
   observation. "Looks fine" is not a verdict.
 - **The reviewer does not fix**: fixes return to the plan and the executor. Fixing what
-  you review destroys the independence that makes the review worth anything.
+  you review destroys that independence.
 - **A failure is not negotiable silently**: if the user overrides a failed criterion,
   record it as an accepted deviation — never reclassify it as passed.
 

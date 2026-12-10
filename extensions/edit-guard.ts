@@ -20,6 +20,7 @@ import { formatFile } from "../hooks/lib/format-core.mjs";
 import { lintFile } from "../hooks/lib/lint-core.mjs";
 import { readVulnMode, scanSingleFile } from "../hooks/lib/vuln-core.mjs";
 import { scopeChangeNotes } from "../hooks/lib/spec-core.mjs";
+import { formatFailureMessage, lintFailureMessage } from "../hooks/lib/edit-guard-core.mjs";
 import { gitRoot } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 /** The project directory of a session: the git root of the cwd, else the cwd. */
@@ -45,13 +46,11 @@ export default function (pi: ExtensionAPI) {
       const failures: string[] = [];
       const formatted = await formatFile({ projectDir, filePath: abs, run });
       if (formatted && !formatted.ok) {
-        failures.push(
-          `format-guard (${formatted.tool}) could not format ${filePath} — fix the errors:\n${formatted.output}`,
-        );
+        failures.push(formatFailureMessage(formatted.tool, filePath, formatted.output));
       }
       const linted = await lintFile({ projectDir, filePath: abs, run });
       if (linted && !linted.ok) {
-        failures.push(`lint-guard (${linted.tool}) reports violations in ${filePath} — fix the errors:\n${linted.output}`);
+        failures.push(lintFailureMessage(linted.tool, filePath, linted.output));
       }
       if (readVulnMode(projectDir) === "always") {
         const scanned = await scanSingleFile({ projectDir, filePath: abs, run });

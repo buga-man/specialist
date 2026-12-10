@@ -13,7 +13,6 @@ import {
   gitCommands,
   readAllowlist,
   scanDiff,
-  scanForSecrets,
   unquoteGitPath,
 } from "./secrets-core.mjs";
 
@@ -31,10 +30,25 @@ function project(files = {}) {
   return dir;
 }
 
+/** Raw text lines as the added side of a one-file diff — the production entry point
+ *  for line scanning is the diff scanner (scanDiff); the old standalone scanner is
+ *  gone. Findings come back as { file, line, tier, label }, line numbers 1-based. */
+function scanLines(text, allowlist = []) {
+  const lines = String(text).split(/\r?\n/);
+  const diff = [
+    "diff --git a/t.txt b/t.txt",
+    "--- a/t.txt",
+    "+++ b/t.txt",
+    `@@ -0,0 +1,${lines.length} @@`,
+    ...lines.map((l) => "+" + l),
+  ].join("\n");
+  return scanDiff(diff, allowlist);
+}
+
 const AWS = "AKIAIOSFODNN7EXAMPLE"; // canonical AWS docs example key
 const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
 
-test("scanForSecrets: definite and likely patterns with line numbers", () => {
+test("scanDiff: definite and likely patterns with line numbers", () => {
   const text = [
     "region = eu-central-1",
     `aws_key = ${AWS}`,
@@ -43,7 +57,7 @@ test("scanForSecrets: definite and likely patterns with line numbers", () => {
     "postgres://user:s3cretpass@db.internal:5432/app",
     'PASSWORD = "hunter2hunter2"',
   ].join("\n");
-  const f = scanForSecrets(text);
+  const f = scanLines(text);
   const labels = f.map((x) => x.label);
   assert.ok(labels.includes("AWS access key ID"));
   assert.ok(labels.includes("Private key block"));
@@ -54,12 +68,36 @@ test("scanForSecrets: definite and likely patterns with line numbers", () => {
   for (const x of f) assert.ok(["definite", "likely"].includes(x.tier));
 });
 
-test("scanForSecrets: clean text and the allowlist yield no findings", () => {
-  assert.deepEqual(scanForSecrets("const x = 42;\nexport function f() { return x; }"), []);
+test("scanDiff: clean text and the allowlist yield no findings", () => {
+  assert.deepEqual(scanLines("const x = 42;\nexport function f() { return x; }"), []);
   const allow = [new RegExp(AWS)];
-  assert.deepEqual(scanForSecrets(`key = ${AWS}`, allow), []);
+  assert.deepEqual(scanLines(`key = ${AWS}`, allow), []);
   // the allowlist by the whole line works too (a fixture with a marker)
-  assert.deepEqual(scanForSecrets(`token = "0123456789abcdef" # test fixture`, [new RegExp("test fixture")]), []);
+  assert.deepEqual(scanLines(`token = "0123456789abcdef" # test fixture`, [new RegExp("test fixture")]), []);
+});
+
+test("LIKELY: Cyrillic quoted credential assignments are caught, the word edges hold", () => {
+  const findings = scanLines(
+    [
+      'пароль = "12chars.."',
+      'ключ = "0123456789abcdef"',
+      'Токен: "abcdefghij"',
+      'мой секрет = "supersecret1"',
+      'пароли = "leafs2leaves"',
+    ].join("\n"),
+  );
+  assert.equal(findings.length, 5);
+  for (const f of findings) {
+    assert.equal(f.label, 'Quoted credential assignment (password/token = "…")');
+    assert.equal(f.tier, "likely");
+  }
+  for (const tier of scanLines('пароль = "12chars.."').map((x) => x.tier)) assert.equal(tier, "likely");
+  // the unicode edges keep the FP discipline: a longer Cyrillic word (парольки) or a
+  // Latin suffix (passworded, auth_token) is an identifier of its own, not the keyword
+  assert.deepEqual(
+    scanLines(['парольки = "not a secret"', 'passworded = "whatever1"', 'auth_token = "0123456789"'].join("\n")),
+    [],
+  );
 });
 
 test("gitCommands: compound commands, git flags, non-git is ignored", () => {
@@ -75,6 +113,26 @@ test("gitCommands: compound commands, git flags, non-git is ignored", () => {
   assert.deepEqual(gitCommands("npm install && git add package.json package-lock.json"), [
     { sub: "add", rest: "package.json package-lock.json", dir: null },
   ]);
+});
+
+test("gitCommands: the previously-evasive shapes now reach the guard", () => {
+  assert.deepEqual(gitCommands("git -p push origin main"), [{ sub: "push", rest: "origin main", dir: null }]);
+  assert.deepEqual(gitCommands("git -np push"), [{ sub: "push", rest: "", dir: null }]);
+  assert.deepEqual(gitCommands("command git add .env"), [{ sub: "add", rest: ".env", dir: null }]);
+  assert.deepEqual(gitCommands("git --no-pager push origin main"), [
+    { sub: "push", rest: "origin main", dir: null },
+  ]);
+  assert.deepEqual(gitCommands('bash -c "git push --no-verify"'), [
+    { sub: "push", rest: "--no-verify", dir: null },
+  ]);
+  assert.deepEqual(gitCommands("sh -c 'git add .env'"), [{ sub: "add", rest: ".env", dir: null }]);
+  assert.deepEqual(gitCommands("cd a && git commit -m x"), [{ sub: "commit", rest: "-m x", dir: null }]);
+  assert.deepEqual(gitCommands("VAR=1 command git -C /repo add ."), [
+    { sub: "add", rest: ".", dir: "/repo" },
+  ]);
+  // not subcommands of the guard's business — still filtered out
+  assert.deepEqual(gitCommands("git -p status"), []);
+  assert.deepEqual(gitCommands('bash -c "git log --oneline"'), []);
 });
 
 test("addPaths: options are dropped, quotes are stripped, -- separates", () => {
@@ -185,6 +243,51 @@ test("checkGitCommand: push without upstream falls back to the unpushed commits 
   assert.ok(r && r.reason.includes("outgoing commits"), "the first push of a branch is scanned too");
   assert.ok(r.reason.includes("AWS access key ID"));
   assert.deepEqual(calls[1], ["git", ["log", "--format=", "-p", "-U0", "HEAD", "--not", "--remotes=origin"]]);
+});
+
+test("checkGitCommand: push -n (a short dry-run cluster) is a rehearsal too — not scanned", async () => {
+  const dir = project({});
+  const calls = [];
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git -p push -n origin main",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: `+KEY = "${AWS}"`, stderr: "" };
+    },
+  });
+  assert.equal(r, null);
+  assert.equal(calls.length, 0, "a rehearsal must not spawn a single git query");
+});
+
+test("checkGitCommand: push --no-verify is not a dry run — it is scanned", async () => {
+  const dir = project({});
+  const diff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  let scanned = false;
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push --no-verify origin main",
+    run: async () => {
+      scanned = true;
+      return { code: 0, stdout: diff, stderr: "" };
+    },
+  });
+  assert.ok(scanned, "the long --no-verify is not a dry run — the outgoing diff is scanned");
+  assert.ok(r && r.reason.includes("AWS access key ID"));
+});
+
+test("findingsToReason: definite findings are not reported as likely; likely keeps its wording", async () => {
+  const dir = project({});
+  const definite = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  const likely = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+const t = "${JWT}";`;
+  const run = (stdout) => async () => ({ code: 0, stdout, stderr: "" });
+  const d = await checkGitCommand({ projectDir: dir, command: "git commit -m x", run: run(definite) });
+  assert.match(d.reason, /1 secret\(s\) detected in the staged changes/);
+  assert.match(d.reason, /\(definite credential match\)/);
+  assert.doesNotMatch(d.reason, /likely secret/);
+  const l = await checkGitCommand({ projectDir: dir, command: "git commit -m x", run: run(likely) });
+  assert.match(l.reason, /1 likely secret\(s\) in the staged changes/);
+  assert.doesNotMatch(l.reason, /definite credential match/);
 });
 
 test("checkGitCommand: push --dry-run publishes nothing and is not scanned", async () => {
@@ -343,7 +446,7 @@ test("DEFINITE: provider-specific key prefixes are definite-tier findings", () =
     ["SG.abcdefghijklmnopqrst.abcdefghijklmnopqrstuvwxyz123456", "SendGrid API key"],
   ];
   for (const [value, label] of samples) {
-    const findings = scanForSecrets(`token = "${value}"`);
+    const findings = scanLines(`token = "${value}"`);
     assert.equal(findings.length, 1, label);
     assert.equal(findings[0].tier, "definite", label);
     assert.equal(findings[0].label, label, label);

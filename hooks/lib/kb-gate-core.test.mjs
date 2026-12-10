@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, unlinkSync, utimesSync, write
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
-import { digestStaleness, gateMessage, indexStaleness, stalenessDetail } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -92,6 +92,22 @@ test("stalenessDetail: counts, names, and the tail marker", () => {
   assert.equal(stalenessDetail([]), "0");
   assert.equal(stalenessDetail(["docs/a.md"]), "1 (docs/a.md)");
   assert.equal(stalenessDetail(["docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md"]), "4 (docs/a.md, docs/b.md, docs/c.md, +1 more)");
+});
+
+// ---- the Stop-payload check: the hosts name the event differently ----
+
+test("isStopPayload: Claude Code names every event — only the exact Stop name passes", () => {
+  assert.equal(isStopPayload({ hook_event_name: "Stop" }, { eventRequired: true }), true);
+  assert.equal(isStopPayload({ hook_event_name: "PreToolUse" }, { eventRequired: true }), false);
+  assert.equal(isStopPayload({}, { eventRequired: true }), false, "an unnamed payload is a misroute on Claude Code");
+  assert.equal(isStopPayload(undefined, { eventRequired: true }), false);
+});
+
+test("isStopPayload: Codex omits hook_event_name on Stop — the absent name is ours", () => {
+  assert.equal(isStopPayload({}), true);
+  assert.equal(isStopPayload({ stop_hook_active: false }), true);
+  assert.equal(isStopPayload({ hook_event_name: "Stop" }), true, "a named Stop passes too");
+  assert.equal(isStopPayload({ hook_event_name: "PreToolUse" }), false, "a named non-Stop is a misroute");
 });
 
 // ---- the digest half of the verdict ----

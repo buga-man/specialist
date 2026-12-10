@@ -111,21 +111,6 @@ Report core: Summary / Findings / Verdict / Next actions.
   code-review, spec-implementation, the executors). Both land only after the
   user's approval, like every amendment; the version and the sync-impact line ride
   the section's header, so a reader sees what changed and whom it binds.
-- **Review report card:** per review report in the range — findings by class and
-  severity, plus the re-verification counts (`closed / not closed / regressions`)
-  where a successor report exists. The confirmation rate (closed ÷ re-verified) is the
-  review's own metric: a rate stuck low means findings do not survive — either the
-  fixes are cosmetic or the hunt cries wolf; a class that keeps regressing means the
-  fixes treated the symptom. **Amendment ledger:** the proposed amendments across the
-  reports, by status — accepted / rejected / still proposed with their age; an
-  amendment proposed in one review and still `proposed` in the next is re-raised to the
-  user by name: the pipeline's undecided debts, not lost in old files.
-- **Architect card** — per completed feature chain: the plan's Decision-log rulings
-  and the executor report's ambiguous readings (how many decisions the specs left to
-  dev — the design side's own metric), the spec Amendments applied after approval,
-  and the hard-to-reverse records vs `docs/decisions/` (quote `adr`'s
-  `check-corpus.mjs` when the project keeps a corpus). A chain that left dev guessing
-  is the finding this card makes visible.
 - Present the findings to the user. Approved amendments go into the owning spec's
   **Amendments** section — the writer proposes, the user approves, nothing is silent.
   Unowned features go back upstream: the user decides between a brainstorm run and

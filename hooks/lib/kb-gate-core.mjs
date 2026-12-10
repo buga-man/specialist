@@ -25,6 +25,24 @@ import {
 } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 /**
+ * The Stop-payload check, shared by the two kb-gate twins — the one place that knows
+ * how the hosts name the event. Claude Code sends `hook_event_name: "Stop"` on every
+ * hook payload, so a payload without (or with another) name is a misroute → silence;
+ * Codex omits the field entirely on its Stop hook, so an absent name must read as
+ * Stop there. `eventRequired` picks the strict (Claude Code) reading; the lenient
+ * default is Codex's.
+ *
+ * @param {object} payload
+ * @param {{ eventRequired?: boolean }} [opts]
+ * @returns {boolean} true when the payload is this gate's Stop event.
+ */
+export function isStopPayload(payload, { eventRequired = false } = {}) {
+  const name = payload?.hook_event_name;
+  if (eventRequired) return name === "Stop";
+  return !name || name === "Stop";
+}
+
+/**
  * The staleness verdict, or null when there is no index or it matches the disk.
  * Returns the diverging paths in full (changed/added/missing) — the callers show
  * counts and the top few names.

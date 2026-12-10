@@ -17,12 +17,12 @@
 import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { readHookPayload, KB_CLI, resolveProjectDir } from "./hook-kit.mjs";
-import { digestStaleness, gateMessage, indexStaleness } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
 try {
-  if (payload?.hook_event_name !== "Stop") process.exit(0);
+  if (!isStopPayload(payload, { eventRequired: true })) process.exit(0); // Claude Code names every event
   if (payload?.stop_hook_active === true) {
     console.error("kb-index: already continuing after a block — the index check is skipped.");
     process.exit(0);

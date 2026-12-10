@@ -10,6 +10,8 @@
  *
  * Fail-safe: a missing file reads as an empty text, a broken index reads as
  * null, and a project without git falls back to a walk of the file system.
+ * A discarded artifact — corrupt, oversized, or foreign to the on-disk schema —
+ * warns once to stderr per project, then reads as missing (rebuilt).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -20,6 +22,28 @@ export { computeHash };
 
 /** Directories that never hold documents of the corpus. */
 const SKIP_DIRS = new Set([".git", "node_modules", ".kbindex", "dist", "build", "vendor", ".claude"]);
+
+/** The on-disk contract marker `writeIndex`/`writeSections` stamp (`"schema": 1`):
+ *  a parsed artifact whose marker is missing or foreign was not written by this
+ *  skill and reads as no artifact — rebuilt. Not kb.mjs's INDEX_SHAPE_VERSION,
+ *  which rides the config fingerprint; this constant only marks the file family. */
+const INDEX_SCHEMA = 1;
+
+/** Whole-file read caps: the generated index artifacts (the hooks read
+ *  index.json at every Stop — the same 64 MiB the hooks' maxBuffer convention
+ *  uses) and a single document (16 MiB of markdown is a corpus, not a face).
+ *  Over the cap the file reads as missing/corrupt — rebuilt or skipped. */
+const MAX_INDEX_BYTES = 64 * 1024 * 1024;
+const MAX_DOC_BYTES = 16 * 1024 * 1024;
+
+/** One stderr line per project per process: a discarded artifact is rebuilt,
+ *  and silent discarding hides why the corpus went stale. */
+const warnedProjects = new Set();
+function warnDiscard(projectDir, what) {
+  if (warnedProjects.has(projectDir)) return;
+  warnedProjects.add(projectDir);
+  console.error(`kb-index: ${what} — rebuilding`);
+}
 
 /** The directory of the generated index inside a project. */
 export function indexDir(projectDir) {
@@ -205,14 +229,21 @@ function walkMarkdown(root, current, seen = new Set()) {
   return files.sort();
 }
 
-/** The text of a document; a missing file reads as an empty text. A leading
- *  UTF-8 BOM is stripped: Notepad and PowerShell write one by default on
- *  Windows, and "\uFEFF---" would fail the frontmatter check so silently that
- *  the whole document loses its metadata (the hash covers the stripped text —
- *  a BOM flip re-indexes the file, as a content change should). */
-export function readDoc(projectDir, relPath) {
+/** The text of a document; a missing file reads as an empty text. A file over
+ *  the read cap reads as missing too — the corpus is never whole-read into
+ *  memory through one document. A leading UTF-8 BOM is stripped: Notepad and
+ *  PowerShell write one by default on Windows, and "\uFEFF---" would fail the
+ *  frontmatter check so silently that the whole document loses its metadata
+ *  (the hash covers the stripped text — a BOM flip re-indexes the file, as a
+ *  content change should). */
+export function readDoc(projectDir, relPath, options = {}) {
+  const abs = join(projectDir, ...String(relPath).split("/"));
   try {
-    return readFileSync(join(projectDir, ...String(relPath).split("/")), "utf8").replace(/^\uFEFF/, "");
+    if (statSync(abs).size > (options.maxBytes ?? MAX_DOC_BYTES)) {
+      warnDiscard(projectDir, "oversized document read as missing");
+      return "";
+    }
+    return readFileSync(abs, "utf8").replace(/^\uFEFF/, "");
   } catch {
     return "";
   }
@@ -291,14 +322,27 @@ export function digestVerdict(projectDir, relPath, record) {
   return readDigest(projectDir, relPath);
 }
 
-/** The whole index artifact (records plus the build metadata), or null. */
-export function readIndexMeta(projectDir) {
+/** The whole index artifact (records plus the build metadata), or null when
+ *  there is no usable index. An unreadable file (over the cap, unparseable)
+ *  and one whose "schema" marker is missing or foreign all read as no index —
+ *  the build rebuilds; each kind of discard warns once to stderr per project.
+ *  A file that is simply absent stays silent — no index is the normal first run. */
+export function readIndexMeta(projectDir, options = {}) {
+  const file = join(indexDir(projectDir), "index.json");
   try {
-    const raw = readFileSync(join(indexDir(projectDir), "index.json"), "utf8");
-    const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.records)) return null;
+    if (statSync(file).size > (options.maxBytes ?? MAX_INDEX_BYTES)) {
+      warnDiscard(projectDir, "oversized index discarded");
+      return null;
+    }
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || parsed.schema !== INDEX_SCHEMA) {
+      warnDiscard(projectDir, "foreign index schema discarded");
+      return null;
+    }
+    if (!Array.isArray(parsed.records)) return null;
     return parsed;
-  } catch {
+  } catch (error) {
+    if (error?.code !== "ENOENT") warnDiscard(projectDir, "corrupt index discarded");
     return null;
   }
 }
@@ -368,14 +412,25 @@ export function writeSections(projectDir, docs) {
   writeFileSync(join(dir, "sections.json"), text, { encoding: "utf8" });
 }
 
-/** The section statistics, or null when there is no usable artifact. */
-export function readSections(projectDir) {
+/** The section statistics, or null when there is no usable artifact — the same
+ *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
+ *  same once-per-project warning. */
+export function readSections(projectDir, options = {}) {
+  const file = join(indexDir(projectDir), "sections.json");
   try {
-    const raw = readFileSync(join(indexDir(projectDir), "sections.json"), "utf8");
-    const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.docs)) return null;
+    if (statSync(file).size > (options.maxBytes ?? MAX_INDEX_BYTES)) {
+      warnDiscard(projectDir, "oversized sections artifact discarded");
+      return null;
+    }
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || parsed.schema !== INDEX_SCHEMA) {
+      warnDiscard(projectDir, "foreign sections schema discarded");
+      return null;
+    }
+    if (!Array.isArray(parsed.docs)) return null;
     return parsed;
-  } catch {
+  } catch (error) {
+    if (error?.code !== "ENOENT") warnDiscard(projectDir, "corrupt sections artifact discarded");
     return null;
   }
 }

@@ -52,12 +52,12 @@ function codeCommit(dir) {
   return spawnSync("git", [...GIT, "commit", "-m", "code"], { cwd: dir, encoding: "utf8" });
 }
 
-function runHook(payload, cwd) {
+function runHook(payload, cwd, projectDirEnv = cwd) {
   return spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify(payload),
     encoding: "utf8",
     cwd,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirEnv },
   });
 }
 
@@ -124,5 +124,26 @@ test("hook: git -C <dir> — the named directory is the one checked", () => {
   const parent = dirname(dir);
   const r = runHook({ tool_name: "Bash", tool_input: { command: `git -C "${dir}" commit -m x` }, cwd: parent }, parent);
   assert.equal(r.status, 2);
+  assert.match(r.stderr, /ask the user/);
+});
+
+test("hook: the tool_name check is case-insensitive (a `bash` payload signals too)", () => {
+  const { dir, base } = gitProject();
+  assert.equal(codeCommit(dir).status, 0);
+  writeCodestyleDoc(dir, base, "2020-01-01");
+  const r = runHook({ tool_name: "bash", tool_input: { command: "git commit -m x" }, cwd: dir }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /ask the user/);
+});
+
+test("hook: the session's own git root wins over the host-pinned CLAUDE_PROJECT_DIR", () => {
+  const { dir, base } = gitProject();
+  assert.equal(codeCommit(dir).status, 0);
+  writeCodestyleDoc(dir, base, "2020-01-01");
+  // The env pins a directory away from the session's repo (the pre-0.61.1 precedence
+  // read the pinned dir first and missed the repo's markers here).
+  const parent = dirname(dir);
+  const r = runHook({ tool_name: "Bash", tool_input: { command: "git commit -m x" }, cwd: dir }, dir, parent);
+  assert.equal(r.status, 2, "the stale CODESTYLE.md sits in the session's git root — it must be read");
   assert.match(r.stderr, /ask the user/);
 });
