@@ -1,3 +1,7 @@
+---
+status: approved
+---
+
 # codemap v2 — Python and Rust parsers
 
 Date: 2026-12-10 · Supersedes the "Language packs beyond JS/TS — not adopted"
@@ -74,40 +78,47 @@ Rust and `findCycles` reports it honestly; the SKILL.md nuance says so.
 ## Tasks
 
 ### Task 1: the plan doc and the supersede pointer
-- Done: (this commit)
+- Done: 5c789ef
 - Files: `docs/plans/2026-12-10-codemap-python-rust.md`,
   `docs/plans/2026-12-08-codemap-deterministic.md` (pointer only)
 
 ### Task 2: the text kernel and the JS extraction
-- Done:
-- Files: `lib/codemap-text.mjs`, `lib/codemap-js.mjs`,
-  `lib/codemap-core.mjs` (dispatch + queries only)
+- Done: 459809d (amended in place — the newline-preceder line fix and the
+  bodyRange move to the kernel happened before the commit, not after)
+- Files: `skills/change-impact/scripts/lib/codemap-text.mjs`,
+  `skills/change-impact/scripts/lib/codemap-js.mjs`,
+  `skills/change-impact/scripts/lib/codemap-core.mjs` (dispatch + queries only)
 - The JS module is a verbatim move of the parser half; tests that imported
   `resolveSpecifier` from core move to `codemap-js.mjs`.
 
 ### Task 3: the Python parser
-- Done:
-- Files: `lib/codemap-python.mjs`, `lib/codemap-python.test.mjs`
+- Done: 459809d
+- Files: `skills/change-impact/scripts/lib/codemap-python.mjs`,
+  `skills/change-impact/scripts/lib/codemap-python.test.mjs`
 - Covers: masking, symbols, imports, exports, calls, resolution, a
   Cyrillic `def` (the D8 unicode requirement), an a↔b cycle.
 
 ### Task 4: the Rust parser
-- Done:
-- Files: `lib/codemap-rust.mjs`, `lib/codemap-rust.test.mjs`
+- Done: 459809d
+- Files: `skills/change-impact/scripts/lib/codemap-rust.mjs`,
+  `skills/change-impact/scripts/lib/codemap-rust.test.mjs`
 - Covers: masking (raw strings, lifetimes, nested block comments), symbols
   and pub exports, use flattening, the module tree, crate/self/super
   resolution, `pub use` chains, bare-path unresolved counting.
 
 ### Task 5: fixture corpus, CLI texts, SKILL.md
-- Done:
-- Files: `lib/codemap-fixture.mjs` (+ answer key), `codemap.mjs`,
-  `codemap.mjs.test.mjs`, `SKILL.md`, `lib/codemap-core.test.mjs` (dispatch)
+- Done: 459809d
+- Files: `skills/change-impact/scripts/lib/codemap-fixture.mjs` (+ answer key),
+  `skills/change-impact/scripts/codemap.mjs`,
+  `skills/change-impact/scripts/codemap.mjs.test.mjs`,
+  `skills/change-impact/SKILL.md`,
+  `skills/change-impact/scripts/lib/codemap-core.test.mjs` (dispatch),
+  `skills/change-impact/scripts/lib/codemap-fixture.test.mjs`
 - The corpus gains a Python package (absolute + relative imports, a cycle)
   and a Rust crate (`mod` tree, `use crate::/super::`, a `pub use`, a cycle);
   the key is extended by hand, never derived from the corpus.
 
 ### Task 6: release mechanics
-- Done:
 - Files: CHANGELOG.md, the five manifests via `scripts/version.mjs set
   0.61.0`, the derived mirrors via `node scripts/compliance.mjs --fix` from
   a clean tree.

@@ -2,6 +2,13 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.61.0] — 2026-12-10
+
+- The code map of `change-impact` learns Python and Rust — the first recorded v1 boundary to be reversed (the supersede pointer sits next to the old "language packs not adopted" entry in the codemap plan doc). One parser per language behind the unchanged record contract: `.py` (top-level `def`/`class`/assignments as symbols, `import`/`from … import` edges with relative dot-levels and package-`__init__` anchors, every top-level symbol an export) and `.rs` (a `mod`-tree pre-pass rooted at the shallowest `lib.rs`, `use` paths flattened across nested braces resolving `crate`/`self`/`super`, `pub` items and `pub use` re-export chains). The extension set grows to `.mjs/.ts/.js/.py/.rs`; existing indexes rebuild whole on the first touch (the config fingerprint changes, no shape bump).
+- The core splits by language — `codemap-js` (a verbatim move), `codemap-python`, `codemap-rust`, a shared `codemap-text` kernel, and a dispatching core — every file back under the 500-line advisory cap of CODESTYLE §10 (the core had grown to 731).
+- A real defect fixed on the way: a declaration opening its own line reported the previous line's number in every language (the regex preceder — often the newline — is part of the match); the line now computes from the statement body.
+- The fixture corpus grows a Python package (package-anchor `__init__`, absolute and relative imports, a from-package import landing on a submodule, a Cyrillic def called cross-file) and a two-file Rust crate (the `mod` tree, a `pub use` chain, the idiomatic lib↔module cycle); the answer key extends by hand; SKILL.md names the three mapped languages and teaches the Rust reading of `cycles`.
+
 ## [0.60.0] — 2026-12-10
 
 - The fifth role: `writer` — the as-built record after the implementation lands. The analyst role becomes pure (brainstorm, system-analysis, kb-index); tech-writer, docs-sanity, and trace-audit relocate unchanged; a new `role-writer` entry card. `dispatch` classifies the writer role; the relay gains analyst→writer / dev→writer / writer→qa rows; the marketplace ships `specialist-writer` and omp gains `/role-writer`.
