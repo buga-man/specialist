@@ -840,6 +840,14 @@ not the whole file.
   Claude Code and Codex, a settle-time follow-up in pi) do not let a turn finish with a
   stale index — in hosts without a gate, run `build` by hand after editing documentation.
 
+## product-index — the product layer over one product folder
+
+**Why:** real tasks span the repositories of one product; the per-repo kb-indexes and
+codemaps cannot answer across their boundaries. The product layer declares the members
+in one manifest, stamps their freshness in one catalog, and fans one search out over
+all of them. *This section is the registration stub — the full entry lands with the
+0.62 tasks (`docs/plans/2026-12-10-product-layer-062.md`).*
+
 ## codestyle — repo conventions as a document
 
 **Why:** the pipeline's executor works with fresh context — a task and a spec; it never
