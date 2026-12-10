@@ -148,6 +148,7 @@ status: approved
 - Commit: `feat(product-index): git classification and head stamps`
 
 ### Task 5: the members.json catalog
+- Done: a043a74
 - Source: [design §3.2, §4]
 - Files: `skills/product-index/scripts/lib/product-core.mjs`,
   `skills/product-index/scripts/lib/product-core.test.mjs`
@@ -171,6 +172,7 @@ status: approved
 - Commit: `feat(product-index): the members.json catalog`
 
 ### Task 6: the fan-out search core
+- Done: aaf6587
 - Source: [design §6, §7]
 - Files: `skills/product-index/scripts/lib/product-core.mjs`,
   `skills/product-index/scripts/lib/product-core.test.mjs`
@@ -200,6 +202,7 @@ status: approved
 - Commit: `feat(product-index): the fan-out search core`
 
 ### Task 7: product scan and status
+- Done: 1c0b022
 - Source: [design §5.5, §10]
 - Files: `skills/product-index/scripts/product.mjs`,
   `skills/product-index/scripts/product.mjs.test.mjs`
@@ -220,6 +223,7 @@ status: approved
 - Commit: `feat(product-index): product scan and status`
 
 ### Task 8: product build with the absorbed report
+- Done: cf8d19a
 - Source: [design §4, §7, §8.4, §10]
 - Files: `skills/product-index/scripts/product.mjs`,
   `skills/product-index/scripts/product.mjs.test.mjs`
@@ -237,6 +241,7 @@ status: approved
 - Commit: `feat(product-index): product build with the absorbed report`
 
 ### Task 9: product search output
+- Done: fd9f317
 - Source: [design §6, §10]
 - Files: `skills/product-index/scripts/product.mjs`,
   `skills/product-index/scripts/product.mjs.test.mjs`
