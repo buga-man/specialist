@@ -394,13 +394,17 @@ repositories are left untouched. A missing artifact is incomplete onboarding, no
 so the hook does not block.
 
 Bootstrap: the inverse of that reminder — a git repository with **no** `.spec-gate` has
-never opted in, and one line names the skill that closes the gap: `Bootstrap: no
-.spec-gate — the framework is not set up in this repository; run the bootstrap skill to
-survey it and propose the setup (a one-line .spec-gate, any mode, silences this line)`.
-The config is the marker — creating it, in any mode including `off`, is the opt-out; no
-state file exists and none may. Non-git directories stay silent: the framework is
-offered, never pushed where it cannot live. The two lines never fire together — the
-advisory needs the marker's absence, onboarding needs its presence.
+never opted in, and one line names the skill that closes the gap: ``Bootstrap: no
+.spec-gate — the framework is not set up in this repository; before starting real work
+here, ask the user once whether to run the bootstrap skill (it surveys the repo and
+proposes the setup), and on a decline offer a one-line `.spec-gate` with `mode: off` so
+the question stays closed (any .spec-gate, any mode, silences this line)``.
+The line orders the agent to ask, not to act: the setup lands only on the user's yes,
+and the question is owed once real work in the repository begins — a read-only visit
+never asks. The config is the marker — creating it, in any mode including `off`, is the
+opt-out; no state file exists and none may. Non-git directories stay silent: the
+framework is offered, never pushed where it cannot live. The two lines never fire
+together — the advisory needs the marker's absence, onboarding needs its presence.
 
 The digest contract: when an approved plan has open tasks and the project holds an index
 with `digestRequired`, the hook names the documents the open plan files cite in backticks

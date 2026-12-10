@@ -186,6 +186,8 @@ test("bootstrap advisory: a git repository with no .spec-gate gets one line", ()
   assert.ok(text, "an un-bootstrapped git repository gets the advisory");
   assert.match(text, /^Bootstrap:/);
   assert.ok(text.includes("bootstrap skill"));
+  assert.ok(text.includes("ask the user once"), "the advisory orders a question, not an action");
+  assert.ok(text.includes("mode: off"), "a decline names the escape hatch");
   assert.ok(!text.includes("\n"), "the advisory is a single line");
 });
 

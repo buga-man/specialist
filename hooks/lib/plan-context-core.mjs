@@ -88,19 +88,23 @@ function onboardingBlock(projectDir) {
 }
 
 /** The bootstrap advisory, or null: a git repository with no .spec-gate never opted
- *  into the framework, and one line names the skill that closes the gap. The mirror
- *  of the onboarding reminder — that one speaks to a project that opted in and
- *  misses pieces, this one to a repository that never opted in. Any .spec-gate (any
- *  mode, "off" included) silences it: the config is the marker, no state file
- *  exists. Non-git directories stay silent — home, temp, a donor checkout kept for
- *  reading; the framework is offered, never pushed where it cannot live. */
+ *  into the framework, and one line orders the session to ask, not to act — the
+ *  bootstrap skill is put to the user once, before real work starts, and a decline
+ *  closes the question with a one-line `off` marker. The mirror of the onboarding
+ *  reminder — that one speaks to a project that opted in and misses pieces, this
+ *  one to a repository that never opted in. Any .spec-gate (any mode, "off"
+ *  included) silences it: the config is the marker, no state file exists. Non-git
+ *  directories stay silent — home, temp, a donor checkout kept for reading; the
+ *  framework is offered, never pushed where it cannot live. */
 function bootstrapBlock(projectDir) {
   if (existsSync(join(projectDir, ".spec-gate"))) return null;
   if (!existsSync(join(projectDir, ".git"))) return null;
   return (
-    "Bootstrap: no .spec-gate — the framework is not set up in this repository; run " +
-    "the bootstrap skill to survey it and propose the setup (a one-line .spec-gate, " +
-    "any mode, silences this line)."
+    "Bootstrap: no .spec-gate — the framework is not set up in this repository; before " +
+    "starting real work here, ask the user once whether to run the bootstrap skill (it " +
+    "surveys the repo and proposes the setup), and on a decline offer a one-line " +
+    "`.spec-gate` with `mode: off` so the question stays closed (any .spec-gate, any " +
+    "mode, silences this line)."
   );
 }
 
