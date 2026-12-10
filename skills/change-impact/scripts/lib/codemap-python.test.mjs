@@ -127,6 +127,44 @@ test("resolution: .py wins over __init__.py, packages anchor, relative levels wa
   assert.equal(resolvePythonModule("m.py", "pkg.core", known, false), "pkg/core.py");
 });
 
+test("src-layout absolute imports resolve through the documented suffix fallback", () => {
+  const known = new Set(["src/a.py", "src/pkg/__init__.py", "src/pkg/sub.py", "src/pkg/sub/inner.py"]);
+  // `from pkg.sub import …` resolves exactly, no walk-up
+  assert.equal(resolvePythonModule("src/a.py", "pkg.sub", known, false), "src/pkg/sub.py");
+  // plain `import pkg.sub` walks the same fallback
+  assert.equal(resolvePythonModule("src/a.py", "pkg.sub", known, true), "src/pkg/sub.py");
+  // a package `__init__` answers the bare package name
+  assert.equal(resolvePythonModule("src/a.py", "pkg", known, false), "src/pkg/__init__.py");
+  // root-relative still wins when it can hit
+  const flat = new Set(["pkg/sub.py", "src/pkg/sub.py"]);
+  assert.equal(resolvePythonModule("m.py", "pkg.sub", flat, false), "pkg/sub.py");
+  // no path carries the candidate — a miss stays a miss
+  assert.equal(resolvePythonModule("src/a.py", "pkg.gone", known, false), null);
+});
+
+test("suffix fallback ties: fewest extra leading segments wins, then lexicographic", () => {
+  const depths = new Set(["a/b/pkg/sub.py", "lib/pkg/sub.py"]);
+  assert.equal(resolvePythonModule("m.py", "pkg.sub", depths, false), "lib/pkg/sub.py");
+  const equal = new Set(["bbb/pkg/sub.py", "aaa/pkg/sub.py"]);
+  assert.equal(resolvePythonModule("m.py", "pkg.sub", equal, false), "aaa/pkg/sub.py");
+});
+
+test("buildGraph on a src-layout tree: an absolute from-import binds through the fallback", () => {
+  const graph = buildGraph([
+    parsePythonFile("from pkg.sub import make\n\n\ndef run():\n    return make()\n", "src/a.py"),
+    parsePythonFile("def make():\n    return 1\n", "src/pkg/sub.py"),
+  ]);
+  assert.equal(graph.unresolved, 0);
+  assert.deepEqual(graph.files["src/a.py"].calls, [
+    { from: "run", to: "make", file: "src/pkg/sub.py", line: 5 },
+  ]);
+});
+
+test("MODULE_RE is unicode-class (D8): an identifier glued to `import` is not an import", () => {
+  const rec = parsePythonFile("данныеimport os\nimport sys\n", "a.py");
+  assert.deepEqual(rec.imports.map((i) => i.spec), ["sys"]); // only the real statement
+});
+
 test("the name fallback only applies under packages", () => {
   const known = new Set(["mod.py", "pkg/__init__.py", "pkg/sub.py"]);
   assert.equal(pythonNameFallback("a.py", "mod", "nope", known), null);

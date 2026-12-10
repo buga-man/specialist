@@ -93,31 +93,50 @@ export function specSectionNumbers(text) {
   return nos;
 }
 
-/** Minimal frontmatter: only the traceability fields, inline children
- *  (`children: [a, b]`) and the YAML list form both parsed. */
+/** The keys that take list values — an inline `[a, b]` flow or an indented
+ *  YAML block of `- ` items. Every other recognized key is scalar-only. */
+const LIST_KEYS = new Set(["children", "depends-on"]);
+
+/** Minimal frontmatter: the traceability fields, inline flow lists
+ *  (`children: [a, b]`, `depends-on: []`) and YAML block lists (indented
+ *  `- ` items) under the list keys, scalar `key: value` for everything else
+ *  (`depends-on: <id>#<section>` — the canonical decompositor scalar form —
+ *  stays a string). Block-list items attribute to the key they actually
+ *  follow: every recognized key line resets the active key, so an empty
+ *  `children: []` stub never swallows the items of a later `depends-on:`.
+ *  An empty list value sets `[]` (the consumers here read only
+ *  `id`/`parent`/`children`/`status` and treat `[]` and absent alike;
+ *  `depends-on` itself is carried verbatim for downstream readers); an
+ *  empty non-list key stays absent. A flow `[a, b]` completes its key —
+ *  indented items after it belong to no list. */
 export function parseFrontmatter(text) {
   const lines = String(text ?? "").split(/\r?\n/);
   if (lines[0] !== "---") return {};
   const out = {};
-  let children = null;
+  const lists = {}; // key → collected items, when the key's block is open
+  let listKey = null; // the key whose `- ` items are being collected
   for (let i = 1; i < lines.length && lines[i] !== "---"; i++) {
-    const inline = /^children:\s*\[(.*)\]\s*$/.exec(lines[i]);
-    if (inline) {
-      children = inline[1].split(",").map((s) => s.trim()).filter(Boolean);
+    const item = /^\s+-\s+(\S.*)$/.exec(lines[i]);
+    if (item && listKey !== null) {
+      lists[listKey].push(item[1].trim());
       continue;
     }
-    if (/^children:\s*$/.test(lines[i])) {
-      children = [];
+    const flow = /^([a-z-]+):\s*\[(.*)\]\s*$/.exec(lines[i]);
+    if (flow && LIST_KEYS.has(flow[1])) {
+      lists[flow[1]] = flow[2].split(",").map((s) => s.trim()).filter(Boolean);
+      listKey = null;
       continue;
     }
-    if (children !== null && /^\s+-\s+\S/.test(lines[i])) {
-      children.push(lines[i].replace(/^\s+-\s+/, "").trim());
-      continue;
-    }
-    const kv = /^([a-z-]+):\s*(.+)$/.exec(lines[i]);
-    if (kv && kv[1] !== "children") out[kv[1]] = kv[2].trim();
+    const kv = /^([a-z-]+):\s*(.*)$/.exec(lines[i]);
+    if (!kv) continue;
+    const key = kv[1];
+    const value = kv[2].trim();
+    listKey = LIST_KEYS.has(key) && value === "" ? key : null;
+    if (listKey !== null) lists[listKey] = [];
+    if (value !== "" && !LIST_KEYS.has(key)) out[key] = value;
+    if (value !== "" && key === "depends-on") out[key] = value; // the scalar form
   }
-  if (children !== null) out.children = children;
+  Object.assign(out, lists);
   return out;
 }
 
