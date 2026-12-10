@@ -18,9 +18,14 @@
  * `run()` is injected so both the Claude Code hook (child_process) and the pi extension
  * (pi.exec) share this logic. Any internal error must degrade to "allow" (fail-safe) —
  * that decision lives in the adapters; this core returns null on its own uncertainty.
+ *
+ * The git invocations come from the shared parser (git-command-core.mjs): env prefixes,
+ * `command`, one bash/sh -c level and git's global options are seen through — a shape
+ * the parser resolves cannot evade this guard while mutation-guard or git-watch see it.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { gitInvocations, shellTokens, shortClusterHas } from "./git-command-core.mjs";
 
 /** High-certainty secret formats. */
 export const DEFINITE = [
@@ -41,10 +46,18 @@ export const DEFINITE = [
 
 /** High-signal shapes a legitimate fixture can also produce — blocked with the
  *  allowlist escape hatch called out in the reason. */
-export const LIKELY = [
+const LIKELY = [
   { label: "JWT (three dot-separated base64 segments)", re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b/ },
   { label: "URL with embedded credentials (user:pass@host)", re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]{6,}@/i },
-  { label: 'Quoted credential assignment (password/token = "…")', re: /\b(?:passw(?:or)?d|passwd|pwd|secret|api_?key|token|auth)\b\s*[:=]\s*["'][^"']{8,}["']/i },
+  // The keyword edges mirror \b with unicode classes (never \b next to Cyrillic —
+  // it is ASCII-bound there): the keyword must be a whole word, letters/digits/
+  // underscore around it read as a longer identifier. The keyword list covers the
+  // English and the Russian vocabulary of a credential assignment alike.
+  {
+    label: 'Quoted credential assignment (password/token = "…")',
+    re:
+      /(?<![\p{L}\p{N}_])(?:passw(?:or)?d|passwd|pwd|secret|api_?key|token|auth|пароль|пароли|ключ|ключи|токен|токены|секрет|секреты)(?![\p{L}\p{N}_])\s*[:=]\s*["'][^"']{8,}["']/iu,
+  },
 ];
 
 /** The scan list with the tier precomputed — allocated once, not per diff line. */
@@ -54,7 +67,7 @@ const PATTERNS = [
 ];
 
 /** File names that should not enter git regardless of content. */
-export const SENSITIVE_PATHS = [
+const SENSITIVE_PATHS = [
   /(^|\/)\.env(\.[^/]*)?$/i,
   /(^|\/)id_(rsa|ed25519|ecdsa|dsa)(\.[^/]*)?$/i,
   /\.(pem|key|p12|pfx|jks|keystore)$/i,
@@ -163,41 +176,29 @@ function pushRemote(rest) {
   return first && !first.includes(":") && first !== "." ? first : "origin";
 }
 
-/** Scan text (line-oriented) for secret patterns. Returns findings with 1-based line numbers. */
-export function scanForSecrets(text, allowlist = []) {
-  const findings = [];
-  const lines = String(text).split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line) continue;
-    for (const { label, re, tier } of PATTERNS) {
-      const m = re.exec(line);
-      if (!m) continue;
-      if (allowlisted(line, allowlist) || allowlisted(m[0], allowlist)) continue;
-      findings.push({ line: i + 1, tier, label });
-      break; // one finding per line — the most certain pattern wins by order
-    }
-    if (findings.length >= MAX_FINDINGS) break;
+/** The first secret pattern matching a line of text, or null — the most certain
+ *  pattern wins by order; the allowlist (whole line or the match itself) skips. */
+const firstFinding = (text, allowlist) => {
+  for (const { label, re, tier } of PATTERNS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    if (allowlisted(text, allowlist) || allowlisted(m[0], allowlist)) continue;
+    return { tier, label };
   }
-  return findings;
-}
+  return null;
+};
 
 /** Extract git invocations with the given subcommands (default: add|commit|push) from
- *  a (possibly compound) shell command. Shared with git-watch. Environment assignments
- *  before `git` (`GIT_AUTHOR_NAME=x git commit …`) are part of the invocation. */
+ *  a (possibly compound) shell command. A thin ops filter over the shared parser
+ *  (git-command-core.mjs) — env assignments before `git`, `command` and one bash/sh -c
+ *  level are part of the invocation. The { sub, rest, dir } shape is the shared
+ *  contract with git-watch (treeChangingCommands), vuln-guard and suite-gate. */
 export function gitCommands(command, ops = "add|commit|push") {
+  const opRe = new RegExp(`^(?:${ops})$`);
   const out = [];
-  const envPrefix = `(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\\S+)\\s+)*`;
-  const re = new RegExp(`^\\s*${envPrefix}git((?:\\s+(?:-[A-Za-z]\\s+\\S+|--\\S+(?:=\\S+)?))*)\\s+(${ops})\\b(.*)$`);
-  for (const seg of String(command).split(/&&|\|\||;|\||\n/)) {
-    const m = re.exec(seg);
-    if (!m) continue;
-    const dirMatch = /(?:^|\s)-C\s+(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(m[1] || "");
-    out.push({
-      sub: m[2],
-      rest: (m[3] || "").trim(),
-      dir: dirMatch ? (dirMatch[1] ?? dirMatch[2] ?? dirMatch[3]) : null,
-    });
+  for (const { subcommands, rest, dir } of gitInvocations(command)) {
+    const sub = subcommands[0];
+    if (sub && opRe.test(sub)) out.push({ sub, rest, dir });
   }
   return out;
 }
@@ -230,13 +231,8 @@ export function scanDiff(diffText, allowlist = []) {
     if (!file || !ln) continue;
     if (line.startsWith("+")) {
       if (line.startsWith("+++")) continue;
-      for (const { label, re, tier } of PATTERNS) {
-        const m = re.exec(line.slice(1));
-        if (!m) continue;
-        if (allowlisted(line, allowlist) || allowlisted(m[0], allowlist)) continue;
-        findings.push({ file, line: ln, tier, label });
-        break;
-      }
+      const found = firstFinding(line.slice(1), allowlist);
+      if (found) findings.push({ file, line: ln, ...found });
       if (findings.length >= MAX_FINDINGS) break;
       ln++;
       continue;
@@ -249,12 +245,18 @@ export function scanDiff(diffText, allowlist = []) {
 
 function findingsToReason(findings, kind) {
   const where = kind === "push" ? "the outgoing commits" : "the staged changes";
+  // A definite match is not a guess — the reason must not call it "likely"; the
+  // likely-only wording is kept as is.
+  const definite = findings.some((f) => f.tier === "definite");
+  const headline = definite
+    ? `${findings.length} secret(s) detected in ${where} (definite credential match)`
+    : `${findings.length} likely secret(s) in ${where}`;
   const rows = findings
     .slice(0, MAX_FINDINGS)
     .map((f) => `  - ${f.file}:${f.line} — ${f.label}`)
     .join("\n");
   return (
-    `secrets-guard: ${findings.length} likely secret(s) in ${where} — committing them puts them in git history, ` +
+    `secrets-guard: ${headline} — committing them puts them in git history, ` +
     `which is practically irreversible once pushed.\n${rows}\n` +
     "If a finding is a legitimate non-secret (test fixture, placeholder, docs example), add a matching regex line " +
     "to .secrets-allow in the project root and repeat the command. Otherwise remove the secret from the changes " +
@@ -347,8 +349,11 @@ export async function checkGitCommand({ projectDir, command, run }) {
       continue;
     }
     // push: everything the push would publish. A dry run publishes nothing — a rehearsal
-    // must not be blocked for the secrets it would have leaked.
-    if (/(^|\s)(-[A-Za-z]*n[A-Za-z]*|--dry-run)(\s|$)/.test(rest)) continue;
+    // must not be blocked for the secrets it would have leaked. The dry-run reads off
+    // the parsed argument tokens: the long `--dry-run`, or a short cluster containing
+    // `n` (for push, `-n` is --dry-run; long flags like --no-verify are not).
+    const pushArgs = shellTokens(rest);
+    if (pushArgs.includes("--dry-run") || shortClusterHas(pushArgs, "n")) continue;
     const upstream = await run("git", ["diff", "@{upstream}..HEAD", "-U0"], { cwd: dir, timeout: 15000 });
     let diff = upstream.code === 0 ? upstream.stdout : "";
     if (upstream.code !== 0) {

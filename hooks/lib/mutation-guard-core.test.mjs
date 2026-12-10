@@ -127,6 +127,57 @@ test("hook bypasses: the block carries the bypass reason, not the push reason", 
   assert.match(inChain.reason, /bypasses the commit hooks/);
 });
 
+test("env prefixes and command wrappers do not hide a mutation", () => {
+  blocked("ENV=x git push");
+  blocked("VAR=1 VAR2='v y' git push origin main");
+  blocked("command git push");
+  blocked("FOO=1 command git reset --hard HEAD");
+  blocked("git --no-pager push"); // a valueless global must not hide the push either
+  blocked("git -p push origin main"); // short globals and clusters parse like today's shapes
+  blocked("git -np push");
+  blocked('bash -c "git push"');
+  blocked("bash -c 'git reset --hard HEAD~1'");
+  blocked('FOO=1 bash -c "git push origin main"');
+  blocked('bash -c "git clean -fd"');
+  blocked("git -c user.name=x -p push"); // -c settings and short globals interleave
+});
+
+test("env prefixes and wrappers do not hide a hook bypass either", () => {
+  blockedBypass('bash -c "git commit --no-verify"');
+  blockedBypass('bash -c "git push --no-verify"');
+  blockedBypass("ENV=x git commit -n");
+  blockedBypass("command git commit --no-verify");
+  blockedBypass('bash -c "git -c core.hooksPath=/x push"'); // the -c value survives into the check
+  blockedBypass('git --no-pager commit -nm "x"');
+});
+
+test("branch force-deletes: combined and split force/delete spellings", () => {
+  blocked("git branch -df feat/x"); // one cluster, both letters
+  blocked("git branch -fd feat/x");
+  blocked("git branch -dfv feat/x");
+  blocked("git branch -d -f feat/x"); // split short forms
+  blocked("git branch -f -d feat/x");
+  blocked("git branch -f --delete feat/x");
+  blocked("git branch --force -d feat/x"); // long+short mixes
+  blocked("git -C ../other branch -df feat/x"); // -C prefixes keep working
+  blocked("ENV=x git branch -fd feat/x"); // wrappers keep working
+});
+
+test("branch forms that are not force deletes stay invisible", () => {
+  allowed("git branch -d merged-branch"); // the deliberate line: a plain delete is not here
+  allowed("git branch -f fresh-name"); // force-create, no delete — unchanged semantics
+  allowed("git branch --force feature/x");
+  allowed("git branch -d feat/a -d feat/b"); // deletes, but no force anywhere
+});
+
+test("wrapped ordinary work stays invisible", () => {
+  allowed("ENV=x git commit -m 'one task = one commit'");
+  allowed("command git status");
+  allowed('bash -c "git commit -m x"');
+  allowed("echo command git push"); // echo's argument, not a command prefix
+  allowed("FOO=git push"); // the assignment eats `git`; `push` is not the binary
+});
+
 test("plain commits with -m/-c and dry-run pushes are not bypass reads", () => {
   allowed('git commit -m "mention --no-verify in the docs"'); // a quoted message is one token
   allowed("git commit -am 'x'"); // a cluster without an n

@@ -9,9 +9,11 @@
  * hooks the other guards ride on. Commits are deliberately not here: one task =
  * one commit is the framework's own loop (spec-implementation).
  *
- * Recognized shapes (per segment of a && / || / ; chain, `git -C <dir>` prefixes
- * honored): git push, git reset --hard, git rebase, git branch -D / forced delete,
- * git clean, `git stash drop|clear`, `git checkout [--] <paths>` and
+ * Recognized shapes (per segment of a && / || / ; chain, seen through the shared
+ * parser's wrappers — env prefixes, `command`, one bash/sh -c level — and with the
+ * git global options stripped): git push, git reset --hard, git rebase, git branch -D
+ * / forced delete (-df / -fd clusters and split `-d -f` / `--force --delete` forms
+ * too), git clean, `git stash drop|clear`, `git checkout [--] <paths>` and
  * `git checkout <ref> -- <paths>` (both overwrite the working tree from an index or
  * a ref), `git restore <paths>` (without --staged — unstaging discards nothing), and
  * the bypass class: `git commit --no-verify` (short `-n` too, alone or inside a
@@ -26,47 +28,32 @@
  *
  * Pure data and pure functions only — no I/O (the house rule for cores).
  */
+import { canonicalGitCommand, shellSegments, shellTokens, shortClusterHas, unwrapSegment } from "./git-command-core.mjs";
 
-/** One segment matches an outward/history mutation → the reason line for the block. */
+/** One segment matches an outward/history mutation → the reason line for the block.
+ *  They match the canonical "git <subcommand …>" form (the wrappers and the global
+ *  options are already gone). */
 const MUTATION_PATTERNS = [
-  { re: /^git(?:\s+-C\s+\S+)?\s+push\b/, what: "pushes to a remote" },
-  { re: /^git(?:\s+-C\s+\S+)?\s+reset\s+(?:-[a-z]+\s+)*--hard\b/, what: "hard-resets history" },
-  { re: /^git(?:\s+-C\s+\S+)?\s+rebase\b/, what: "rewrites history (rebase)" },
-  { re: /^git(?:\s+-C\s+\S+)?\s+clean\b/, what: "deletes untracked files" },
+  { re: /^git\s+push\b/, what: "pushes to a remote" },
+  { re: /^git\s+reset\s+(?:-[a-z]+\s+)*--hard\b/, what: "hard-resets history" },
+  { re: /^git\s+rebase\b/, what: "rewrites history (rebase)" },
+  { re: /^git\s+clean\b/, what: "deletes untracked files" },
   // `git stash drop|clear` destroys saved work with no working-copy trail — the same
   // hard-to-undo class as clean. Creating a stash or popping one is safe and not here.
-  { re: /^git(?:\s+-C\s+\S+)?\s+stash\s+(?:drop|clear)\b/, what: "discards stashed work (stash drop/clear)" },
+  { re: /^git\s+stash\s+(?:drop|clear)\b/, what: "discards stashed work (stash drop/clear)" },
   // `git checkout -- <paths>` and `git checkout <ref> -- <paths>` both overwrite the
   // working tree; the optional ref (HEAD~2, a branch) makes the discard even deeper.
-  { re: /^git(?:\s+-C\s+\S+)?\s+checkout\s+(?:\S+\s+)?--\s/, what: "discards working-tree changes" },
+  { re: /^git\s+checkout\s+(?:\S+\s+)?--\s/, what: "discards working-tree changes" },
 ];
-
-/** Quote-aware tokenization of a command tail — the shape the other Bash cores use: a
- *  quoted `-m "fix --no-verify flag"` message stays ONE token, so a flag named inside
- *  prose does not count as a flag. */
-const shellTokens = (s) => String(s ?? "").match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
-
-/** Strips the leading global options (`-C <dir>` and `-c <cfg>`, repeatable and
- *  interleaved) from a git invocation and returns "git <subcommand …>" — the
- *  shape the mutation patterns and the bypass detectors match. Without this,
- *  `git -c user.name=x push` is not the push it plainly is. A non-git segment
- *  comes back unchanged; the displaced-hooksPath check keeps reading the raw
- *  tokens (the -c values it inspects live exactly there). */
-function canonicalGit(segment) {
-  const args = shellTokens(segment);
-  if (args[0] !== "git") return segment;
-  let i = 1;
-  while (i < args.length && (args[i] === "-C" || args[i] === "-c")) i += 2;
-  return ["git", ...args.slice(i)].join(" ");
-}
 
 /** `git commit` skipping the commit hooks: the long `--no-verify` or its short `-n`
  *  (alone or inside a short-flag cluster, e.g. `-nm "x"`). The cluster is scanned left
  *  to right and stops at `m` — the message option swallows the rest of the cluster, so
  *  `-amn` is `-a -m"n"`, not a no-verify. Options that take a value (`-m`, `--message`,
- *  `-C <commit>` reuse…) skip their value token: only actual flags are examined. */
+ *  `-C <commit>` reuse…) skip their value token: only actual flags are examined.
+ *  Receives the canonical form (wrappers and global options already stripped). */
 function commitSkipsHooks(segment) {
-  const m = segment.match(/^git(?:\s+-C\s+\S+)?\s+commit\b(.*)$/);
+  const m = segment.match(/^git\s+commit\b(.*)$/);
   if (!m) return null;
   const VALUE_OPTS = new Set([
     "-m", "-F", "-t", "-C", "-c", "--message", "--file", "--template",
@@ -93,9 +80,10 @@ function commitSkipsHooks(segment) {
 
 /** `git push --no-verify` — the long form only: for push the short `-n` is --dry-run,
  *  not a bypass (the short and the long flag diverge between subcommands). The plain
- *  push itself is the mutation pattern's business; this only sharpens the reason. */
+ *  push itself is the mutation pattern's business; this only sharpens the reason.
+ *  Receives the canonical form. */
 function pushSkipsHooks(segment) {
-  const m = segment.match(/^git(?:\s+-C\s+\S+)?\s+push\b(.*)$/);
+  const m = segment.match(/^git\s+push\b(.*)$/);
   if (!m) return null;
   return shellTokens(m[1]).includes("--no-verify")
     ? "bypasses the push hooks (--no-verify)"
@@ -108,7 +96,8 @@ function pushSkipsHooks(segment) {
  *  walked (`-C <dir>` and `-c <cfg>` may repeat and interleave); the key matches
  *  case-insensitively (git normalizes config keys), and an empty value counts too — it
  *  disables hooks outright. Other `-c` settings (user.name) are ordinary configuration,
- *  not a bypass. */
+ *  not a bypass. This one reads the wrapper-free but NOT canonicalized segment: the
+ *  `-c` values it inspects live exactly in the raw tokens. */
 function hooksPathDisplaced(segment) {
   if (!/^git\s/.test(segment)) return null;
   const args = shellTokens(segment);
@@ -126,29 +115,33 @@ function hooksPathDisplaced(segment) {
   return null;
 }
 
-/** `git branch` force-deletes: a `-D` short flag (alone or combined, e.g. `-Dv`) or
- *  `--delete`/`-d` together with `--force`. A plain `-d` (delete a merged branch) is
- *  deliberately not the guard's business — the opt-in is for the hard-to-undo shapes. */
+/** `git branch` force-deletes: a `-D` short flag (alone or combined, e.g. `-Dv`), a
+ *  cluster combining delete and force (`-df`, `-fd`, `-dfv` …), or a force flag next
+ *  to a delete flag in any spelling (`-d -f`, `-f --delete`, `--force --delete`,
+ *  `--delete --force`). A plain `-d` (delete a merged branch) is deliberately not the
+ *  guard's business — the opt-in is for the hard-to-undo shapes. */
 function branchForceDeletes(segment) {
-  const m = segment.match(/^git(?:\s+-C\s+\S+)?\s+branch\b(.*)$/);
+  const m = segment.match(/^git\s+branch\b(.*)$/);
   if (!m) return null;
-  const args = m[1].trim().split(/\s+/).filter(Boolean);
+  const args = shellTokens(m[1]);
   // A short-flag cluster containing the uppercase D (-D, -Dv): /i stays off — `-d` is
   // not a force delete.
-  if (args.some((a) => a === "-D" || (/^-[^-]/.test(a) && a.includes("D")))) {
+  if (args.some((a) => a === "-D" || shortClusterHas([a], "D"))) {
     return "force-deletes branches";
   }
-  if (args.includes("--force") && (args.includes("-d") || args.includes("--delete"))) {
-    return "force-deletes branches";
-  }
+  // Force meets delete — as long flags, as separate short flags, or combined inside
+  // one cluster (-df / -fd): every spelling of "delete whether merged or not".
+  const hasForce = args.some((a) => a === "--force" || shortClusterHas([a], "f"));
+  const hasDelete = args.some((a) => a === "-d" || a === "--delete" || shortClusterHas([a], "d"));
+  if (hasForce && hasDelete) return "force-deletes branches";
   return null;
 }
 
 /** `git restore` discards uncommitted work unless it only unstages (--staged).
  *  --worktree restores the working tree even next to --staged, so it counts as
- *  a discard in every combination. */
+ *  a discard in every combination. Receives the canonical form. */
 function restoreDiscards(segment) {
-  const m = segment.match(/^git(?:\s+-C\s+\S+)?\s+restore\b(.*)$/);
+  const m = segment.match(/^git\s+restore\b(.*)$/);
   if (!m) return null;
   if (m[1].includes("--worktree")) return "discards working-tree changes (restore --worktree)";
   return m[1].includes("--staged") ? null : "discards working-tree changes (restore)";
@@ -159,21 +152,23 @@ function restoreDiscards(segment) {
  *  when it is not (plain commits, ordinary work, unrecognized shapes — not this
  *  guard's business). */
 export function decideMutation(command) {
-  const segments = String(command ?? "")
-    .split(/\s*(?:&&|\|\||;|\r?\n)\s*/)
-    .map((s) => s.trim())
-    .filter(Boolean);
   const mutationWhat = (seg) => {
     for (const { re, what } of MUTATION_PATTERNS) if (re.test(seg)) return what;
     return branchForceDeletes(seg) ?? restoreDiscards(seg);
   };
-  for (const raw of segments) {
-    // The global options are stripped for matching (`git -c user.name=x push` is a
-    // push); the block message still quotes the command as the agent typed it.
-    const segment = canonicalGit(raw);
+  for (const rawSegment of shellSegments(command)) {
+    const raw = rawSegment.trim();
+    if (!raw) continue;
+    // The wrappers and the global options are stripped for matching (`ENV=x git push`,
+    // `command git push`, `bash -c "git push"`, `git -c user.name=x push` are the
+    // mutations they plainly are); the block message still quotes the command as the
+    // agent typed it. The displaced-hooksPath check keeps reading the wrapper-free but
+    // uncanonicalized tokens (the -c values it inspects live exactly there).
+    const inner = unwrapSegment(raw);
+    const segment = canonicalGitCommand(inner);
     // The bypass class first: `git push --no-verify` is both a push and a bypass, and
     // the bypass reading names the sharper reason to hand the agent.
-    const bypass = hooksPathDisplaced(raw) ?? commitSkipsHooks(segment) ?? pushSkipsHooks(segment);
+    const bypass = hooksPathDisplaced(inner) ?? commitSkipsHooks(segment) ?? pushSkipsHooks(segment);
     if (bypass) {
       return {
         action: "block",

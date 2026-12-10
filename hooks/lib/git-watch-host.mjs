@@ -22,19 +22,21 @@ import { gitCommitsSince, readCodestyleDoc } from "../../skills/codestyle/script
 export { KB_CLI, PLUGIN_ROOT };
 
 /** The project directories the git operations touched: the `git -C <dir>` targets when
- *  given, else CLAUDE_PROJECT_DIR (Claude Code), else the git root of the session cwd,
- *  else the cwd itself. */
+ *  given, else the project directory of the hook call. The project directory of a hook
+ *  call: the session's own git root wins (a worktree or a nested repo must read its own
+ *  markers), the host-pinned CLAUDE_PROJECT_DIR is the fallback for non-git sessions,
+ *  then the cwd. */
 export function touchedProjectDirs(commands, cwd) {
   return [
     ...new Set(
-      commands.map((c) => (c.dir ? resolve(cwd, c.dir) : process.env.CLAUDE_PROJECT_DIR || gitRoot(cwd) || cwd)),
+      commands.map((c) => (c.dir ? resolve(cwd, c.dir) : gitRoot(cwd) || process.env.CLAUDE_PROJECT_DIR || cwd)),
     ),
   ];
 }
 
 /** The index staleness (diverging paths by kind), or null when there is no index or
  *  it matches the disk. */
-export function indexState(projectDir) {
+function indexState(projectDir) {
   return indexStaleness(projectDir);
 }
 

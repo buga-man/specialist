@@ -23,7 +23,8 @@ import { readHookPayload } from "./hook-kit.mjs";
 const payload = readHookPayload();
 
 try {
-  if (payload?.tool_name !== "Bash") process.exit(0);
+  const tool = String(payload?.tool_name || "");
+  if (!/^bash$/i.test(tool)) process.exit(0);
   const commands = treeChangingCommands(String(payload?.tool_input?.command || ""));
   if (!commands.length) process.exit(0);
 
