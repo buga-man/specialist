@@ -158,3 +158,80 @@ test("a worktree member is refused with a named reason", () => {
     fx.cleanup();
   }
 });
+
+import {
+  excludeFingerprint,
+  excludeVerdict,
+  resolveExcludeUnion,
+  walkVisible,
+} from "./product-core.mjs";
+
+const U = (manifest = [], member = [], kbindex = []) =>
+  resolveExcludeUnion({ excludes: manifest }, { excludes: member }, { exclude: kbindex });
+
+test("Layer 0 hides by directory segment and by file pattern", () => {
+  assert.equal(excludeVerdict("alpha/node_modules/dep/index.js", U()).hidden, true);
+  assert.deepEqual(excludeVerdict("alpha/node_modules/dep/index.js", U()),
+    { hidden: true, layer: 0, pattern: "node_modules", kind: "dir" });
+  assert.equal(excludeVerdict("alpha/package-lock.json", U()).pattern, "**/package-lock.json");
+  assert.equal(excludeVerdict("alpha/lib.min.js", U()).pattern, "**/*.min.js");
+  assert.equal(excludeVerdict("alpha/src/engine.py", U()).hidden, false);
+  assert.equal(excludeVerdict("beta/src/api.js", U()).hidden, false);
+});
+
+test("Layer 1 manifest globs hide before member globs at the same layer number", () => {
+  const u = U(["tags-experiments/**"], ["archive/**"], []);
+  assert.deepEqual(excludeVerdict("tags-experiments/a.md", u),
+    { hidden: true, layer: 1, pattern: "tags-experiments/**", kind: "manifest" });
+  assert.deepEqual(excludeVerdict("alpha/archive/old.md", u, { memberRel: "archive/old.md" }),
+    { hidden: true, layer: 1, pattern: "archive/**", kind: "member" });
+});
+
+test("Layer 2 (the member's .kbindex.json) joins the union", () => {
+  const u = U([], [], ["private/**"]);
+  assert.deepEqual(excludeVerdict("alpha/private/keys.md", u, { memberRel: "private/keys.md" }),
+    { hidden: true, layer: 2, pattern: "private/**", kind: "kbindex" });
+});
+
+test("the union fingerprint is stable and moves with every layer", () => {
+  const a = excludeFingerprint(U(["tags-experiments/**"], ["archive/**"], ["private/**"]));
+  const b = excludeFingerprint(U(["tags-experiments/**"], ["archive/**"], ["private/**"]));
+  assert.equal(a, b);
+  assert.notEqual(a, excludeFingerprint(U([], ["archive/**"], ["private/**"])));
+  assert.notEqual(a, excludeFingerprint(U(["tags-experiments/**"], [], ["private/**"])));
+  assert.notEqual(a, excludeFingerprint(U(["tags-experiments/**"], ["archive/**"], [])));
+});
+
+test("walkVisible absorbs the Layer 0 fodder and keeps the corpus", () => {
+  const fx = buildProductFixture();
+  try {
+    const absorbed = [];
+    const visible = walkVisible(fx.members.alpha, U(), (rel, v) => absorbed.push([rel, v]));
+    const rels = visible.map((v) => v.rel).sort();
+    assert.deepEqual(rels, ["README.md", "src/engine.py"]);
+    const byPattern = Object.fromEntries(absorbed.map(([rel, v]) => [rel, v]));
+    assert.equal(byPattern["node_modules"].pattern, "node_modules");
+    assert.equal(byPattern["package-lock.json"].layer, 0);
+    assert.equal(byPattern["lib.min.js"].layer, 0);
+    assert.equal(byPattern["big.exe"].pattern, "<binary>");
+    assert.equal(byPattern[".git"].pattern, ".git");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("walkVisible marks a worktree directory as a Layer 0 duplicate", () => {
+  const fx = buildProductFixture();
+  try {
+    const absorbed = [];
+    walkVisible(fx.root, U(), (rel, v) => absorbed.push([rel, v]));
+    const wt = absorbed.find(([rel]) => rel === "wt-alpha-verify");
+    assert.ok(wt, "the worktree must be absorbed");
+    assert.equal(wt[1].pattern, "<worktree>");
+    // the junk-named directory is NOT excluded by the layers — scan proposes, the user decides
+    const junkVisible = walkVisible(fx.root, U()).some((v) => v.rel.startsWith("tags-tmp-sandbox/"));
+    assert.equal(junkVisible, true);
+  } finally {
+    fx.cleanup();
+  }
+});
