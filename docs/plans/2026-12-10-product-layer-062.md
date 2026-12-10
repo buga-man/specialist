@@ -372,6 +372,7 @@ status: approved
 - Commit: only if the suite demanded fixes — `fix(product-index): the suite green`
 
 ### Task 16: release 0.62.0
+- Done: e53bf07 (the merge 69619ec; tag v0.62.0, the cache relinked)
 - Source: [the release discipline]
 - Files: `CHANGELOG.md`, `docs/plans/2026-12-10-product-layer-062.md` (the Done
   markers), `package.json`, `plugin.json`, `.claude-plugin/plugin.json`,
