@@ -130,6 +130,17 @@ plan); the user edits it.
 **Boundaries:** does not read the contents of edits (only the target file); does not
 intercept edits via Bash; semantic fit to the spec is checked by `spec-review`.
 
+## product-gate — the product layer stamp (never blocks)
+
+`Stop` in Claude Code and ZCode, the Codex twin, and the pi/omp extension. A member
+session of a product (`.product/product.json` found by the walk-up) gets its catalog
+stamp updated silently — an atomic write of `members.json` that no interleaved Stop can
+tear. A manifest drift and a missing member index surface as one advisory line each on
+stderr (pi: a displayed follow-up without a continuation turn; omp: the console) — the
+gate NEVER blocks: no exit 2, no decision JSON, no fuse needed. Foreign members are
+never scanned at Stop. Verdicts: `hooks/lib/product-gate-core.mjs`. Registered before
+the kb-gate Stop entry — its work runs even when kb-gate blocks the turn.
+
 ## skill-gate — the process profile and the role pin at skill invocation
 
 `PreToolUse` on the `Skill` tool (Claude Code and ZCode; pi has no interception point for
