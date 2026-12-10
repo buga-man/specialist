@@ -300,3 +300,101 @@ test("walkVisible absorbs a junction as a link (win32 junction, posix symlink)",
     fx.cleanup();
   }
 });
+
+import {
+  compareCatalog,
+  computeCatalog,
+  loadCatalog,
+  saveCatalog,
+  updateMemberStamp,
+} from "./product-core.mjs";
+import { fixtureCommit } from "./product-fixture.mjs";
+
+test("computeCatalog stamps heads, docs hashes and presence marks", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    const catalog = computeCatalog(fx.root, m);
+    assert.equal(catalog.schema, 1);
+    assert.match(catalog.members.alpha.head, /^[0-9a-f]{7}$/);
+    assert.equal(catalog.members.alpha.kbindex, "missing");
+    assert.equal(catalog.members.alpha.codemap, "missing");
+    assert.equal(catalog.members.notes.head, null);
+    assert.match(catalog.members.notes.docsHash, /^[0-9a-f]{8}$/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("an exclude change moves the fingerprint and the manifest hash", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    const before = computeCatalog(fx.root, m);
+    const modified = { ...m, excludes: ["tags-tmp-sandbox/**"] };
+    const after = computeCatalog(fx.root, modified);
+    assert.notEqual(before.members.alpha.excludeFingerprint, after.members.alpha.excludeFingerprint);
+    assert.notEqual(before.manifestHash, after.manifestHash);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("loadCatalog returns null on absence, corruption, tearing and higher schema", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    assert.equal(loadCatalog(fx.root), null);
+    saveCatalog(fx.root, computeCatalog(fx.root, m));
+    const stored = loadCatalog(fx.root);
+    assert.equal(stored.schema, 1);
+    const path = join(fx.root, ".product", "members.json");
+    const good = readFileSync(path, "utf8");
+    writeFileSync(path, good.slice(0, good.length / 2));
+    assert.equal(loadCatalog(fx.root), null);
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(good), schema: 2 }));
+    assert.equal(loadCatalog(fx.root), null);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("compareCatalog names the members that moved", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    saveCatalog(fx.root, computeCatalog(fx.root, m));
+    fixtureCommit(fx.members.alpha, "second commit");
+    let diff = compareCatalog(computeCatalog(fx.root, m), loadCatalog(fx.root));
+    assert.deepEqual(diff.staleHeads, ["alpha"]);
+    assert.equal(diff.manifestChanged, false);
+    const modified = { ...m, excludes: ["tags-tmp-sandbox/**"] };
+    diff = compareCatalog(computeCatalog(fx.root, modified), loadCatalog(fx.root));
+    assert.equal(diff.manifestChanged, true);
+    // a manifest-level exclude moves the union of EVERY member (Layer 1 is global)
+    assert.deepEqual(diff.fingerprintChanged.sort(), ['alpha', 'beta', 'notes']);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("updateMemberStamp updates one member, silently, idempotently", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    saveCatalog(fx.root, computeCatalog(fx.root, m));
+    fixtureCommit(fx.members.alpha, "third commit");
+    const entry = updateMemberStamp(fx.root, "alpha");
+    assert.match(entry.head, /^[0-9a-f]{7}$/);
+    const once = readFileSync(join(fx.root, ".product", "members.json"), "utf8");
+    updateMemberStamp(fx.root, "alpha");
+    const twice = readFileSync(join(fx.root, ".product", "members.json"), "utf8");
+    assert.equal(once, twice);
+    // the stale flag is gone for alpha; beta untouched
+    const diff = compareCatalog(computeCatalog(fx.root, m), loadCatalog(fx.root));
+    assert.deepEqual(diff.staleHeads, []);
+    assert.equal(updateMemberStamp(fx.root, "no-such-member"), null);
+  } finally {
+    fx.cleanup();
+  }
+});

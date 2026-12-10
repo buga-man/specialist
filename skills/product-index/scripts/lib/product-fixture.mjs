@@ -30,6 +30,13 @@ function writeFile(dir, rel, text) {
   writeFileSync(p, text);
 }
 
+/** A commit with the pinned identity — the tests use it to move a member's
+ *  HEAD after the fixture is built. */
+export function fixtureCommit(dir, message) {
+  runGit(dir, ['add', '-A']);
+  runGit(dir, ['commit', '-m', message, '--allow-empty']);
+}
+
 /** Materialize the fixture product; the returned cleanup() erases the tree. */
 export function buildProductFixture() {
   const root = mkdtempSync(join(tmpdir(), "product-fixture-"));

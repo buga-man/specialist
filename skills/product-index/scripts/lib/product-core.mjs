@@ -10,6 +10,9 @@ import {
   closeSync,
   existsSync,
   fstatSync,
+  mkdirSync,
+  renameSync,
+  writeFileSync,
   openSync,
   readSync,
   readFileSync,
@@ -380,4 +383,124 @@ export function contentHash(dir, union = resolveExcludeUnion({}, {}, undefined))
     .map(({ rel, abs }) => ({ rel, h: fnv1a32(readFileSync(abs, "utf8")) }))
     .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
   return fnv1a32(stableStringify(files));
+}
+
+// ── The catalog (members.json) ─────────────────────────────────────────────
+
+/** The member's Layer 2 config, read leniently: an unreadable or corrupt
+ *  `.kbindex.json` contributes no Layer 2 — the index's own gate owns its
+ *  config errors. */
+function kbindexConfigAt(dir) {
+  try {
+    const data = JSON.parse(readFileSync(join(dir, ".kbindex.json"), "utf8"));
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Compute the catalog from live disk state — heads (or docs hashes), the
+ *  exclude fingerprints, the presence marks; plus the manifest hash. Derived
+ *  and cheap; nothing here mutates or writes. */
+export function computeCatalog(root, manifest) {
+  const out = {
+    schema: CATALOG_SCHEMA,
+    manifestHash: fnv1a32(stableStringify({
+      product: manifest.product,
+      members: manifest.members,
+      excludes: manifest.excludes,
+      docs: manifest.docs,
+    })),
+    members: {},
+  };
+  for (const member of manifest.members) {
+    const abs = join(root, member.path);
+    const union = resolveExcludeUnion(manifest, member, kbindexConfigAt(abs));
+    const entry = { excludeFingerprint: excludeFingerprint(union) };
+    if (member.kind === "docs") {
+      entry.head = null;
+      entry.docsHash = contentHash(abs, union);
+    } else {
+      entry.head = readHead(abs);
+      entry.docsHash = null;
+    }
+    entry.kbindex = existsSync(join(abs, ".kbindex")) ? "present" : "missing";
+    entry.codemap = existsSync(join(abs, ".codemap")) ? "present" : "missing";
+    out.members[member.name] = entry;
+  }
+  return out;
+}
+
+export function catalogPath(root) {
+  return join(root, PRODUCT_DIR, CATALOG_NAME);
+}
+
+/** Load the stored catalog: absent, corrupt, torn or higher-schema → null.
+ *  Derived and erasable — rebuilt from live, never fatal, never partially
+ *  read (the §3 contract bar). */
+export function loadCatalog(root) {
+  let raw;
+  try {
+    raw = readFileSync(catalogPath(root), "utf8");
+  } catch {
+    return null;
+  }
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || data.schema !== CATALOG_SCHEMA) return null;
+  return data;
+}
+
+/** Save the catalog atomically (temp file + rename) — an interleaved Stop
+ *  cannot tear the file; the derived file's self-healing is the answer to the
+ *  concurrency question. */
+export function saveCatalog(root, catalog) {
+  const dir = join(root, PRODUCT_DIR);
+  mkdirSync(dir, { recursive: true });
+  const tmp = join(dir, `${CATALOG_NAME}.tmp-${process.pid}-${Date.now()}`);
+  writeFileSync(tmp, JSON.stringify(catalog, null, 2));
+  renameSync(tmp, catalogPath(root));
+}
+
+/** The comparison the advisory and the gate speak: which members moved heads,
+ *  which moved fingerprints, whether the manifest itself moved. */
+export function compareCatalog(live, stored) {
+  const staleHeads = [];
+  const fingerprintChanged = [];
+  for (const [name, entry] of Object.entries(live.members)) {
+    const old = stored.members?.[name];
+    if (!old) continue;
+    if ((entry.head ?? null) !== (old.head ?? null)) staleHeads.push(name);
+    if (entry.excludeFingerprint !== old.excludeFingerprint) fingerprintChanged.push(name);
+  }
+  return {
+    manifestChanged: live.manifestHash !== stored.manifestHash,
+    staleHeads,
+    fingerprintChanged,
+  };
+}
+
+/** The gate's one-member silent update: recompute just this member's entry
+ *  and write the catalog back (creating it when absent — then the manifest
+ *  hash is current too). The stored manifest hash is otherwise kept, so a
+ *  manifest drift stays visible until `product build` rewrites the catalog.
+ *  Idempotent. */
+export function updateMemberStamp(root, name) {
+  const manifestPath = join(root, PRODUCT_DIR, MANIFEST_NAME);
+  const manifest = loadProductManifest(manifestPath);
+  const live = computeCatalog(root, manifest);
+  const stored = loadCatalog(root);
+  if (!stored) {
+    saveCatalog(root, live);
+    return live.members[name] ?? null;
+  }
+  const entry = live.members[name];
+  if (!entry) return null;
+  stored.members[name] = entry;
+  saveCatalog(root, stored);
+  return entry;
 }
