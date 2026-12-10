@@ -366,6 +366,7 @@ status: approved
 - Commit: `test(product-index): the A/B discriminators`
 
 ### Task 15: full suite green
+- Done: 27cc3d7
 - Source: [the plan-level gate]
 - Verify: `npm test` → exit 0; no previously-passing test regressed.
 - Commit: only if the suite demanded fixes — `fix(product-index): the suite green`

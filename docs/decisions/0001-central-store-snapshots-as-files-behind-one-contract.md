@@ -1,9 +1,11 @@
 # ADR-0001: The central store is a filesystem of snapshots behind one query contract
 
 - Date: 2026-12-03
-- Status: proposed
-- Deciders: the user — the ruling is pending, hence `proposed`; drafted by the agent from the architecture conversation of 2026-12-03
-- Spec: n/a
+- Status: accepted (2026-12-10 — the user accepted the product-layer skeleton; the substrate
+  ruled as designed, the body shape narrowed per the amendment below)
+- Deciders: the user — the substrate on 2026-12-03, the narrowing on 2026-12-10; drafted by the
+  agent from the architecture conversation of 2026-12-03
+- Spec: docs/product-layer-design.md
 
 ## Context
 
@@ -48,6 +50,20 @@ the same layout in a bucket plus a push/pull transport.
 - **No store — the repo-local kb-index alone** — zero new surface / blind across
   repositories and unable to hold documents without a repository / lost: cross-repository
   search is the requirement, not an optimization.
+
+## Amendment — 2026-12-10, the one-folder product case
+
+The product-layer rulings narrow two load-bearing elements of the decided shape for the
+case "the whole product lives in one folder": the store lives **in the product root**
+(`.product/`), not in a machine-level directory, and the ownership is the **aggregator**
+(repository documents keep their repo-local `.kbindex`/`.codemap` as the source of truth —
+the store holds the declaration, the catalog stamps and the root-documents index, and
+never copies bodies). The snapshot duplication and its explicit-sync consequence are
+replaced for repository documents; the blob tier remains the shape for documents without
+a repository (the web-panel tier, deferred). The substrate stands unchanged: plain files,
+one query contract, no database service, nothing loaded into git. A future feature
+building from this record's literal body (a machine-level hub holding content-addressed
+blobs) reads the amendment first.
 
 ## Consequences
 
