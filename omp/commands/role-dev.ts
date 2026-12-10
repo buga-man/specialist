@@ -9,7 +9,7 @@
 export default function () {
   return {
     name: "role-dev",
-    description: "Specialist: switch to the developer role (plan → implementation → acceptance)",
+    description: "Specialist: switch to the developer role (plan → implementation + change-impact)",
     execute() {
       return (
         "Load the specialist `role-dev` skill and run it now: adopt the developer role " +
