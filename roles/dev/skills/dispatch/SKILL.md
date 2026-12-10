@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: The specialist framework's entry point — classify the task by role (analyst / architect / developer / QA) before any work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, a new session, a role subagent, or stay and record). Use when a task starts and the role is unclear, when the task seems to belong to another role, or when the user asks to switch roles.
+description: The specialist framework's entry point — classify the task by role (analyst / architect / developer / writer / QA) before any work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, a new session, a role subagent, or stay and record). Use when a task starts and the role is unclear, when the task seems to belong to another role, or when the user asks to switch roles.
 ---
 
 # Dispatch — which role takes this task
@@ -14,11 +14,9 @@ verdicts without evidence, plans nobody asked for. Classify first, then load the
 Read the task and name the role:
 
 - **analyst** — understanding and specifying the business side. Raw task → business
-  spec; the as-is system picture behind a spec (`system-analysis`); documentation
-  audits and the user manual. Signals: "what should we build", "write a spec",
-  "analyze the system behind this", "system analysis", "docs are stale",
-  "sweep the documentation corpus", "find what contradicts what",
-  "audit the pipeline's artifacts".
+  spec; the as-is system picture behind a spec (`system-analysis`); the way into the
+  project's documentation corpus (`kb-index`). Signals: "what should we build",
+  "write a spec", "analyze the system behind this", "system analysis".
 - **architect** — turning business truth into system truth. Business spec → system spec
   (repositories, contracts, blast radius) → per-repository specs; decision records;
   feasibility prototypes for forks analysis cannot settle (`arch-prototyping`);
@@ -28,6 +26,14 @@ Read the task and name the role:
   architecture", "decompose across repos".
 - **dev** — making it. Repo spec → plan → code, fixes, refactors, conventions. Signals:
   "implement", "fix", "refactor", "add a dependency", "make it work".
+- **writer** — recording it truthfully after it is made. The as-built delivery report
+  (`delivery-report`); test cases from the implemented logic (`tc-from-code`);
+  documentation audits and the user manual (`tech-writer`); corpus hygiene sweeps
+  (`docs-sanity`); the pipeline's traceability audit (`trace-audit`). Signals:
+  "what did this release add", "write the delivery report", "cases from the
+  implemented code", "docs are stale", "sweep the documentation corpus",
+  "find what contradicts what", "audit the pipeline's artifacts",
+  "update the user manual".
 - **qa** — proving it. Probing the specs for holes and missed criteria, test design,
   acceptance against the specs, quality review, bug and security hunting, live-stand
   acceptance, defect triage — and the merged toolkit: run analysis and triage,
@@ -40,12 +46,13 @@ Read the task and name the role:
   Say so in one line and just do the work; no role skill is needed.
 
 Announce the verdict in one line ("this is a QA task — entering the qa role") and load
-the entry skill of the role: `role-analyst` / `role-architect` / `role-dev` / `role-qa`.
+the entry skill of the role: `role-analyst` / `role-architect` / `role-dev` /
+`role-writer` / `role-qa`.
 
 - The role's entry skill is not visible → that role is not installed. Name the plugin to
   install (`specialist-analyst` / `specialist-architect` / `specialist-dev` /
-  `specialist-qa`, or the full `specialist` bundle) or suggest a session with that role —
-  do not approximate the role's work with the skills at hand.
+  `specialist-writer` / `specialist-qa`, or the full `specialist` bundle) or suggest a
+  session with that role — do not approximate the role's work with the skills at hand.
 - Unclear between two roles → ask the user one short question; do not guess.
 
 ## 2. Switching roles — only with explicit consent
@@ -84,12 +91,14 @@ even if the producing role's skills are not installed on that side.
 |---|---|
 | analyst → architect | the business spec (`docs/specs/YYYY-MM-DD-<topic>.md`): intent, acceptance criteria, open questions |
 | analyst → qa | the approved business spec of a nontrivial feature — `test-analysis` probes it for holes before planning |
+| analyst → writer | the approved business spec (and, where one exists, the system/repo specs) — the as-built record documents the delivered feature against them |
 | architect → dev | the system and repository specs (`...-implementation.md`, `...-<repo>.md`) plus the decision corpus (`docs/decisions/`) when one exists |
 | architect → qa | the Review focus: the failure modes the specs imply but no task tests; the system and repo specs of a nontrivial feature — `test-analysis`'s second pass runs before planning |
 | architect → analyst | amendment proposals — claims of the business spec the present system contradicts (a System-context row that failed re-verification, a criterion today's system already satisfies) |
 | dev → architect | ruling candidates — `decision — why — what it costs if wrong` for the forks the specs did not decide |
+| dev → writer | the delivered range (merge-base..HEAD or the release tag) plus the executor's report — the delivery report aggregates them |
+| writer → qa | the delivery report (`docs/audits/`, `DELIVERY-<NNN>`) — `spec-review` §4 audits its claims against the specs; divergences come back as findings |
 | qa → architect | contract violations and drift findings, inside the same report |
-| dev → qa | the executed plan — tasks with `Verify:` commands — plus the executor's report with its touched-surface map (what the change reaches beyond the diff, where regression risk sits) |
 | qa → dev | the findings report (`*-review` / `-quality` / `-audit` / `*-arch`): every finding with a trigger scenario; the cases artifact (`docs/tests/*-cases.md`) — every command-graded case is a red-test candidate for the implementing task |
 | qa → analyst | proposed amendments (spec gaps) inside the same report — the user approves them |
 | any → user | decisions only a human makes: changed intent, risk, scope |
@@ -105,9 +114,9 @@ role reads from the same map:
 | `docs/plans/` | implementation plans under the spec-gate (id/status frontmatter, `- Files:` task scopes) | `implementation-plan`, `refactor` (hard mode), the spec-gate hook |
 | `docs/qa/` | dated QA reports flat (`*-gaps.md`, `*-triage.md`) | `test-analysis`, `defect-triage` |
 | `docs/qa/runs/` | run analyses — the junit beside the report; cluster cards in `clusters/`, questions + registry in `questions/`, answer protocols in `questions/answers/` | the `qa-*` triage family |
-| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design` |
+| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `tc-from-code` (as-built rows) |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
-| `docs/audits/` | the doc-sync audits | `tech-writer` (audit mode) |
+| `docs/audits/` | the doc-sync audits and the delivery reports (`DELIVERY-<NNN>`) | `tech-writer` (audit mode), `delivery-report` |
 | `docs/kb/` | docs-sanity findings (outside the digest requirement) | `docs-sanity` |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |

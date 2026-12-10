@@ -90,6 +90,19 @@ test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
   assert.equal(knownSkills().includes("some-other-skill"), false);
 });
 
+test("roleOf: the writer role owns its own and the relocated skills", () => {
+  assert.equal(roleOf("delivery-report"), "writer");
+  assert.equal(roleOf("tc-from-code"), "writer");
+  assert.equal(roleOf("role-writer"), "writer");
+  assert.equal(roleOf("tech-writer"), "writer");
+  assert.equal(roleOf("docs-sanity"), "writer");
+  assert.equal(roleOf("trace-audit"), "writer");
+  // the analyst role is now pure — nothing of the writer's set leaks back
+  for (const skill of ["delivery-report", "tc-from-code", "tech-writer", "docs-sanity", "trace-audit"]) {
+    assert.notEqual(roleOf(skill), "analyst", skill);
+  }
+});
+
 test("rolePluginManifests: specialist-<role>, the version, skills path; the two host manifests are identical", () => {
   for (const role of roleNames()) {
     const m = rolePluginManifests(role, "9.9.9");

@@ -92,6 +92,18 @@ test("decide: the role check normalizes names — plugin prefixes are blocked to
   assert.equal(decide({ mode: "soft", role: "qa", skill: "/Brainstorm" }).action, "block");
 });
 
+test("decide: a writer pin — its own skills allowed, other roles' blocked", () => {
+  for (const skill of ["delivery-report", "tc-from-code", "tech-writer", "docs-sanity", "trace-audit", "role-writer"]) {
+    assert.equal(decide({ mode: "soft", role: "writer", skill }).action, "allow", skill);
+  }
+  assert.equal(decide({ mode: "soft", role: "writer", skill: "dispatch" }).action, "allow");
+  const r = decide({ mode: "soft", role: "writer", skill: "brainstorm" });
+  assert.equal(r.action, "block");
+  assert.match(r.reason, /belongs to the analyst role/);
+  assert.match(r.reason, /role: writer/);
+  assert.equal(decide({ mode: "soft", role: "qa", skill: "delivery-report" }).action, "block");
+});
+
 test("decide: an unknown role is not pinned — everything is allowed (fail-open)", () => {
   for (const role of ["develop", "", undefined]) {
     assert.equal(decide({ mode: "soft", role, skill: "brainstorm" }).action, "allow", String(role));

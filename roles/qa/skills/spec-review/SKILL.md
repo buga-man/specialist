@@ -134,6 +134,9 @@ not the rows).
 - **Ambiguous readings**: does the implemented reading match what the user actually
   meant? This is where the user is genuinely needed.
 - **Rulings and deviations from the plan**: reasonable, or should be reverted?
+- **The writer's delivery report** (`docs/audits/`, `DELIVERY-<NNN>`) is an
+  executor-class report: audit its Adds/Impact claims against the specs — a claim
+  the specs do not support takes a standard §2 gap class; no new scale.
 - **Spec drift**: a divergence between code and specs with no amendment behind it is a
   failed criterion — flag it. And the reverse: where the code proved the spec outdated,
   propose an amendment (the reviewer proposes, the user approves — never applies silently).

@@ -49,19 +49,20 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 
 ## Roles: how the skills ship
 
-The same pipeline installs as one full plugin or as four skills-only role plugins —
+The same pipeline installs as one full plugin or as five skills-only role plugins —
 install a role and the session carries only that role's skills. `dispatch`, `scouts`,
 `bootstrap`, and `retro` ride in every plugin — the router classifies a task by role
 before any work starts, the protocol governs every fan-out, the primer sets a repository
 up, the retro improves the environment after real work; `role-analyst` / `role-architect` /
-`role-dev` / `role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
+`role-dev` / `role-writer` / `role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
 consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to a business spec, its as-is picture, and true documentation | brainstorm, system-analysis, kb-index, tech-writer, trace-audit, `role-analyst` |
+| `specialist-analyst` | a raw task to a business spec and its as-is picture | brainstorm, system-analysis, kb-index, `role-analyst` |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
+| `specialist-writer` | the as-built record after implementation | delivery-report, tc-from-code, tech-writer, docs-sanity, trace-audit, `role-writer` |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
@@ -375,6 +376,18 @@ the code broken (there is no code yet).
 - **When:** "probe the requirements", "find spec gaps", "check the criteria for
   completeness", before implementation planning on a nontrivial feature.
 
+## tc-from-code — as-built cases from the implemented logic
+
+The writer-role as-built pass: the code is in, and the record must show which of its
+behaviors are exercised. Walks the actual code paths (branches, error paths, state
+transitions, the boundaries the code enforces) and files the rows into the feature's
+existing cases artifact — the same registry, format, and check script as `test-design`
+(no second format, no second registry). The expected value stays an independent literal
+(an expectation recomputed by the algorithm the code runs verifies nothing); behavior
+the code implements but no criterion names is a missed-criterion finding for
+`test-analysis`, never a silent row. Cases from specs stay with `test-design` and
+`qa-manual-test-designer`; cases from UI artifacts stay with `qa-testcase-from-ui`.
+
 ## test-design — criteria → the cases artifact
 
 **Why:** criteria say what must hold; cases say how each is exercised. One artifact
@@ -602,6 +615,20 @@ calls, browser acceptance through the host's browser automation, logs and the DB
 - **When:** "check on the stand", "accept on the stand".
 - **Limitation:** a team-and-project skill — tied to the stand of a specific project,
   does not generalize.
+
+## delivery-report — the as-built delivery record
+
+The writer role's first artifact after the implementation lands: a factual,
+feature-by-feature record of what the delivery changed — written from the git range
+(tag..tag, a PR, merge-base..HEAD; the range source is the instance profile, asked
+once). Per feature: **adds** (behavior that exists now, each claim with its file/commit
+evidence) and **impact** over `change-impact`'s six axes (code · data · interfaces ·
+tests · docs · release), reusing recorded before-lists instead of re-walking reviewed
+diffs. Lands as `docs/audits/YYYY-MM-DD-delivery-<topic>.md` with `id: DELIVERY-<NNN>`
+under the report contract v2. Escalations (a contract no spec names, a behavior no doc
+describes) route as findings — to `tech-writer`'s audit (the Adds lines are its
+candidates) and `spec-review` §4 (the report-vs-specs check); the regression scope of
+the same range is `qa-changelog-analyzer`'s.
 
 ## tech-writer — up-to-date specs + user manual
 
@@ -938,8 +965,8 @@ happen the same way again.
 ## role-analyst — enter the analyst role
 
 The analyst's entry skill: mission (understanding, written down — a business spec a
-business person can verify), the working cycle (brainstorm for the spec, kb-index to
-navigate, tech-writer after merge), and the role's principles — no code and no
+business person can verify), the working cycle (brainstorm for the spec,
+system-analysis for the as-is picture, kb-index to navigate), and the role's principles — no code and no
 implementation or architecture decisions (system truth is the architect role's), at
 most 10 questions before the spec, every criterion EARS-shaped with its `Verify:` and
 `Must-not:`. Out of role: system specs and decomposition (architect), writing/fixing
@@ -973,6 +1000,19 @@ touched-surface map (what the change reaches beyond the diff, where regression r
 sits). The self-review pass is part of
 the work; the acceptance verdict is qa's. Out of role: specs, verdicts, reviews — the
 dispatch protocol. Activation offers `role: dev` in `.spec-gate`.
+
+## role-writer — enter the writer role
+
+The writer's entry skill: mission (the truthful as-built record — what the
+implementation delivered, which behaviors are exercised, documentation true to the
+code), the working cycle (delivery-report over the delivered range, tc-from-code into
+the cases artifact, tech-writer for the audit and the manual, docs-sanity for corpus
+sweeps, trace-audit for the pipeline's own artifacts), and the principles — facts not
+impressions (every claim carries its file or commit), the writer reports and proposes
+while the user approves, the record precedes the judgment (spec-review §4 audits the
+delivery report; the writer never accepts its own work). Out of role: business intent
+(analyst), system truth and decisions (architect), code (dev), verdicts and acceptance
+(qa) — the dispatch protocol. Activation offers `role: writer` in `.spec-gate`.
 
 ## role-qa — enter the QA role
 

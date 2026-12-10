@@ -28,7 +28,7 @@ import { isAbsolute, join, relative } from "node:path";
  *     "fast" is soft for the file gate but changes process orientation (skill-gate
  *     blocks the stage skills, plan-context advertises the fast lane), "off" disables
  *     the gate, anything else reads as the default "soft";
- *   - line-based — `mode: <soft|hard|fast|off>`, `role: <analyst|architect|dev|qa>`, and
+ *   - line-based — `mode: <soft|hard|fast|off>`, `role: <analyst|architect|dev|writer|qa>`, and
  *     `mutation-guard: on|off` directives, one per line, blank lines and "#"
  *     comments allowed. `role` pins the session to one role plugin: skill-gate then
  *     blocks the other roles' skills until the user consents to a switch (the

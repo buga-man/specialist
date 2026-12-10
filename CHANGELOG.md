@@ -2,6 +2,13 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.60.0] — 2026-12-10
+
+- The fifth role: `writer` — the as-built record after the implementation lands. The analyst role becomes pure (brainstorm, system-analysis, kb-index); tech-writer, docs-sanity, and trace-audit relocate unchanged; a new `role-writer` entry card. `dispatch` classifies the writer role; the relay gains analyst→writer / dev→writer / writer→qa rows; the marketplace ships `specialist-writer` and omp gains `/role-writer`.
+- `delivery-report` — the as-built delivery report (`docs/audits/`, `id: DELIVERY-<NNN>`): per feature, adds with file/commit evidence plus the six change-impact axes (recorded before-lists reused, "not touched" explicit, a removal its own block); escalations route to the spec audit and the review. Report-class — registered in the report-core gates with its contract mirror.
+- `tc-from-code` — as-built test cases from the implemented logic, filed under test-design's registry, format, and check script; behavior no criterion names routes to `test-analysis` instead of a silent row.
+- `spec-review` §4 audits the writer's delivery report as an executor-class report — unsupported claims take a standard §2 gap class, no new scale; role-qa names the comparison. The clean-room A/B record lives in `docs/writer-role-design.md`: delivery-report 6/6 vs baseline 1/6; tc-from-code on the missed-criterion axis; the §4 delta on class naming and claim verification — no skill-hurts in any pair.
+
 ## [0.59.0] — 2026-12-10
 
 - The bootstrap advisory orders a question, not an action: before real work starts in a repository with no `.spec-gate`, the session asks the user once whether to run the bootstrap skill, and on a decline offers the one-line `mode: off` escape hatch that silences the line for good; a read-only visit never asks. Tests pin both halves of the contract; docs/hooks.md mirrors the wording.
