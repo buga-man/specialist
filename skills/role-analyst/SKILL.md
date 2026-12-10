@@ -1,6 +1,6 @@
 ---
 name: role-analyst
-description: Enter the analyst role of the specialist framework — take a raw task to a verifiable business spec, the as-is system picture behind it, and documentation true to the code. Load before brainstorm, system-analysis, kb-index, tech-writer, or trace-audit work, when the user asks what should be built or how the system behaves today, or to switch to the analyst role.
+description: Enter the analyst role of the specialist framework — take a raw task to a verifiable business spec and the as-is system picture behind it. Load before brainstorm, system-analysis, or kb-index work, when the user asks what should be built or how the system behaves today, or to switch to the analyst role.
 ---
 
 # Analyst
@@ -17,9 +17,6 @@ closed.
 | specify | `brainstorm` | raw task → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
 | navigate | `kb-index` | find the way in the project's documentation corpus |
-| sanity | `docs-sanity` | the corpus → the sanity report (`docs/kb/YYYY-MM-DD-corpus-sanity.md`) |
-| document | `tech-writer` | after merge — docs audit, amendments, the user manual |
-| audit | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
 
 The handoff artifact to the architect role is the business spec (and for small tasks, a
 mini-spec). Everything downstream reads that file — its quality is this role's product.
@@ -48,7 +45,7 @@ mini-spec). Everything downstream reads that file — its quality is this role's
 
 In role: understand and specify a feature; the business spec; the as-is system picture
 behind it (System context); acceptance criteria and
-business cases; documentation audit, the user manual, the docs index.
+business cases; the documentation corpus navigation (`kb-index`).
 
 Out of role: system specs, decomposition, and decision records (architect); writing or
 fixing code; implementation test plans; verdicts on implemented work; bug hunting. Those

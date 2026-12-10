@@ -24,9 +24,6 @@ export const ROLE_MAP = {
       "brainstorm",
       "system-analysis",
       "kb-index",
-      "docs-sanity",
-      "tech-writer",
-      "trace-audit",
       "role-analyst",
     ],
     architect: [
@@ -46,6 +43,14 @@ export const ROLE_MAP = {
       "root-cause",
       "refactor",
       "role-dev",
+    ],
+    writer: [
+      "delivery-report",
+      "tc-from-code",
+      "tech-writer",
+      "docs-sanity",
+      "trace-audit",
+      "role-writer",
     ],
     qa: [
       "test-analysis",
@@ -90,9 +95,17 @@ export const ROLE_MAP = {
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a raw task to a business spec, the " +
-    "as-is system picture behind it (system analysis), and documentation that stays true " +
-    "to the code. Skills-only plugin; the guards ship with the full specialist bundle.",
+    "The analyst role of the specialist framework — a raw task to a business spec and the " +
+    "as-is system picture behind it (system analysis), plus the knowledge index that keeps " +
+    "the project's documentation navigable. Skills-only plugin; the guards ship with the " +
+    "full specialist bundle.",
+  writer:
+    "The writer role of the specialist framework — after the implementation lands: the " +
+    "as-built delivery report (what each feature added, the impact it carries), test " +
+    "cases derived from the implemented logic, the docs audit and the end-user manual, " +
+    "corpus hygiene sweeps, and the traceability audit. The delivery report feeds the " +
+    "spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the " +
+    "full specialist bundle.",
   architect:
     "The architect role of the specialist framework — the business spec to system truth: " +
     "implementation specs (repositories, contracts, blast radius), per-repository specs, " +

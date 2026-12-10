@@ -73,14 +73,14 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `bootstrap` *(cross-cutting)* | repository → framework-ready in one confirmed pass: surveys what exists, proposes the gap list, then creates and runs the confirmed pieces (`.spec-gate`, `docs/specs/` + `docs/plans/`, `CODESTYLE.md` via the codestyle generate flow — written uncommitted, the kb-index build, optional `docs/decisions/` skeleton, optional `.suite-gate`); legacy documentation migrates under the port-never-rewrite rule (pilot first, the user reviews); idempotent, confirm-before-create, no commits |
 | `retro` *(cross-cutting)* | a session / feature run / release → environment improvements: mechanical friction → a deterministic check (build-first — a check the repo runs beats a rule the agent must remember), judgement friction → a CODESTYLE convention; an existing-but-unwired check is the finding; a repo with no guardrail over an area is itself a finding; the no-op hunt and check-pruning keep the steering surface shrinking; the user picks from the proposal table, wiring lands where it executes — the mistake cannot happen the same way again |
 
-**Roles.** The same pipeline ships as four skills-only role plugins — `specialist-analyst`,
-`specialist-architect`, `specialist-dev`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
-task by role before any work starts; `role-analyst` / `role-architect` / `role-dev` / `role-qa` are the
+**Roles.** The same pipeline ships as five skills-only role plugins — `specialist-analyst`,
+`specialist-architect`, `specialist-dev`, `specialist-writer`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
+task by role before any work starts; `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are the
 roles' entry skills (mission, working cycle, principles, switching); dispatch also owns
 the context-boundary call at phase ends (continue → clear session → role subagent →
 compact with an instruction — decided at the boundary, never mid-phase); `.spec-gate`
 can pin the session to one role (`role: qa`) — the skill-gate then blocks out-of-role
-skills until the user consents to a switch. [Installation by role](#roles-analyst--architect--developer--qa).
+skills until the user consents to a switch. [Installation by role](#roles-analyst--architect--developer--writer--qa).
 
 Each spec is the contract input of the next skill; decisions are made and recorded at
 the top, everything below only executes. Specs are living documents: deviations during
@@ -107,14 +107,14 @@ traceability defect — spec-review and tech-writer check for it.
 
 ```
 .claude-plugin/plugin.json       Claude Code plugin manifest
-.claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the four role plugins (source "roles/<role>") — what /plugin install lists
+.claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
-roles/                           the four role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
+roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
 skills/                          pipeline skills (the same ones for every host); each is self-contained — its CLI and domain cores live in skills/<name>/scripts/
 rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/specs and docs/plans, and /prompts: templates — vibe-build, the review loop, a WATCHDOG.yml advisor roster
-omp/commands/                    five omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
+omp/commands/                    six omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-writer, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
 hooks/                           the hooks: hooks.json registers them in Claude Code, hooks-codex.json in Codex; the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
 extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, kb-gate.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
@@ -136,7 +136,7 @@ API — [extensions/README.md](extensions/README.md).
 | Hook | When | What it does |
 |---|---|---|
 | `spec-gate` | before Edit/Write | blocks code edits outside the files of **open** tasks of a `docs/plans/` plan; a plan authorizes code edits only with `status: approved` in its frontmatter — the user approves before code starts, a draft plan gates every code edit (docs stay editable), and the status flip is a boundary edit the diff shows. Modes — the `.spec-gate` file at the project root: `soft` (default; active only with an active plan), `hard` (blocks code even without a plan — run the pipeline first), `fast` (the file gate as in `soft` + the process profile: fast lane by default), `off` |
-| `skill-gate` | skill invocation (Skill) | in the `fast` profile blocks autonomous launch of brainstorm / system-thinking / decompositor — small tasks go through the fast lane (a mini-spec in the header of a one-task plan); an explicit user request — via temporarily switching the profile to `soft`. With `.spec-gate` pinning `role: <analyst/architect/dev/qa>` — blocks the other roles' skills until the user consents to a switch (the block points to the dispatch protocol); silent otherwise |
+| `skill-gate` | skill invocation (Skill) | in the `fast` profile blocks autonomous launch of brainstorm / system-thinking / decompositor — small tasks go through the fast lane (a mini-spec in the header of a one-task plan); an explicit user request — via temporarily switching the profile to `soft`. With `.spec-gate` pinning `role: <analyst/architect/dev/writer/qa>` — blocks the other roles' skills until the user consents to a switch (the block points to the dispatch protocol); silent otherwise |
 | `secrets-guard` | before Bash | blocks `git add` of sensitive files (`.env`, keys, credentials; `git add .`/`-A`, bare directories and wildcard paths are checked against the index with untracked files expanded, quoted non-ASCII paths unescaped, `.env.example` is allowed) and `git commit`/`git push` with secrets in the diff (two pattern tiers: definite/likely; a push without an upstream — the first push of a branch — scans the commits the remote does not hold); legitimate fixtures — a regex in `.secrets-allow` at the root; a finding never echoes the secret's value; `git -C <dir>` is checked against the given directory |
 | `vuln-guard` | before Bash (git commit) | semgrep over the commit's staged files — findings block; no semgrep on PATH — silent. `.vuln-guard` at the root: `always`/`edit` = scan edits too (inside edit-guard), `off` = the hook is fully off; false positives — `# nosemgrep:` / `.vuln-allow` |
 | `suite-gate` | before Bash (git commit) | the project's own test command from `.suite-gate` (first line) runs at the commit boundary — a non-zero exit blocks with the tail of the output; spawn error/timeout — no block (fail-safe). Opt-in: no `.suite-gate` — the hook is silent; `off`/empty — disabled |
@@ -272,16 +272,17 @@ skills work on their own: `bash scripts/copy-skills.sh opencode` (→
 `~/.config/opencode/skills`); the compatibility sources `~/.claude/skills` and
 `~/.agents/skills` are picked up automatically.
 
-### Roles (analyst / architect / developer / QA)
+### Roles (analyst / architect / developer / writer / QA)
 
-The framework ships as four skills-only role plugins alongside the full bundle — install
+The framework ships as five skills-only role plugins alongside the full bundle — install
 one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from a raw task to a business spec, its as-is picture, and true documentation | `brainstorm`, `system-analysis`, `kb-index`, `docs-sanity`, `tech-writer`, `trace-audit`, `role-analyst` |
+| `specialist-analyst` | from a raw task to a business spec and its as-is picture | `brainstorm`, `system-analysis`, `kb-index`, `role-analyst` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
+| `specialist-writer` | the as-built record after implementation — the delivery report, cases from the implemented logic, true documentation | `delivery-report`, `tc-from-code`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `test-design`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa` |
 
 Every role plugin also carries `dispatch` — the entry point that classifies a task by
@@ -293,7 +294,7 @@ environment-improving retrospective. The role rows above name each role's own sk
 the four shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
-  `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all five.
+  `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.
   Switching roles day-to-day = enabling/disabling the installed plugins.
 - **Codex CLI** — `codex plugin add specialist-qa@specialist`.
 - **pi / skills-only** — `bash scripts/copy-skills.sh <target> --role qa` copies only

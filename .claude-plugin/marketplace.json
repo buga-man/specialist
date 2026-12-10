@@ -45,6 +45,15 @@
       }
     },
     {
+      "name": "specialist-writer",
+      "source": "./roles/writer",
+      "description": "The writer role of the specialist framework — after the implementation lands: the as-built delivery report (what each feature added, the impact it carries), test cases from the implemented logic, the docs audit and the end-user manual, corpus hygiene sweeps, and the traceability audit. Skills-only plugin; the guards ship with the full specialist bundle.",
+      "version": "0.59.0",
+      "author": {
+        "name": "Specialist"
+      }
+    },
+    {
       "name": "specialist-qa",
       "source": "./roles/qa",
       "description": "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, acceptance against the specs, live-stand acceptance, quality review, adversarial bug and security hunting, defect triage. Skills-only plugin; the guards ship with the full specialist bundle.",

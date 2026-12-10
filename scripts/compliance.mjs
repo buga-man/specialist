@@ -647,6 +647,11 @@ export const REAL_MIRRORS = [
     sourceRel: "skills/code-review/references/report-contract.md",
     label: "report-contract",
   },
+  {
+    mirrorRel: "skills/delivery-report/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
 ];
 
 /** The report-class registry and the core marker (the report contract v2,
@@ -663,6 +668,7 @@ export const REPORT_CORE_SKILLS = [
   "bug-hunt",
   "code-review",
   "defect-triage",
+  "delivery-report",
   "docs-sanity",
   "lazy",
   "qa-analyze-test-run",

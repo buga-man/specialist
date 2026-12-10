@@ -10,7 +10,7 @@
  *   - plugin.json (Codex)
  *   - .claude-plugin/plugin.json (Claude Code)
  *   - .zcode-plugin/plugin.json (ZCode)
- *   - .claude-plugin/marketplace.json — 7 fields: the bundle entry, the four role
+ *   - .claude-plugin/marketplace.json — 8 fields: the bundle entry, the five role
  *     entries, metadata, and the root version
  *
  * The same-version-everywhere rule is enforced by hooks/lib/hooks-manifest.test.mjs

@@ -141,7 +141,7 @@ single bare word is the legacy form of the mode):
   explanation: a small task goes through fast lane (a mini-spec in the header of a
   one-task plan), while an explicit user request is served by temporarily switching the
   profile to `soft`.
-- `role: analyst|architect|dev|qa` pins the session to one role plugin: the other roles' skills are
+- `role: analyst|architect|dev|writer|qa` pins the session to one role plugin: the other roles' skills are
   blocked until the user consents to a switch — the block message points to the dispatch
   protocol (switch here / a new session with the role / a role subagent / stay and record
   the task for the other role). Always allowed: the active role's skills, `dispatch`

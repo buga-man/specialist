@@ -29,6 +29,7 @@
       "./omp/commands/role-analyst.ts",
       "./omp/commands/role-architect.ts",
       "./omp/commands/role-dev.ts",
+      "./omp/commands/role-writer.ts",
       "./omp/commands/role-qa.ts",
       "./omp/commands/dispatch.ts"
     ]

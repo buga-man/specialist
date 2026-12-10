@@ -1,7 +1,7 @@
 # The report contract — tech-writer mirror
 
 Mirror of code-review's `references/report-contract.md` (code-review ships with
-the qa role; this copy travels with the analyst role) — kept beside the writer
+the qa role; this copy travels with the writer role) — kept beside the writer
 so the findings-report contract travels with the doc-sync audit reports even
 when the qa plugin is not installed. Recopy: this note, a `---` line, then the
 original verbatim.
