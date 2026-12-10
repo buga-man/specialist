@@ -154,10 +154,9 @@ blocking:
 node "<skill-dir>/scripts/kb.mjs" status
 ```
 
-The index is not versioned and lives in `.kbindex/` of the project. The plugin's
-gates keep it in sync: in Claude Code, ZCode, and Codex the Stop hook blocks the end
-of the turn until the index is rebuilt; in pi a settle-time follow-up demands the
-same. In hosts without a gate, run `build` by hand after editing documentation.
+The index is not versioned and lives in `.kbindex/` of the project. The gates keep it
+in sync — Claude Code, ZCode, and Codex block the end of the turn until it is rebuilt;
+pi demands it at settle time; without a gate, run `build` by hand after editing docs.
 
 ## When a document is searched by other words
 
@@ -169,10 +168,9 @@ corpus of exact identifiers.
 
 ## When a document has no gist
 
-Some documents have no meaningful first paragraph — their gist is empty and they look
-thin in the output. **Write the lead paragraph into the document itself**, not into
-the index: the index is derived, the files are the source of truth. It also makes the
-document better for a human reader.
+A document with no meaningful first paragraph shows an empty gist. **Write the lead
+paragraph into the document itself**, not into the index — the index is derived, the
+files are the source of truth, and the lead serves the human reader too.
 
 Quality report — duplicate ids within one domain, template ids, ambiguous
 relations, supersession, broken links, orphans and convention orphans, the
@@ -203,15 +201,12 @@ The project may hold a `.kbindex.json` in its root:
 
 - `roots` — only these top-level directories are indexed;
 - `include` — only the paths that match one of the patterns;
-- `exclude` — the paths that are indexed **without their body**: no gist, no anchor,
-  no links, no section terms. Use it for the material of the customer — the plugin
-  copies nothing of it, neither to `index.json` nor to `sections.json`;
-- `digestRequired` — the namespaces held to the digest contract (the same glob
-  syntax as `exclude`): every document there must carry a `fresh`, grounded
-  digest — `health` judges it, the Stop gate asks for it;
-- `conventions` — the globs of the convention material: the audit keeps
-  `orphans` complete and names the exempt subset (`conventionOrphans`) — the
-  noise stop-list the docs-sanity sweep reads;
+- `exclude` — the paths indexed **without their body**: no gist, anchor, links, or
+  section terms — for customer material the plugin must not copy anywhere;
+- `digestRequired` — the namespaces held to the digest contract (the `exclude` glob
+  syntax): every document there must carry a `fresh`, grounded digest;
+- `conventions` — the convention-material globs: the audit keeps `orphans` complete
+  and names the exempt subset (`conventionOrphans`) the docs-sanity sweep reads;
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the
   search stays face-only. On by default.

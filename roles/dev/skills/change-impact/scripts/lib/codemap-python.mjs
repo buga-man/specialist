@@ -24,6 +24,14 @@
  * deepest-first upward to the first module that exists (the binding is the
  * top package, but the file edge should point where the integration is);
  * a `from a.b import …` resolves `a.b` exactly, never walking up.
+ * Absolute specs get one documented fallback when the root-relative walk
+ * (walk-up included) misses: the src-layout suffix match — a known path
+ * whose module path (the path minus its `.py` / `/__init__.py` suffix)
+ * equals the dotted candidate or ends with "/" + it carries the module
+ * (`src/pkg/sub.py` answers `pkg.sub`). Ties resolve deterministically:
+ * fewest extra leading segments first (closest to the root), then
+ * lexicographic; the first wins. Relative specs have no fallback — they are
+ * layout-independent, a miss is final.
  * Unresolvable specs stay `resolved: null` — buildGraph counts the calls
  * bound to them as `unresolved` (CODESTYLE §9: not silently).
  */
@@ -79,6 +87,8 @@ function maskPython(source) {
 
 const DEF_RE = new RegExp("(?:async\\s+)?def\\s+(" + ID + ")", "gu");
 const CLASS_RE = new RegExp("class\\s+(" + ID + ")", "gu");
+// no /g flag — stateless, safe to reuse per line (hoisted out of parseSymbols)
+const ASSIGN_RE = new RegExp("^(" + ID + ")\\s*(:[^=\\n]+)?=(?!=)", "u");
 
 /** True when the offset starts its line — python nesting is indentation, so
  *  any indent before the statement means a nested definition, not a symbol. */
@@ -132,7 +142,7 @@ function parseSymbols(masked, starts) {
   for (let li = 0; li < starts.length; li++) {
     // only the first line-segment matters: `name = …` starts the line
     const lineText = masked.slice(starts[li], li + 1 < starts.length ? starts[li + 1] : masked.length);
-    const am = lineText.match(new RegExp("^(" + ID + ")\\s*(:[^=\\n]+)?=(?!=)", "u"));
+    const am = lineText.match(ASSIGN_RE);
     if (!am) continue;
     const before = am[1];
     const eqAt = am.index + am[0].length - 1;
@@ -148,7 +158,9 @@ function parseSymbols(masked, starts) {
   return symbols;
 }
 
-const MODULE_RE = /(^|[^\w.])import\s+([^\n#]+)/gu;
+// the char before the keyword is unicode-ID-class, not ASCII \w (D8) — a
+// Cyrillic identifier glued to `import` must not fake an import statement
+const MODULE_RE = new RegExp("(^|[^" + ID_BODY + ".])import\\s+([^\\n#]+)", "gu");
 const FROM_RE = new RegExp(
   "(^|[^" + ID_BODY + ".])\\s*from\\s+([.][" + ID_BODY + ".]*|[" + ID_HEAD + "][" + ID_BODY + ".]*)\\s+import\\b",
   "gu",
@@ -326,9 +338,35 @@ export function resolvePythonModule(fromPosix, spec, known, walkUp) {
   while (true) {
     const hits = moduleCandidates(parts.join("/"), known);
     if (hits.length > 0) return hits[0];
-    if (!walkUp || parts.length <= baseParts.length) return null;
+    if (!walkUp || parts.length <= baseParts.length) {
+      // relative specs are layout-independent — a miss is final; an absolute
+      // spec gets the src-layout suffix match before it gives up
+      return level > 0 ? null : suffixMatchModule(restParts, known);
+    }
     parts.pop();
   }
+}
+
+/**
+ * The src-layout fallback for absolute specs: a known path whose module path
+ * (the path minus its `.py` / `/__init__.py` suffix) equals the dotted
+ * candidate or ends with "/" + it carries the module — `src/pkg/sub.py`
+ * answers `pkg.sub`. Deterministic on ties: fewest extra leading segments
+ * (closest to the root) first, then lexicographic; the first wins.
+ */
+function suffixMatchModule(dottedParts, known) {
+  const target = dottedParts.join("/");
+  const hits = [];
+  for (const path of known) {
+    const mod = path.endsWith("/__init__.py")
+      ? path.slice(0, -"/__init__.py".length)
+      : path.endsWith(".py") ? path.slice(0, -3) : null;
+    if (mod === null) continue;
+    if (mod !== target && !mod.endsWith("/" + target)) continue;
+    hits.push({ path, extra: mod.split("/").length - dottedParts.length });
+  }
+  hits.sort((a, b) => a.extra - b.extra || a.path.localeCompare(b.path));
+  return hits.length > 0 ? hits[0].path : null;
 }
 
 /**

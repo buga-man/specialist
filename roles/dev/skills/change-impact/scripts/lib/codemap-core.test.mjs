@@ -13,6 +13,7 @@ import {
   callersOf,
   findCycles,
 } from "./codemap-core.mjs";
+import { parsePythonFile } from "./codemap-python.mjs";
 
 test("shape version is a positive integer", () => {
   assert.equal(Number.isInteger(CODEMAP_SHAPE_VERSION), true);
@@ -237,4 +238,38 @@ test("parseFile dispatches by extension — one record shape everywhere", () => 
   // an unmapped extension fails safe into an empty JS-shaped record
   const txt = parseFile("hello world\n", "x.txt");
   assert.deepEqual(txt.symbols, []);
+});
+
+test("py self-anchor: `from . import x` in a package __init__ binds the call locally, never a self-loop", () => {
+  // the plain form's call is local at parse time — the import EDGE stays null
+  const plain = buildGraph([parsePythonFile(
+    "from . import top\n\n\ndef top():\n    return 1\n\n\ndef go():\n    return top()\n",
+    "pkg/__init__.py",
+  )]);
+  assert.equal(plain.files["pkg/__init__.py"].imports[0].resolved, null);
+  assert.deepEqual(plain.files["pkg/__init__.py"].calls, [
+    { from: "go", to: "top", file: null, line: 9 },
+  ]);
+  assert.deepEqual(findCycles(plain), []);
+
+  // the aliased binding is import-bound; the second pass resolves it through
+  // the file's own exports — no unresolved count, no synthetic self-loop
+  const aliased = buildGraph([parsePythonFile(
+    "from . import top as t\n\n\ndef top():\n    return 1\n\n\ndef go():\n    return t()\n",
+    "pkg/__init__.py",
+  )]);
+  assert.equal(aliased.files["pkg/__init__.py"].imports[0].resolved, null);
+  assert.deepEqual(aliased.files["pkg/__init__.py"].calls, [
+    { from: "go", to: "top", file: "pkg/__init__.py", line: 9 },
+  ]);
+  assert.equal(aliased.unresolved, 0);
+  assert.deepEqual(findCycles(aliased), []);
+
+  // a name that is neither a local export nor a submodule stays honestly unresolved
+  const ghost = buildGraph([parsePythonFile(
+    "from . import ghost\n\n\ndef go():\n    return ghost()\n",
+    "pkg/__init__.py",
+  )]);
+  assert.deepEqual(ghost.files["pkg/__init__.py"].calls, []);
+  assert.equal(ghost.unresolved, 1);
 });

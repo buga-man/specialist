@@ -137,7 +137,7 @@ node "<skill-dir>/scripts/cases.mjs" check docs/tests/<cases>.md docs/specs/<spe
 
 `<skill-dir>` is the directory of this SKILL.md — the host reports it when the skill
 loads; resolve the path from there. The script catches what needs no judgment:
-malformed or duplicate IDs, unknown criterion references, missing grader/type/
+malformed, duplicate, or out-of-order (inserted) IDs, unknown criterion references, missing grader/type/
 expected cells, and the coverage both ways — a must criterion no case exercises
 (error), a should criterion without one (note). Criterion numbers share one space
 across the specs on the command line — a number two given specs both carry is
@@ -164,7 +164,7 @@ file downstream.
   feature (per-repo cases, mirroring the repo specs).
 - **IDs are stable and append-only** — renumbering breaks every reference; retire,
   never reuse; new rows join the end of the table. An ID appearing between existing
-  rows means the table was rewritten, not extended — the script flags it.
+  rows means the table was rewritten, not extended — the script errors on it.
 - **Proportionality** — the matrix scales with the blast radius; a fast-lane change
   gets its cases inside the quick plan, not this artifact.
 - **The artifact never invents criteria** — a case exercising behavior no criterion

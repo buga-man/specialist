@@ -133,8 +133,11 @@ function maskRust(source) {
 const QUAL = "(?:pub(?:\\s*\\([^)]*\\))?\\s+)?";
 // the "C" of `extern "C"` is masked to spaces with every string — match the gap
 const EXTERN = "(?:extern\\s+)?";
+// the char before a keyword is unicode-ID-class, not ASCII \w (D8) — an
+// identifier ending in a keyword suffix (`данныеfn`) must not fake an item
+const PRECEDING = "(^|[^" + ID_BODY + ".])";
 const ITEM_RE = new RegExp(
-  "(^|[^\\w$.])(" + QUAL + ")" +
+  PRECEDING + "(" + QUAL + ")" +
   "(?:(?:async\\s+)?(?:unsafe\\s+)?(?:const\\s+)?" + EXTERN + "fn\\s+(" + ID + ")" +
   "|struct\\s+(" + ID + ")" +
   "|enum\\s+(" + ID + ")" +
@@ -175,8 +178,8 @@ function parseItems(masked, starts) {
   return items;
 }
 
-const MOD_RE = new RegExp("(^|[^\\w$.])(" + QUAL + ")mod\\s+(" + ID + ")\\s*;", "gu");
-const USE_RE = new RegExp("(^|[^\\w$.])(" + QUAL + ")use\\s+([^;]+);", "gu");
+const MOD_RE = new RegExp(PRECEDING + "(" + QUAL + ")mod\\s+(" + ID + ")\\s*;", "gu");
+const USE_RE = new RegExp(PRECEDING + "(" + QUAL + ")use\\s+([^;]+);", "gu");
 
 /** Split on commas at brace depth 0 — `a::{b, c}, d` → ["a::{b, c}", " d"]. */
 function splitTopLevel(text) {
