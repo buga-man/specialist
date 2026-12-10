@@ -398,3 +398,124 @@ test("updateMemberStamp updates one member, silently, idempotently", () => {
     fx.cleanup();
   }
 });
+
+import { fileURLToPath } from "node:url";
+import { docsGlobFiles, readProductIndex, searchProduct, writeProductIndex } from "./product-core.mjs";
+
+const KB_MJS = fileURLToPath(new URL("../../../../skills/kb-index/scripts/kb.mjs", import.meta.url));
+
+/** Build a member's kb-index the way the plan says: spawning the existing CLI
+ *  (the in-process build arrives with the build task). */
+function kbBuild(memberDir) {
+  const res = spawnSync(process.execPath, [KB_MJS, "build", "--project", memberDir], {
+    encoding: "utf8",
+  });
+  assert.equal(res.status, 0, `kb build failed: ${res.stderr}`);
+}
+
+test("the fan-out labels missing artifacts on a bare product", () => {
+  const fx = buildProductFixture();
+  try {
+    const res = searchProduct(fx.root, "engine");
+    assert.equal(res.catalogMissing, true);
+    assert.equal(res.hits.length, 0);
+    const missing = res.missing.map((m) => `${m.member}/${m.artifact}`);
+    assert.ok(missing.includes("alpha/kbindex"));
+    assert.ok(missing.includes("alpha/codemap"));
+    assert.ok(missing.includes("beta/kbindex"));
+    assert.ok(missing.includes("beta/codemap"));
+    assert.ok(missing.includes("notes/kbindex"));
+    assert.ok(missing.includes("product-docs/index"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("built member indexes get searched, stamped fresh, under the budget", () => {
+  const fx = buildProductFixture();
+  try {
+    kbBuild(fx.members.alpha);
+    kbBuild(fx.members.beta);
+    const m = loadProductManifest(fx.manifestPath);
+    saveCatalog(fx.root, computeCatalog(fx.root, m));
+    const t0 = process.hrtime.bigint();
+    const res = searchProduct(fx.root, "engine");
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    assert.ok(ms < 200, `fan-out took ${ms.toFixed(1)} ms — over the design §6 budget`);
+    const docsHits = res.hits.filter((h) => h.member === "alpha" && h.tier === "docs");
+    assert.ok(docsHits.length > 0, "alpha's README must answer the query");
+    assert.equal(docsHits[0].stamp.state, "fresh");
+    assert.equal(res.catalogMissing, false);
+    assert.ok(res.missing.some((x) => x.member === "product-docs"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("a moved head flips the stamp to STALE — freshness is never silent", () => {
+  const fx = buildProductFixture();
+  try {
+    kbBuild(fx.members.alpha);
+    kbBuild(fx.members.beta);
+    const m = loadProductManifest(fx.manifestPath);
+    saveCatalog(fx.root, computeCatalog(fx.root, m));
+    fixtureCommit(fx.members.alpha, "move the head");
+    const res = searchProduct(fx.root, "engine");
+    const alphaStamp = res.hits.find((h) => h.member === "alpha").stamp;
+    assert.equal(alphaStamp.state, "STALE");
+    assert.equal(res.hits.find((h) => h.member === "beta").stamp.state, "fresh");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("the code tier reads the .codemap/index.json file contract", () => {
+  const fx = buildProductFixture();
+  try {
+    mkdirSync(join(fx.members.alpha, ".codemap"), { recursive: true });
+    writeFileSync(
+      join(fx.members.alpha, ".codemap", "index.json"),
+      JSON.stringify({
+        schema: 1, shape: 1, config: "test",
+        files: { "src/engine.py": { hash: "x", bytes: 1, mtime: 0, exports: [], symbols: [{ name: "run" }], imports: [], calls: [] } },
+      }),
+    );
+    const res = searchProduct(fx.root, "run");
+    const codeHit = res.hits.find((h) => h.tier === "code");
+    assert.ok(codeHit, "the code tier must answer");
+    assert.equal(codeHit.member, "alpha");
+    assert.equal(codeHit.path, "src/engine.py");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("the product-docs tier reads the thin .product/index", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    const report = writeProductIndex(fx.root, m);
+    assert.ok(report.files >= 1, "the root README must be in the docs globs");
+    const idx = readProductIndex(fx.root);
+    assert.ok(idx.records.length >= 1);
+    const res = searchProduct(fx.root, "fixture");
+    const pd = res.hits.find((h) => h.member === "product-docs");
+    assert.ok(pd, "the product-docs tier must answer");
+    assert.equal(pd.path, "README.md");
+    assert.ok(!res.missing.some((x) => x.member === "product-docs"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("docs globs never reach into the members", () => {
+  const fx = buildProductFixture();
+  try {
+    const m = loadProductManifest(fx.manifestPath);
+    const files = docsGlobFiles(fx.root, m, resolveExcludeUnion(m, { excludes: [] }, undefined));
+    const rels = files.map((f) => f.rel);
+    assert.deepEqual(rels, ["README.md"]);
+  } finally {
+    fx.cleanup();
+  }
+});

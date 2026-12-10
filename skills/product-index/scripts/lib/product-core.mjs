@@ -21,7 +21,8 @@ import {
   statSync,
 } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
-import { matchesPattern } from "../../../kb-index/scripts/lib/kb-core.mjs";
+import { buildRecord, buildSections, matchesPattern, searchWithBody } from "../../../kb-index/scripts/lib/kb-core.mjs";
+import { readIndex, readSections } from "../../../kb-index/scripts/lib/kb-fs.mjs";
 
 export const PRODUCT_DIR = ".product";
 export const MANIFEST_NAME = "product.json";
@@ -503,4 +504,186 @@ export function updateMemberStamp(root, name) {
   stored.members[name] = entry;
   saveCatalog(root, stored);
   return entry;
+}
+
+// ── The fan-out search ─────────────────────────────────────────────────────
+
+/** The query's search tokens: lowercased words, length two and up. */
+function tokenize(query) {
+  const seen = new Set();
+  for (const raw of String(query).split(/[^0-9a-zA-Zа-яА-ЯёЁ_]+/)) {
+    const t = raw.toLowerCase();
+    if (t.length >= 2) seen.add(t);
+  }
+  return [...seen];
+}
+
+/** One member's docs tier through its stored `.kbindex/` — read-only, never
+ *  auto-building (kb.mjs's own `recordsOf` builds; we label missing instead). */
+function searchMemberDocs(member, query, stamp) {
+  let records = null;
+  try {
+    records = readIndex(member.absPath);
+  } catch {
+    records = null;
+  }
+  if (!records || !records.length) return { hits: [], missing: "kbindex" };
+  const stats = readSections(member.absPath);
+  const { face, body } = searchWithBody(records, stats, query);
+  const hits = [
+    ...face.slice(0, 10).map((h) => ({ member: member.name, tier: "docs", tierRank: 1, path: h.path, anchor: h.anchor ?? null, score: h.score ?? 0, stamp })),
+    ...body.slice(0, 10).map((h) => ({ member: member.name, tier: "docs", tierRank: 2, path: h.path, anchor: h.anchor ?? null, score: h.score ?? 0, stamp })),
+  ];
+  return { hits, missing: null };
+}
+
+/** One member's code tier through the derived map — a file contract read
+ *  (`.codemap/index.json`), no import from change-impact; query tokens matched
+ *  against module paths and top-level names. */
+function searchMemberCode(member, query, stamp) {
+  const tokens = tokenize(query);
+  if (!tokens.length) return { hits: [], missing: null };
+  let data;
+  try {
+    data = JSON.parse(readFileSync(join(member.absPath, ".codemap", "index.json"), "utf8"));
+  } catch {
+    return { hits: [], missing: "codemap" };
+  }
+  const files = data.files ?? {};
+  const hits = [];
+  for (const [rel, entry] of Object.entries(files)) {
+    const names = [
+      ...(entry.exports ?? []).map((x) => x?.name).filter(Boolean),
+      ...(entry.symbols ?? []).map((s) => (typeof s === "string" ? s : s?.name)).filter(Boolean),
+    ];
+    const joined = (rel + " " + names.join(" ")).toLowerCase();
+    let score = 0;
+    for (const t of tokens) {
+      if (!joined.includes(t)) continue;
+      score += rel.toLowerCase().includes(t) ? 2 : 1;
+    }
+    if (score > 0) hits.push({ member: member.name, tier: "code", tierRank: 3, path: rel, anchor: null, score, stamp });
+  }
+  hits.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
+  return { hits: hits.slice(0, 20), missing: null };
+}
+
+/** The product-docs tier: the thin reader over `.product/index/` (kb-fs
+ *  cannot reach it — its `indexDir` is hardcoded to `.kbindex`). */
+export function readProductIndex(root) {
+  const dir = join(root, PRODUCT_DIR, "index");
+  try {
+    const data = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
+    let stats = null;
+    try {
+      stats = JSON.parse(readFileSync(join(dir, "sections.json"), "utf8"));
+    } catch {
+      stats = null;
+    }
+    return { records: Array.isArray(data.records) ? data.records : [], stats: stats && Array.isArray(stats.docs) ? { docs: stats.docs } : null };
+  } catch {
+    return null;
+  }
+}
+
+function searchProductDocs(root, query) {
+  const idx = readProductIndex(root);
+  if (!idx) return { hits: [], missing: true };
+  const stamp = { name: "product-docs", kind: "docs", state: "fresh", head: null };
+  const { face, body } = searchWithBody(idx.records, idx.stats, query);
+  const hits = [
+    ...face.slice(0, 10).map((h) => ({ member: "product-docs", tier: "docs", tierRank: 1, path: h.path, anchor: h.anchor ?? null, score: h.score ?? 0, stamp })),
+    ...body.slice(0, 10).map((h) => ({ member: "product-docs", tier: "docs", tierRank: 2, path: h.path, anchor: h.anchor ?? null, score: h.score ?? 0, stamp })),
+  ];
+  return { hits, missing: false };
+}
+
+/** The docs-glob files of the product root: a glob matching a root child file
+ *  includes the file; matching a root child directory includes its visible
+ *  subtree. Root-relative and explicit — "*.md" never reaches into members. */
+export function docsGlobFiles(root, manifest, union) {
+  const out = [];
+  let top;
+  try {
+    top = readdirSync(root, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of top) {
+    if (!manifest.docs.some((p) => matchesPattern(p, e.name))) continue;
+    if (e.isFile()) {
+      if (!excludeVerdict(e.name, union).hidden) out.push({ rel: e.name, abs: join(root, e.name) });
+    } else if (e.isDirectory()) {
+      out.push(...walkVisible(join(root, e.name), union, () => {}, { relPrefix: e.name }));
+    }
+  }
+  return out;
+}
+
+/** The thin writer over kb-core's pure build exports — a fresh mini-build, no
+ *  incremental machinery (the root-docs corpus is small by construction).
+ *  Writes index.json + sections.json in the shapes kb-fs uses. */
+export function writeProductIndex(root, manifest) {
+  const union = resolveExcludeUnion(manifest, { excludes: [] }, undefined);
+  const files = docsGlobFiles(root, manifest, union);
+  const known = new Set(files.map((f) => f.rel));
+  const records = [];
+  const sections = [];
+  for (const f of files) {
+    const content = readFileSync(f.abs, "utf8");
+    records.push(buildRecord({ path: f.rel, content, knownPaths: known, mtime: 0, excluded: false }));
+    const entry = buildSections(f.rel, content);
+    if (entry) sections.push(entry);
+  }
+  const dir = join(root, PRODUCT_DIR, "index");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.json"), JSON.stringify({ schema: 1, records }));
+  writeFileSync(join(dir, "sections.json"), JSON.stringify({ docs: sections }));
+  return { files: files.length, records: records.length, sections: sections.length };
+}
+
+/** The fan-out: every member's docs tier (and, for repos, the code tier) plus
+ *  the product-docs tier, merged with honest stamps. A member whose live head
+ *  (or docs hash) differs from the catalog is searched anyway and stamped
+ *  STALE; a member absent from the catalog is stamped uncataloged and the
+ *  footer says the catalog needs `product build`. */
+export function searchProduct(root, query) {
+  const manifest = loadProductManifest(join(root, PRODUCT_DIR, MANIFEST_NAME));
+  const catalog = loadCatalog(root);
+  const results = {
+    product: manifest.product,
+    catalogMissing: !catalog,
+    members: [],
+    hits: [],
+    missing: [],
+  };
+  for (const member of resolveMembers(manifest)) {
+    const stored = catalog?.members?.[member.name];
+    const live = member.kind === "docs" ? contentHash(member.absPath) : readHead(member.absPath);
+    const state = !stored
+      ? "uncataloged"
+      : String(stored.head ?? stored.docsHash ?? "") !== String(live ?? "")
+        ? "STALE"
+        : "fresh";
+    const stamp = { name: member.name, kind: member.kind, state, head: member.kind === "repo" ? live : null };
+    results.members.push({ name: member.name, state });
+    const docs = searchMemberDocs(member, query, stamp);
+    results.hits.push(...docs.hits);
+    if (docs.missing) results.missing.push({ member: member.name, artifact: docs.missing });
+    if (member.kind === "repo") {
+      const code = searchMemberCode(member, query, stamp);
+      results.hits.push(...code.hits);
+      if (code.missing) results.missing.push({ member: member.name, artifact: code.missing });
+    }
+  }
+  const pd = searchProductDocs(root, query);
+  results.hits.push(...pd.hits);
+  if (pd.missing) results.missing.push({ member: "product-docs", artifact: "index" });
+  results.hits.sort(
+    (a, b) =>
+      (a.tierRank ?? 9) - (b.tierRank ?? 9) ||
+      a.member.localeCompare(b.member) ||
+      b.score - a.score,
+  );
+  return results;
 }

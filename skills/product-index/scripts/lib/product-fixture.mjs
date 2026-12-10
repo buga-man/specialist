@@ -52,15 +52,16 @@ export function buildProductFixture() {
     docs: ["*.md"],
   };
   mkdirSync(join(root, ".product"), { recursive: true });
+  writeFileSync(join(root, "README.md"), "# fixture product\nThe fixture product overview for the root docs tier.\n");
   writeFileSync(join(root, ".product", "product.json"), JSON.stringify(manifest, null, 2));
   const seeds = [
     ["alpha", {
-      "README.md": "# alpha\n",
+      "README.md": "# alpha\n\nThe alpha engine runs the brakage rules.\n",
       "src/engine.py": "def run():\n    return 1\n",
       "package-lock.json": "{}\n",
       "lib.min.js": "!function(){}()\n",
     }],
-    ["beta", { "README.md": "# beta\n", "src/api.js": "export function api() {\n  return 2;\n}\n" }],
+    ["beta", { "README.md": "# beta\n\nThe beta api serves the engine.\n", "src/api.js": "export function api() {\n  return 2;\n}\n" }],
   ];
   const members = {};
   for (const [name, files] of seeds) {
