@@ -1,11 +1,17 @@
 /**
- * test.test.mjs — the test runner's discovery: which files run, and which are the
- * derived mirrors that must not run twice.
+ * test.test.mjs — the test runner's discovery: which files run, which are the
+ * derived mirrors that must not run twice, and why the runner never runs itself.
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { isTestFile, testFiles } from "./test.mjs";
+
+/** The runner itself — the file that must not be handed to `node --test`. */
+const RUNNER = fileURLToPath(new URL("test.mjs", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 test("isTestFile: the node naming conventions count, the others do not", () => {
   assert.ok(isTestFile("hooks/lib/spec-core.test.mjs"));
@@ -46,4 +52,24 @@ test("testFiles: the list is posix and sorted, whatever the host wrote", () => {
 
 test("testFiles: an empty repository yields no arguments", () => {
   assert.deepEqual(testFiles([]), []);
+});
+
+test("testFiles: the runner excludes itself — node's convention makes a file named test.mjs a test file", () => {
+  assert.ok(isTestFile("scripts/test.mjs")); // the premise: node would run it
+  assert.deepEqual(testFiles(["scripts/test.mjs", "scripts/test.test.mjs", "scripts/compliance.test.mjs"]), [
+    "scripts/compliance.test.mjs",
+    "scripts/test.test.mjs",
+  ]);
+});
+
+test("the runner starts no second run inside a run — the marker stops the nesting", () => {
+  // The marker the runner puts on its child: a module loaded under it must not start a
+  // run of its own. Without it the runner runs itself, and the nested run runs it again.
+  const res = spawnSync(process.execPath, [RUNNER], {
+    cwd: REPO_ROOT,
+    env: { ...process.env, SPECIALIST_TEST_RUNNER_CHILD: "1" },
+    encoding: "utf8",
+  });
+  assert.equal(res.status, 0);
+  assert.equal(res.stdout, "");
 });

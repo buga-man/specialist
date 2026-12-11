@@ -22,15 +22,25 @@
  * "Cannot find module", and only a path with a trailing separator is searched.
  * An explicit file list is the one form every supported Node version runs.
  *
+ * The runner is not in that list: node's convention makes a file named `test.mjs` a
+ * test file, so the runner would run itself — and the runner runs `node --test`
+ * again. Node 22+ skips the nested run with a warning; Node 18 has no such guard
+ * and forks a new run per level until the job times out. The runner excludes itself,
+ * and the child it spawns carries a marker, so even a manual `node --test
+ * scripts/test.mjs` stays one level deep.
+ *
  * Exit code: the test run's own (0 = all green, non-zero = failures).
  * Run: node scripts/test.mjs
  */
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file sits in <root>/scripts/
+
+/** This file, relative to the repo root — the runner never runs itself. */
+const SELF_REL = relative(REPO_ROOT, fileURLToPath(import.meta.url)).replace(/\\/g, "/");
 
 /** The derived trees: the role plugins, rebuilt from skills/ by the compliance gate.
  *  Their test files are copies — they are tested at the source, not here. */
@@ -60,13 +70,14 @@ export function isTestFile(relPath) {
  * @param {{derived?: Set<string>}} [options]
  * @returns {string[]} the posix paths of the test files, sorted
  */
-export function testFiles(fileList, { derived = DERIVED_DIRS } = {}) {
+export function testFiles(fileList, { derived = DERIVED_DIRS, self = SELF_REL } = {}) {
   const out = [];
   for (const rel of fileList) {
     const posix = String(rel).replace(/\\/g, "/");
     if (!posix) continue;
     const top = posix.split("/")[0];
     if (derived.has(top)) continue; // the derived mirrors — tested at the source
+    if (self && posix === self) continue; // the runner never runs itself
     if (isTestFile(posix)) out.push(posix);
   }
   return out.sort();
@@ -116,14 +127,20 @@ function main() {
       "test: " + skipped.join(", ") + "/ skipped — the derived mirrors are tested at their source\n",
     );
   }
+  process.stdout.write("test: " + SELF_REL + " skipped — the runner does not run itself\n");
   const res = spawnSync(process.execPath, ["--test", ...targets], {
     cwd: REPO_ROOT,
     stdio: "inherit",
     windowsHide: true,
+    // The marker stops the nesting at the first level: even a manual
+    // `node --test scripts/test.mjs` spawns one run, not one run per level.
+    env: { ...process.env, SPECIALIST_TEST_RUNNER_CHILD: "1" },
   });
   process.exit(res.status ?? 1);
 }
 
-if (fileURLToPath(import.meta.url) === process.argv[1]) {
+// The marker means this module was loaded by a run the runner itself started (or by
+// `node --test` on this very file): the run has already happened — start no second.
+if (fileURLToPath(import.meta.url) === process.argv[1] && !process.env.SPECIALIST_TEST_RUNNER_CHILD) {
   main();
 }
