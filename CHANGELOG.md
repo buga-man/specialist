@@ -2,6 +2,10 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The recent releases are detailed; every older release is condensed to one line.
 
+## [0.63.1] — 2026-12-11
+
+- Two product-CLI bugs, both reported from a live session and reproduced before the fix. `product search/status/build` without `--project` stayed at the cwd, so a member directory died with "no product.json above <member> — run product scan first" although the manifest sat above: the root is now found by walking up (`walkUp`, already exported and used by the hooks, finally wired into `main()`); an explicit `--project` is still taken as-is. And the text-mode search printed the anchor object raw — every docs hit ended in `[object Object]` — it now renders `§heading:line`, the shape `kb.mjs` uses; `--json` was never affected. Two regression tests, mirrors synced.
+
 ## [0.63.0] — 2026-12-11
 
 - The plugin review of 2026-12-11 (`docs/reviews/2026-12-11-plugin-review.md`) is worked through in full: 25 findings — 4 blockers, 16 worth fixing, 5 notes — with the plan's T1–T11 tasks. 949 tests; the role mirrors are tested at their source (the argumentless `node --test` used to run every mirrored test twice).
