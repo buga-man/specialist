@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProductFixture, fixtureCommit } from "./lib/product-fixture.mjs";
@@ -183,6 +183,39 @@ test("product search --json parses and carries the same hits", () => {
     assert.ok(data.hits.length >= 2);
     assert.ok(data.hits.some((h) => h.member === "alpha" && h.tier === "docs"));
     assert.ok(data.missing.some((m) => m.member === "alpha" && m.artifact === "codemap"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("search without --project walks up from a member directory to the product root", () => {
+  const fx = buildProductFixture();
+  try {
+    run(["build"], fx.root);
+    // cwd inside a member, no --project: the root is found by walking up.
+    const text = execFileSync(process.execPath, [PRODUCT_MJS, "search", "engine"], {
+      cwd: fx.members.alpha,
+      encoding: "utf8",
+    });
+    assert.match(text, /\[alpha@[0-9a-f]{7} · fresh\] docs/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("search text mode renders the anchor heading, never [object Object]", () => {
+  const fx = buildProductFixture();
+  try {
+    // The fixture docs carry only an H1; an anchor is a "##" section, so the
+    // regression needs a document with a section that matches the query.
+    writeFileSync(
+      join(fx.members.alpha, "GUIDE.md"),
+      "# guide\n\n## Engine\n\nThe engine guide section explains the rules.\n",
+    );
+    run(["build"], fx.root);
+    const text = run(["search", "engine"], fx.root);
+    assert.equal(text.includes("[object Object]"), false);
+    assert.match(text, /§Engine:\d+/);
   } finally {
     fx.cleanup();
   }
