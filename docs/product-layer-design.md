@@ -186,7 +186,10 @@ mismatch — searched anyway, honestly labeled), `[kong · не собран]` i
 footer. Sort: tier, then member name. `--json` carries the same shape for machines.
 Latency budget: on the fixture product the fan-out stays under 200 ms; the ADR-0001
 signal (~200 ms per member search) is the trigger for an aggregate cache, not a
-redesign. The semantic tier is a reserved slot: a third candidate source behind the same
+redesign. The budget is the steady-state search: the first fan-out over a freshly
+built index also pays the V8 warm-up of the search path and the cold page cache of
+the just-written indexes — a one-off cost, not the search latency — so the
+measurement warms the path before it reads the clock. The semantic tier is a reserved slot: a third candidate source behind the same
 contract, gated on the dependency ruling (vectors need a model or an API against the
 zero-dependency policy); the earned signal is the cross-language miss rate (RU
 documentation vs EN code, "бракераж" vs "rejection list") — §13.
