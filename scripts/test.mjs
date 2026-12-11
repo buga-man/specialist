@@ -11,11 +11,16 @@
  * testing anything new. The mirrors are already checked byte-for-byte by the
  * compliance gate; the behaviour they carry is tested once, at the source.
  *
- * So: find every top-level directory that holds test files, EXCEPT roles/, and hand
- * those to `node --test`. The directories are discovered, not hardcoded — a test file
- * in a new top-level directory is picked up without editing this script, and a
- * directory nobody tests is not passed on. The printed list is the audit trail: what
- * ran, and what did not.
+ * So: find every test file outside the derived trees and hand those to
+ * `node --test`. The files are discovered, not hardcoded — a test file in a new
+ * top-level directory is picked up without editing this script, and a directory
+ * nobody tests is not passed on. The printed list is the audit trail: what ran,
+ * and what did not.
+ *
+ * The files are passed EXPLICITLY, not as directories: a directory argument is
+ * version-dependent — Node 18 and 22 read a bare "hooks" as a file and fail with
+ * "Cannot find module", and only a path with a trailing separator is searched.
+ * An explicit file list is the one form every supported Node version runs.
  *
  * Exit code: the test run's own (0 = all green, non-zero = failures).
  * Run: node scripts/test.mjs
@@ -31,14 +36,14 @@ const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file si
  *  Their test files are copies — they are tested at the source, not here. */
 const DERIVED_DIRS = new Set(["roles"]);
 
-/** Never descended into — not ours, and huge. */
-const SKIP_DIRS = new Set(["node_modules", ".git", "docs", "prompts", "rules", "pages"]);
-
-/** The test-file naming convention of node's test runner (the .mjs/.js/.cjs forms):
- *  a file named *.test.*, *-test.*, *_test.*, test-*, test.*, or any file inside a
- *  directory named `test`. The convention is node's, so the discovery here and the
- *  run below agree on what a test file is. */
-const TEST_FILE_RE = /(^|[\\/])(?:test|[^\\/]*[.\-_]test)\.[cm]?js$/i;
+/**
+ * The test-file naming convention of node's test runner (the .mjs/.js/.cjs forms):
+ * a file named `test`, a file named `test-*`, a file whose name ends with
+ * `.test`/`-test`/`_test`, and any file inside a directory named `test`.
+ * The convention is node's, so the discovery here and the run below agree on what
+ * a test file is.
+ */
+const TEST_FILE_RE = /(^|[\\/])(?:test(?:-[^\\/]*)?|[^\\/]*[.\-_](?:test|spec))\.[cm]?js$/i;
 
 /** True when the path names a file node's test runner would execute. */
 export function isTestFile(relPath) {
@@ -47,18 +52,24 @@ export function isTestFile(relPath) {
   return TEST_FILE_RE.test(posix);
 }
 
-/** The directories of the repo that hold test files, derived trees excluded.
- *  Pure over the file list — the test injects fixtures instead of reading the disk. */
-export function testDirs(fileList, { derived = DERIVED_DIRS } = {}) {
-  const dirs = new Set();
+/**
+ * The test files of the repository — the arguments of `node --test`. The derived
+ * trees are excluded. Pure over the file list — the test injects fixtures instead
+ * of reading the disk.
+ * @param {string[]} fileList every file of the repository, relative
+ * @param {{derived?: Set<string>}} [options]
+ * @returns {string[]} the posix paths of the test files, sorted
+ */
+export function testFiles(fileList, { derived = DERIVED_DIRS } = {}) {
+  const out = [];
   for (const rel of fileList) {
     const posix = String(rel).replace(/\\/g, "/");
+    if (!posix) continue;
     const top = posix.split("/")[0];
-    if (!top || top.includes(".")) continue; // a file at the root, not a directory
     if (derived.has(top)) continue; // the derived mirrors — tested at the source
-    if (isTestFile(posix)) dirs.add(top);
+    if (isTestFile(posix)) out.push(posix);
   }
-  return [...dirs].sort();
+  return out.sort();
 }
 
 /** Every file under the repo root, relative and posix-separated. */
@@ -73,7 +84,7 @@ function repoFiles(root) {
     }
     for (const entry of entries) {
       if (entry.name === ".git" || entry.name === "node_modules") continue;
-      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const rel = prefix ? prefix + "/" + entry.name : entry.name;
       if (entry.isDirectory()) walk(join(dir, entry.name), rel);
       else out.push(rel);
     }
@@ -84,20 +95,28 @@ function repoFiles(root) {
 
 function main() {
   const files = repoFiles(REPO_ROOT);
-  const dirs = testDirs(files);
+  const targets = testFiles(files);
   const skipped = [...DERIVED_DIRS].filter((d) =>
-    files.some((f) => f.replace(/\\/g, "/").startsWith(`${d}/`) && isTestFile(f)),
+    files.some((f) => f.replace(/\\/g, "/").startsWith(d + "/") && isTestFile(f)),
   );
+  const dirs = [...new Set(targets.map((t) => t.split("/")[0]))];
   process.stdout.write(
-    `test: running ${dirs.length} source director${dirs.length === 1 ? "y" : "ies"} ` +
-      `(${dirs.join(", ")})\n`,
+    "test: running " +
+      targets.length +
+      " test files from " +
+      dirs.length +
+      " source director" +
+      (dirs.length === 1 ? "y" : "ies") +
+      " (" +
+      dirs.join(", ") +
+      ")\n",
   );
   if (skipped.length) {
     process.stdout.write(
-      `test: ${skipped.join(", ")}/ skipped — the derived mirrors are tested at their source\n`,
+      "test: " + skipped.join(", ") + "/ skipped — the derived mirrors are tested at their source\n",
     );
   }
-  const res = spawnSync(process.execPath, ["--test", ...dirs], {
+  const res = spawnSync(process.execPath, ["--test", ...targets], {
     cwd: REPO_ROOT,
     stdio: "inherit",
     windowsHide: true,
