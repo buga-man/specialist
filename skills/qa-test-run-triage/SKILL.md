@@ -28,6 +28,9 @@ duplicate questions and work items — reference them by ID.
 
 ## The order
 
+The situation → card status mapping and the rules around it —
+[references/placement.md](references/placement.md).
+
 1. **The source.** Fresh from an analysis — that run's report; otherwise the latest
    full report under `docs/qa/runs/` — never a YAML `related:` list.
 2. **Clusters.** For every cluster from the report — new → `qa-fail-cluster` "A new

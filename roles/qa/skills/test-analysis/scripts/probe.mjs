@@ -19,6 +19,16 @@
  */
 import { readFileSync } from "node:fs";
 
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
+
 const MUST_BAND_LOW = 5;
 const MUST_BAND_HIGH = 20;
 
@@ -183,28 +193,28 @@ export function probeSpec(text) {
 function main(argv) {
   const file = argv[0];
   if (!file) {
-    console.error("probe: usage: node probe.mjs <spec.md>");
+    note("probe: usage: node probe.mjs <spec.md>\n");
     process.exit(2);
   }
   let text;
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    console.error(`probe: cannot read ${file}: ${error && error.message ? error.message : error}`);
+    note(`probe: cannot read ${file}: ${error && error.message ? error.message : error}\n`);
     process.exit(2);
   }
 
   const report = probeSpec(text);
   if (!report.found) {
-    console.log(`probe: no "Acceptance criteria" section in ${file} — nothing to probe`);
+    out(`probe: no "Acceptance criteria" section in ${file} — nothing to probe\n`);
     process.exit(0);
   }
 
-  console.log(`probe: ${file} — ${report.mustCount} must criteria${report.shouldCount ? `, ${report.shouldCount} should` : ""}`);
-  for (const line of report.errors) console.log(`  error: ${line}`);
-  for (const line of report.warnings) console.log(`  warning: ${line}`);
-  for (const line of report.signals) console.log(`  signal: ${line}`);
-  console.log(`Done: ${report.errors.length} error(s), ${report.warnings.length} warning(s), ${report.signals.length} signal(s)`);
+  out(`probe: ${file} — ${report.mustCount} must criteria${report.shouldCount ? `, ${report.shouldCount} should` : ""}\n`);
+  for (const line of report.errors) out(`  error: ${line}\n`);
+  for (const line of report.warnings) out(`  warning: ${line}\n`);
+  for (const line of report.signals) out(`  signal: ${line}\n`);
+  out(`Done: ${report.errors.length} error(s), ${report.warnings.length} warning(s), ${report.signals.length} signal(s)\n`);
   process.exit(report.errors.length ? 1 : 0);
 }
 

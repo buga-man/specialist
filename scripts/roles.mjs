@@ -12,6 +12,7 @@
  * CLI: node scripts/roles.mjs <role> — prints the plugin's skill names, one per
  * line; no argument prints usage. Exit codes: 0 — listed, 2 — unknown role.
  */
+import { pathToFileURL } from "node:url";
 
 /** The role → skills map. A role list is also its working-cycle order (docs and
  *  the generated README show it). Every skill from skills/ must appear exactly
@@ -23,7 +24,6 @@ export const ROLE_MAP = {
     analyst: [
       "brainstorm",
       "system-analysis",
-      "kb-index",
       "product-index",
       "role-analyst",
     ],
@@ -55,7 +55,6 @@ export const ROLE_MAP = {
     ],
     qa: [
       "test-analysis",
-      "test-design",
       "spec-review",
       "stand-acceptance",
       "code-review",
@@ -89,7 +88,20 @@ export const ROLE_MAP = {
       "qa-api-contract-curator",
     ],
   },
-  shared: ["dispatch", "bootstrap", "scouts", "retro", "sh-traceability", "sh-tracker"],
+  // kb-index and test-design are shared: bootstrap (in every role) runs kb.mjs build,
+  // docs-sanity (writer) runs the kb-index audit, tc-from-code (writer) runs cases.mjs
+  // check, and sh-traceability (shared) links the TEST-ID registry test-design owns.
+  // A CLI its role does not ship is an unrunnable step (the F-10 gate).
+  shared: [
+    "dispatch",
+    "bootstrap",
+    "scouts",
+    "retro",
+    "sh-traceability",
+    "sh-tracker",
+    "kb-index",
+    "test-design",
+  ],
 };
 
 /** The marketplace/plugin manifest description of each role plugin. Also the
@@ -202,8 +214,26 @@ export function rolePluginManifests(role, version) {
   return { claude: manifest, codex: manifest };
 }
 
+/** Is this module the script the user actually invoked? The check is by identity
+ *  (the resolved URL of the entry point), not by spelling: a suffix match on the
+ *  invocation path is case-sensitive, so `node SCRIPTS/roles.mjs qa` (any other
+ *  casing of the directory) skipped the CLI block entirely — zero lines, exit 0,
+ *  a silent success. On Windows the drive letter and the path casing differ
+ *  between the two spellings, so the comparison is done on the lowercased URL
+ *  (Windows paths are case-insensitive). */
+export function isCliInvocation(argvPath, moduleUrl, platform = process.platform) {
+  if (!argvPath) return false;
+  try {
+    const invoked = pathToFileURL(argvPath).href;
+    if (invoked === moduleUrl) return true;
+    return platform === "win32" && invoked.toLowerCase() === moduleUrl.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 // The module runs both as an import and as a CLI — the listing only when executed.
-if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("scripts/roles.mjs")) {
+if (isCliInvocation(process.argv[1], import.meta.url)) {
   const role = process.argv[2];
   const skills = role ? pluginSkills(role) : null;
   if (!skills) {

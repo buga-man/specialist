@@ -102,31 +102,10 @@ because the refreshed frontmatter changes the documents.
 ## How to walk the graph
 
 The index holds the links between documents: markdown links and the resolved
-relation fields (`parent`, `depends_on`, `children`, `br`, `us`,
-`supersedes`). `supersedes` is the chain edge — the new document names the old
-one, and `audit` reports an edge whose target is missing, ambiguous, or not
-marked `superseded`.
+relation fields. The neighbours of a document and the shortest chain between two
+are two commands away — the commands, their arguments and their output are in
+[references/graph.md](references/graph.md).
 
-- Neighbours of a document — what it points at and what points at it, each
-  with its gist on the line below:
-
-  ```bash
-  node "<skill-dir>/scripts/kb.mjs" related "docs/req/REQ-015.md"
-  ```
-
-  The gist decides the follow-up: most neighbours are visited only to be
-  ruled out, and now they are ruled out from the output. Arguments resolve to
-  a path, a unique `id` or a unique file slug (`related REQ-015` works too).
-  An ambiguous `id` comes back with the list of candidates — pick one, do not
-  guess.
-
-- Chain between two documents — the shortest path across the corpus:
-
-  ```bash
-  node "<skill-dir>/scripts/kb.mjs" path "REQ-015" "ADR-007"
-  ```
-
-  Use it when two documents are related but the middle of the chain is unknown.
 
 ## When the document is not in the output
 
@@ -185,32 +164,6 @@ node "<skill-dir>/scripts/kb.mjs" audit        # add --json for machine output
 
 ## Configuration
 
-The project may hold a `.kbindex.json` in its root:
-
-```json
-{
-  "roots": ["docs"],
-  "include": ["*.md"],
-  "exclude": ["**/source-briefs/**"],
-  "digestRequired": ["docs/*-design.md"],
-  "conventions": ["meta/**", "templates/**"],
-  "gistMaxChars": 120,
-  "bodySearch": true
-}
-```
-
-- `roots` — only these top-level directories are indexed;
-- `include` — only the paths that match one of the patterns;
-- `exclude` — the paths indexed **without their body**: no gist, anchor, links, or
-  section terms — for customer material the plugin must not copy anywhere;
-- `digestRequired` — the namespaces held to the digest contract (the `exclude` glob
-  syntax): every document there must carry a `fresh`, grounded digest;
-- `conventions` — the convention-material globs: the audit keeps `orphans` complete
-  and names the exempt subset (`conventionOrphans`) the docs-sanity sweep reads;
-- `gistMaxChars` — how long the gist of a map row may be (120 by default);
-- `bodySearch` — `false` turns the body tier off: no section statistics, the
-  search stays face-only. On by default.
-
-The index is also read federated: when a product layer exists above this repository
-(`.product/product.json`), `product-index` searches this index alongside the other
-members' — see `docs/product-layer-design.md`.
+The project may hold a `.kbindex.json` — the roots, the include/exclude globs, the
+digest namespaces, the convention globs, the gist length, the body tier: the
+catalog of every field is in [references/config.md](references/config.md).

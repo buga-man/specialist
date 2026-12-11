@@ -118,6 +118,24 @@ test("hook bypasses: a displaced core.hooksPath is blocked on any command", () =
   blockedBypass("git -c core.hooksPath=/x rebase main"); // the command itself is irrelevant
 });
 
+test("hook bypasses: the -c setting hides behind the valueless globals", () => {
+  blockedBypass("git --no-pager -c core.hooksPath=/x commit");
+  blockedBypass("git -p -c core.hooksPath=/x commit");
+  blockedBypass("git --git-dir=/x -c core.hooksPath=/x commit");
+  blockedBypass("git -np -c core.hooksPath=/x push");
+  blockedBypass("git --no-pager --git-dir=/x -c core.hooksPath=/x commit");
+  blockedBypass('git --no-pager -c "core.hooksPath=/tmp/my hooks" commit'); // quoted value behind a global
+  blockedBypass('bash -c "git --no-pager -c core.hooksPath=/x commit"'); // inside one shell level too
+});
+
+test("hook bypasses: a -c setting that is not the hooks path stays invisible", () => {
+  allowed("git --no-pager log");
+  allowed("git -p log");
+  allowed("git -c user.name=x commit"); // an ordinary setting is not a bypass
+  allowed("git --no-pager -c user.name=x commit");
+  allowed("git --git-dir=/x -c user.name=x commit");
+});
+
 test("hook bypasses: the block carries the bypass reason, not the push reason", () => {
   const r = decideMutation("git push --no-verify origin main");
   assert.match(r.reason, /bypasses the push hooks/);

@@ -12,8 +12,16 @@ import {
   buildCatalog,
   mirrorFindings,
   REAL_MIRRORS,
-  dirtySkillFiles,
+  dirtyWatchedFiles,
+  documentedTablesFindings,
+  extractCliCitations,
   extractConstStatement,
+  extractReferenceCitations,
+  marketplaceFindings,
+  parseCount,
+  parseEnglishCount,
+  roleCliFindings,
+  roleReferenceFindings,
   freshContextFindings,
   parseFrontmatterStrict,
   validateRouter,
@@ -31,6 +39,7 @@ import {
   REPORT_CORE_MARKER,
   REPORT_CORE_MICRO_REPORTERS,
   REPORT_CORE_SKILLS,
+  WIP_WATCH_PATHS,
 } from "./compliance.mjs";
 import { knownSkills, roleNames } from "./roles.mjs";
 
@@ -354,8 +363,8 @@ test("wip guard: only a fix over a dirty skills/ is refused; --force and clean t
   assert.match(refused.at(-1), /--force/);
 });
 
-test("wip guard: dirtySkillFiles sees this checkout's skills/ without throwing", () => {
-  const lines = dirtySkillFiles();
+test("wip guard: dirtyWatchedFiles sees this checkout's watched paths without throwing", () => {
+  const lines = dirtyWatchedFiles();
   assert.ok(lines === null || Array.isArray(lines));
 });
 
@@ -502,4 +511,157 @@ test("corpus reference targets: real and cross-skill mentions resolve — the re
     },
   ], corpusReferenceBasenames());
   assert.deepEqual(findings, []);
+});
+
+test("wip guard: the watched paths are the corpus, the roles map and the version manifest", () => {
+  assert.deepEqual(WIP_WATCH_PATHS, ["skills", "scripts/roles.mjs", "package.json"]);
+  const refused = wipGuardFindings(true, false, [" M scripts/roles.mjs", " M package.json"]);
+  assert.equal(refused.length, 4);
+  assert.ok(refused[0].includes("skills, scripts/roles.mjs, package.json carry 2 uncommitted change(s)"));
+  assert.ok(refused.at(-1).includes("--force"));
+});
+
+test("extractReferenceCitations: the own form and the owned form are read apart", () => {
+  const known = ["code-review", "alpha"];
+  const own = extractReferenceCitations("See `references/run-report.md` for the shape.\n", known);
+  assert.equal(own.length, 1);
+  assert.equal(own[0].file, "run-report.md");
+  assert.equal(own[0].owner, null);
+  assert.equal(own[0].line, 1);
+  const owned = extractReferenceCitations("(`code-review`, `references/report-contract.md`)\n", known);
+  assert.equal(owned[0].owner, "code-review");
+  const possessive = extractReferenceCitations("`code-review`'s `references/report-contract.md`\n", known);
+  assert.equal(possessive[0].owner, "code-review");
+  // a skill name with words in between is not the owner — the pointer stays own
+  const prose = extractReferenceCitations("the `code-review` skill owns `references/report-contract.md`\n", known);
+  assert.equal(prose[0].owner, null);
+});
+
+test("roleReferenceFindings: a pointer must resolve inside the role plugin", () => {
+  const context = {
+    shipped: { qa: ["alpha", "code-review"], dev: ["beta"] },
+    owned: { alpha: ["run-report.md"], "code-review": ["report-contract.md"], beta: [] },
+  };
+  const own = [{ role: "qa", skill: "alpha", rel: "SKILL.md", file: "run-report.md", owner: null, line: 3 }];
+  assert.deepEqual(roleReferenceFindings(own, context), []);
+  const dangling = [{ role: "qa", skill: "alpha", rel: "SKILL.md", file: "missing.md", owner: null, line: 3 }];
+  const danglingFindings = roleReferenceFindings(dangling, context);
+  assert.equal(danglingFindings.length, 1);
+  assert.ok(danglingFindings[0].startsWith("roles/qa/skills/alpha/SKILL.md:3"));
+  assert.ok(danglingFindings[0].includes("not in the skill's own references"));
+  const owned = [{ role: "qa", skill: "alpha", rel: "SKILL.md", file: "report-contract.md", owner: "code-review", line: 4 }];
+  assert.deepEqual(roleReferenceFindings(owned, context), []);
+  const foreign = [{ role: "dev", skill: "beta", rel: "SKILL.md", file: "report-contract.md", owner: "code-review", line: 5 }];
+  const foreignFindings = roleReferenceFindings(foreign, context);
+  assert.equal(foreignFindings.length, 1);
+  assert.ok(foreignFindings[0].includes("does not ship in the dev role plugin"));
+});
+
+test("extractCliCitations: the three foreign forms are read; the own directory is not", () => {
+  const citations = extractCliCitations(
+    "Run `skills/kb-index/scripts/kb.mjs`, `<test-design-skill-dir>/scripts/cases.mjs`, " +
+      "`code-review`'s `scripts/run.mjs` and `<skill-dir>/scripts/mine.mjs`.\n",
+    "alpha",
+  );
+  assert.deepEqual(citations.map((c) => c.target).sort(), ["code-review", "kb-index", "test-design"]);
+  assert.ok(citations.every((c) => c.line === 1));
+});
+
+test("roleCliFindings: a CLI the role does not ship is named; a shipped one and its own are not", () => {
+  const context = { shipped: { qa: ["alpha", "kb-index"], dev: ["beta"] } };
+  const foreign = [{ role: "qa", skill: "alpha", rel: "SKILL.md", target: "test-design", line: 7 }];
+  const findings = roleCliFindings(foreign, context);
+  assert.equal(findings.length, 1);
+  assert.ok(findings[0].startsWith("roles/qa/skills/alpha/SKILL.md:7"));
+  assert.ok(findings[0].includes("the qa role plugin does not ship"));
+  const shipped = [{ role: "qa", skill: "alpha", rel: "SKILL.md", target: "kb-index", line: 7 }];
+  assert.deepEqual(roleCliFindings(shipped, context), []);
+  const own = [{ role: "qa", skill: "alpha", rel: "SKILL.md", target: "alpha", line: 7 }];
+  assert.deepEqual(roleCliFindings(own, context), []);
+});
+
+test("marketplaceFindings: the bundle plus one entry per role, the sources existing, the descriptions from the map", () => {
+  const descriptions = { qa: "The QA role of the framework." };
+  const bundle = { name: "specialist", source: "./" };
+  const qa = { name: "specialist-qa", source: "./roles/qa", description: "The QA role of the framework." };
+  const exists = (rel) => rel === "" || rel === "roles/qa";
+  assert.deepEqual(marketplaceFindings({ name: "specialist", plugins: [bundle, qa] }, ["qa"], descriptions, exists), []);
+  const missing = marketplaceFindings({ name: "specialist", plugins: [bundle] }, ["qa"], descriptions, exists);
+  assert.equal(missing.length, 1);
+  assert.ok(missing[0].includes("no plugin entry for specialist-qa"));
+  const drifted = marketplaceFindings(
+    { name: "specialist", plugins: [bundle, { ...qa, description: "stale" }] },
+    ["qa"],
+    descriptions,
+    exists,
+  );
+  assert.equal(drifted.length, 1);
+  assert.ok(drifted[0].includes("description differs from ROLE_DESCRIPTIONS.qa"));
+  const gone = marketplaceFindings({ name: "specialist", plugins: [bundle, qa] }, ["qa"], descriptions, () => false);
+  assert.ok(gone.some((f) => f.includes("does not exist on disk")));
+  const extra = marketplaceFindings(
+    { name: "specialist", plugins: [bundle, qa, { name: "specialist-ghost", source: "./roles/ghost" }] },
+    ["qa"],
+    descriptions,
+    exists,
+  );
+  assert.ok(extra.some((f) => f.includes("neither the bundle nor a role")));
+});
+
+test("documentedTablesFindings: the role table, the shared sentence and the counts must match the tree", () => {
+  const expected = { roleSkills: { qa: ["alpha", "beta"] }, shared: ["dispatch"], skillCount: 3 };
+  const readme = [
+    "| Plugin | The role | Skills |",
+    "|---|---|---|",
+    "| `specialist-qa` | the qa role | `alpha`, `beta` |",
+    "",
+    "Every role plugin also carries the shared skill — `dispatch` (the entry point).",
+    "",
+  ].join("\n");
+  const skillsDoc = "# Skills: what each of the three does\n";
+  const installationDoc = [
+    "| Skill | Needed | Comment |",
+    "|---|---|---|",
+    "| `alpha` | none | — |",
+    "| the other 2 skills | none | — |",
+    "",
+    "After installation the following register automatically: 3 skills (autoloaded by description).",
+    "",
+  ].join("\n");
+  assert.deepEqual(documentedTablesFindings({ readme, skillsDoc, installationDoc }, expected), []);
+});
+
+test("documentedTablesFindings: a stale role row, a stale shared sentence and stale counts are named", () => {
+  const expected = { roleSkills: { qa: ["alpha", "beta"] }, shared: ["dispatch"], skillCount: 3 };
+  const readme = [
+    "| Plugin | The role | Skills |",
+    "|---|---|---|",
+    "| `specialist-qa` | the qa role | `alpha` |",
+    "",
+    "Every role plugin also carries the shared skill — `gamma` (the entry point).",
+    "",
+  ].join("\n");
+  const skillsDoc = "# Skills: what each of the two does\n";
+  const installationDoc = [
+    "| Skill | Needed | Comment |",
+    "|---|---|---|",
+    "| `alpha` | none | — |",
+    "| the other 2 skills | none | — |",
+    "",
+    "After installation the following register automatically: 2 skills (autoloaded by description).",
+    "",
+  ].join("\n");
+  const findings = documentedTablesFindings({ readme, skillsDoc, installationDoc }, expected);
+  assert.equal(findings.length, 4);
+  assert.ok(findings.some((f) => f.includes("row omits `beta`")));
+  assert.ok(findings.some((f) => f.includes("shared-skills paragraph omits `dispatch`")));
+  assert.ok(findings.some((f) => f.includes("the heading says 2 skills — the tree has 3")));
+  assert.ok(findings.some((f) => f.includes("2 skills autoload — the tree has 3")));
+});
+
+test("parseCount: the docs spell the counts both ways — digits and English words", () => {
+  assert.equal(parseCount("64 skills"), 64);
+  assert.equal(parseCount("the sixty-four does"), 64);
+  assert.equal(parseEnglishCount("thirty-two"), 32);
+  assert.equal(parseEnglishCount("no number here"), null);
 });

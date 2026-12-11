@@ -65,6 +65,14 @@ if [ -n "$ROLE" ]; then
     echo "$ROLE_SKILLS" >&2
     exit 1
   fi
+  # An empty list is a failure, not an empty install: the roles CLI prints nothing
+  # and exits 0 when it does not recognise its own invocation path (a different
+  # casing of scripts/), and "install only this role's skills" would then copy
+  # ZERO files and report success. Loud failure instead of a silent no-op.
+  if [ -z "$(printf '%s' "$ROLE_SKILLS" | tr -d '[:space:]')" ]; then
+    echo "Error: role \"$ROLE\" resolved to an empty skill list — node scripts/roles.mjs printed nothing" >&2
+    exit 1
+  fi
 fi
 
 mkdir -p "$DEST"

@@ -52,8 +52,8 @@ the candidates.
 
 ## The report
 
-Chat report, the report core (the report contract v2,
-`references/report-contract.md`):
+Chat report, the report core — the report contract v2
+(`code-review`, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

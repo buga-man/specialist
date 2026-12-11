@@ -37,7 +37,8 @@ export const DEFINITE = [
   { label: "Slack token", re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
   { label: "Anthropic API key", re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/ },
   { label: "OpenAI project key", re: /\bsk-proj-[A-Za-z0-9_-]{20,}\b/ },
-  { label: "OpenAI legacy key", re: /\bsk-None-[A-Za-z0-9_-]{20,}\b/ },
+  // The real legacy format is "sk-" + 48 alphanumerics (the "sk-None-" literal was a template artifact that never matched a real key, and 48 alnum never spans the "sk-ant-"/"sk-proj-" prefixes).
+  { label: "OpenAI legacy key", re: /\bsk-[A-Za-z0-9]{48}\b/ },
   { label: "Stripe live key", re: /\b[sr]k_live_[A-Za-z0-9]{16,}\b/ },
   { label: "Stripe webhook secret", re: /\bwhsec_[A-Za-z0-9]{16,}\b/ },
   { label: "GitLab personal access token", re: /\bglpat-[A-Za-z0-9_-]{16,}\b/ },
@@ -176,6 +177,35 @@ function pushRemote(rest) {
   return first && !first.includes(":") && first !== "." ? first : "origin";
 }
 
+/** What a `git push` publishes: the sources of the refspecs it names and whether it
+ *  publishes every local ref (`--all` / `--mirror`). A refspec is `src` or
+ *  `src:dst`; the first positional argument without a colon names the repository (git's
+ *  own rule), a colon-bearing one is a refspec, and so is every argument after it. An
+ *  empty src is a deletion — it publishes nothing (as does `--delete <ref>`). */
+function pushTargets(rest) {
+  const tokens = shellTokens(rest);
+  const positional = tokens
+    .map((t) => t.replace(/^["']|["']$/g, ""))
+    .filter((t) => t && !t.startsWith("-"));
+  const refspecs = [];
+  let repositorySeen = false;
+  for (const t of positional) {
+    if (!repositorySeen && !t.includes(":")) {
+      repositorySeen = true;
+      continue;
+    }
+    refspecs.push(t);
+  }
+  // "--delete <ref>" is the deletion in flag form — it publishes nothing either.
+  const deletes = tokens.includes("--delete");
+  return {
+    // a leading "+" forces the update — it is not part of the source name
+    sources: deletes ? [] : refspecs.map((r) => r.split(":")[0].replace(/^\+/, "")).filter((s) => s.length > 0),
+    named: refspecs.length > 0,
+    allRefs: tokens.includes("--all") || tokens.includes("--mirror"),
+  };
+}
+
 /** The first secret pattern matching a line of text, or null — the most certain
  *  pattern wins by order; the allowlist (whole line or the match itself) skips. */
 const firstFinding = (text, allowlist) => {
@@ -215,6 +245,15 @@ export function addPaths(rest) {
     paths.push(unq);
   }
   return paths.filter((p) => p && !p.startsWith("-"));
+}
+
+/** The tracked-only `git add` forms: `-u`/`--update`, `-p`/`--patch`, `-i`/`--interactive`
+ *  (also inside a short-flag cluster, e.g. `-up`). They stage modifications of tracked
+ *  files only — an untracked file is never among them, so it must not be a candidate. */
+function addIsTrackedOnly(rest) {
+  const tokens = shellTokens(rest);
+  if (tokens.includes("--update") || tokens.includes("--patch") || tokens.includes("--interactive")) return true;
+  return shortClusterHas(tokens, "u") || shortClusterHas(tokens, "p") || shortClusterHas(tokens, "i");
 }
 
 /** Parse a unified diff: findings map to the added lines ("+" side). */
@@ -322,7 +361,11 @@ export async function checkGitCommand({ projectDir, command, run }) {
       const dirSpecs = explicit.filter((p) => isDirSpec(dir, p));
       let candidates = explicit.filter((p) => !dirSpecs.includes(p));
       if (!explicit.length || dirSpecs.length) {
-        const r = await run("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: dir, timeout: 15000 });
+        // The tracked-only forms (-u/-p/-i) never stage an untracked file — their status
+        // query must not report one, or an untracked .env blocks a command that cannot
+        // stage it.
+        const untracked = addIsTrackedOnly(rest) ? "--untracked-files=no" : "--untracked-files=all";
+        const r = await run("git", ["status", "--porcelain", untracked], { cwd: dir, timeout: 15000 });
         if (r.code === 0 && r.stdout) {
           // core.quotePath C-quotes non-ASCII names ("d\303\266nem.md"); unquoted, an
           // allowlist regex written for the real name could never match them.
@@ -354,25 +397,57 @@ export async function checkGitCommand({ projectDir, command, run }) {
     // `n` (for push, `-n` is --dry-run; long flags like --no-verify are not).
     const pushArgs = shellTokens(rest);
     if (pushArgs.includes("--dry-run") || shortClusterHas(pushArgs, "n")) continue;
-    const upstream = await run("git", ["diff", "@{upstream}..HEAD", "-U0"], { cwd: dir, timeout: 15000 });
-    let diff = upstream.code === 0 ? upstream.stdout : "";
-    if (upstream.code !== 0) {
-      // No upstream — the first push of a branch, the dominant feature-flow shape. The
-      // commits the push would send are the ones on HEAD that no remote-tracking ref of
-      // the pushed remote holds; `git log -p` over exactly those yields the unified diffs
-      // scanDiff parses. A repository with no remote refs at all (a first push) scans the
-      // whole history — correct: that push publishes all of it. `git push --all` covers
-      // only the current branch here — a documented residual.
-      const unpushed = await run(
+    // The published range is the source the push names — not the current branch's
+    // upstream: `git push origin feature` from `main` publishes `feature`.
+    const remote = pushRemote(rest);
+    const { sources, named, allRefs } = pushTargets(rest);
+    const diffs = [];
+    if (allRefs) {
+      // --all / --mirror publish every local ref — one range over all of them, so
+      // nothing published escapes the scan.
+      const all = await run(
         "git",
-        ["log", "--format=", "-p", "-U0", "HEAD", "--not", `--remotes=${pushRemote(rest)}`],
+        ["log", "--format=", "-p", "-U0", "--all", "--not", `--remotes=${remote}`],
         { cwd: dir, timeout: 15000 },
       );
-      if (unpushed.code === 0 && unpushed.stdout) diff = unpushed.stdout;
+      if (all.code === 0 && all.stdout) diffs.push(all.stdout);
+    } else if (sources.length) {
+      // The published commits are the commits of the named source that the pushed
+      // remote does not hold yet — a secret committed on that source reaches the server.
+      for (const src of sources) {
+        const r = await run(
+          "git",
+          ["log", "--format=", "-p", "-U0", src, "--not", `--remotes=${remote}`],
+          { cwd: dir, timeout: 15000 },
+        );
+        if (r.code === 0 && r.stdout) diffs.push(r.stdout);
+      }
+    } else if (named) {
+      continue; // a deletion (`git push origin :refs/heads/x`) publishes nothing
+    } else {
+      // No ref named — the current branch's upstream is what the push publishes.
+      const upstream = await run("git", ["diff", "@{upstream}..HEAD", "-U0"], { cwd: dir, timeout: 15000 });
+      if (upstream.code === 0) {
+        if (upstream.stdout) diffs.push(upstream.stdout);
+      } else {
+        // No upstream — the first push of a branch, the dominant feature-flow shape. The
+        // commits the push would send are the ones on HEAD that no remote-tracking ref of
+        // the pushed remote holds; `git log -p` over exactly those yields the unified diffs
+        // scanDiff parses. A repository with no remote refs at all (a first push) scans the
+        // whole history — correct: that push publishes all of it.
+        const unpushed = await run(
+          "git",
+          ["log", "--format=", "-p", "-U0", "HEAD", "--not", `--remotes=${remote}`],
+          { cwd: dir, timeout: 15000 },
+        );
+        if (unpushed.code === 0 && unpushed.stdout) diffs.push(unpushed.stdout);
+      }
     }
-    if (!diff) continue; // nothing outgoing / git trouble — not our finding
-    const findings = scanDiff(diff, allowlist);
-    if (findings.length) return { reason: findingsToReason(findings, "push") };
+    for (const diff of diffs) {
+      if (!diff) continue; // nothing outgoing / git trouble — not our finding
+      const findings = scanDiff(diff, allowlist);
+      if (findings.length) return { reason: findingsToReason(findings, "push") };
+    }
   }
   return null;
 }

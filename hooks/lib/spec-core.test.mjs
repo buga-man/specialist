@@ -614,3 +614,93 @@ test("bilingual plan markers: an edit of a Russian plan's - Файлы: scope li
   assert.equal(note.length, 1);
   assert.match(note[0], /docs\/plans/);
 });
+test("regression: a decorated - Files: marker is the scope marker (was: the gate fell open)", () => {
+  // Markdown emphasis around the marker must not hide it: a decorated "- **Files:**"
+  // used to parse as "no Files line at all" — the task looked scope-less, the
+  // "unparsed" flag stayed false, and the gate allowed every file in the repository.
+  const markers = [
+    "- **Files:**",
+    "- *Files:*",
+    "- __Files:__",
+    "- **Файлы:**",
+    "- *Файлы:*",
+    "- __Файлы:__",
+  ];
+  for (const marker of markers) {
+    const dir = project({ "docs/plans/p.md": [APP, "### Task 1: X", marker + " `src/a.ts`"].join("\n") });
+    const info = activePlanInfo(dir);
+    assert.equal(info.hasOpenTasks, true, marker);
+    assert.deepEqual(info.openFiles, ["src/a.ts"], marker);
+    assert.equal(info.unparsedFiles, false, marker);
+    assert.equal(decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action, "allow", marker);
+    const outside = decide({ projectDir: dir, filePath: "src/other.ts", mode: "soft" });
+    assert.equal(outside.action, "block", marker);
+    assert.match(outside.reason, /not in the file list/, marker);
+  }
+});
+
+test("regression: a decorated - Files: marker with no backticked paths still blocks (was: the gate fell open)", () => {
+  // The unparsed branch must survive the decoration fix: a marker the parser sees but
+  // cannot read is a malformed plan, not an open gate.
+  for (const marker of ["- **Files:**", "- *Файлы:*"]) {
+    const dir = project({ "docs/plans/p.md": [APP, "### Task 1: X", marker + " src/a.ts"].join("\n") });
+    const r = decide({ projectDir: dir, filePath: "src/unrelated.ts", mode: "soft" });
+    assert.equal(r.action, "block", marker);
+    assert.match(r.reason, /backticks/, marker);
+  }
+});
+
+test("regression: a patch context line is not a scope change (was: a false note)", () => {
+  // A unified diff context line — the line the patch leaves alone — starts with a
+  // space. A patch that merely CONTAINS a "- Files:" line as context changes no
+  // scope: the note must stay silent (it used to tell the agent to roll back an
+  // edit it never made).
+  const context = [
+    "*** Begin Patch",
+    "*** Update File: docs/plans/p.md",
+    "@@",
+    " - Files: `src/a.ts`",
+    "+a new line",
+    "*** End Patch",
+  ].join("\n");
+  assert.deepEqual(scopeChangeNotes({ input: context }), []);
+
+  // The same line as a changed line — a "+" marker — is a scope change.
+  const changed = context.replace(" - Files:", "+- Files:");
+  const notes = scopeChangeNotes({ input: changed });
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /- Files:/);
+});
+
+test("regression: a patch context line is not an approval flip (was: a false note)", () => {
+  const context = [
+    "*** Begin Patch",
+    "*** Update File: docs/plans/p.md",
+    "@@",
+    " status: approved",
+    "+a new line",
+    "*** End Patch",
+  ].join("\n");
+  assert.deepEqual(scopeChangeNotes({ input: context }), []);
+
+  const changed = [
+    "*** Begin Patch",
+    "*** Update File: docs/plans/p.md",
+    "@@",
+    "-status: draft",
+    "+status: approved",
+    "*** End Patch",
+  ].join("\n");
+  const notes = scopeChangeNotes({ input: changed });
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /approval status/);
+});
+
+test("regression: a relative path that walks out of the project is not our concern (was: a false block)", () => {
+  // The two spellings of one file must agree: "src/../../outside.ts" resolves to the
+  // same file as the absolute path — outside the project, where the gate has nothing
+  // to say (it used to read as an internal path and block as scope creep).
+  const dir = project({ "docs/plans/p.md": [APP, "### Task 1: X", "- Files: `src/a.ts`"].join("\n") });
+  assert.equal(decide({ projectDir: dir, filePath: "src/../../outside.ts", mode: "soft" }).action, "allow");
+  assert.equal(decide({ projectDir: dir, filePath: join(dir, "..", "outside.ts"), mode: "soft" }).action, "allow");
+});

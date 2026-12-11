@@ -12,6 +12,17 @@ The full contract lives in `docs/product-layer-design.md`.
 
 ## The commands
 
+The CLI lives in the skill itself — one invocation per command:
+
+```bash
+node "<skill-dir>/scripts/product.mjs" <command>
+```
+
+`<skill-dir>` is the directory of this SKILL.md — the host reports it when the
+skill loads; resolve the path from there. The four commands are `scan`, `status`,
+`build` and `search` — the bullets below name them `product <command>`, the script
+takes the bare name.
+
 - `product scan [--write]` — depth-one discovery of the product root: git members,
   docs members, junk-named candidates (§5.5 of the design — proposals, never
   auto-exclusion), worktrees refused. `--write` creates `product.json`; an existing

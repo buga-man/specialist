@@ -1,3 +1,9 @@
 # Shell scripts must stay LF: git-bash tolerates CRLF, but WSL/Linux bash pointed
 # at a Windows checkout chokes on the $'\r' (DEST= and case labels corrupt).
 *.sh text eol=lf
+
+# .gitignore must stay LF as well: git reads a line that holds only CR as an
+# empty pattern, and an empty pattern matches every path. A CRLF checkout
+# (core.autocrlf=true) therefore ignored the whole working tree — a new
+# skill directory never reached git status.
+.gitignore text eol=lf

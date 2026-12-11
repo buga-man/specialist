@@ -17,14 +17,18 @@
  *     subcommand word is located.
  *
  * A segment yields at most one invocation:
- *   { gitArgs, subcommands, dir, rest, segment }
+ *   { gitArgs, subcommands, dir, rest, segment, globals }
  *     gitArgs     — everything after the `git` word, tokens joined with single
  *                   spaces, per-token quoting preserved as written;
  *     subcommands — the word(s) at the subcommand position ([] when none is
  *                   located — a bare `git`, a dangling `-C`, …);
  *     dir         — the `-C <dir>` target, unquoted, or null;
  *     rest        — the tokens after the subcommand word, joined the same way;
- *     segment     — the wrapper-free segment the invocation was parsed from.
+ *     segment     — the wrapper-free segment the invocation was parsed from;
+ *     globals     — the leading global options the parser consumed, in order:
+ *                   [{ flag, value }] — the option token as written ("-c",
+ *                   "-C", "--no-pager", "--git-dir=/tmp/x") and the value token
+ *                   that follows it, unquoted (null for a valueless option).
  *
  * Documented blind spots (the same ones every Bash core here has): the segment
  * split is quote-unaware (a `&&` inside a quoted string splits the command), the
@@ -119,11 +123,16 @@ const VALUE_LONG_GLOBALS = new Set(["--git-dir", "--work-tree", "--namespace", "
 /** Parses ONE wrapper-free segment into a git invocation, or null when the segment
  *  is not a `git`-headed command. Walks the leading global options (valueless
  *  short flags and clusters, `-C`/`-c` with their value tokens, long flags with or
- *  without `=`), then reads the subcommand word. */
+ *  without `=`), then reads the subcommand word. The globals it consumed are
+ *  exposed in `globals` (additive — the other fields are unchanged): a guard that
+ *  must read a global's value (`-c core.hooksPath=/x`) reads it here, and not by
+ *  stepping over the options by pairs — the valueless ones (`--no-pager`, `-p`)
+ *  shift such a walk off the `-c` and hide it. */
 export function parseGitSegment(segment) {
   const toks = shellTokens(segment);
   if (!toks.length || unquoteToken(toks[0]) !== "git") return null;
   let dir = null;
+  const globals = [];
   let i = 1;
   while (i < toks.length) {
     const t = toks[i];
@@ -131,15 +140,19 @@ export function parseGitSegment(segment) {
       t === "-C" || t === "-c" || (t.startsWith("--") && VALUE_LONG_GLOBALS.has(t) && !t.includes("="));
     if (takesValue) {
       if (i + 1 >= toks.length) {
-        i = toks.length; // a dangling value-taking global — no subcommand follows
+        globals.push({ flag: t, value: null }); // a dangling value-taking global — no value follows
+        i = toks.length; // no subcommand follows
         break;
       }
-      if (t === "-C") dir = unquoteToken(toks[i + 1]); // --git-dir names the .git dir, not the worktree — not a cwd
+      const value = unquoteToken(toks[i + 1]);
+      globals.push({ flag: t, value });
+      if (t === "-C") dir = value; // --git-dir names the .git dir, not the worktree — not a cwd
       i += 2;
       continue;
     }
     if (t.startsWith("-")) {
-      i += 1; // valueless short flag/cluster or long flag (`-p`, `-np`, `--no-pager`, `--git-dir=x`)
+      globals.push({ flag: t, value: null }); // valueless short flag/cluster or long flag (`-p`, `-np`, `--no-pager`, `--git-dir=x`)
+      i += 1;
       continue;
     }
     break; // the subcommand word
@@ -151,6 +164,7 @@ export function parseGitSegment(segment) {
     dir,
     rest: toks.slice(i + 1).join(" "),
     segment: String(segment).trim(),
+    globals,
   };
 }
 

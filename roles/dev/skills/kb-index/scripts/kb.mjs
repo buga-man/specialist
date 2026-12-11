@@ -1,0 +1,1080 @@
+#!/usr/bin/env node
+/**
+ * kb.mjs — the kb-index skill CLI: the index and the directory maps over a project's documentation.
+ *
+ * Usage:
+ *   node kb.mjs build   [--project <dir>]
+ *   node kb.mjs search  <query> [--project <dir>] [--limit <n>]
+ *                       [--status <s>] [--type <t>] [--service <s>]
+ *                       [--updated-since <date>] [--json]
+ *   node kb.mjs map     <dir> [--project <dir>] [--json]
+ *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
+ *   node kb.mjs health  [--project <dir>] [--json]
+ *   node kb.mjs related <path|id> [--project <dir>] [--json]
+ *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
+ *   node kb.mjs status  [--project <dir>]
+ *   node kb.mjs audit   [--project <dir>] [--json]
+ *   node kb.mjs clean   [--project <dir>]
+ *
+ * The index lives in <project>/.kbindex/ and is not versioned:
+ *   index.json             — the contract { "schema": 1, "records": [...] };
+ *   sections.json          — per-section term statistics for the body search;
+ *   maps/<dir>/INDEX.md    — the directory maps ("" — the root, maps/INDEX.md).
+ * The search is two-tier: first over the document's "face" (id, title, gist,
+ * anchor, path), then over the body — BM25 over sections. search, map, related
+ * and path build the index themselves when it is absent.
+ *
+ * Exit codes: 0 — success; 1 — error (no map, directory not found); 2 — invocation error.
+ * Dependencies: only Node (no npm packages).
+ */
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import {
+  buildGraph,
+  buildMaps,
+  buildRecord,
+  buildSections,
+  brokenLinks,
+  chainFindings,
+  classifyCycle,
+  comparableState,
+  compareIndex,
+  computeHash,
+  cut,
+  decodePath,
+  dependencyCycles,
+  digestState,
+  didYouMean,
+  DRAFT_STALE_DAYS,
+  duplicateIds,
+  freshnessFindings,
+  hubDocuments,
+  INDEX_SHAPE_VERSION,
+  isExcluded,
+  matchesPattern,
+  relatedOf,
+  RELATION_FIELDS,
+  resolveRefs,
+  resolveTarget,
+  searchWithBody,
+  selectPaths,
+  shortestPath,
+  snippetOf,
+  statusChainFindings,
+} from "./lib/kb-core.mjs";
+import {
+  digestVerdict,
+  gitChangeDates,
+  indexDir,
+  listMarkdownFiles,
+  localDay,
+  readConfig,
+  readDoc,
+  readDigest,
+  readIndex,
+  readIndexMeta,
+  readSections,
+  writeIndex,
+  writeMaps,
+  writeSections,
+} from "./lib/kb-fs.mjs";
+
+/** The frontmatter fields that hold relations between documents. */
+const REF_KEYS = RELATION_FIELDS;
+
+/** A gist that starts with one of these is service text, not an essence. */
+const BOILERPLATE = ["status:", "date:", "owner:", "source:", "slug:", "role:", "key:"];
+
+/** A gist shorter than this is counted apart. */
+const SHORT_GIST = 40;
+
+export function parseArgs(argv) {
+  const args = { _: [], project: process.cwd(), limit: 10, help: false, json: false, face: {}, error: null };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--project") {
+      const value = argv[++i];
+      if (!value) args.error = "--project needs a directory";
+      else args.project = value;
+    } else if (arg === "--limit") {
+      const value = Number(argv[++i]);
+      if (!Number.isFinite(value) || value <= 0) args.error = "--limit needs a positive number";
+      else args.limit = Math.floor(value);
+    } else if (arg === "--json") {
+      args.json = true;
+    } else if (arg === "--updated-since") {
+      const value = argv[++i];
+      if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) args.error = "--updated-since needs a date YYYY-MM-DD";
+      else args.updatedSince = value;
+    } else if (arg === "--status" || arg === "--type" || arg === "--service") {
+      const value = argv[++i];
+      if (!value) args.error = `${arg} needs a value`;
+      else args.face[arg.slice(2)] = value.toLowerCase();
+    } else if (arg === "-h" || arg === "--help") args.help = true;
+    else args._.push(arg);
+  }
+  return args;
+}
+
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
+
+/** The directory of a path; "" for the project root. */
+function dirOf(path) {
+  const cut = path.lastIndexOf("/");
+  return cut === -1 ? "" : path.slice(0, cut);
+}
+
+/** The modification time of a file, 0 when it cannot be read. */
+function mtimeOf(projectDir, relPath) {
+  try {
+    return statSync(join(projectDir, ...relPath.split("/"))).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+/** Builds the index, the maps and the section statistics of a project in memory.
+ *
+ *  Incremental by default: a document whose mtime and size still match the previous
+ *  index record is reused without re-reading the file (the sections artifact is reused
+ *  with it). A full re-extract happens when the corpus file set changed, the index
+ *  configuration changed (fingerprint mismatch), or a record predates the mtime/bytes
+ *  fields — those also change every derived value, so nothing may be trusted. */
+function buildIndex(projectDir) {
+  const config = readConfig(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const knownPaths = new Set(files);
+  // The record shape rides in the fingerprint: after a shape bump (aliases,
+  // stop-words) the incremental path refuses the previous index and rebuilds.
+  const fingerprint = computeHash(JSON.stringify({ ...config, shape: INDEX_SHAPE_VERSION }));
+  const previousMeta = readIndexMeta(projectDir);
+  const previous = new Map((previousMeta?.records ?? []).map((record) => [record.path, record]));
+  const prevSections = new Map((readSections(projectDir)?.docs ?? []).map((entry) => [entry.path, entry]));
+  const reuseAllowed =
+    previousMeta?.config === fingerprint && previousMeta?.records?.length !== undefined;
+  const corpusChanged =
+    previous.size !== knownPaths.size || [...knownPaths].some((path) => !previous.has(path));
+  const reusable = reuseAllowed && !corpusChanged;
+
+  const records = [];
+  const sections = [];
+  let sectionCount = 0;
+  let reused = 0;
+
+  for (const path of files) {
+    const prev = reusable ? previous.get(path) : null;
+    const mtime = mtimeOf(projectDir, path);
+    const excluded = isExcluded(path, config);
+    const prevExcludedShape = Boolean(prev) && !prev.gist && !prev.anchor && !(prev.links || []).length;
+    const stateMatches = Boolean(prev) && excluded === prevExcludedShape;
+
+    if (prev && stateMatches && prev.mtime === mtime && prev.bytes === sizeOf(projectDir, path)) {
+      records.push({ ...prev, refs: [] }); // refs are recomputed for every record below
+      if (config.bodySearch && !excluded) {
+        const sec = prevSections.get(path);
+        if (sec) {
+          sections.push(sec);
+          sectionCount += sec.sections.length;
+        } else {
+          const entry = buildSections(path, readDoc(projectDir, path));
+          if (entry) {
+            sections.push(entry);
+            sectionCount += entry.sections.length;
+          }
+        }
+      }
+      reused++;
+      continue;
+    }
+
+    const content = readDoc(projectDir, path);
+    records.push(buildRecord({ path, content, knownPaths, mtime, excluded }));
+    if (config.bodySearch && !excluded) {
+      const entry = buildSections(path, content);
+      if (entry) {
+        sections.push(entry);
+        sectionCount += entry.sections.length;
+      }
+    }
+  }
+
+  const refs = resolveRefs(records, REF_KEYS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+
+  const dirs = new Set(records.map((record) => dirOf(record.path))).size;
+  // The stored maps carry the change dates — the comparison signal of the
+  // time-weight-edge doctrine; one helper call per build, silent when git
+  // cannot answer (the maps keep today's shape).
+  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
+  return {
+    records,
+    maps: buildMaps(records, config.gistMaxChars, freshness.source === "git" ? freshness.dates : null),
+    refs,
+    dirs,
+    sections,
+    sectionCount,
+    reused,
+    configFingerprint: fingerprint,
+  };
+}
+
+/** The size of a file on disk — the second half of the stat gate (with mtime); a stat
+ *  is cheap, reading the content is what the gate exists to avoid. */
+function sizeOf(projectDir, path) {
+  try {
+    return statSync(join(projectDir, ...path.split("/"))).size;
+  } catch {
+    return -1;
+  }
+}
+
+/** Which kind of gist a document has. */
+function gistKind(gist) {
+  if (!gist) return "empty";
+  const plain = gist
+    .toLowerCase()
+    .replace(/\*/g, "")
+    .trim()
+    .replace(/^[-+•]\s*/, "")
+    .trim();
+  if (BOILERPLATE.some((marker) => plain.startsWith(marker))) return "boilerplate";
+  if (gist.length < SHORT_GIST) return "short";
+  return "usable";
+}
+
+/** The report of a build. */
+function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
+  const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
+  const ids = new Map();
+  let withAnchor = 0;
+
+  for (const record of records) {
+    kinds[gistKind(record.gist)]++;
+    if (record.anchor) withAnchor++;
+    if (record.id) ids.set(record.id, (ids.get(record.id) || 0) + 1);
+  }
+
+  // The same grouping audit uses — build and audit never disagree about ids.
+  const { duplicates, templates } = duplicateIds(records);
+
+  const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
+  for (const record of records) digests[digestState(record)]++;
+
+  const lines = [
+    `kb-index: ${records.length} documents, ${dirs} directories`,
+    `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
+    `anchor: ${withAnchor} with anchor, ${records.length - withAnchor} without`,
+    `id: ${ids.size} unique, ${duplicates.length} duplicated, ${templates.length} templates`,
+    `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
+    `sections: ${sectionCount} (body search)`,
+    `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
+  ];
+  if (reused > 0) lines.push(`incremental: ${reused} of ${records.length} documents reused from the previous index`);
+  return lines.join("\n");
+}
+
+/** The path of a map inside the index directory. */
+function mapPath(projectDir, dir) {
+  return dir === "" ? join(indexDir(projectDir), "maps", "INDEX.md") : join(indexDir(projectDir), "maps", ...dir.split("/"), "INDEX.md");
+}
+
+/** The nearest ancestor of a directory that has a map, or null. */
+function nearestMap(projectDir, dir) {
+  let current = dir;
+  for (;;) {
+    try {
+      const content = readFileSync(mapPath(projectDir, current), "utf8");
+      if (content) return { dir: current, content };
+    } catch {
+      /* no map here */
+    }
+    if (current === "") return null;
+    current = dirOf(current);
+  }
+}
+
+function cmdBuild(projectDir) {
+  const built = buildIndex(projectDir);
+  writeIndex(projectDir, built.records, { config: built.configFingerprint });
+  writeMaps(projectDir, built.maps);
+  writeSections(projectDir, built.sections);
+  out(`${buildReport(built)}\n`);
+}
+
+/** How many hits of a search keep their full face — the gist or the answering
+ *  line. The rest of the list is paths only: the agent reads the top of the
+ *  list attentively, the tail is a reminder that the list goes on. */
+const FULL_HITS = 5;
+
+/** The CLI flag → the record field it filters. `--type` reads the record's
+ *  `docType` (the frontmatter's `doc-type`/`type`); the flag keeps its short
+ *  name, the record keeps its field — this map is the only place they meet. */
+const FACE_FIELD = { status: "status", type: "docType", service: "service" };
+
+/** Keeps only the records whose face matches the --status/--type/--service
+ *  filters. The filter runs before the search, so both tiers — face and body —
+ *  see the same narrowed corpus. */
+function filterByFace(records, face) {
+  const keys = Object.keys(face);
+  if (!keys.length) return records;
+  return records.filter((record) =>
+    keys.every((key) => String(record[FACE_FIELD[key] ?? key] ?? "").toLowerCase() === face[key]),
+  );
+}
+
+/** The answering line of a body hit: read from the file at the anchor of its
+ *  best section, cut to a window around the query word. The agent sees why the
+ *  document matched without opening it. */
+function bodySnippet(projectDir, hit, query) {
+  if (!hit.anchor) return null;
+  return snippetOf(readDoc(projectDir, hit.path), hit.anchor.line, query);
+}
+
+/** Keeps the documents touched on or after a date — by the frontmatter's
+ *  last-updated, else by the file's modification day. "What changed since the
+ *  release", without opening anything. */
+function filterUpdated(records, since) {
+  if (!since) return records;
+  const dayOf = (record) =>
+    record.lastUpdated ||
+    (record.mtime > 0 ? new Date(record.mtime).toISOString().slice(0, 10) : "");
+  return records.filter((record) => dayOf(record) >= since);
+}
+
+function cmdSearch(projectDir, query, limit, options = {}) {
+  const records = filterUpdated(
+    filterByFace(recordsOf(projectDir), options.face || {}),
+    options.updatedSince,
+  );
+  const { face, body } = searchWithBody(records, readSections(projectDir), query);
+  // The paths whose digest is fresh — the middle layer exists there, and the
+  // tag says so; a hit without the tag never mentions the digest.
+  const freshDigests = new Set(
+    records.filter((record) => digestState(record) === "fresh").map((record) => record.path),
+  );
+
+  if (options.json) {
+    // The same economy as the text mode: --limit bounds both tiers, and the
+    // answering line (a file read per hit) is computed for the head only —
+    // a machine consumer gets the same shape, not an unbounded dump.
+    const cutFace = face.slice(0, limit);
+    const cutBody = body.slice(0, limit);
+    const total = face.length + body.length;
+    const changed = changeDatesOf(projectDir, [...new Set([...cutFace, ...cutBody].map((hit) => hit.path))]);
+    const dated = (hit) => (changed && changed.has(hit.path) ? { changed: changed.get(hit.path) } : {});
+    out(
+      `${JSON.stringify({
+        query,
+        filters: { ...(options.face || {}), ...(options.updatedSince ? { updatedSince: options.updatedSince } : {}) },
+        face: cutFace.map((hit) => ({ ...hit, ...(freshDigests.has(hit.path) ? { digest: true } : {}), ...dated(hit) })),
+        body: cutBody.map((hit, index) => ({
+          ...hit,
+          ...(freshDigests.has(hit.path) ? { digest: true } : {}),
+          ...dated(hit),
+          snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
+        })),
+        ...(total === 0 ? { didYouMean: didYouMean(records, query) } : {}),
+        ...(total > cutFace.length + cutBody.length ? { truncated: total - (cutFace.length + cutBody.length) } : {}),
+      })}\n`,
+    );
+    return;
+  }
+
+  const hits = [...face, ...body];
+  if (!hits.length) {
+    const lines = ["kb-index: no matches"];
+    // A typo in an identifier must not read as "the document does not exist":
+    // the closest id or slug within a small edit distance is offered instead.
+    for (const suggestion of didYouMean(records, query)) {
+      const where = suggestion.path ? ` (${suggestion.path})` : "";
+      lines.push(`did you mean: ${suggestion.suggestion}${where}?`);
+    }
+    out(`${lines.join("\n")}\n`);
+    return;
+  }
+
+  const shown = hits.slice(0, limit);
+  const changed = changeDatesOf(projectDir, shown.map((hit) => hit.path));
+  const lines = [];
+  shown.forEach((hit, index) => {
+    const anchor =
+      hit.anchor && hit.anchor.heading ? `§${hit.anchor.heading}:${hit.anchor.line}` : "";
+    // The pipeline state rides on the face: "draft" before a read saves the agent
+    // a wasted read; docType says which kind of document answered. A body hit
+    // is marked `~` — the match is weaker there, and the agent should know.
+    // "digest" joins the tags when the middle layer is fresh — read it, not the body.
+    const tags = [hit.status, hit.docType, freshDigests.has(hit.path) ? "digest" : ""]
+      .filter(Boolean)
+      .join("/");
+    const tier = index >= face.length ? "~ " : "";
+    const date = changed && changed.has(hit.path) ? ` (changed ${changed.get(hit.path)})` : "";
+    const head = `${tier}${hit.id}  ${hit.path}${date}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
+    lines.push(head);
+    if (index >= FULL_HITS) return; // the tail carries the path — nothing more
+    if (index >= face.length) {
+      const snippet = bodySnippet(projectDir, hit, query);
+      if (snippet) lines.push(`       ${snippet.text}`);
+    } else if (hit.gist) {
+      lines.push(`       ${cut(hit.gist, 200)}`);
+    }
+  });
+  if (hits.length > shown.length) lines.push(`… and ${hits.length - shown.length} more (--limit ${limit})`);
+  out(`${lines.join("\n")}\n`);
+}
+
+function cmdMap(projectDir, dir, options = {}) {
+  let target = dir.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
+  if (target === "." || target === "./") target = ""; // the root's name on the CLI and in the index
+  if (target.split("/").includes("..")) {
+    // nearestMap walks the maps tree upwards; a ".." segment would walk it out of
+    // .kbindex — reading INDEX.md files the corpus never held.
+    note("kb-index: map takes a directory inside the project, not \"..\"\n");
+    process.exit(2);
+  }
+  const records = recordsOf(projectDir);
+
+  // The JSON map is the exact directory — no lift to the parent map, so the
+  // machine consumer never mistakes borrowed rows for the directory's own.
+  if (options.json) {
+    const documents = records
+      .filter((record) => dirOf(record.path) === target)
+      .map((record) => ({
+        id: record.id,
+        title: record.title,
+        status: record.status,
+        docType: record.docType,
+        service: record.service,
+        gist: record.gist,
+        anchor: record.anchor,
+        path: record.path,
+      }));
+    const changed = changeDatesOf(projectDir, documents.map((document) => document.path));
+    const datedDocuments = documents.map((document) => ({
+      ...document,
+      ...(changed && changed.has(document.path) ? { changed: changed.get(document.path) } : {}),
+    }));
+    if (!documents.length) {
+      note(`kb-index: no documents in ${target || "."}\n`);
+      process.exit(1);
+    }
+    out(`${JSON.stringify({ dir: target, documents: datedDocuments })}\n`);
+    return;
+  }
+
+  const found = nearestMap(projectDir, target);
+  if (!found) {
+    note(`kb-index: no map for ${target || "."} and no map in its parents\n`);
+    process.exit(1);
+  }
+  if (found.dir !== target) note(`kb-index: no map for ${target || "."}, showing ${found.dir || "."}\n`);
+  out(found.content);
+}
+
+/** The live verdict of one document's digest. Read from the file, not from the
+ *  index: the index may lag an edit, and the stamp must reflect the current
+ *  body. The last line is always the body hash — the stamp to paste into
+ *  `digest-of` once the facts are refreshed. A relative path is used as is
+ *  when the file exists; anything else resolves through the index. */
+function cmdDigest(projectDir, arg, options = {}) {
+  let path = String(arg).replace(/\\/g, "/");
+  if (!existsSync(join(projectDir, ...path.split("/")))) {
+    path = targetOf(recordsOf(projectDir), arg);
+  }
+  const verdict = readDigest(projectDir, path);
+
+  if (options.json) {
+    out(`${JSON.stringify({ path, ...verdict })}\n`);
+    return;
+  }
+
+  const short = (hash) => String(hash || "").slice(0, 8);
+  const wordings = {
+    fresh: `fresh — digest-of ${short(verdict.digestOf)} matches the body`,
+    stale: `STALE — the body changed after the digest was written (digest-of ${short(verdict.digestOf)}, body ${short(verdict.bodyHash)})`,
+    unverified: "unverified — the digest carries no digest-of stamp",
+    none: "none — the document carries no digest",
+  };
+  const lines = [path, `digest: ${wordings[verdict.state]}`];
+  verdict.digest.forEach((fact, index) => lines.push(`  ${index + 1}. ${fact}`));
+  if (verdict.issues.length) {
+    lines.push(`issues: ${verdict.issues.length}`);
+    for (const issue of verdict.issues) lines.push(`  ${issue}`);
+  }
+  lines.push(`body hash: ${verdict.bodyHash}`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** The knowledge contract over the required namespaces (D7): coverage
+ *  (none, unverified), freshness (stale), grounding (issues). Every document
+ *  in a `digestRequired` namespace is judged with the two-stage verdict; a
+ *  required path that the exclude patterns also match contradicts the
+ *  configuration and fails the verdict. The verdict is the output — the
+ *  command always exits 0. */
+function cmdHealth(projectDir, options = {}) {
+  const config = readConfig(projectDir);
+  const patterns = config.digestRequired || [];
+
+  if (!patterns.length) {
+    if (options.json) {
+      out(`${JSON.stringify({ configured: false, verdict: "n/a" })}\n`);
+    } else {
+      out("digestRequired is not configured — nothing to hold to the contract\nverdict: n/a\n");
+    }
+    return;
+  }
+
+  const records = recordsOf(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const inScope = files.filter((path) => patterns.some((pattern) => matchesPattern(pattern, path)));
+
+  const entries = [];
+  for (const path of inScope) {
+    if (isExcluded(path, config)) {
+      entries.push({ path, state: "excluded", issues: [] }); // the configuration contradicts itself
+      continue;
+    }
+    const verdict = digestVerdict(projectDir, path, byPath.get(path));
+    entries.push({ path, state: verdict.state, issues: verdict.issues });
+  }
+
+  const coverage = entries.filter((entry) => entry.state === "none" || entry.state === "unverified");
+  const freshness = entries.filter((entry) => entry.state === "stale");
+  const grounding = entries.filter((entry) => entry.issues.length > 0);
+  const excludedOnes = entries.filter((entry) => entry.state === "excluded");
+  const below = entries.filter((entry) => entry.state !== "fresh" || entry.issues.length > 0);
+  const verdict = below.length === 0 ? "pass" : "fail";
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        configured: true,
+        patterns,
+        documents: entries.length,
+        coverage,
+        freshness,
+        grounding,
+        excluded: excludedOnes.map((entry) => entry.path),
+        below,
+        verdict,
+      })}\n`,
+    );
+    return;
+  }
+
+  const freshCount = entries.length - coverage.length - freshness.length - excludedOnes.length;
+  const lines = [
+    `digestRequired: ${patterns.join(", ")} — ${entries.length} document${entries.length === 1 ? "" : "s"}`,
+    `coverage: fresh ${freshCount} of ${entries.length}, none ${coverage.filter((entry) => entry.state === "none").length}, unverified ${coverage.filter((entry) => entry.state === "unverified").length}`,
+    `freshness: ${freshness.length} stale`,
+    `grounding: ${grounding.length} with issues`,
+  ];
+  if (excludedOnes.length) {
+    lines.push(`excluded (required, but excluded by the configuration): ${excludedOnes.length}`);
+    for (const entry of excludedOnes) lines.push(`  ${entry.path}`);
+  }
+  for (const entry of below) {
+    if (entry.state === "excluded") continue; // already listed under the excluded head
+    if (!entry.issues.length) {
+      lines.push(`  ${entry.path} — ${entry.state}`);
+      continue;
+    }
+    lines.push(`  ${entry.path} — ${entry.state}, ${entry.issues.length} issue${entry.issues.length === 1 ? "" : "s"}:`);
+    for (const issue of entry.issues) lines.push(`    ${issue}`);
+  }
+  lines.push(`verdict: ${verdict}`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Builds the index when it is absent; returns the records. The same config fingerprint
+ *  cmdBuild writes rides along: without it an auto-built index would cost the next
+ *  explicit build its incremental reuse. */
+function recordsOf(projectDir) {
+  let records = readIndex(projectDir);
+  if (!records) {
+    const built = buildIndex(projectDir);
+    writeIndex(projectDir, built.records, { config: built.configFingerprint });
+    writeMaps(projectDir, built.maps);
+    writeSections(projectDir, built.sections);
+    records = built.records;
+  }
+  return records;
+}
+
+/** Resolves a CLI argument to a document or exits with a message. */
+function targetOf(records, arg) {
+  const resolved = resolveTarget(records, arg);
+  if (resolved.path) return resolved.path;
+  if (resolved.error === "ambiguous") {
+    note(`kb-index: "${resolved.value}" matches several documents:\n`);
+    for (const candidate of resolved.candidates) note(`  ${candidate}\n`);
+  } else {
+    note(`kb-index: no document for "${resolved.value}"\n`);
+  }
+  process.exit(1);
+}
+
+/** The label of a neighbor line: the title when there is one, else nothing. */
+function neighborLabel(record) {
+  if (!record) return "";
+  const name = record.title || record.id;
+  return name ? ` — ${name}` : "";
+}
+
+function cmdRelated(projectDir, arg, options = {}) {
+  const records = recordsOf(projectDir);
+  const path = targetOf(records, arg);
+  const record = records.find((entry) => entry.path === path);
+  const graph = buildGraph(records);
+  const neighbors = relatedOf(path, graph);
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        path,
+        id: record ? record.id : "",
+        title: record ? record.title : "",
+        neighbors: neighbors.map((neighbor) => {
+          const other = graph.byPath.get(neighbor.path);
+          return {
+            path: neighbor.path,
+            relations: neighbor.relations,
+            mutual: neighbor.mutual,
+            title: other ? other.title : "",
+            gist: other ? other.gist : "",
+          };
+        }),
+      })}\n`,
+    );
+    return;
+  }
+
+  const head = record && (record.title || record.id) ? `${record.title || record.id}  (${path})` : path;
+  const lines = [head];
+  for (const neighbor of neighbors.slice(0, 30)) {
+    const other = graph.byPath.get(neighbor.path);
+    for (const relation of neighbor.relations) {
+      const arrow = relation.dir === "out" ? "→" : "←";
+      lines.push(`  ${arrow} ${relation.key}: ${neighbor.path}${neighborLabel(other)}`);
+    }
+    // The gist decides the follow-up without opening the neighbor: most
+    // neighbors are visited only to be ruled out.
+    if (other && other.gist) lines.push(`       ${cut(other.gist, 100)}`);
+  }
+  if (lines.length === 1) lines.push("  (no related documents)");
+  out(`${lines.join("\n")}\n`);
+}
+
+function cmdPath(projectDir, argA, argB, options = {}) {
+  const records = recordsOf(projectDir);
+  const from = targetOf(records, argA);
+  const to = targetOf(records, argB);
+  if (from === to) {
+    note("kb-index: both arguments point at the same document\n");
+    process.exit(2);
+  }
+
+  const steps = shortestPath(from, to, buildGraph(records));
+  if (!steps) {
+    note(`kb-index: no chain of documents between ${from} and ${to}\n`);
+    process.exit(1);
+  }
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        from,
+        to,
+        steps: steps.map((step) => ({
+          from: step.from,
+          to: step.to,
+          relation: step.edge.key,
+          direction: step.edge.from === step.from ? "out" : "in",
+        })),
+        hops: steps.length,
+      })}\n`,
+    );
+    return;
+  }
+
+  const lines = [from];
+  for (const step of steps) {
+    const arrow = step.edge.from === step.from ? "→" : "←";
+    lines.push(`  ${arrow} ${step.edge.key} ${arrow} ${step.to}`);
+  }
+  lines.push(`${steps.length} hop${steps.length === 1 ? "" : "s"}`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Everything the audit knows, as data — the text and the JSON renderings come
+ *  from this one object, so the two never diverge. */
+function auditReport(projectDir) {
+  const { records, refs } = buildIndex(projectDir);
+
+  // The same function counts the id state of both reports, so build and audit
+  // never disagree: collisions inside one domain, placeholders named apart.
+  const { duplicates, templates } = duplicateIds(records);
+
+  const ambiguous = Object.entries(refs.refs).flatMap(([path, list]) =>
+    list
+      .filter((ref) => ref.resolved === null)
+      .map((ref) => ({ path, key: ref.key, value: ref.value, candidates: ref.candidates })),
+  );
+
+  // The supersedes chain — a structural contract, reported beside the broken
+  // links and independent of any namespace.
+  const supersession = chainFindings(records, refs);
+
+  // The status chains — an in-force record resting on a not-yet-in-force one,
+  // reported beside the cycles: the pipeline's own health.
+  const statusChains = statusChainFindings(records);
+
+  // Dead cross-references: link targets that resolve to no known document AND do not
+  // exist on disk (a link to an image or a directory is not a dead document reference;
+  // a `<placeholder>` target is template prose, not a reference).
+  const known = new Set(records.map((record) => record.path));
+  const broken = [];
+  for (const record of records) {
+    for (const target of brokenLinks(readDoc(projectDir, record.path), record.path, known)) {
+      if (/[<>]/.test(target)) continue;
+      if (existsSync(join(projectDir, ...target.split("/")))) continue;
+      // The target is reported as written; the file it names may be the decoded
+      // one — a link to a file whose name holds `%20` is not broken.
+      const decoded = decodePath(target);
+      if (decoded !== target && existsSync(join(projectDir, ...decoded.split("/")))) continue;
+      broken.push({ path: record.path, target });
+    }
+  }
+
+  // Orphans: nothing links to them and no ref resolves to them — isolated documents
+  // an agent searching the corpus will never reach through the graph. The list
+  // stays the complete structural fact; the conventions globs only name the
+  // subset exempt from the noise class (the sweep's stop-list, D4).
+  const referenced = new Set();
+  for (const record of records) {
+    for (const link of record.links || []) referenced.add(link);
+    for (const ref of record.refs || []) if (ref.resolved) referenced.add(ref.resolved);
+  }
+  const orphans = records.filter((record) => !referenced.has(record.path)).map((record) => record.path);
+  const conventions = readConfig(projectDir).conventions;
+  const conventionOrphans = orphans.filter((path) => conventions.some((pattern) => matchesPattern(pattern, path)));
+
+  // Pipeline-state health: a draft aging out, and content that changed after the
+  // frontmatter's last-updated — the spec pipeline keys on both. The predicates
+  // read the change dates of the documents' history, not the filesystem clock:
+  // the mtime is the checkout time on a fresh clone, which fired a quarter of a
+  // real corpus as false positives. When git cannot answer, the predicates are
+  // silent with the reason.
+  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
+  const { staleDrafts, drifted } = freshnessFindings(records, freshness.dates, localDay(Date.now()));
+  const committed = [];
+  const edited = [];
+  for (const [path, changed] of freshness.dates) {
+    const day = mtimeDayOf(projectDir, path);
+    (day !== null && day === changed ? edited : committed).push(path);
+  }
+
+  // The cycles, classified: a declared hierarchy (children one way, parent back)
+  // is the corpus's own structure and stays on the counter only; a mutual
+  // depends_on pair and an unclassified cycle are what a reader must judge.
+  const cycles = dependencyCycles(records);
+  const cycleKinds = cycles.map((cycle) => classifyCycle(records, cycle));
+  const cycleClasses = { declared: 0, mutual: 0, unclassified: 0 };
+  for (const kind of cycleKinds) cycleClasses[kind]++;
+
+  const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
+  for (const record of records) kinds[gistKind(record.gist)]++;
+
+  return {
+    documents: records.length,
+    gist: kinds,
+    withoutGist: records.filter((record) => !record.gist).map((record) => record.path),
+    withoutAnchor: records.filter((record) => !record.anchor).map((record) => record.path),
+    duplicateIds: duplicates,
+    templateIds: templates,
+    loadBearing: records.filter((record) => record.loadBearing).map((record) => record.path),
+    ambiguousRefs: ambiguous,
+    supersession,
+    statusChains,
+    brokenLinks: broken,
+    orphans,
+    conventionOrphans,
+    staleDraftDays: DRAFT_STALE_DAYS,
+    staleDrafts,
+    drifted,
+    freshness: { source: freshness.source, reason: freshness.reason, committed, edited },
+    cycles: cycles,
+    cycleKinds: cycleKinds,
+    cycleClasses: cycleClasses,
+    hubs: hubDocuments(records),
+  };
+}
+
+/** The change dates of the named documents, or null when git cannot answer —
+ *  the audit's own dates (git author date, or the edit day), the comparison
+ *  signal of search and map. */
+function changeDatesOf(projectDir, paths) {
+  const freshness = gitChangeDates(projectDir, paths);
+  return freshness.source === "git" ? freshness.dates : null;
+}
+
+/** The local calendar day of a corpus file's mtime, or null when it cannot be read. */
+function mtimeDayOf(projectDir, relPath) {
+  try {
+    return localDay(statSync(join(projectDir, ...relPath.split("/"))).mtimeMs);
+  } catch {
+    return null;
+  }
+}
+
+/** The text rendering of the audit report — the shape agents already read. */
+function renderAudit(report) {
+  const lines = ["kb-index audit"];
+  lines.push(`duplicate ids within one domain (two records under one top-level directory share an id): ${report.duplicateIds.length}`);
+  for (const { id, paths } of report.duplicateIds) {
+    lines.push(`  ${id}`);
+    for (const path of paths) lines.push(`    ${path}`);
+  }
+  lines.push(`template ids (placeholder-shaped *-NNN — not collisions): ${report.templateIds.length}`);
+  for (const { id, paths } of report.templateIds) {
+    lines.push(`  ${id}`);
+    for (const path of paths) lines.push(`    ${path}`);
+  }
+
+  lines.push(`ambiguous refs (a relation token that matches several documents): ${report.ambiguousRefs.length}`);
+  for (const { path, key, value, candidates } of report.ambiguousRefs) {
+    lines.push(`  ${path} — ${key}: ${value} → ${candidates.join(", ")}`);
+  }
+
+  lines.push(`supersession (a supersedes edge whose target is missing, ambiguous, or not superseded): ${report.supersession.length}`);
+  for (const finding of report.supersession.slice(0, 20)) lines.push(`  ${finding}`);
+
+  lines.push(`broken links (a target that is neither a known document nor a file on disk, after percent-decoding): ${report.brokenLinks.length}`);
+  for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
+
+  lines.push(`orphan documents (nothing points at them — no link and no relation resolves to them): ${report.orphans.length}`);
+  if (report.conventionOrphans.length > 0) {
+    lines.push(`  under a conventions glob, exempt from the noise class: ${report.conventionOrphans.length}`);
+  }
+  const exempt = new Set(report.conventionOrphans);
+  for (const path of report.orphans.filter((p) => !exempt.has(p)).slice(0, 20)) lines.push(`  ${path}`);
+
+  lines.push(
+    `dependency cycles (resolved relations that return to their start): ${report.cycles.length} — ${report.cycleClasses.declared} declared hierarchy (two records name each other as parent and child), ${report.cycleClasses.mutual} mutual depends_on, ${report.cycleClasses.unclassified} unclassified`,
+  );
+  const listed = report.cycles
+    .map((cycle, i) => ({ cycle, kind: report.cycleKinds[i] }))
+    .filter(({ kind }) => kind !== "declared")
+    .slice(0, 20);
+  for (const { cycle, kind } of listed) lines.push(`  ${kind}: ${[...cycle, cycle[0]].join(" → ")}`);
+
+  lines.push(`status chains (an approved/accepted/active/final record resting on a draft/proposed one — its parent, its sole depends_on, or a proposed child): ${report.statusChains.length}`);
+  for (const { path, key, target, status, targetStatus } of report.statusChains.slice(0, 20)) {
+    lines.push(`  ${path} — ${key}: ${target} (${status} on ${targetStatus})`);
+  }
+
+  lines.push(`hub documents (most pointed at — in-degree over links and resolved relations): ${report.hubs.length}`);
+  const marked = new Set(report.loadBearing);
+  for (const { path, links } of report.hubs) {
+    lines.push(`  ${path} — ${links} links in${marked.has(path) ? " [load-bearing]" : ""}`);
+  }
+  lines.push(`load-bearing documents (marked load-bearing in the frontmatter): ${report.loadBearing.length}`);
+  for (const path of report.loadBearing.slice(0, 20)) lines.push(`  ${path}`);
+
+  lines.push(
+    `drafts older than ${report.staleDraftDays} days (status draft and the last change — git author date, or the edit time of an uncommitted change — more than ${report.staleDraftDays} days before today): ${report.staleDrafts.length}`,
+  );
+  for (const path of report.staleDrafts.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(`content changed after last-updated (the same change date is later than the frontmatter's last-updated): ${report.drifted.length}`);
+  for (const path of report.drifted.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(
+    report.freshness.source === "git"
+      ? `freshness (how the documents are dated): ${report.freshness.committed.length} by their last commit, ${report.freshness.edited.length} by an uncommitted change`
+      : `freshness (how the documents are dated): n/a — ${report.freshness.reason}; the file mtime is the checkout time on a fresh clone, so stale drafts and drift are not reported`,
+  );
+
+  lines.push(`documents without gist (no description, no summary, no prose paragraph): ${report.withoutGist.length}`);
+  for (const path of report.withoutGist.slice(0, 20)) lines.push(`  ${path}`);
+  lines.push(`documents without anchor (no ## or ### section): ${report.withoutAnchor.length}`);
+  for (const path of report.withoutAnchor.slice(0, 20)) lines.push(`  ${path}`);
+
+  return lines.join("\n");
+}
+
+function cmdAudit(projectDir, options = {}) {
+  const report = auditReport(projectDir);
+  if (options.json) {
+    out(`${JSON.stringify(report)}\n`);
+    return;
+  }
+  out(`${renderAudit(report)}\n`);
+}
+
+/** The index-vs-disk divergence on demand — what a Stop block would say, printed
+ *  without blocking. Answers "why does the gate complain" in one command. Two-stage
+ *  like the gate: a file whose mtime and size still match is trusted from the index,
+ *  only the suspects are re-read and hashed. */
+function cmdStatus(projectDir) {
+  const index = readIndex(projectDir);
+  if (!index) {
+    out("kb-index: no index — run build\n");
+    return;
+  }
+  const config = readConfig(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  // The comparison hides the excluded paths on both sides (build keeps their
+  // stub records) — an excluded edit never shows as changed, a stub never
+  // reads as missing; the header counts stay informational.
+  const { index: compared, corpus } = comparableState(index, files, config);
+  const byPath = new Map(compared.map((record) => [record.path, record]));
+  const disk = corpus.map((path) => {
+    const record = byPath.get(path);
+    if (
+      record &&
+      Number.isFinite(record.mtime) &&
+      record.mtime > 0 &&
+      record.mtime === mtimeOf(projectDir, path) &&
+      record.bytes === sizeOf(projectDir, path)
+    ) {
+      return { path, hash: record.hash }; // mtime+size match — trust the recorded hash
+    }
+    return { path, hash: computeHash(readDoc(projectDir, path)) };
+  });
+  const { changed, added, missing } = compareIndex(compared, disk);
+
+  const lines = [`kb-index: ${index.length} documents indexed, ${files.length} on disk`];
+  const section = (name, list) => {
+    lines.push(`${name}: ${list.length}`);
+    for (const path of list.slice(0, 20)) lines.push(`  ${path}`);
+  };
+  section("changed", changed);
+  section("added", added);
+  section("missing", missing);
+  lines.push(changed.length + added.length + missing.length === 0 ? "index is fresh" : "index is stale — run build");
+  out(`${lines.join("\n")}\n`);
+}
+
+function cmdClean(projectDir) {
+  rmSync(indexDir(projectDir), { recursive: true, force: true });
+  out("kb-index: .kbindex removed\n");
+}
+
+function main(argv) {
+  const args = parseArgs(argv);
+  if (args.error) {
+    note(`kb-index: ${args.error}\n`);
+    process.exit(2);
+  }
+  const command = args._[0];
+
+  if (args.help || !command) {
+    note(
+      [
+        "usage: kb.mjs build|search|map|digest|health|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
+        "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
+        "        map|digest|health|related|path|audit [--json]",
+        "  build              — rebuild the index, the sections and the maps, print the report",
+        "  search <query>     — find documents by their face, then by their body sections;",
+        "                       a word with a leading - must not appear; the filters narrow",
+        "                       the corpus before the search",
+        "  map <dir>          — print the map of a directory",
+        "  digest <path|id>   — the live verdict over one document's digest and its",
+        "                       body hash — the stamp to paste into digest-of",
+        "  health             — the knowledge contract over the digestRequired",
+        "                       namespaces: coverage, freshness, grounding",
+        "  related <path|id>  — the documents linked to and from one document",
+        "  path <a> <b>       — the shortest chain of documents between two documents",
+        "  status             — the index-vs-disk divergence, without the gate",
+        "  audit              — report on the quality of the data",
+        "  clean              — remove .kbindex",
+      ].join("\n") + "\n",
+    );
+    process.exit(command ? 0 : 2);
+  }
+
+  switch (command) {
+    case "build":
+      cmdBuild(args.project);
+      break;
+    case "status":
+      cmdStatus(args.project);
+      break;
+    case "search": {
+      const query = args._.slice(1).join(" ").trim();
+      if (!query) {
+        note("kb-index: search needs a query\n");
+        process.exit(2);
+      }
+      cmdSearch(args.project, query, args.limit, {
+        json: args.json,
+        face: args.face,
+        updatedSince: args.updatedSince,
+      });
+      break;
+    }
+    case "map": {
+      const dir = args._[1];
+      if (!dir) {
+        note("kb-index: map needs a directory\n");
+        process.exit(2);
+      }
+      cmdMap(args.project, dir, { json: args.json });
+      break;
+    }
+    case "digest": {
+      const target = args._[1];
+      if (!target) {
+        note("kb-index: digest needs a document path or an id\n");
+        process.exit(2);
+      }
+      cmdDigest(args.project, target, { json: args.json });
+      break;
+    }
+    case "health":
+      cmdHealth(args.project, { json: args.json });
+      break;
+    case "related": {
+      const target = args._[1];
+      if (!target) {
+        note("kb-index: related needs a document path or an id\n");
+        process.exit(2);
+      }
+      cmdRelated(args.project, target, { json: args.json });
+      break;
+    }
+    case "path": {
+      const [a, b] = args._.slice(1);
+      if (!a || !b) {
+        note("kb-index: path needs two documents (paths or ids)\n");
+        process.exit(2);
+      }
+      cmdPath(args.project, a, b, { json: args.json });
+      break;
+    }
+    case "audit":
+      cmdAudit(args.project, { json: args.json });
+      break;
+    case "clean":
+      cmdClean(args.project);
+      break;
+    default:
+      note(`kb-index: unknown command "${command}"\n`);
+      process.exit(2);
+  }
+}
+
+try {
+  main(process.argv.slice(2));
+} catch (error) {
+  note(`kb-index: ${error && error.message ? error.message : error}\n`);
+  process.exit(1);
+}

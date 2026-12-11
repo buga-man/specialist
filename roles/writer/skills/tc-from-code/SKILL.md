@@ -58,8 +58,8 @@ node "<test-design-skill-dir>/scripts/cases.mjs" check docs/tests/<cases>.md doc
 ```
 
 `<test-design-skill-dir>` is the test-design skill's directory in the installed
-plugin; the script is that skill's black box — run the documented command, never
-re-implement its checks.
+plugin; the script is that skill's own file and ships with it — run the
+documented command, never re-implement its checks.
 
 ## Boundaries
 

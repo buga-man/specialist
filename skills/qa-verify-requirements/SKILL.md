@@ -1,6 +1,6 @@
 ---
 name: qa-verify-requirements
-description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-tc, criterion verdicts on an implementation are spec-review, live-stand acceptance is stand-acceptance.
+description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-tc, criterion verdicts on an implementation are spec-review, live-stand acceptance is stand-acceptance. Attacking a draft spec for holes before planning is test-analysis — this skill verifies an incoming requirements package against its own wording.
 ---
 
 # Requirements verification
@@ -90,8 +90,8 @@ requirements without an explicit request; at most — a proposed diff in the cha
 
 ## 6. The exit
 
-The report carries the report core (the report contract v2,
-`references/report-contract.md`) — the same skeleton as
+The report carries the report core — the report contract v2
+(`code-review`, `references/report-contract.md`) — the same skeleton as
 `qa-review-tc`, the object is the requirements package.
 
 Report core: Summary / Findings / Verdict / Next actions.

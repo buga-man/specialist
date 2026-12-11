@@ -33,12 +33,16 @@
  * retry, never a loop (omp's own continuation cap is 8, far above this fuse).
  * pi's agent_settled carries no such flag, so the pi wiring keeps its own latch —
  * the settle right after a forced continuation is skipped, and an aborted run
- * (`aborted` on the event) is never continued. Neither wiring can loop.
+ * (`aborted` on the event) is never continued. Neither wiring can loop. The
+ * transitions themselves are pure and shared — settle-core.mjs; the adapter keeps
+ * only the state (the chain's block count, the latch).
  *
- * Host detection: omp marks its ExtensionAPI with members pi does not carry
- * (registerLinkScheme and friends — any one hit decides). A future pi that grows
- * such a member would take the omp wiring and go inert there — fail-safe silence,
- * the gate's standing rule; the same happens on an omp that drops them all.
+ * Host detection: omp marks its ExtensionAPI with members pi does not carry, and
+ * the probe set and the verdict live in one place — host-core.mjs (isOmpHost), so
+ * the two gate extensions can never disagree about the host. A future pi that
+ * grows such a member would take the omp wiring and go inert there — fail-safe
+ * silence, the gate's standing rule; the same happens on an omp that drops them
+ * all.
  *
  * Project dir: the resolveProjectDir chain without the host env variable — the git
  * root of the session cwd, else the cwd (a session opened in a subdirectory still
@@ -50,6 +54,14 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { KB_CLI } from "../hooks/lib/hook-kit.mjs";
 import { digestStaleness, gateMessage, indexStaleness } from "../hooks/lib/kb-gate-core.mjs";
+import { isOmpHost } from "../hooks/lib/host-core.mjs";
+import {
+  SETTLE_BUDGET,
+  ompSettleGate,
+  ompSettleVerdict,
+  piSettleGate,
+  piSettleVerdict,
+} from "../hooks/lib/settle-core.mjs";
 import { selectPaths } from "../skills/kb-index/scripts/lib/kb-core.mjs";
 import { gitRoot, listMarkdownFiles, readConfig, readIndex } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
 
@@ -57,23 +69,6 @@ import { gitRoot, listMarkdownFiles, readConfig, readIndex } from "../skills/kb-
 function resolveProjectDir(cwd: string): string {
   return gitRoot(cwd) || cwd;
 }
-
-/** The members omp adds to its ExtensionAPI and pi does not carry — the probe set
- *  for the host fork below (any one hit marks the host as omp). */
-const OMP_ONLY_MEMBERS = [
-  "registerLinkScheme",
-  "registerTodoBackend",
-  "registerComposerShape",
-  "registerFileWriteFallback",
-  "registerTranscriptPresenter",
-] as const;
-
-/** The omp settle budget: consecutive blocks per continuation chain (the first
- *  refusal plus one retry). A clean settle or an abort resets the chain; after the
- *  budget the gate goes silent — bounded, never a loop. The one retry covers the
- *  digest refresh and the rebuild together: the Stop block names both in one
- *  message, so a single continuation can finish both. */
-const SETTLE_BUDGET = 2;
 
 /** The gate verdict — the stale index and the digests below the contract in one
  *  block — or null when both pass (or there is no index): the same text on every
@@ -87,10 +82,16 @@ function gateBlock(projectDir: string): string | null {
   return gateMessage({ staleness, digests }, KB_CLI, projectDir);
 }
 
+/** The gate. The host fork and the settle transitions are shared, not local:
+ *  isOmpHost (host-core.mjs) is the one probe set and the one verdict, and the omp
+ *  and pi settle transitions live in settle-core.mjs — SETTLE_BUDGET (consecutive
+ *  blocks per continuation chain: the first refusal plus one retry) among them. A
+ *  clean settle or an abort resets the chain; after the budget the gate goes
+ *  silent — bounded, never a loop. The one retry covers the digest refresh and
+ *  the rebuild together: the Stop block names both in one message, so a single
+ *  continuation can finish both. */
 export default function (pi: ExtensionAPI) {
-  const isOmp = OMP_ONLY_MEMBERS.some(
-    (member) => typeof (pi as unknown as Record<string, unknown>)[member] === "function",
-  );
+  const isOmp = isOmpHost(pi);
 
   if (isOmp) {
     // omp: the blocking stop hook. Typed locally — this repository deliberately does
@@ -111,18 +112,21 @@ export default function (pi: ExtensionAPI) {
         // The host's fuse and abort: stop_hook_active is true exactly on the settle
         // that follows a hook-forced continuation; an aborted settle is never gated
         // and ends the chain, a fresh settle (the flag false) starts a new one.
-        if (event.signal.aborted) {
-          chainBlocks = 0;
-          return;
-        }
-        if (!event.stop_hook_active) chainBlocks = 0;
-        else if (chainBlocks >= SETTLE_BUDGET) return; // budget spent — silence
+        const gate = ompSettleGate({
+          aborted: event.signal.aborted,
+          stopHookActive: event.stop_hook_active,
+          chainBlocks,
+          budget: SETTLE_BUDGET,
+        });
+        chainBlocks = gate.chainBlocks;
+        if (!gate.mayBlock) return; // aborted, or the budget is spent — silence
 
         const projectDir = resolveProjectDir(ctx.cwd);
         const message = gateBlock(projectDir);
-        if (!message) return;
-        chainBlocks++;
-        return { decision: "block", reason: message };
+        const verdict = ompSettleVerdict({ chainBlocks, message });
+        chainBlocks = verdict.chainBlocks;
+        if (verdict.action === "silent") return; // nothing to say — spend no block
+        return { decision: "block", reason: verdict.reason };
       } catch {
         /* fail-safe: never block on gate errors */
       }
@@ -135,23 +139,26 @@ export default function (pi: ExtensionAPI) {
   let continuing = false; // the settle right after a forced continuation is skipped
   pi.on("agent_settled", async (event, ctx) => {
     try {
-      const skip = continuing || event.aborted === true;
-      continuing = false;
-      if (skip) return;
+      // The latch: the settle right after a forced continuation is skipped, an
+      // aborted run is never continued — either way the latch is cleared.
+      const gate = piSettleGate({ continuing, aborted: event.aborted === true });
+      continuing = gate.continuing;
+      if (!gate.mayContinue) return;
 
       const projectDir = resolveProjectDir(ctx.cwd);
       const message = gateBlock(projectDir);
-      if (!message) return;
+      const verdict = piSettleVerdict({ message });
+      if (verdict.action === "silent") return; // nothing to say — the latch stays clear
 
       await pi.sendMessage(
         {
           customType: "kb-gate",
-          content: message,
+          content: verdict.reason,
           display: true,
         },
         { deliverAs: "followUp", triggerTurn: true },
       );
-      continuing = true; // one forced continuation per settle — never a loop
+      continuing = verdict.continuing; // one forced continuation per settle — never a loop
     } catch {
       /* fail-safe: never block on hook errors */
     }

@@ -1,6 +1,6 @@
 ---
 name: tech-writer
-description: Keep documentation in sync with code and build the end-user manual. Two modes, usually run together after a merge or before a release. Spec audit — use when the user asks to check spec consistency, sync specs with code, or find undocumented changes — compares specs against the code since the last audit and proposes amendments; the user approves, nothing is applied silently. User manual — use when the user asks to build or update a user guide — turns approved business specs into a standalone HTML + PDF with screenshots taken from the live stand. Documentation-side counterpart of spec-review — it reports and proposes; it does not fix code and does not review acceptance.
+description: Keep documentation in sync with code and build the end-user manual. Two modes, usually run together after a merge or before a release. Spec audit — use when the user asks to check spec consistency, sync specs with code, or find undocumented changes — compares specs against the code since the last audit and proposes amendments; the user approves, nothing is applied silently. User manual — use when the user asks to build or update a user guide — turns approved business specs into a standalone HTML + PDF with screenshots taken from the live stand. Documentation-side counterpart of spec-review — it reports and proposes; it does not fix code and does not review acceptance. A corpus-wide sweep for contradictions and noise is docs-sanity — tech-writer keeps one feature's chain truthful and builds the manual.
 ---
 
 # Tech writer
@@ -180,9 +180,10 @@ node <skill-dir>/scripts/build-manual.mjs docs/manual --no-pdf   # html only
 
 - The HTML is standalone — CSS and images inlined, one file, opens anywhere, can be
   emailed as is. The PDF is printed by headless Chrome/Edge (auto-detected, override
-  with `MANUAL_BROWSER`). Exit code 2 means the HTML is built but the PDF was skipped
-  (no browser found); exit code 3 means the browser was found but the PDF was not
-  created. Report both, do not hide them.
+  with `MANUAL_BROWSER`). Exit code 1 means the PDF was not produced — no browser
+  found, or the browser printed nothing; the HTML may still be built. Exit code 2
+  means a usage error: the manual directory or `manual.md` is missing. Report
+  both, do not hide them.
 - Verify the result before handing over: cover, TOC links, images, page breaks. Broken
   build output is not a deliverable.
 - Known limit: the PDF TOC has no page numbers (Chrome print); the HTML TOC carries links.

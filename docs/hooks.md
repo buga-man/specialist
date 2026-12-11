@@ -28,15 +28,17 @@ protocol, the Codex hook (the same stdin; JSON output where Codex differs —
 | `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session |
 | `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation |
 | `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) |
+| `product-gate` | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ settle-time advisory (`agent_settled` → a follow-up, no continuation turn) | — (no turn-end interception point) |
 | `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) |
 
 oh-my-pi (omp, a pi fork) runs the same `extensions/*.ts` — every row above reads as the
-pi column there too, except `kb-gate`: omp has no `agent_settled`, so the same block
-goes through omp's blocking `session_stop` stop hook, with a settle budget — up to two
-consecutive blocks per continuation chain (the first refusal plus one retry for the
-index rebuild; a clean settle or an abort resets the chain). The `omp` key in
-package.json (the legacy `pi` key alongside it) registers the extensions, and only it
-also registers the omp-only slash commands (`omp/commands/`).
+pi column there too, except `kb-gate` and `product-gate`: omp has no `agent_settled`, so
+the kb-gate block goes through omp's blocking `session_stop` stop hook, with a settle
+budget — up to two consecutive blocks per continuation chain (the first refusal plus one
+retry for the index rebuild; a clean settle or an abort resets the chain) — while the
+product-gate advisory goes to omp's console at the same boundary (it never blocks on any
+host). The `omp` key in package.json (the legacy `pi` key alongside it) registers the
+extensions, and only it also registers the omp-only slash commands (`omp/commands/`).
 
 The ZCode column mirrors Claude Code on purpose: ZCode speaks the same hook protocol
 (the same events, the same `startup/resume/clear/compact` matchers, `${CLAUDE_PLUGIN_ROOT}`,
@@ -60,7 +62,9 @@ documented boundary, not a silent gap.
 ## Overview
 
 The overview maps the Claude Code and pi wiring; the Host support table above covers all
-six hosts (oh-my-pi counts through the pi column — the note under the table).
+six hosts (oh-my-pi counts through the pi column — the note under the table). Every hook
+the plugin registers appears in both tables; a host with no interception point for a hook
+is marked `—` rather than dropped.
 
 | Hook | Claude Code | pi | What it does | Dependency | Project config |
 |---|---|---|---|---|---|
@@ -77,6 +81,7 @@ six hosts (oh-my-pi counts through the pi column — the note under the table).
 | `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; a git repository with no `.spec-gate` gets the bootstrap advisory; names the open plan's cited documents below the digest contract | Node | — |
 | `codestyle-reminder` | SessionStart (startup/resume/clear/compact) | `session_start` | reminds about a stale CODESTYLE.md | Node, git | — |
 | `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk, or a digest of a `digestRequired` namespace sits below the contract — one block: refresh each digest, then rebuild | Node | — |
+| `product-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` console line | the product layer's member stamp updates silently; a manifest drift or a missing member index advises once — never blocks | Node | — |
 
 All hooks are **fail-safe**: a hook failure, garbage in the config, a missing dependency →
 the work is skipped, not blocked. Messages are in English (the model's language); plan and

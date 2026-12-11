@@ -11,8 +11,10 @@
  * Result:    <out>/manual.html — self-contained HTML (CSS and images inline, a cover, a TOC);
  *            <out>/manual.pdf  — the HTML printed by a headless browser (Chrome/Edge).
  *
- * Exit codes: 0 — html and pdf built; 2 — html built, pdf skipped (no browser found);
- *             3 — html built, pdf printing failed; 1 — build error.
+ * Exit codes: 0 — the manual is built (html, plus the pdf when a browser was
+ *             available; --no-pdf skips it); 2 — usage error (no manual directory, or the
+ *             manual source is not there); 1 — runtime error (the pdf was not produced —
+ *             no browser found, or the browser ran and failed).
  * Dependencies: only Node (no npm packages); for PDF — Chrome or Edge, the path can be
  *             set via the MANUAL_BROWSER variable.
  */
@@ -21,6 +23,16 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import process from "node:process";
+
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
 
 // ---------- CLI ----------
 
@@ -316,16 +328,20 @@ function fileUrl(p) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help || !args._.length) {
-    console.log("Usage: node build-manual.mjs <manual-dir> [--out <dir>] [--title <title>] [--no-pdf]");
-    process.exit(args.help ? 0 : 1);
+  if (args.help) {
+    out("Usage: node build-manual.mjs <manual-dir> [--out <dir>] [--title <title>] [--no-pdf]\n");
+    process.exit(0);
+  }
+  if (!args._.length) {
+    note("Usage: node build-manual.mjs <manual-dir> [--out <dir>] [--title <title>] [--no-pdf]\n");
+    process.exit(2);
   }
 
   const manualDir = resolve(args._[0]);
   const source = join(manualDir, "manual.md");
   if (!existsSync(source)) {
-    console.error(`Error: ${source} not found (the manual source is manual.md inside the manual directory)`);
-    process.exit(1);
+    note(`Error: ${source} not found (the manual source is manual.md inside the manual directory)\n`);
+    process.exit(2);
   }
 
   const { meta, body } = parseFrontMatter(readFileSync(source, "utf8"));
@@ -339,7 +355,7 @@ function main() {
   const { html, missing } = buildHtml(body, { title, version, date, dir: manualDir });
   const htmlPath = join(outDir, "manual.html");
   writeFileSync(htmlPath, html);
-  console.log(`OK       html → ${htmlPath}`);
+  out(`OK       html → ${htmlPath}\n`);
 
   // Missing images are already visible as placeholders in the HTML; repeat them to the console.
   const warnings = missing.map((src) => `missing image file: ${src}`);
@@ -348,8 +364,8 @@ function main() {
 
   const browser = findBrowser();
   if (!browser) {
-    console.warn(`WARN     no browser found (Chrome/Edge; set MANUAL_BROWSER=<path>) — PDF skipped`);
-    process.exit(2);
+    note(`WARN     no browser found (Chrome/Edge; set MANUAL_BROWSER=<path>) — PDF skipped\n`);
+    process.exit(1);
   }
   const pdfPath = join(outDir, "manual.pdf");
   const res = spawnSync(browser, [
@@ -359,14 +375,14 @@ function main() {
   ], { encoding: "utf8", timeout: 120000 });
 
   if (res.error || !existsSync(pdfPath)) {
-    console.error(`PDF printing error (${basename(browser)}): ${res.error?.message || res.stderr?.slice(0, 400) || "file not created"}`);
-    process.exit(3); // distinct from 2 = no browser found: here a browser ran and failed
+    note(`PDF printing error (${basename(browser)}): ${res.error?.message || res.stderr?.slice(0, 400) || "file not created"}\n`);
+    process.exit(1);
   }
-  console.log(`OK       pdf  → ${pdfPath} (via ${basename(browser)})`);
+  out(`OK       pdf  → ${pdfPath} (via ${basename(browser)})\n`);
 
   if (warnings.length) {
-    console.warn("Warnings:");
-    for (const w of warnings) console.warn(`  - ${w}`);
+    note("Warnings:\n");
+    for (const w of warnings) note(`  - ${w}\n`);
   }
 }
 

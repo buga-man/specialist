@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-two does
+# Skills: what each of the sixty-four does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -50,20 +50,23 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. `dispatch`, `scouts`,
-`bootstrap`, and `retro` ride in every plugin — the router classifies a task by role
-before any work starts, the protocol governs every fan-out, the primer sets a repository
-up, the retro improves the environment after real work; `role-analyst` / `role-architect` /
-`role-dev` / `role-writer` / `role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
+install a role and the session carries only that role's skills. Eight skills ride in
+every plugin: `dispatch` (the router that classifies a task by role before any work
+starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
+governs every fan-out), `retro` (the retrospective that improves the environment after
+real work), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
+commit discipline), `kb-index` (the documentation map), and `test-design` (the cases
+artifact). `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are
+the roles' entry skills. Roles are switched only with the user's explicit
 consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to a business spec and its as-is picture | brainstorm, system-analysis, kb-index, `role-analyst` |
+| `specialist-analyst` | a raw task to a business spec and its as-is picture | brainstorm, system-analysis, product-index, `role-analyst` |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tc-from-code, tech-writer, docs-sanity, trace-audit, `role-writer` |
-| `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
+| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 25 qa-* skills (qa-analyze-test-run, qa-test-run-triage, qa-fail-cluster, qa-failure-triage, qa-requirement-questions, qa-review-tc, qa-pytest-writer, qa-playwright-py-writer, qa-nfr-test-writer, qa-visual-regression-writer, qa-manual-test-designer, qa-testcase-from-ui, qa-browser-data-collector, qa-data-factory, qa-diagram-generator, qa-flaky-detector, qa-test-healer, qa-test-reviewer, qa-plan-creator, qa-environment-checker, qa-bug-ticket-creator, qa-changelog-analyzer, qa-nfr-analyst, qa-verify-requirements, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The role plugins are generated from the roles map (`scripts/roles.mjs`) — one source of
@@ -982,7 +985,8 @@ happen the same way again.
 
 The analyst's entry skill: mission (understanding, written down — a business spec a
 business person can verify), the working cycle (brainstorm for the spec,
-system-analysis for the as-is picture, kb-index to navigate), and the role's principles — no code and no
+system-analysis for the as-is picture, kb-index to navigate, product-index to federate
+across the product's repositories), and the role's principles — no code and no
 implementation or architecture decisions (system truth is the architect role's), at
 most 10 questions before the spec, every criterion EARS-shaped with its `Verify:` and
 `Must-not:`. Out of role: system specs and decomposition (architect), writing/fixing

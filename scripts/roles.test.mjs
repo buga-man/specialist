@@ -6,10 +6,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  isCliInvocation,
   knownSkills,
   pluginSkills,
   ROLE_MAP,
@@ -113,4 +115,45 @@ test("rolePluginManifests: specialist-<role>, the version, skills path; the two 
     assert.deepEqual(m.codex, m.claude);
   }
   assert.equal(rolePluginManifests("nope", "1.0.0"), null);
+});
+
+test("isCliInvocation: the entry point is recognized by identity, not by spelling", () => {
+  const moduleUrl = pathToFileURL(join(REPO_ROOT, "scripts", "roles.mjs")).href;
+  assert.equal(isCliInvocation(join(REPO_ROOT, "scripts", "roles.mjs"), moduleUrl, "win32"), true);
+  assert.equal(isCliInvocation(join(REPO_ROOT, "scripts", "other.mjs"), moduleUrl, "win32"), false);
+  assert.equal(isCliInvocation(null, moduleUrl, "win32"), false);
+  assert.equal(isCliInvocation("", moduleUrl, "win32"), false);
+});
+
+test("isCliInvocation: the casing difference is absorbed on Windows only", () => {
+  const moduleUrl = pathToFileURL(join(REPO_ROOT, "scripts", "roles.mjs")).href;
+  const shouted = join(REPO_ROOT, "SCRIPTS", "roles.mjs");
+  assert.equal(isCliInvocation(shouted, moduleUrl, "win32"), true);
+  assert.equal(isCliInvocation(shouted, moduleUrl, "linux"), false);
+});
+
+test("isCliInvocation: the CLI lists the role when the path is spelled in another case", () => {
+  if (process.platform !== "win32") return; // the casing difference is a Windows fact
+  const out = execFileSync(process.execPath, [join(REPO_ROOT, "SCRIPTS", "roles.mjs"), "qa"], {
+    encoding: "utf8",
+  });
+  assert.equal(out.trim().split("\n").length, pluginSkills("qa").length);
+});
+
+test("the map: kb-index and test-design are shared — the CLIs the roles call", () => {
+  assert.equal(roleOf("kb-index"), "shared");
+  assert.equal(roleOf("test-design"), "shared");
+  for (const role of roleNames()) {
+    assert.ok(pluginSkills(role).includes("kb-index"), `${role} ships kb-index`);
+    assert.ok(pluginSkills(role).includes("test-design"), `${role} ships test-design`);
+  }
+});
+
+test("the map: the role lists hold the expected counts", () => {
+  assert.equal(ROLE_MAP.roles.analyst.length, 4);
+  assert.equal(ROLE_MAP.roles.architect.length, 6);
+  assert.equal(ROLE_MAP.roles.dev.length, 8);
+  assert.equal(ROLE_MAP.roles.writer.length, 6);
+  assert.equal(ROLE_MAP.roles.qa.length, 32);
+  assert.equal(ROLE_MAP.shared.length, 8);
 });

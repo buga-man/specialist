@@ -16,8 +16,9 @@ Create structured bug reports from test failures, manual findings, or defect des
 ## Bug Report Template
 
 The ticket is a Record-class document in the report contract v2
-(`references/report-contract.md`): identity (the meta block) → Summary (the
-first line of the description) → body → status (the tracker lifecycle).
+(`code-review`, `references/report-contract.md`): identity (the meta block) →
+Summary (the first line of the description) → body → status (the tracker
+lifecycle).
 
 Every bug report includes:
 

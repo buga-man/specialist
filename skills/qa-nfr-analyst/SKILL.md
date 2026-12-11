@@ -11,9 +11,9 @@ stakeholder expectations into testable NFR criteria — each carrying four field
 `spec-review`'s; "fast" and "reliable" are wishes, not criteria).
 
 The NFR spec is a Spec-class document in the report contract v2
-(`references/report-contract.md`): its canonical sections stay as written and
-map onto the skeleton slots — the first section is the Summary slot, the
-lifecycle status lives in the identity, the amendments are the memory tail.
+(`code-review`, `references/report-contract.md`): its canonical sections stay as
+written and map onto the skeleton slots — the first section is the Summary slot,
+the lifecycle status lives in the identity, the amendments are the memory tail.
 
 ## The project's requirements
 

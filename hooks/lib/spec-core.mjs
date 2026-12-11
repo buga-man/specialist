@@ -9,7 +9,8 @@
  *     are progress notes and never close a task.
  *   - A task's editable files are the backticked paths on its "- Files:" line and the
  *     line's continuation (a wrapped Files list is one scope line); glob patterns
- *     (e.g. "*.css" under a tree) are honored.
+ *     (e.g. "*.css" under a tree) are honored; the marker may carry markdown
+ *     emphasis ("- **Files:**" is the same marker as "- Files:").
  *   - Edits to files outside the open tasks' file lists are a scope violation.
  *   - The markers are bilingual — English and the Russian spellings the repo's plan
  *     rules (rules/specialist-plan-discipline.md) standardize alongside them: a task
@@ -24,7 +25,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 
 /** Config file `.spec-gate` in the project root. Two formats:
  *   - legacy — one bare word, the mode: "hard" forces the pipeline even without a plan,
@@ -82,6 +83,15 @@ export function readMode(projectDir) {
 const TASK_HEADING_RE = /^#{2,4}\s+(?:task\b|задач[а-яё]*(?![\p{L}]))/iu;
 const DONE_MARKER_RE = /^(?:done\s*[:—]|сделан[а-яё]*\s*[:—]|готов[а-яё]*\s*[:—])/iu;
 const FILES_MARKER_RE = /^(?:files\s*:|файл[а-яё]*\s*:)/iu;
+
+/** Markdown emphasis must not hide the scope marker: "- **Files:**", "- *Files:*",
+ *  "- __Files:__" and "- **Files**:" all say "- Files:". The emphasis delimiters are
+ *  dropped from the bullet before the marker test — a decoration may wrap the word,
+ *  the colon, or both. Without this a decorated marker parses as "no Files line at
+ *  all" and the gate falls open for every file (the silent pass-through §9 forbids). */
+function undecorateBullet(s) {
+  return s.replace(/[*_~]/g, "");
+}
 
 /** Files the agent may always touch: documentation, specs, plans. The .spec-gate mode
  *  file is deliberately not exempt — with an open plan, changing the gate mode requires
@@ -165,19 +175,26 @@ function committedText(projectDir, rel) {
   }
 }
 
+/** The target's path relative to the project dir, normalized: a relative path is
+ *  resolved against the project dir first, so "src/../../etc/x.ts" becomes
+ *  "../etc/x.ts" — the same answer its absolute spelling gives (the two spellings of
+ *  one file must agree). Unresolvable → null (the fail-safe: no restriction). */
+function projectRelative(projectDir, filePath) {
+  try {
+    const abs = isAbsolute(filePath) ? filePath : resolve(projectDir, filePath);
+    return relative(projectDir, abs).replace(/\\/g, "/");
+  } catch {
+    return null;
+  }
+}
+
 /** A whole-file Write of a plan whose content carries `status: approved` while the
  *  committed version does not (or does not exist) — the flip an Edit's old/new delta
  *  would have shown, taken through the Write route no delta covers. No projectDir or
  *  silent git → no flip claimed (fail-safe: the note is advisory, silence is safe). */
 function writesApprovalFlip(path, content, projectDir) {
   if (!projectDir || !planIsApproved(content)) return false;
-  let rel;
-  try {
-    rel = isAbsolute(path) ? relative(projectDir, path) : path;
-  } catch {
-    return false;
-  }
-  rel = rel.replace(/\\/g, "/");
+  const rel = projectRelative(projectDir, path);
   if (!rel || rel.startsWith("..") || isAbsolute(rel)) return false; // outside the project — not this gate's plan
   const committed = committedText(projectDir, rel);
   return committed === null || !planIsApproved(committed);
@@ -211,30 +228,37 @@ export function scopeChangeNotes(toolInput, projectDir) {
   const norm = (p) => String(p).replace(/^@/, "").replace(/\\/g, "/");
 
   const targets = editedFilePaths(toolInput, 5);
-  const deltas = [];
-  const push = (v) => {
-    if (typeof v === "string" && v) deltas.push(v);
+  // An edit payload comes in two shapes. A raw payload (Claude Code's
+  // old_string/new_string) carries the text of the change — every line of it is
+  // changed content. A patch payload carries diff markers: a changed line starts with
+  // "+" or "-", a context line (the line the patch leaves alone) starts with a space.
+  // Only changed lines may trigger a note — a context line that merely CONTAINS a
+  // "- Files:" line is no scope change.
+  const deltas = []; // the changed lines of every delta
+  const push = (text, diff) => {
+    if (typeof text !== "string" || !text) return;
+    for (const line of text.split(/\r?\n/)) {
+      if (!diff) deltas.push(line);
+      else if (line.startsWith("+") || line.startsWith("-")) deltas.push(line.slice(1));
+    }
   };
-  push(toolInput.old_string ?? toolInput.oldText);
-  push(toolInput.new_string ?? toolInput.newText);
-  push(toolInput.input ?? toolInput.patch ?? toolInput.patch_text ?? toolInput.patchText); // apply_patch text
+  push(toolInput.old_string ?? toolInput.oldText, false);
+  push(toolInput.new_string ?? toolInput.newText, false);
+  push(toolInput.input ?? toolInput.patch ?? toolInput.patch_text ?? toolInput.patchText, true); // apply_patch text
   if (Array.isArray(toolInput.edits)) {
     for (const e of toolInput.edits) {
       if (!e || typeof e !== "object") continue;
-      push(e.old_string ?? e.oldText);
-      push(e.new_string ?? e.newText);
+      push(e.old_string ?? e.oldText, false);
+      push(e.new_string ?? e.newText, false);
     }
   }
-  // A patch line carries a +/- marker before the content ("- Files:" becomes "-- Files:");
-  // one leading marker is stripped before the test, so context lines (a leading space) do
-  // not count — only the lines the edit actually changes. Bilingual, like the plan
-  // parser: a Russian plan's "- Файлы:" scope line is the same boundary.
+  // A patch line carries the marker before the content ("- Files:" is "-- Files:"),
+  // so the stripped line is the changed content. Bilingual, like the plan parser: a
+  // Russian plan's "- Файлы:" scope line is the same boundary.
   const scopeLine = (s) => /^\s*[-*+]\s*(?:files?\s*:|файл[а-яё]*\s*:)/i.test(s);
-  const filesLine = (s) => scopeLine(s) || scopeLine(s.replace(/^[+-]/, ""));
-  const touchesFilesLine = deltas.some((d) => d.split(/\r?\n/).some(filesLine));
-  const statusLine = (s) =>
-    /^\s*status\s*:/i.test(s) || /^\s*[-+]\s*status\s*:/i.test(s.replace(/^[+-]/, ""));
-  const touchesStatusLine = deltas.some((d) => d.split(/\r?\n/).some(statusLine));
+  const statusLine = (s) => /^\s*(?:[-+]\s*)?status\s*:/i.test(s);
+  const touchesFilesLine = deltas.some(scopeLine);
+  const touchesStatusLine = deltas.some(statusLine);
 
   for (const target of targets) {
     const p = norm(target);
@@ -382,7 +406,7 @@ export function activePlanInfo(projectDir) {
         taskOpen = false; // files of a closed task are no longer editable
         continue;
       }
-      if (FILES_MARKER_RE.test(bullet)) {
+      if (FILES_MARKER_RE.test(undecorateBullet(bullet))) {
         taskHasFilesLine = true;
         filesTail = true;
         collectFilesPaths(line);
@@ -443,13 +467,9 @@ function pathMatches(target, listed) {
  */
 export function decide({ projectDir, filePath, mode }) {
   if (mode === "off") return { action: "allow" };
-  let rel;
-  try {
-    rel = isAbsolute(filePath) ? relative(projectDir, filePath) : filePath;
-  } catch {
-    return { action: "allow" };
-  }
-  const relNorm = rel.replace(/\\/g, "/");
+  // The path is normalized against the project dir: a relative path that walks out
+  // resolves to the same place as its absolute spelling — both are "outside".
+  const relNorm = projectRelative(projectDir, filePath);
   if (!relNorm || relNorm.startsWith("..") || isAbsolute(relNorm)) return { action: "allow" }; // outside the project — not our concern
   if (isAlwaysAllowed(relNorm)) return { action: "allow" };
 

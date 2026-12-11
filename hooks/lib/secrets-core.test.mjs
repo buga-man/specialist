@@ -227,13 +227,13 @@ test("checkGitCommand: commit -a scans the whole delta diff; push without upstre
   assert.equal(r, null);
 });
 
-test("checkGitCommand: push without upstream falls back to the unpushed commits of the remote", async () => {
+test("checkGitCommand: a push without a named ref falls back to the unpushed commits of the remote", async () => {
   const dir = project({});
   const calls = [];
   const logDiff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
   const r = await checkGitCommand({
     projectDir: dir,
-    command: "git push -u origin feature/x",
+    command: "git push -u origin",
     run: async (cmd, args) => {
       calls.push([cmd, args]);
       if (args[0] === "diff") return { code: 128, stdout: "", stderr: "no upstream configured" };
@@ -242,7 +242,102 @@ test("checkGitCommand: push without upstream falls back to the unpushed commits 
   });
   assert.ok(r && r.reason.includes("outgoing commits"), "the first push of a branch is scanned too");
   assert.ok(r.reason.includes("AWS access key ID"));
+  assert.deepEqual(calls[0], ["git", ["diff", "@{upstream}..HEAD", "-U0"]]);
   assert.deepEqual(calls[1], ["git", ["log", "--format=", "-p", "-U0", "HEAD", "--not", "--remotes=origin"]]);
+});
+
+test("checkGitCommand: a push of a named ref scans that ref's unpublished commits", async () => {
+  const dir = project({});
+  const calls = [];
+  const logDiff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push -u origin feature/x",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: logDiff, stderr: "" };
+    },
+  });
+  assert.ok(r && r.reason.includes("outgoing commits"), "the published branch is scanned too");
+  assert.ok(r.reason.includes("AWS access key ID"));
+  // the source the push names is the range that gets scanned — not the current branch
+  assert.deepEqual(calls[0], ["git", ["log", "--format=", "-p", "-U0", "feature/x", "--not", "--remotes=origin"]]);
+  assert.equal(calls.length, 1, "a named ref needs no upstream diff");
+});
+
+test("regression: a secret on the branch a push publishes blocks the push", async () => {
+  const dir = project({});
+  const calls = [];
+  const logDiff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push origin feature",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: logDiff, stderr: "" };
+    },
+  });
+  assert.ok(r && r.reason.includes("AWS access key ID"), "the published branch is checked");
+  assert.deepEqual(calls[0], ["git", ["log", "--format=", "-p", "-U0", "feature", "--not", "--remotes=origin"]]);
+});
+
+test("regression: a push of a refspec to another branch scans the named source", async () => {
+  const dir = project({});
+  const calls = [];
+  const logDiff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push --force origin HEAD:refs/heads/other",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: logDiff, stderr: "" };
+    },
+  });
+  assert.ok(r && r.reason.includes("AWS access key ID"));
+  assert.deepEqual(calls[0], ["git", ["log", "--format=", "-p", "-U0", "HEAD", "--not", "--remotes=origin"]]);
+});
+
+test("regression: git push --all scans every local ref of the pushed remote", async () => {
+  const dir = project({});
+  const calls = [];
+  const logDiff = `diff --git a/src/c.py b/src/c.py\n@@ -1,0 +2,1 @@\n+KEY = "${AWS}"`;
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push --all upstream",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: logDiff, stderr: "" };
+    },
+  });
+  assert.ok(r && r.reason.includes("AWS access key ID"));
+  assert.deepEqual(calls[0], ["git", ["log", "--format=", "-p", "-U0", "--all", "--not", "--remotes=upstream"]]);
+});
+
+test("regression: a push that only deletes a ref publishes nothing and is not scanned", async () => {
+  const dir = project({});
+  const calls = [];
+  const r = await checkGitCommand({
+    projectDir: dir,
+    command: "git push origin :refs/heads/gone",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: `+KEY = "${AWS}"`, stderr: "" };
+    },
+  });
+  assert.equal(r, null);
+  assert.equal(calls.length, 0, "a deletion publishes nothing — nothing to scan");
+  // the flag form of a deletion publishes nothing either
+  calls.length = 0;
+  const deleted = await checkGitCommand({
+    projectDir: dir,
+    command: "git push origin --delete feature",
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      return { code: 0, stdout: `+KEY = "${AWS}"`, stderr: "" };
+    },
+  });
+  assert.equal(deleted, null);
+  assert.equal(calls.length, 0, "--delete publishes nothing — nothing to scan");
 });
 
 test("checkGitCommand: push -n (a short dry-run cluster) is a rehearsal too — not scanned", async () => {
@@ -346,6 +441,30 @@ test("regression: git add . / -A / -am reach sensitive files through the index",
   assert.ok(r2 && r2.reason.includes(".env"), "git add -A must surface .env");
 });
 
+test("regression: the tracked-only add forms do not block on an untracked .env", async () => {
+  const dir = project({});
+  const calls = [];
+  // git itself hides the untracked file from a tracked-only listing — the mock follows
+  // the flag, so a query that still asked for the untracked files would see the .env.
+  const statusRun = async (cmd, args) => {
+    calls.push(args);
+    if (args[0] !== "status") return { code: 0, stdout: "", stderr: "" };
+    const tracked = args.includes("--untracked-files=no");
+    return { code: 0, stdout: tracked ? " M src/x.ts\n" : "?? .env\n M src/x.ts\n", stderr: "" };
+  };
+  for (const command of ["git add -p", "git add -u", "git add --update", "git add -i", "git add -up"]) {
+    calls.length = 0;
+    const r = await checkGitCommand({ projectDir: dir, command, run: statusRun });
+    assert.equal(r, null, `${command} must not be blocked by a file it cannot stage`);
+    assert.deepEqual(calls[0], ["status", "--porcelain", "--untracked-files=no"], command);
+  }
+  // the mass forms still catch the untracked .env
+  calls.length = 0;
+  const blocked = await checkGitCommand({ projectDir: dir, command: "git add .", run: statusRun });
+  assert.ok(blocked && blocked.reason.includes(".env"), "git add . must surface .env");
+  assert.deepEqual(calls[0], ["status", "--porcelain", "--untracked-files=all"]);
+});
+
 test("regression: bare directory and fresh untracked directory are expanded (-uall)", async () => {
   const dir = project({});
   mkdirSync(join(dir, "src"), { recursive: true });
@@ -438,7 +557,7 @@ test("DEFINITE: provider-specific key prefixes are definite-tier findings", () =
   const samples = [
     ["sk-ant-api03-abcdefghijklmnopqrstuv0123456789", "Anthropic API key"],
     ["sk-proj-abcdefghijklmnopqrstuvwxyz123456", "OpenAI project key"],
-    ["sk-None-abcdefghijklmnopqrstuvwxyz12345", "OpenAI legacy key"],
+    ["sk-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKL", "OpenAI legacy key"],
     ["sk_live_abcdefghijklmnopqrst", "Stripe live key"],
     ["whsec_abcdefghijklmnopqrstu", "Stripe webhook secret"],
     ["glpat-abcdefghijklmnopqrst", "GitLab personal access token"],
@@ -451,6 +570,26 @@ test("DEFINITE: provider-specific key prefixes are definite-tier findings", () =
     assert.equal(findings[0].tier, "definite", label);
     assert.equal(findings[0].label, label, label);
   }
+  // A short "sk-abc" is not a legacy key — it must not be a definite finding (it may
+  // still reach the likely tier through the credential-assignment shape).
+  const short = scanLines('token = "sk-abc"');
+  assert.equal(short.filter((f) => f.tier === "definite" && f.label === "OpenAI legacy key").length, 0);
+});
+
+test("regression: a real legacy OpenAI key is caught; the neighbour prefixes keep their own labels", () => {
+  const legacy = "sk-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKL";
+  assert.equal(legacy.length, 51, "sk- plus 48 alphanumerics is the legacy format");
+  const findings = scanLines(`OPENAI_API_KEY=${legacy}`);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].label, "OpenAI legacy key");
+  assert.equal(findings[0].tier, "definite");
+  // the 48-alnum run never spans the sk-ant-/sk-proj- prefixes — their own labels stay
+  const ant = scanLines("sk-ant-api03-" + "a".repeat(48));
+  assert.equal(ant.length, 1);
+  assert.equal(ant[0].label, "Anthropic API key");
+  const proj = scanLines("sk-proj-" + "b".repeat(48));
+  assert.equal(proj.length, 1);
+  assert.equal(proj[0].label, "OpenAI project key");
 });
 
 test("gitCommands: environment assignments before git stay part of the invocation", () => {
