@@ -9,7 +9,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 - `brainstorm`
 - `system-analysis`
-- `kb-index`
 - `product-index`
 - `role-analyst`
 - `dispatch`
@@ -18,6 +17,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `retro`
 - `sh-traceability`
 - `sh-tracker`
+- `kb-index`
+- `test-design`
 
 ## Install
 

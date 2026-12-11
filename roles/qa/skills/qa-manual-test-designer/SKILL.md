@@ -66,8 +66,9 @@ See `references/personas.md` for detailed behaviors, goals, and test scenarios p
 ## Outputs
 
 The test-case set, the charter, and the session report are Record-class
-documents in the report contract v2 (`references/report-contract.md`):
-identity → Summary → body → status/result.
+documents in the report contract v2
+(`code-review`, `references/report-contract.md`): identity → Summary → body →
+status/result.
 
 | Output Type | Format | Use Case |
 | ----------- | ------ | -------- |

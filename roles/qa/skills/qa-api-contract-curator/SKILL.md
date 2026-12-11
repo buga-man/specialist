@@ -43,8 +43,8 @@ Artifacts:
 - **Request/response examples** — Per-operation examples for documentation and testing
 - **Versioning rules** — Semantic versioning guidance, deprecation notes
 
-The **breaking change report** runs the report core (the report contract v2,
-`references/report-contract.md`):
+The **breaking change report** runs the report core — the report contract v2
+(`code-review`, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

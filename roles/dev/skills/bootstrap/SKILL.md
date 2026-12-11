@@ -55,9 +55,11 @@ line so the user sees what the framework will read.
   and history, sample the corpus, draft rules with `file:line` evidence, verify
   against a held-out sample — with its closing commit replaced: the document lands
   in the working tree uncommitted.
-- The kb-index piece is one command — `node "<skill-dir>/scripts/kb.mjs" build` —
+- The kb-index piece is one command — `node "<kb-index-skill-dir>/scripts/kb.mjs" build` —
   deterministic and local; no `.kbindex.json` is required (defaults cover the whole
-  project — offer one when the corpus needs scoping).
+  project — offer one when the corpus needs scoping). `<kb-index-skill-dir>` is the
+  kb-index skill's directory in the installed plugin; the script is that skill's own
+  file and ships with it.
 - The decisions piece is `docs/decisions/` plus a `README.md` holding the empty
   index table; numbering starts at `0001` with the first real ADR, written by the
   adr skill.

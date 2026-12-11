@@ -12,10 +12,10 @@ no date pockets. Work items (W1..Wnn) live in the card's Work section; questions
 out as separate files — `qa-requirement-questions`.
 
 The card is a Record-class document in the report contract v2
-(`references/report-contract.md`): identity frontmatter → Summary → the body
-layers → Result/status. The Report core (`Summary / Findings / Verdict / Next
-actions`) belongs to Report-class artifacts — run analyses, triage reports —
-not to cards.
+(`code-review`, `references/report-contract.md`): identity frontmatter →
+Summary → the body layers → Result/status. The Report core (`Summary / Findings /
+Verdict / Next actions`) belongs to Report-class artifacts — run analyses, triage
+reports — not to cards.
 
 ## The readers and the layers
 

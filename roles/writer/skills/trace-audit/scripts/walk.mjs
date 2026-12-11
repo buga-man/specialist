@@ -31,6 +31,16 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
+
 /** The criteria-section heading, bilingual: the team's working language may be
  *  either. Cyrillic branches are prefix stems, not \b-bounded words — JS \b is
  *  ASCII-only and never fires around Cyrillic letters. */
@@ -334,22 +344,22 @@ function main(argv) {
   try {
     docs = { specs: load("specs"), plans: load("plans"), tests: load("tests") };
   } catch (error) {
-    console.error(`walk: cannot read under ${root}: ${error && error.message ? error.message : error}`);
+    note(`walk: cannot read under ${root}: ${error && error.message ? error.message : error}\n`);
     process.exit(2);
   }
 
   if (docs.specs.length + docs.plans.length + docs.tests.length === 0) {
-    console.log(`walk: no specs, plans, or cases artifacts under ${root} — nothing to check`);
+    out(`walk: no specs, plans, or cases artifacts under ${root} — nothing to check\n`);
     process.exit(0);
   }
   for (const [label, files] of [["specs", docs.specs], ["plans", docs.plans], ["cases artifacts", docs.tests]]) {
-    if (!files.length) console.log(`walk: no ${label} under ${root} — nothing to check there`);
+    if (!files.length) out(`walk: no ${label} under ${root} — nothing to check there\n`);
   }
 
   const { findings, artifacts } = auditArtifacts(docs);
-  console.log(`walk: ${artifacts} artifact(s) under ${root}`);
-  for (const f of findings) console.log(`  ${f.location} | ${f.check}: ${f.finding}`);
-  console.log(`Done: ${findings.length} finding(s)`);
+  out(`walk: ${artifacts} artifact(s) under ${root}\n`);
+  for (const f of findings) out(`  ${f.location} | ${f.check}: ${f.finding}\n`);
+  out(`Done: ${findings.length} finding(s)\n`);
   process.exit(findings.length ? 1 : 0);
 }
 

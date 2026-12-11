@@ -8,7 +8,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `test-analysis`
-- `test-design`
 - `spec-review`
 - `stand-acceptance`
 - `code-review`
@@ -46,6 +45,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `retro`
 - `sh-traceability`
 - `sh-tracker`
+- `kb-index`
+- `test-design`
 
 ## Install
 

@@ -26,6 +26,16 @@
  */
 import { readFileSync } from "node:fs";
 
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
+
 const ID_RE = /^TEST-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3,}$/;
 const GRADERS = new Set(["command", "stand", "manual", "model"]);
 const TYPES = new Set([
@@ -214,29 +224,29 @@ export function checkCases(casesText, specTexts) {
 
 function main(argv) {
   if (argv[0] !== "check" || argv.length < 3) {
-    console.error("cases: usage: node cases.mjs check <cases.md> <spec.md> [more specs...]");
+    note("cases: usage: node cases.mjs check <cases.md> <spec.md> [more specs...]\n");
     process.exit(2);
   }
   const read = (file) => {
     try {
       return readFileSync(file, "utf8");
     } catch (error) {
-      console.error(`cases: cannot read ${file}: ${error && error.message ? error.message : error}`);
+      note(`cases: cannot read ${file}: ${error && error.message ? error.message : error}\n`);
       process.exit(2);
     }
   };
   const casesText = read(argv[1]);
   const specTexts = argv.slice(2).map(read);
   if (!parseCases(casesText).length) {
-    console.error(`cases: no cases table under a "## Cases" heading in ${argv[1]} — not a cases artifact`);
+    note(`cases: no cases table under a "## Cases" heading in ${argv[1]} — not a cases artifact\n`);
     process.exit(2);
   }
 
   const report = checkCases(casesText, specTexts);
-  console.log(`cases: ${argv[1]} — ${report.rows.length} case row(s), ${report.rows.filter((r) => /^TEST-/.test(r.id)).length} with TEST-IDs`);
-  for (const line of report.errors) console.log(`  error: ${line}`);
-  for (const line of report.notes) console.log(`  note: ${line}`);
-  console.log(`Done: ${report.errors.length} error(s), ${report.notes.length} note(s)`);
+  out(`cases: ${argv[1]} — ${report.rows.length} case row(s), ${report.rows.filter((r) => /^TEST-/.test(r.id)).length} with TEST-IDs\n`);
+  for (const line of report.errors) out(`  error: ${line}\n`);
+  for (const line of report.notes) out(`  note: ${line}\n`);
+  out(`Done: ${report.errors.length} error(s), ${report.notes.length} note(s)\n`);
   process.exit(report.errors.length ? 1 : 0);
 }
 

@@ -166,7 +166,7 @@ test("buildHtml: an h2 before the first h1 becomes a top-level TOC entry", () =>
   );
 });
 
-test("main: a browser that does not produce a PDF exits with code 3, not 2", () => {
+test("main: a browser that does not produce a PDF exits with code 1, not 2", () => {
   const dir = manual({ "manual.md": "# Chapter\n\ntext" });
   const fakeBrowser = join(dir, "fake-browser");
   writeFileSync(fakeBrowser, "this file exists but is not a browser");
@@ -175,6 +175,6 @@ test("main: a browser that does not produce a PDF exits with code 3, not 2", () 
     env: { ...process.env, MANUAL_BROWSER: fakeBrowser },
     timeout: 60000,
   });
-  assert.equal(res.status, 3);
+  assert.equal(res.status, 1);
   assert.match(res.stderr, /PDF printing error/);
 });

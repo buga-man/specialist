@@ -22,8 +22,8 @@ rule; do not generalize it to other projects.
 
 ## The acceptance report
 
-Chat-only, and it runs the report core (the report contract v2,
-`references/report-contract.md`):
+Chat-only, and it runs the report core — the report contract v2
+(`code-review`, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

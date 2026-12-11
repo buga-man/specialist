@@ -27,8 +27,9 @@ Generate any type of QA planning document. Supports 10 plan types with consisten
 ## Output Structure
 
 The plan is a Plan-class document in the report contract v2
-(`references/report-contract.md`): the sections below are the canonical body —
-the goal statement is the Summary slot, the approval sign-off is the Status slot.
+(`code-review`, `references/report-contract.md`): the sections below are the
+canonical body — the goal statement is the Summary slot, the approval sign-off is
+the Status slot.
 
 Every plan type includes these sections:
 - **Scope** — In-scope and out-of-scope items
@@ -57,9 +58,9 @@ Without skills: same steps typically take 2-3 months. With skills: ~1 month.
 ## Embedding: Diagram Generator
 
 Auto-include Gantt timelines for all plans. Reference qa-diagram-generator:
-- **Timelines** → `references/diagram-syntax.md` (Gantt section, Mermaid `gantt` syntax)
-- **Phase flow** → `references/diagram-syntax.md` (Flowchart section)
-- **Resource allocation** → `references/diagram-syntax.md` (Mind map section)
+- **Timelines** → `qa-diagram-generator`'s `references/diagram-syntax.md` (Gantt section, Mermaid `gantt` syntax)
+- **Phase flow** → `qa-diagram-generator`'s `references/diagram-syntax.md` (Flowchart section)
+- **Resource allocation** → `qa-diagram-generator`'s `references/diagram-syntax.md` (Mind map section)
 
 ## Workflow
 
