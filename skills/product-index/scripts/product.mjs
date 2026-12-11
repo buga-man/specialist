@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * product.mjs — the CLI of the product layer. This file is the edges; the
- * pure surface lives in lib/product-core.mjs. Commands land with the 0.62
+ * pure surface lives in lib/product-core.mjs. Commands landed with the 0.62
  * plan: scan proposes the manifest (§5.5 — candidates, never auto-exclusion),
  * status speaks the member table and the reverse exclude question (§5.6 —
- * "what am I not seeing and why"); build and search land in the next tasks.
+ * "what am I not seeing and why"), build builds the member indexes and the
+ * catalog, and search fans out over every member's index.
  *
- * CLI: node product.mjs <scan|status> [--project <root>] [--write] [--force]
- *      [--why <path|glob>] [--json]
+ * CLI: node product.mjs <scan|status|build|search> [query] [--project <root>]
+ *      [--write] [--force] [--why <path>] [--json]
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
@@ -390,8 +391,10 @@ function main(argv) {
   else code = usage(out);
   const text = chunks.join("\n");
   if (text) {
-    if (code === 0) console.log(text);
-    else console.error(text);
+    // UTF-8 bytes, not the console's encoding — the console mangles non-ASCII on Windows.
+    const bytes = Buffer.from(text + "\n", "utf8");
+    if (code === 0) process.stdout.write(bytes);
+    else process.stderr.write(bytes);
   }
   process.exitCode = code;
 }

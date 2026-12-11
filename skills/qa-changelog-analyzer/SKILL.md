@@ -1,6 +1,6 @@
 ---
 name: qa-changelog-analyzer
-description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation; the pre-change blast radius belongs to change-impact, and routing the follow-ups into the triage is qa-test-run-triage.
+description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation; the pre-change blast radius belongs to change-impact, and routing the follow-ups into the triage is qa-test-run-triage. The quality and the logic of the diff belong to code-review — this skill answers the regression scope, not the code.
 ---
 
 # Changelog analyzer
@@ -39,10 +39,10 @@ See `references/impact-mapping.md` for mapping strategies.
 
 ### Change Impact Report Template
 
-The report carries the report core (the report contract v2,
-`references/report-contract.md`): `## Summary` (the change totals), `## Findings`
-(the regression scope — the Must / Should / Optional tiers stay the impact
-vocabulary), `## Verdict` (no overall scale — the terminal fact: the
+The report carries the report core — the report contract v2
+(`code-review`, `references/report-contract.md`): `## Summary` (the change totals),
+`## Findings` (the regression scope — the Must / Should / Optional tiers stay the
+impact vocabulary), `## Verdict` (no overall scale — the terminal fact: the
 regression-scope statement, what must run before merge), `## Next actions` (the
 task suggestions).
 

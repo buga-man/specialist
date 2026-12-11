@@ -41,6 +41,7 @@ import { lintFile } from "../../hooks/lib/lint-core.mjs";
 import { buildPlanContext } from "../../hooks/lib/plan-context-core.mjs";
 import { treeChangingCommands } from "../../hooks/lib/git-watch-core.mjs";
 import { codestyleState, touchedProjectDirs, watchSignal } from "../../hooks/lib/git-watch-host.mjs";
+import { collectWatchSignals } from "../../hooks/lib/git-watch-collect-core.mjs";
 import { reminderLine } from "../../skills/codestyle/scripts/lib/codestyle-core.mjs";
 import { gitRoot } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
@@ -170,11 +171,10 @@ async function watchAfterBash(projectDir: string, args: EditInput | undefined, c
   const command = String(args?.command || "");
   const commands = treeChangingCommands(command);
   if (!commands.length) return;
-  for (const dir of touchedProjectDirs(commands, projectDir)) {
-    const message = watchSignal(dir);
-    if (!message) continue;
-    appendSignal(container, message);
-  }
+  // Every touched project reports — the collection is shared with the pi adapter
+  // (git-watch-collect-core.mjs), so neither host drops a stale project.
+  const signals = collectWatchSignals(touchedProjectDirs(commands, projectDir), watchSignal);
+  for (const { signal } of signals) appendSignal(container, signal);
 }
 
 function appendSignal(container: any, text: string): void {

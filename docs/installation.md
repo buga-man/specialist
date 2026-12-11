@@ -48,7 +48,7 @@ does not run someone else's formatter where the project did not choose it.
 |---|---|---|
 | `tech-writer` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
 | `stand-acceptance` | the docker compose stand of the specific project; the host's browser automation for the UI checks | A team-and-project skill (a deliberate exception to portability) |
-| the other 24 skills | only the agent itself and the repository | — |
+| the other 62 skills | only the agent itself and the repository | — |
 
 ## Installing into Claude Code
 
@@ -57,12 +57,12 @@ does not run someone else's formatter where the project did not choose it.
 /plugin install specialist@specialist
 ```
 
-After installation the following register automatically: 26 skills (autoloaded by
-description; the pipeline's twenty plus `dispatch`, `scouts`, `retro`, and the three
-`role-*` entry skills), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
+After installation the following register automatically: 64 skills (autoloaded by
+description — the eight shared ones plus each role's own set: analyst 4, architect 6,
+dev 8, writer 6, QA 32), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
-SessionStart; kb-gate on Stop).
+SessionStart; product-gate, kb-gate on Stop).
 
 Verification without pushing the marketplace — by a local path:
 
@@ -156,10 +156,11 @@ The framework installs as one full plugin or as five skills-only role plugins
 (`specialist-analyst`, `specialist-architect`, `specialist-dev`, `specialist-writer`,
 `specialist-qa`) —
 install one role and the session carries only that role's skills (the role sets do not
-overlap; every role also carries `dispatch`, the classifier/routing entry point, and its
-own `role-*` entry skill). Role switching mid-session is governed by `dispatch`: only
-with the user's explicit consent — switch here / a new session with the role / a role
-subagent / stay and record the task for the other role.
+overlap; every role also carries the eight shared skills — `dispatch`, the classifier/routing
+entry point, `bootstrap`, `scouts`, `retro`, `sh-traceability`, `sh-tracker`, `kb-index`,
+`test-design` — and its own `role-*` entry skill). Role switching mid-session is governed by
+`dispatch`: only with the user's explicit consent — switch here / a new session with the role /
+a role subagent / stay and record the task for the other role.
 
 - **Claude Code** — `/plugin install specialist-qa@specialist` (the same marketplace);
   **ZCode** — the marketplace page lists all six plugins. Switching roles day-to-day =

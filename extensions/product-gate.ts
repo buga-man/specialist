@@ -10,10 +10,16 @@
  * product-gate-core.mjs — the same ones the Claude Code and Codex gates use.
  * There is no blocking verdict anywhere: no fuse, no latch, no settle budget
  * is needed, because nothing here ever forces a continuation.
+ *
+ * The host fork is detected by the shared probe set (isOmpHost, host-core.mjs)
+ * and the advisory by the shared verdict (advisoryVerdict, settle-core.mjs) — the
+ * same ones kb-gate.ts uses, so the two extensions cannot disagree about the host.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { gitRoot } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { gateVerdict } from "../hooks/lib/product-gate-core.mjs";
+import { isOmpHost } from "../hooks/lib/host-core.mjs";
+import { advisoryVerdict } from "../hooks/lib/settle-core.mjs";
 
 /** The project directory of a session: the git root of the cwd, else the cwd
  *  (the kb-gate.ts convention — a session opened in a subdirectory still finds
@@ -22,16 +28,8 @@ function resolveProjectDir(cwd: string): string {
   return gitRoot(cwd) || cwd;
 }
 
-const OMP_ONLY_MEMBERS = [
-  "registerLinkScheme",
-  "registerReloadHook",
-  "registerCommand",
-];
-
 export default function (pi: ExtensionAPI) {
-  const isOmp = OMP_ONLY_MEMBERS.some(
-    (member) => typeof (pi as unknown as Record<string, unknown>)[member] === "function",
-  );
+  const isOmp = isOmpHost(pi);
 
   if (isOmp) {
     // omp: session_stop — the advisory goes to the console, the stamp updates
@@ -49,7 +47,9 @@ export default function (pi: ExtensionAPI) {
       try {
         const projectDir = resolveProjectDir(ctx.cwd);
         const { lines } = gateVerdict(projectDir);
-        if (lines.length) console.error(lines.join("\n"));
+        const advisory = advisoryVerdict(lines);
+        if (advisory.action === "silent") return;
+        console.error(advisory.text);
       } catch {
         /* fail-safe: silence over noise */
       }
@@ -63,11 +63,12 @@ export default function (pi: ExtensionAPI) {
     try {
       const projectDir = resolveProjectDir(ctx.cwd);
       const { lines } = gateVerdict(projectDir);
-      if (!lines.length) return;
+      const advisory = advisoryVerdict(lines);
+      if (advisory.action === "silent") return;
       await pi.sendMessage(
         {
           customType: "product-gate",
-          content: lines.join("\n"),
+          content: advisory.text,
           display: true,
         },
         { deliverAs: "followUp", triggerTurn: false },

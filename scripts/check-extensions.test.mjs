@@ -4,11 +4,17 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkBalance, extractImports, importFindings, tsFiles } from "./check-extensions.mjs";
+import {
+  checkBalance,
+  duplicationFindings,
+  extractImports,
+  importFindings,
+  tsFiles,
+} from "./check-extensions.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const dirs = [];
@@ -85,6 +91,51 @@ test("importFindings: a missing export, a missing file and an unknown package ar
   assert.equal(findings.filter((f) => f.includes("resolves to nothing")).length, 1);
   assert.equal(findings.filter((f) => f.includes("not a host SDK")).length, 1);
   assert.equal(findings.filter((f) => f.includes("Shape")).length, 0); // type-only — erased
+});
+
+test("duplicationFindings: a file that declares its own probe set is a finding", () => {
+  const source = [
+    'const OMP_ONLY_MEMBERS = [',
+    '  "registerLinkScheme",',
+    '  "registerCommand",',
+    "];",
+  ].join("\n");
+  const findings = duplicationFindings(source, "probe.ts");
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /probe set/);
+  assert.match(findings[0], /host-core\.mjs/);
+});
+
+test("duplicationFindings: a file that counts the settle budget inline is a finding", () => {
+  const source = ["let chainBlocks = 0;", "if (chainBlocks >= SETTLE_BUDGET) return;"].join("\n");
+  const findings = duplicationFindings(source, "budget.ts");
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /budget constant/);
+  assert.match(findings[0], /settle-core\.mjs/);
+});
+
+test("duplicationFindings: an adapter that uses the shared cores is clean", () => {
+  const source = [
+    'import { isOmpHost } from "../hooks/lib/host-core.mjs";',
+    'import { SETTLE_BUDGET, ompSettleGate } from "../hooks/lib/settle-core.mjs";',
+    "const isOmp = isOmpHost(pi);",
+    "const gate = ompSettleGate({ chainBlocks, budget: SETTLE_BUDGET });",
+  ].join("\n");
+  assert.deepEqual(duplicationFindings(source, "clean.ts"), []);
+});
+
+test("duplicationFindings: an unrelated string array is not a probe set", () => {
+  const source = ['const EVENTS = ["session_stop", "agent_settled"];'].join("\n");
+  assert.deepEqual(duplicationFindings(source, "events.ts"), []);
+});
+
+test("duplicationFindings: the repository's own TypeScript surfaces carry no copy", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  for (const file of tsFiles(root)) {
+    const label = file.slice(root.length).replace(/\\/g, "/");
+    const findings = duplicationFindings(readFileSync(file, "utf8"), label);
+    assert.deepEqual(findings, [], label);
+  }
 });
 
 test("importFindings: the repository's own TypeScript surfaces are clean", async () => {

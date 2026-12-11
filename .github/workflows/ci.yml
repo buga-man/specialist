@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ["v*"]
 
 jobs:
   test:
@@ -17,6 +18,65 @@ jobs:
           node-version: 22
       # No dependencies and no lockfile — the suite is plain node --test plus the
       # compliance audit (npm test runs both; there is nothing to install). The
-      # argumentless run also covers the roles/ mirrors — the derived trees are
-      # tested, not just their sources.
+      # roles/ trees are derived artifacts: the suite tests them at their source,
+      # and the compliance gate checks them byte for byte.
       - run: npm test
+      # The gates are read-only. A gate that rewrote the tree would hide its own
+      # finding behind a dirty checkout.
+      - name: the gates leave the tree untouched
+        run: |
+          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/dirty.txt"
+          if [ -s "$RUNNER_TEMP/dirty.txt" ]; then cat "$RUNNER_TEMP/dirty.txt"; exit 1; fi
+
+  test-windows:
+    name: ci-gate-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # The defect of the 0.62.0 review (F-04) lived in the Windows checkout:
+      # core.autocrlf=true rewrote the .gitignore with CRLF, and git reads the
+      # blank line of such a file as an empty pattern — an empty pattern matches
+      # every directory, so "git check-ignore -- skills/new-skill/" answered
+      # "ignored". The step below reproduces that checkout, so the probe below
+      # fails on the defect and passes on the fix.
+      - name: reproduce the CRLF working tree
+        run: |
+          git config core.autocrlf true
+          git checkout-index -a -f
+      - run: npm test
+      - name: the ignore rules do not swallow a fresh directory
+        run: node scripts/release-check.mjs ignore
+      - name: the gates leave the tree untouched
+        shell: pwsh
+        run: |
+          $dirty = git status --porcelain --untracked-files=all
+          if ($dirty) { $dirty; exit 1 }
+
+  test-node18:
+    name: ci-gate-node-18
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 18
+      # docs/installation.md promises Node 18 as the minimum — a promise nobody
+      # runs is not a promise.
+      - run: npm test
+
+  release:
+    name: release-tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # A tag that names a version the plugin does not carry ships a release
+      # nobody can install.
+      - name: the tag matches the version in every manifest
+        run: node scripts/release-check.mjs tag

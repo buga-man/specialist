@@ -26,6 +26,7 @@ test("a plain invocation: gitArgs, subcommand, dir, rest", () => {
     dir: null,
     rest: "origin main",
     segment: "git push origin main",
+    globals: [],
   });
   assert.deepEqual(parseGitSegment("git commit -m 'msg'"), {
     gitArgs: "commit -m 'msg'",
@@ -33,6 +34,7 @@ test("a plain invocation: gitArgs, subcommand, dir, rest", () => {
     dir: null,
     rest: "-m 'msg'", // per-token quoting preserved
     segment: "git commit -m 'msg'",
+    globals: [],
   });
 });
 
@@ -62,6 +64,24 @@ test("previously-evasive shapes: long globals with and without =", () => {
   assert.deepEqual(parseGitSegment("git --git-dir=/tmp/x push").subcommands, ["push"]);
   assert.deepEqual(parseGitSegment("git --git-dir /tmp/x push").subcommands, ["push"]);
   assert.deepEqual(parseGitSegment("git -c core.pager=cat -C /tmp/r status").subcommands, ["status"]);
+});
+
+test("the leading global options are exposed: the flag and its value, in order", () => {
+  assert.deepEqual(parseGitSegment("git push").globals, []);
+  assert.deepEqual(parseGitSegment("git --no-pager -C /tmp/r -c a.b=c status").globals, [
+    { flag: "--no-pager", value: null }, // a valueless global
+    { flag: "-C", value: "/tmp/r" },
+    { flag: "-c", value: "a.b=c" },
+  ]);
+  assert.deepEqual(parseGitSegment('git -c "core.hooksPath=/tmp/my hooks" commit').globals, [
+    { flag: "-c", value: "core.hooksPath=/tmp/my hooks" }, // the value token, unquoted
+  ]);
+  assert.deepEqual(parseGitSegment("git --git-dir=/tmp/x push").globals, [
+    { flag: "--git-dir=/tmp/x", value: null }, // the = form carries its value in the flag itself
+  ]);
+  assert.deepEqual(parseGitSegment("git -c").globals, [{ flag: "-c", value: null }]); // a dangling global
+  assert.deepEqual(parseGitSegment("git commit -c HEAD").globals, []); // the subcommand's own options are not globals
+  assert.equal(parseGitSegment("echo git push"), null); // no invocation at all
 });
 
 test("the -C target lands in dir, unquoted; --git-dir does not (it names .git, not the worktree)", () => {

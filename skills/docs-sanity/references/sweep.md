@@ -5,7 +5,9 @@ reread it when a sweep produces a report that another sweep must re-verify.
 
 ## Stage 1 — deterministic narrowing
 
-Run `skills/kb-index/scripts/kb.mjs audit --json --project <corpus>` once.
+Run `node "<kb-index-skill-dir>/scripts/kb.mjs" audit --json --project <corpus>`
+once (`<kb-index-skill-dir>` — the kb-index skill's directory in the installed
+plugin).
 Everything the sweep needs starts from that object. Then the graph questions
 (`related <id> --json`) and `search` by the element names Stage 2 pairs on.
 

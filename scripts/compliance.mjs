@@ -56,6 +56,7 @@ import {
   rolePluginManifests,
   roleOf,
   ROLE_DESCRIPTIONS,
+  ROLE_MAP,
   validateRoleMap,
 } from "./roles.mjs";
 
@@ -652,6 +653,31 @@ export const REAL_MIRRORS = [
     sourceRel: "skills/code-review/references/report-contract.md",
     label: "report-contract",
   },
+  {
+    mirrorRel: "skills/bootstrap/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/scouts/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/spec-implementation/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/refactor/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
+  {
+    mirrorRel: "skills/root-cause/references/report-contract.md",
+    sourceRel: "skills/code-review/references/report-contract.md",
+    label: "report-contract",
+  },
 ];
 
 /** The report-class registry and the core marker (the report contract v2,
@@ -795,11 +821,436 @@ export function mirrorFindings(mirrors, readText) {
   return findings;
 }
 
-/** Uncommitted changes under skills/, as porcelain lines; null when git is unavailable
- *  or this is not a checkout — there is nothing to guard there. */
-export function dirtySkillFiles(root = REPO_ROOT) {
+/** The reference citations of a file: every `references/<file>.md` a file points
+ *  at, with the owner skill when the path is preceded by a backticked skill name
+ *  (the owner form — `code-review`'s `references/report-contract.md`). The owner is
+ *  read only when it sits right next to the path — punctuation between, no words —
+ *  so a skill named earlier in a paragraph is not mistaken for the owner.
+ *  `known` — the skill names that may own a reference (knownSkills()).
+ *  Returns [{ file, owner, line }] — `owner` is null for the own form. */
+export function extractReferenceCitations(text, known) {
+  const knownSet = new Set(known ?? []);
+  const tokens = [];
+  const tokenRe = /`([^`\n]+)`/g;
+  let match;
+  while ((match = tokenRe.exec(String(text ?? ""))) !== null) {
+    tokens.push({ value: match[1], start: match.index, end: match.index + match[0].length });
+  }
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const file = /^references\/([a-z0-9-]+\.md)$/.exec(tokens[i].value);
+    if (!file) continue;
+    let owner = null;
+    if (i > 0) {
+      const prev = tokens[i - 1];
+      const between = String(text ?? "").slice(prev.end, tokens[i].start);
+      const bare = between.replace(/['\u2019]s\b/g, ""); // the possessive form: `owner`'s `path`
+      if (knownSet.has(prev.value) && /^[\s,():;'`\u2019]*$/.test(bare)) owner = prev.value;
+    }
+    const line = String(text ?? "").slice(0, tokens[i].start).split(/\r?\n/).length;
+    out.push({ file: file[1], owner, line });
+  }
+  return out;
+}
+
+/** The reference targets resolve INSIDE the role plugin (F-09, 2026-12-11): a
+ *  citation of `references/<file>.md` is a pointer relative to the citing skill, so
+ *  the file must exist in that skill's own references/ directory — or the citation
+ *  must name its owner, and the owner must ship in this role plugin and own the
+ *  file. The corpus-wide resolver cannot see this: a basename carried by ANY
+ *  skill resolved it, so 28 pointers dangled in the role plugins (a skill shipped
+ *  alone in a role plugin opens its own path and finds nothing).
+ *  `citations` — [{ role, skill, rel, line, file, owner }];
+ *  `context` — { shipped: { role: [skill names] }, owned: { skill: [reference files] } }.
+ *  Returns findings — [] when every citation resolves. */
+export function roleReferenceFindings(citations, context) {
+  const findings = [];
+  const shipped = context?.shipped ?? {};
+  const owned = context?.owned ?? {};
+  for (const c of citations) {
+    const inRole = shipped[c.role] ?? [];
+    if (c.owner) {
+      if (!inRole.includes(c.owner)) {
+        findings.push(
+          `roles/${c.role}/skills/${c.skill}/${c.rel}:${c.line} — \`references/${c.file}\` is owned by \`${c.owner}\`, which does not ship in the ${c.role} role plugin`,
+        );
+        continue;
+      }
+      if (!(owned[c.owner] ?? []).includes(c.file)) {
+        findings.push(
+          `roles/${c.role}/skills/${c.skill}/${c.rel}:${c.line} — \`${c.owner}\` owns no \`references/${c.file}\``,
+        );
+      }
+      continue;
+    }
+    if (!(owned[c.skill] ?? []).includes(c.file)) {
+      findings.push(
+        `roles/${c.role}/skills/${c.skill}/${c.rel}:${c.line} — \`references/${c.file}\` is not in the skill's own references/ (the pointer dangles in the role plugin)`,
+      );
+    }
+  }
+  return findings;
+}
+
+/** The CLI citations of a file: every foreign CLI a skill points at. Three forms
+ *  (F-10, 2026-12-11): `skills/<skill>/scripts/...`, a `<skill-dir>`-style
+ *  placeholder (`<kb-index-skill-dir>/scripts/kb.mjs`) and the possessive form
+ *  (`code-review`'s `scripts/...`). The self-reference `<skill-dir>/scripts/...`
+ *  is the citing skill's own directory — always fine.
+ *  `self` — the citing skill name.
+ *  Returns [{ target, line, raw }] — the foreign skill each citation names. */
+export function extractCliCitations(text, self) {
+  const out = [];
+  const lines = String(text ?? "").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let match;
+    const pathRe = /skills\/([a-z0-9-]+)\/scripts\//g;
+    while ((match = pathRe.exec(line)) !== null) {
+      out.push({ target: match[1], line: i + 1, raw: match[0] });
+    }
+    const dirRe = /<([a-z0-9-]*(?:-skill)?-dir)>\/scripts\//g;
+    while ((match = dirRe.exec(line)) !== null) {
+      let base = match[1].endsWith("-dir") ? match[1].slice(0, -4) : match[1];
+      if (base.endsWith("-skill")) base = base.slice(0, -6);
+      if (base === "" || base === "skill") continue; // the citing skill's own directory
+      out.push({ target: base, line: i + 1, raw: match[0] });
+    }
+    const possessiveRe = /`([a-z0-9-]+)`'s\s+`?scripts\//g;
+    while ((match = possessiveRe.exec(line)) !== null) {
+      out.push({ target: match[1], line: i + 1, raw: match[0] });
+    }
+  }
+  return out;
+}
+
+/** A skill may not call a CLI that its role does not ship (F-10, 2026-12-11): in a
+ *  role plugin the other role's scripts/ is absent, so the step is unrunnable.
+ *  `citations` — [{ role, skill, rel, target, line }];
+ *  `context` — { shipped: { role: [skill names] } }.
+ *  Returns findings — [] when every CLI a skill calls is in the role's tree. */
+export function roleCliFindings(citations, context) {
+  const findings = [];
+  const shipped = context?.shipped ?? {};
+  for (const c of citations) {
+    if (c.target === c.skill) continue; // its own scripts
+    if ((shipped[c.role] ?? []).includes(c.target)) continue;
+    findings.push(
+      `roles/${c.role}/skills/${c.skill}/${c.rel}:${c.line} — calls the \`${c.target}\` CLI, which the ${c.role} role plugin does not ship`,
+    );
+  }
+  return findings;
+}
+
+/** The English number words a doc may spell a count with ("the sixty-four does").
+ *  The docs write counts both ways — "thirty-two" and "62 skills" — so the count
+ *  gate must read both. */
+const ENGLISH_UNITS = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+  fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const ENGLISH_TENS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+  seventy: 70, eighty: 80, ninety: 90,
+};
+
+/** The number an English phrase states ("sixty-four" → 64, "one hundred" → 100).
+ *  Null when the phrase states no number. */
+export function parseEnglishCount(text) {
+  const words = String(text ?? "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  let value = 0;
+  let seen = false;
+  for (const word of words) {
+    if (word in ENGLISH_UNITS) {
+      value += ENGLISH_UNITS[word];
+      seen = true;
+    } else if (word in ENGLISH_TENS) {
+      value += ENGLISH_TENS[word];
+      seen = true;
+    } else if (word === "hundred") {
+      value = (value || 1) * 100;
+      seen = true;
+    } else if (seen) {
+      break; // the run of number words ended
+    }
+  }
+  return seen ? value : null;
+}
+
+/** The first number a text states — digits ("64") or English words ("sixty-four"). */
+export function parseCount(text) {
+  const digits = String(text ?? "").match(/\d+/);
+  if (digits) return Number(digits[0]);
+  return parseEnglishCount(text);
+}
+
+/** The cells of a markdown table row, or null when the line is not a table row. */
+function tableCells(line) {
+  const trimmed = String(line ?? "").trim();
+  if (!trimmed.startsWith("|")) return null;
+  const parts = trimmed.split("|");
+  return parts.slice(1, parts.length - 1).map((cell) => cell.trim());
+}
+
+/** The documented tables must match the tree (F-16, 2026-12-11): the README role
+ *  table names each role's own skills and the shared skills, docs/skills.md states
+ *  the total, docs/installation.md states the autoloaded count and the dependency
+ *  table's remainder. The old check — "the skill name appears backticked somewhere
+ *  in README" — is a substring match that passes on a stale row (the table omitted
+ *  product-index and 25 qa-* skills and the gates stayed green).
+ *  `docs` — { readme, skillsDoc, installationDoc } (the file contents);
+ *  `expected` — { roleSkills: { role: [skill names] }, shared: [skill names],
+ *  skillCount: the number of skill directories on disk }.
+ *  Returns findings — [] when the documentation matches the tree. */
+/** The skill names written the way the docs write them — "`a`, `b`". */
+function ticked(names) {
+  return names.map((name) => "`" + name + "`").join(", ");
+}
+
+export function documentedTablesFindings(docs, expected) {
+  const findings = [];
+  const { readme = "", skillsDoc = "", installationDoc = "" } = docs ?? {};
+  const { roleSkills = {}, shared = [], skillCount = 0 } = expected ?? {};
+
+  // --- README: the role table ---
+  // The table is found by its content, not by position: the README carries several
+  // tables, and only the one whose first column names the role plugins is the role
+  // table — the "Skills" column of THAT table is the one that counts.
+  const lines = readme.split(/\r?\n/);
+  let skillsColumn = -1;
+  let lastRoleRow = -1;
+  const rows = new Map();
+  let table = [];
+  const tables = [];
+  for (let i = 0; i <= lines.length; i++) {
+    const cells = tableCells(lines[i]);
+    if (cells) {
+      table.push({ cells, line: i + 1 });
+      continue;
+    }
+    if (table.length) tables.push(table);
+    table = [];
+  }
+  for (const block of tables) {
+    const column = block[0].cells.findIndex((cell) => /^skills?$/i.test(cell));
+    if (column === -1) continue;
+    const roleRows = block.filter((row) => /^`specialist-([a-z-]+)`$/.test(row.cells[0] ?? ""));
+    if (!roleRows.length) continue;
+    skillsColumn = column;
+    for (const row of roleRows) {
+      const role = /^`specialist-([a-z-]+)`$/.exec(row.cells[0])[1];
+      rows.set(role, new Set(backtickedNames(row.cells[column] ?? "")));
+      lastRoleRow = row.line - 1;
+    }
+    break;
+  }
+  if (skillsColumn === -1) {
+    findings.push("README.md: no role table with a Skills column — the documented role/skill tables are not checkable");
+  }
+  for (const [role, names] of rows) {
+    const wanted = new Set(roleSkills[role] ?? []);
+    if (!wanted.size) {
+      findings.push(`README.md: the role table names \`specialist-${role}\`, which is not a role of the roles map`);
+      continue;
+    }
+    const missing = [...wanted].filter((name) => !names.has(name));
+    const extra = [...names].filter((name) => !wanted.has(name));
+    if (missing.length) {
+      findings.push(`README.md: the \`specialist-${role}\` row omits ${ticked(missing)}`);
+    }
+    if (extra.length) {
+      findings.push(`README.md: the \`specialist-${role}\` row lists ${ticked(extra)} — not skills of that role`);
+    }
+  }
+  for (const role of Object.keys(roleSkills)) {
+    if (!rows.has(role)) {
+      findings.push(`README.md: the role table has no row for \`specialist-${role}\``);
+    }
+  }
+
+  // --- README: the shared skills, named in the paragraph after the role table ---
+  const known = new Set([...Object.values(roleSkills).flat(), ...shared]);
+  const sharedParagraph = paragraphAfter(lines, lastRoleRow);
+  if (sharedParagraph === null) {
+    findings.push("README.md: no paragraph after the role table names the shared skills");
+  } else {
+    const named = new Set(backtickedNames(sharedParagraph).filter((name) => known.has(name)));
+    const wantedShared = new Set(shared);
+    const missing = [...wantedShared].filter((name) => !named.has(name));
+    const extra = [...named].filter((name) => !wantedShared.has(name));
+    if (missing.length) {
+      findings.push(`README.md: the shared-skills paragraph omits ${ticked(missing)}`);
+    }
+    if (extra.length) {
+      findings.push(`README.md: the shared-skills paragraph lists ${ticked(extra)} — not shared skills`);
+    }
+  }
+
+  // --- docs/skills.md: the heading states the total ---
+  const skillsHeading = skillsDoc.split(/\r?\n/).find((line) => /^#\s/.test(line)) ?? "";
+  const stated = parseCount(skillsHeading);
+  if (stated === null) {
+    findings.push("docs/skills.md: the heading states no skill count");
+  } else if (stated !== skillCount) {
+    findings.push(`docs/skills.md: the heading says ${stated} skills — the tree has ${skillCount}`);
+  }
+
+  // --- docs/installation.md: the autoloaded count and the dependency remainder ---
+  const autoloadParagraph = paragraphContaining(installationDoc.split(/\r?\n/), /autoload/i);
+  if (autoloadParagraph === null) {
+    findings.push("docs/installation.md: no sentence states how many skills autoload");
+  } else {
+    const autoloaded = countOfSkills(autoloadParagraph);
+    if (autoloaded === null) {
+      findings.push("docs/installation.md: the autoloaded-skill count is not stated as a number");
+    } else if (autoloaded !== skillCount) {
+      findings.push(`docs/installation.md: ${autoloaded} skills autoload — the tree has ${skillCount}`);
+    }
+  }
+  const otherRow = /the other (\d+) skills/i.exec(installationDoc);
+  if (!otherRow) {
+    findings.push("docs/installation.md: the dependency table has no \"the other N skills\" row");
+  } else {
+    const statedOther = Number(otherRow[1]);
+    const listed = countListedSkills(installationDoc);
+    const wantedOther = skillCount - listed;
+    if (statedOther !== wantedOther) {
+      findings.push(
+        `docs/installation.md: the dependency table says "the other ${statedOther} skills" — ${skillCount} skills minus the ${listed} listed separately is ${wantedOther}`,
+      );
+    }
+  }
+  return findings;
+}
+
+/** The backticked names of a text. */
+function backtickedNames(text) {
+  return [...String(text ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+}
+
+/** The paragraph that follows a line — the block of non-empty lines after it.
+ *  The blank lines in between are skipped: a table is followed by an empty
+ *  line, and the paragraph after it is the sentence that follows the table. */
+function paragraphAfter(lines, index) {
+  if (index < 0) return null;
+  let start = index + 1;
+  while (start < lines.length && !lines[start].trim()) start++;
+  const out = [];
+  for (let i = start; i < lines.length; i++) {
+    if (!lines[i].trim()) break;
+    out.push(lines[i]);
+  }
+  return out.length ? out.join("\n") : null;
+}
+
+/** The paragraph (block of non-empty lines) that contains a match. */
+function paragraphContaining(lines, pattern) {
+  const blocks = [];
+  let current = [];
+  for (const line of lines) {
+    if (line.trim()) current.push(line);
+    else if (current.length) {
+      blocks.push(current.join("\n"));
+      current = [];
+    }
+  }
+  if (current.length) blocks.push(current.join("\n"));
+  return blocks.find((block) => pattern.test(block)) ?? null;
+}
+
+/** How many skills a sentence states ("64 skills", "the sixty-four skills"). */
+function countOfSkills(text) {
+  const digits = /(\d+)\s+skills?\b/i.exec(text);
+  if (digits) return Number(digits[1]);
+  const words = /([a-z]+(?:[- ][a-z]+)*)\s+skills?\b/i.exec(text);
+  return words ? parseEnglishCount(words[1]) : null;
+}
+
+/** How many skills the dependency table lists separately — the rows that name a
+ *  skill ("tech-writer", "stand-acceptance"); the rest is "the other N skills".
+ *  Only the skill-dependency table counts: the other tables of the document
+ *  name hooks and config files, not skills. */
+function countListedSkills(installationDoc) {
+  const lines = installationDoc.split(/\r?\n/);
+  let count = 0;
+  let inTable = false;
+  for (const line of lines) {
+    const cells = tableCells(line);
+    if (!cells) {
+      inTable = false;
+      continue;
+    }
+    if (/^the other \d+ skills$/i.test(cells[0])) return count;
+    if (/^skill$/i.test(cells[0])) {
+      inTable = true;
+      continue;
+    }
+    if (!inTable) continue;
+    if (cells.some((cell) => /^`[a-z0-9-]+`/.test(cell))) count++;
+  }
+  return count;
+}
+
+/** The marketplace is the install surface (F-14, 2026-12-11): the bundle plus one
+ *  entry per role plugin. No gate opened the file, so its role descriptions drifted
+ *  from ROLE_DESCRIPTIONS (four of five roles differed) and a new role would get a
+ *  roles/<role>/ tree and a skill-index row but no /plugin install entry.
+ *  `marketplace` — the parsed .claude-plugin/marketplace.json;
+ *  `roles` — the role names; `descriptions` — ROLE_DESCRIPTIONS;
+ *  `pathExists` — (relative path) => boolean, the disk probe (injected).
+ *  The source paths are compared with a leading "./" stripped, so "./roles/qa" and
+ *  "roles/qa" are the same tree.
+ *  Returns findings — [] when the marketplace matches the map. */
+export function marketplaceFindings(marketplace, roles, descriptions, pathExists) {
+  const findings = [];
+  const plugins = Array.isArray(marketplace?.plugins) ? marketplace.plugins : [];
+  const bundleName = marketplace?.name ?? "specialist";
+  const expectedNames = [bundleName, ...roles.map((r) => `specialist-${r}`)];
+  const names = plugins.map((p) => p?.name);
+  for (const name of expectedNames) {
+    if (!names.includes(name)) {
+      findings.push(`.claude-plugin/marketplace.json: no plugin entry for ${name} — /plugin install cannot find it`);
+    }
+  }
+  for (const name of names) {
+    if (!expectedNames.includes(name)) {
+      findings.push(`.claude-plugin/marketplace.json: the entry ${name} is neither the bundle nor a role of the roles map`);
+    }
+  }
+  for (const plugin of plugins) {
+    const role = roles.find((r) => plugin?.name === `specialist-${r}`);
+    const source = String(plugin?.source ?? "");
+    const normalized = source.replace(/^\.\//, "").replace(/\/+$/, "");
+    const wanted = role ? `roles/${role}` : "";
+    if (normalized !== wanted) {
+      findings.push(
+        `.claude-plugin/marketplace.json: ${plugin?.name} — the source must be ${role ? `roles/${role}` : "the repository root (./)"}, not ${source}`,
+      );
+    } else if (!pathExists(normalized)) {
+      findings.push(`.claude-plugin/marketplace.json: ${plugin?.name} — the source path ${source} does not exist on disk`);
+    }
+    if (role && plugin?.description !== descriptions[role]) {
+      findings.push(
+        `.claude-plugin/marketplace.json: ${plugin.name} — the description differs from ROLE_DESCRIPTIONS.${role} (the map is the source of truth)`,
+      );
+    }
+  }
+  return findings;
+}
+
+/** The paths the WIP guard watches (F-13, 2026-12-11): the sources the derived
+ *  artifacts are built from. skills/ is the corpus, scripts/roles.mjs is the map
+ *  that decides what ships where, package.json carries the version the role
+ *  manifests embed — a dirty map or a dirty version bakes the working tree into
+ *  the committed trees exactly as a dirty skill does. */
+export const WIP_WATCH_PATHS = ["skills", "scripts/roles.mjs", "package.json"];
+
+/** Uncommitted changes under the watched paths, as porcelain lines; null when git
+ *  is unavailable or this is not a checkout — there is nothing to guard there. */
+export function dirtyWatchedFiles(root = REPO_ROOT) {
   try {
-    const out = execSync("git status --porcelain -- skills", {
+    const out = execSync(`git status --porcelain -- ${WIP_WATCH_PATHS.join(" ")}`, {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -813,15 +1264,51 @@ export function dirtySkillFiles(root = REPO_ROOT) {
   }
 }
 
-/** The WIP guard's pure decision: --fix over a dirty skills/ is refused unless --force. */
-export function wipGuardFindings(fix, force, dirtyLines) {
+/** The WIP guard's pure decision: --fix over a dirty watched path is refused
+ *  unless --force. `watchPaths` names the watched paths in the message — the
+ *  refusal has to say what it saw dirty, not just that something is dirty. */
+export function wipGuardFindings(fix, force, dirtyLines, watchPaths = WIP_WATCH_PATHS) {
   if (!fix || force || dirtyLines === null || dirtyLines.length === 0) return [];
+  const watched = watchPaths.join(", ");
   return [
-    `skills/ carries ${dirtyLines.length} uncommitted change(s) — --fix would bake them into the committed ` +
+    `${watched} carry ${dirtyLines.length} uncommitted change(s) — --fix would bake them into the committed ` +
       "derived trees (docs/skill-index.md, roles/): green locally, drift on a fresh clone",
     ...dirtyLines.map((l) => `  ${l}`),
-    "commit the skills/ changes first, then rebuild — or pass --force to override deliberately",
+    `commit the ${watched} changes first, then rebuild — or pass --force to override deliberately`,
   ];
+}
+
+/** The role-plugin citation context (F-09, F-10): what every role plugin ships,
+ *  what every skill owns, and the citations of every markdown file of every
+ *  shipped skill — once per role that ships it (a role skill in its own role,
+ *  a shared skill in every role).
+ *  Returns { shipped, owned, referenceCitations, cliCitations }. */
+function roleGateContext(names) {
+  const shipped = {};
+  for (const role of roleNames()) shipped[role] = pluginSkills(role);
+  const owned = {};
+  for (const name of names) {
+    const refs = join(REPO_ROOT, "skills", name, "references");
+    owned[name] = existsSync(refs) ? readdirSync(refs).filter((f) => f.endsWith(".md")) : [];
+  }
+  const referenceCitations = [];
+  const cliCitations = [];
+  for (const role of roleNames()) {
+    for (const skill of shipped[role]) {
+      const skillDir = join(REPO_ROOT, "skills", skill);
+      if (!existsSync(skillDir)) continue;
+      for (const rel of walkFiles(skillDir).filter((f) => f.endsWith(".md"))) {
+        const text = readFileSync(join(skillDir, rel), "utf8");
+        for (const c of extractReferenceCitations(text, knownSkills())) {
+          referenceCitations.push({ role, skill, rel, ...c });
+        }
+        for (const c of extractCliCitations(text, skill)) {
+          cliCitations.push({ role, skill, rel, ...c });
+        }
+      }
+    }
+  }
+  return { shipped, owned, referenceCitations, cliCitations };
 }
 
 function main() {
@@ -838,7 +1325,7 @@ function main() {
 
   // The WIP guard runs before anything is written (see the header, check 6).
   {
-    const guard = wipGuardFindings(fix, force, dirtySkillFiles());
+    const guard = wipGuardFindings(fix, force, dirtyWatchedFiles());
     if (guard.length) {
       process.stdout.write(guard.join("\n") + "\n");
       process.exit(1);
@@ -876,6 +1363,13 @@ function main() {
   // `references/<file>.md` target exists on some skill in the corpus.
   findings.push(...corpusSkillNameFindings(corpusFiles, knownSkills()));
   findings.push(...corpusReferenceTargetFindings(corpusFiles, corpusReferenceBasenames()));
+
+  // The role-plugin contract (F-09, F-10): inside a role plugin a skill has only
+  // its own tree — a reference it does not own and a CLI its role does not ship
+  // are dangling pointers there, even where the corpus-wide resolver accepts them.
+  const roleContext = roleGateContext(names);
+  findings.push(...roleReferenceFindings(roleContext.referenceCitations, roleContext));
+  findings.push(...roleCliFindings(roleContext.cliCitations, roleContext));
 
   // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
   // that regenerates the roles trees reads the same list.
@@ -917,6 +1411,26 @@ function main() {
 
   const readme = read("README.md");
   const skillsDoc = read("docs/skills.md");
+
+  // The marketplace is the install surface (F-14): the bundle plus one entry per
+  // role plugin, each pointing at a tree that exists, each described by the map.
+  findings.push(
+    ...marketplaceFindings(
+      JSON.parse(read(".claude-plugin/marketplace.json")),
+      roleNames(),
+      ROLE_DESCRIPTIONS,
+      (rel) => existsSync(join(REPO_ROOT, rel)),
+    ),
+  );
+
+  // The documented tables must match the tree (F-16): the README role table, the
+  // shared-skills sentence, the docs/skills.md total and the installation counts.
+  findings.push(
+    ...documentedTablesFindings(
+      { readme, skillsDoc, installationDoc: read("docs/installation.md") },
+      { roleSkills: ROLE_MAP.roles, shared: ROLE_MAP.shared, skillCount: names.length },
+    ),
+  );
   for (const name of names) {
     if (!readme.includes(`\`${name}\``)) findings.push(`README.md: skill "${name}" is not mentioned`);
     if (!headingRe(name).test(skillsDoc)) {
@@ -964,7 +1478,7 @@ function main() {
   if (current !== catalog) {
     if (fix) {
       writeFileSync(join(REPO_ROOT, catalogRel), Buffer.from(catalog, "utf8"));
-      console.log(`rebuilt ${catalogRel} (${names.length} skills)`);
+      process.stdout.write(Buffer.from(`rebuilt ${catalogRel} (${names.length} skills)\n`, "utf8"));
     } else {
       findings.push(
         "docs/skill-index.md is stale — rebuild with: node scripts/compliance.mjs --fix",
@@ -1008,7 +1522,7 @@ function main() {
         mkdirSync(dirname(abs), { recursive: true });
         writeFileSync(abs, content);
       }
-      console.log(`rebuilt roles/${role}/ (${expected.size} files)`);
+      process.stdout.write(Buffer.from(`rebuilt roles/${role}/ (${expected.size} files)\n`, "utf8"));
     } else {
       findings.push(`${stale} — rebuild with: node scripts/compliance.mjs --fix`);
     }
@@ -1027,8 +1541,11 @@ function main() {
     process.stdout.write(out);
     process.exit(1);
   }
-  console.log(
-    `compliance: ${names.length} skills, ${roleNames().length} roles, docs parity, catalog — all checks pass`,
+  process.stdout.write(
+    Buffer.from(
+      `compliance: ${names.length} skills, ${roleNames().length} roles, docs parity, catalog — all checks pass\n`,
+      "utf8",
+    ),
   );
 }
 
@@ -1037,7 +1554,7 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     main();
   } catch (e) {
-    console.error(String(e));
+    process.stderr.write(Buffer.from(String(e) + "\n", "utf8"));
     process.exit(1);
   }
 }

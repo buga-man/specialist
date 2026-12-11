@@ -41,8 +41,8 @@ Generate UI-specific test cases from visual representations of interfaces. Use v
 ## Output Format
 
 The test cases are Record-class documents in the report contract v2
-(`references/report-contract.md`): identity (the meta block) → Summary (the
-case title line) → body (steps, expected) → status.
+(`code-review`, `references/report-contract.md`): identity (the meta block) →
+Summary (the case title line) → body (steps, expected) → status.
 
 Test cases include visual references for traceability:
 

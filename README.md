@@ -179,9 +179,9 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 - [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-two skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all sixty-four skills: why they exist,
   input → output, when they trigger, key rules.
-- [Hooks](docs/hooks.md) — all thirteen hooks: events, what they block,
+- [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
 - [kb-index design notes](docs/kb-index-design.md), [codestyle design notes](docs/codestyle-design.md),
   [refactor design notes](docs/refactor-design.md) — the design rationale behind the skills.
@@ -241,7 +241,7 @@ blocking `session_stop` stop hook (with a settle budget: the first refusal plus 
 retry, then silence); the other extensions run unchanged.
 
 omp also gets an omp-only layer the other hosts never see: the `/role-analyst`,
-`/role-architect`, `/role-dev`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
+`/role-architect`, `/role-dev`, `/role-writer`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
 manifest key alone), a plan-discipline rule injected when docs/specs or docs/plans are
 edited, and `/prompts:` templates — vibe-build, the review loop, a WATCHDOG.yml advisor
 roster (details: [docs/installation.md](docs/installation.md)).
@@ -281,19 +281,21 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from a raw task to a business spec and its as-is picture | `brainstorm`, `system-analysis`, `kb-index`, `role-analyst` |
+| `specialist-analyst` | from a raw task to a business spec and its as-is picture | `brainstorm`, `system-analysis`, `product-index`, `role-analyst` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
 | `specialist-writer` | the as-built record after implementation — the delivery report, cases from the implemented logic, true documentation | `delivery-report`, `tc-from-code`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `test-design`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa`, `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`, `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-test-reviewer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-nfr-analyst`, `qa-verify-requirements`, `qa-api-contract-curator` |
 
-Every role plugin also carries `dispatch` — the entry point that classifies a task by
-role before any work starts and governs switching: roles are switched only with the
-user's explicit consent (switch here / a new session with the role / a role subagent /
-stay and record the task for the other role) — `scouts` (the subagent protocol behind
-every fan-out), `bootstrap`, the cross-cutting repository primer, and `retro`, the
-environment-improving retrospective. The role rows above name each role's own skills;
-the four shared ones ride in every plugin.
+Every role plugin also carries the eight shared skills — `dispatch` (the entry point
+that classifies a task by role before any work starts and governs switching: roles are
+switched only with the user's explicit consent (switch here / a new session with the
+role / a role subagent / stay and record the task for the other role)), `scouts` (the
+subagent protocol behind every fan-out), `bootstrap` (the cross-cutting repository
+primer), `retro` (the environment-improving retrospective), `sh-traceability` (the shared
+traceability model), `sh-tracker` (the tracker and commit discipline), `kb-index` (the
+documentation map), and `test-design` (the cases artifact). The role rows above name
+each role's own skills; the eight shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.
@@ -436,7 +438,7 @@ The frame everything above hangs on:
 
 ## Merged QA toolkit (2026-12)
 
-Thirty skills merged from a donor pack and rewritten fully abstract — every
+Twenty-seven skills merged from a donor pack and rewritten fully abstract — every
 donor-project value (IDs, protocols, paths, profiles) replaced by the framework's own
 conventions (`docs/qa/`, explicit user asks); English throughout; the de-identification
 norm is now a compliance gate. Each skill's description carries its negative space.
@@ -445,5 +447,5 @@ Full catalog — `docs/skills.md`; the role card — `role-qa` §The merged QA t
 - Run triage: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-bug-ticket-creator`.
 - Requirement verification: `qa-verify-requirements`. Test review: `qa-test-reviewer`.
 - Writers: `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`.
-- Utilities: `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
+- Utilities: `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
 - Shared models: `sh-traceability` (traceability model), `sh-tracker` (tracker and commit discipline).
