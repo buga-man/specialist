@@ -349,7 +349,8 @@ source of the change (a branch, a rebase, a pull) does not matter:
 
 - **the kb-index index diverged from disk** → signal: rebuild it now — it is a pure
   derivative of the data, no permission needed (the Stop gate will not release the turn
-  with a stale index anyway);
+  with a stale index anyway); outside the configured `baseBranches` this half stays
+  silent, like the gate;
 - **CODESTYLE.md is stale** (the same thresholds as codestyle-reminder) → signal: the agent
   must **ask the user** whether to update the document (the verify mode of the codestyle
   skill) — the document is committed, this is a substantive decision.
@@ -520,6 +521,12 @@ index somewhere other than where the hook looks for it, and the block would repe
   second safety fuse — `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, 8 by default); the hook writes
   that to stderr and lets the turn go;
 - any error inside the hook — fail-safe, as with every hook of the plugin.
+
+**Branch scope.** When `.kbindex.json` names `baseBranches`, the whole verdict —
+index and digests — is enforced only on those branches; on any other branch the
+hook exits before listing the corpus (one `git rev-parse`). No configuration, no
+git or a detached HEAD keeps the enforcement. The agent learns about a lagging
+index from the `search` stamp and `kb.mjs delta` instead.
 
 **On pi and oh-my-pi (omp)** the verdict is the same, the wiring per host
 (`extensions/kb-gate.ts`). On pi the settle boundary (`agent_settled`) is

@@ -1,3 +1,4 @@
 {
-  "digestRequired": ["docs/*-design.md"]
+  "digestRequired": ["docs/*-design.md"],
+  "baseBranches": ["main"]
 }

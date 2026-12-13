@@ -828,12 +828,14 @@ not the whole file.
   the output); `kb.mjs audit` — the quality report: duplicate
   `id`s, ambiguous relations, supersedes findings, broken links, orphan documents, dependency cycles,
   hub documents, stale drafts, content drift; `--json` for machine consumers.
+  `kb.mjs delta` — the documents the index does not describe (changed, added, removed) with their live faces, read-only.
 - **Config:** `.kbindex.json` at the project root — `roots`, `include`, `exclude`,
-  `digestRequired`, `gistMaxChars`, `bodySearch`. `exclude` sets privacy: paths enter the index without a body
+  `digestRequired`, `gistMaxChars`, `bodySearch`, `baseBranches`. `exclude` sets privacy: paths enter the index without a body
   (no gist, no anchor, no links, no sections) — for example, client briefs.
   `digestRequired` holds namespaces to the digest contract: every document there must
   be `fresh` with no issues — `health` judges it, the Stop gate asks for it (one
-  block: refresh each digest, then rebuild once).
+  block: refresh each digest, then rebuild once). `baseBranches` — the branches on
+  which the gates enforce a fresh index (empty = every branch).
 - **When:** "where is X documented", "find the document about X", "what exists on X",
   "which documents relate to X", "refresh the index", "rebuild the map", "what does
   document X say or know" (a fresh digest answers without the body), "is the
