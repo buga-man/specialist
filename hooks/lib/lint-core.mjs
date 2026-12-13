@@ -135,15 +135,23 @@ export async function lintFile({ projectDir, filePath, run }) {
     if (KTLINT_EXTS.has(ext)) {
       if (!projectDeclaresKtlint(projectDir)) return null;
       // Probe the binary first: ktlint on PATH varies (exe / .bat / wrapper script).
+      // On Windows a .bat/.cmd wrapper cannot be spawned directly (EINVAL without a
+      // shell), so the commands go through the platform shell there and the file path
+      // is quoted for it — without this ktlint never ran on Windows at all.
+      const viaShell = process.platform === "win32";
+      const spawnOpts = (timeout) => ({ cwd: projectDir, timeout, ...(viaShell ? { shell: true } : {}) });
+      let binary = null;
       for (const cmd of ["ktlint", "ktlint.bat"]) {
-        const probe = await run(cmd, ["--version"], { cwd: projectDir, timeout: 15000 });
-        if (probe.code == null) continue; // not found — try the next name
-        if (probe.code !== 0) return null; // declared but broken — skip
-        const r = await run(cmd, ["--format", filePath], { cwd: projectDir, timeout: 60000 });
-        if (r.code == null) return null;
-        return fromCode("ktlint", r);
+        const probe = await run(cmd, ["--version"], spawnOpts(15000));
+        if (probe.code === 0) {
+          binary = cmd;
+          break;
+        }
       }
-      return null;
+      if (!binary) return null; // not on PATH, or present but broken — skip
+      const r = await run(binary, ["--format", viaShell ? `"${filePath}"` : filePath], spawnOpts(60000));
+      if (r.code == null) return null;
+      return fromCode("ktlint", r);
     }
   } catch {
     return null; // fail-safe: a broken linter must not break the workflow

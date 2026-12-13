@@ -55,6 +55,12 @@ test("readSuiteGateCommand: no file / empty / off — null; a line — the comma
     readSuiteGateCommand(project({ ".suite-gate": "mix test\n# runs on the docker stand\n" })),
     "mix test",
   );
+  // `off` is compared with the command line alone — a note after it is not the command
+  assert.equal(readSuiteGateCommand(project({ ".suite-gate": "off\n# disabled for the release\n" })), null);
+  // a leading note is skipped, the first real line is the command
+  assert.equal(readSuiteGateCommand(project({ ".suite-gate": "# npm test\nnpm test\n" })), "npm test");
+  // notes only — no command
+  assert.equal(readSuiteGateCommand(project({ ".suite-gate": "# nothing to run\n\n" })), null);
 });
 
 test("checkGitCommit: no .suite-gate — the suite never runs (opt-in)", async () => {

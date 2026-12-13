@@ -19,7 +19,7 @@
  *       edit / write  → edit-guard: boundary-visibility notes, then format-guard +
  *                       lint-guard (project tools), then the vuln-guard edit scan under
  *                       `.vuln-guard = always` — one handler, one deterministic order;
- *                       failures surface as tool errors, notes join the tool output.
+ *                       findings and notes join the tool output.
  *   - `context` (V2) / `chat.message` (V1)
  *                     → plan-context: a fresh session starts oriented (open plan, open
  *                       tasks, spec-gate mode) and hears about a stale CODESTYLE.md;
@@ -128,9 +128,10 @@ async function guardBefore(projectDir: string, tool: string, args: EditInput | u
 
 /** After an edit-style tool call: the boundary-visibility notes, then format, lint, and
  * (opt-in) the semgrep edit scan — one semgrep invocation for the whole payload. Every
- * check runs even when the previous one failed (no short-circuit). Failures throw — the
- * agent repairs the file immediately; notes without failures are appended to the tool
- * output (the same appendSignal channel git-watch uses). */
+ * check runs even when the previous one failed (no short-circuit). Findings and notes
+ * are appended to the tool output (the same appendSignal channel git-watch uses): an
+ * `execute.after` rejection cannot fail the call on this host, so throwing would only
+ * break the after pipeline and leave the agent with a "successful" unformatted edit. */
 async function afterEdit(projectDir: string, args: EditInput | undefined, container: any): Promise<void> {
   const failure: string[] = [];
   let notes: string[] = [];
@@ -160,8 +161,11 @@ async function afterEdit(projectDir: string, args: EditInput | undefined, contai
   } catch {
     /* fail-safe: a broken formatter/linter must never break the workflow */
   }
-  if (failure.length) throw new Error([...failure, ...notes].join("\n\n"));
-  if (notes.length) appendSignal(container, notes.join("\n\n"));
+  // No throw here: an `execute.after` rejection cannot fail the call on this host —
+  // it breaks the after pipeline (the notes and the git-watch signal ride the same
+  // handler), and the agent sees a successful edit. The findings join the tool output
+  // through the channel the notes already use.
+  if (failure.length || notes.length) appendSignal(container, [...failure, ...notes].join("\n\n"));
 }
 
 /** After a bash tool call: the git-watch signal for derived artifacts (stale kb-index,

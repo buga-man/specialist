@@ -46,7 +46,7 @@ export default function (pi: ExtensionAPI) {
     omp.on("session_stop", async (_event, ctx) => {
       try {
         const projectDir = resolveProjectDir(ctx.cwd);
-        const { lines } = gateVerdict(projectDir);
+        const { lines } = gateVerdict(projectDir, ctx.cwd);
         const advisory = advisoryVerdict(lines);
         if (advisory.action === "silent") return;
         console.error(advisory.text);
@@ -62,7 +62,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("agent_settled", async (_event, ctx) => {
     try {
       const projectDir = resolveProjectDir(ctx.cwd);
-      const { lines } = gateVerdict(projectDir);
+      const { lines } = gateVerdict(projectDir, ctx.cwd);
       const advisory = advisoryVerdict(lines);
       if (advisory.action === "silent") return;
       await pi.sendMessage(

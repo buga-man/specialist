@@ -80,7 +80,7 @@ export function readMode(projectDir) {
  *  Cyrillic branches are prefix stems with an explicit (?![\p{L}]) edge — JS \b is
  *  ASCII-only and never fires around Cyrillic letters. The English branches stay
  *  byte-identical to the pre-bilingual regexes. */
-const TASK_HEADING_RE = /^#{2,4}\s+(?:task\b|задач[а-яё]*(?![\p{L}]))/iu;
+const TASK_HEADING_RE = /^###\s+(?:task\b|задач[а-яё]*(?![\p{L}]))/iu;
 const DONE_MARKER_RE = /^(?:done\s*[:—]|сделан[а-яё]*\s*[:—]|готов[а-яё]*\s*[:—])/iu;
 const FILES_MARKER_RE = /^(?:files\s*:|файл[а-яё]*\s*:)/iu;
 
@@ -99,7 +99,12 @@ function undecorateBullet(s) {
 export function isAlwaysAllowed(relPath) {
   if (!relPath) return true;
   const norm = relPath.replace(/\\/g, "/");
-  if (norm === "docs" || norm.startsWith("docs/")) return true;
+  const lower = norm.toLowerCase();
+  // `docs/**` follows the filesystem's case rule, like the plan paths do: on Windows
+  // and macOS `Docs/notes.txt` is the same file as `docs/notes.txt`.
+  if (norm === "docs" || norm.startsWith("docs/") || (CASE_INSENSITIVE && (lower === "docs" || lower.startsWith("docs/")))) {
+    return true;
+  }
   if (/\.md$/i.test(norm)) return true;
   return false;
 }
@@ -151,7 +156,12 @@ export function editedFilePaths(toolInput, cap = 20) {
  *  code edits. Quoted values and trailing comments read as not-approved (conservative:
  *  the gate blocks rather than opens on an ambiguous status). */
 function planIsApproved(text) {
-  const fm = String(text ?? "").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  // A BOM or blank lines before the fence (what Windows editors and PowerShell
+  // write) must not turn an approved plan into "not approved" — that blocks every
+  // code edit with a reason the file itself contradicts.
+  const fm = String(text ?? "")
+    .replace(/^\uFEFF/, "")
+    .match(/^\s*---\r?\n([\s\S]*?)\r?\n---/);
   if (!fm) return false;
   const status = fm[1].match(/^status:\s*(\S[^\r\n]*)$/m);
   return !!status && status[1].trim().toLowerCase() === "approved";
@@ -381,12 +391,12 @@ export function activePlanInfo(projectDir) {
         flush();
         inTask = true;
         taskOpen = true;
-        taskTitle = line.replace(/^#{2,4}\s+/, "").trim();
+        taskTitle = line.replace(/^###\s+/, "").trim();
         continue;
       }
       if (!inTask) continue;
-      if (/^#{1,4}\s+/.test(line)) {
-        flush(); // another section header — the task ended
+      if (/^#{1,6}\s+/.test(line)) {
+        flush(); // any other heading — the task ended
         continue;
       }
       if (!/^[-*+]\s/.test(line.trim())) {
@@ -456,9 +466,13 @@ function pathMatches(target, listed) {
   if (/[*?]/.test(listed)) return globToRegExp(listed).test(target);
   const t = CASE_INSENSITIVE ? target.toLowerCase() : target;
   const l = CASE_INSENSITIVE ? listed.toLowerCase() : listed;
-  // Exact match, or a suffix of either side — the plan may spell paths relative to a
-  // monorepo sub-directory while the edit arrives relative to the repo root.
-  return t === l || t.endsWith("/" + l) || l.endsWith("/" + t);
+  // Exact match, or the plan path as a suffix of the edit path — the plan may spell
+  // paths relative to a monorepo sub-directory (`src/a.ts` under `packages/app`) while
+  // the edit arrives relative to the repo root (`packages/app/src/a.ts`). The reverse
+  // direction is not granted: every adapter resolves the edit path against the project
+  // root before it gets here, so `t.endsWith("/" + l)` could only ever let a shorter,
+  // unrelated root file (`login.ts`) in under a plan path `src/auth/login.ts`.
+  return t === l || t.endsWith("/" + l);
 }
 
 /**
@@ -486,7 +500,7 @@ export function decide({ projectDir, filePath, mode }) {
           action: "block",
           reason:
             "spec-gate: an open task in docs/plans/ has a `- Files:` line with no backticked " +
-            'paths, so its scope cannot be determined. The gate is off until this is fixed. ' +
+            "paths, so its scope cannot be determined and the gate blocks instead of guessing. " +
             'Format the line as `- Files: `path/one.ts`, `path/two.ts`` — backticks and a "- " bullet ' +
             'are required, and the line must come before any "- Done:" marker. A wrapped list is ' +
             'fine — keep every path in backticks and no blank line inside the list.',

@@ -10,6 +10,7 @@ import { join } from "node:path";
 import {
   addPaths,
   checkGitCommand,
+  commitStagesAll,
   gitCommands,
   readAllowlist,
   scanDiff,
@@ -603,4 +604,53 @@ test("gitCommands: environment assignments before git stay part of the invocatio
     { sub: "add", rest: ".", dir: null },
   ]);
   assert.deepEqual(gitCommands("echo git commit is not git"), []); // a plain word still needs the binary
+});
+
+test("commitStagesAll: a flag letter inside a message value is prose, not a flag", () => {
+  assert.equal(commitStagesAll('-m "add -a flag support"'), false);
+  assert.equal(commitStagesAll("-m 'fix -a bug' -a"), true);
+  assert.equal(commitStagesAll("--amend"), false); // a long option never carries the letter
+  assert.equal(commitStagesAll("-a"), true);
+  assert.equal(commitStagesAll("-am"), true);
+  assert.equal(commitStagesAll("--all"), true);
+  assert.equal(commitStagesAll("-c a.b=c -a"), true);
+  assert.equal(commitStagesAll(""), false);
+  // The `--message="a -a b"` shape is over-read (the tokenizer splits it): the delta
+  // scanned is the whole tracked one instead of the index. That is the fail-safe
+  // direction — more is scanned, never less — and it is the pre-existing behaviour.
+  assert.equal(commitStagesAll('--message="add -a support"'), true);
+});
+
+test("regression: a deleted .env in the status listing is not a staging candidate", async () => {
+  const dir = project({});
+  const statusRun = (stdout) => async (cmd, args) =>
+    args[0] === "status" ? { code: 0, stdout, stderr: "" } : { code: 0, stdout: "", stderr: "" };
+  // Removing a leaked secret is exactly what the guard asks for — it must not block.
+  for (const stdout of [" D .env\n", "D  .env\n", "DD .env\n"]) {
+    const r = await checkGitCommand({ projectDir: dir, command: "git add .", run: statusRun(stdout) });
+    assert.equal(r, null, `a deletion (${JSON.stringify(stdout)}) stages no content`);
+  }
+  // Content that would enter the index is still caught.
+  for (const stdout of [" M .env\n", "?? .env\n", "A  .env\n"]) {
+    const r = await checkGitCommand({ projectDir: dir, command: "git add .", run: statusRun(stdout) });
+    assert.ok(r && r.reason.includes(".env"), JSON.stringify(stdout));
+  }
+});
+
+test("LIKELY: a long dotted line stays far inside the hook budget (no quadratic backtracking)", () => {
+  const line = "a.".repeat(128 * 1024); // 256 KB of dotted noise — minified output
+  const diff = [
+    "diff --git a/t.txt b/t.txt",
+    "--- a/t.txt",
+    "+++ b/t.txt",
+    "@@ -0,0 +1,1 @@",
+    `+${line}`,
+  ].join("\n");
+  const t0 = Date.now();
+  const findings = scanDiff(diff, []);
+  const ms = Date.now() - t0;
+  assert.deepEqual(findings, []);
+  // The unbounded scheme pattern measured ~12 s here, past the 30 s hook budget on a
+  // bigger file; the bounded one measures single-digit milliseconds.
+  assert.ok(ms < 2000, `the scan took ${ms} ms — the scheme pattern backtracks quadratically`);
 });

@@ -704,3 +704,69 @@ test("regression: a relative path that walks out of the project is not our conce
   assert.equal(decide({ projectDir: dir, filePath: "src/../../outside.ts", mode: "soft" }).action, "allow");
   assert.equal(decide({ projectDir: dir, filePath: join(dir, "..", "outside.ts"), mode: "soft" }).action, "allow");
 });
+
+test("a BOM or blank lines before the frontmatter fence do not un-approve a plan", () => {
+  for (const prefix of ["\uFEFF", "\n\n", "\uFEFF\n"]) {
+    const dir = project({ "docs/plans/p.md": prefix + APP + "### Task 1: X\n- Files: `src/a.ts`\n" });
+    assert.equal(
+      decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action,
+      "allow",
+      JSON.stringify(prefix),
+    );
+  }
+  // the status still decides
+  const draft = project({ "docs/plans/p.md": "\uFEFF---\nstatus: draft\n---\n### Task 1: X\n- Files: `src/a.ts`\n" });
+  assert.equal(decide({ projectDir: draft, filePath: "src/a.ts", mode: "soft" }).action, "block");
+});
+
+test("only a ### Task / ### Задача heading opens a task — ## and #### are sections", () => {
+  const dir = project({
+    "docs/plans/p.md": APP + [
+      "## Task 1: X",
+      "- Files: `src/a.ts`",
+      "",
+      "#### Task 2: Y",
+      "- Files: `src/b.ts`",
+      "",
+      "### Task 3: Z",
+      "- Files: `src/c.ts`",
+    ].join("\n"),
+  });
+  const info = activePlanInfo(dir);
+  assert.equal(info.openTaskCount, 1);
+  assert.deepEqual(info.openFiles, ["src/c.ts"]);
+  assert.equal(decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action, "block");
+  assert.equal(decide({ projectDir: dir, filePath: "src/c.ts", mode: "soft" }).action, "allow");
+});
+
+test("any other heading ends a task (fail-closed): a ##### subsection does not widen its scope", () => {
+  const dir = project({
+    "docs/plans/p.md": APP + [
+      "### Task 1: X",
+      "- Files: `src/a.ts`",
+      "",
+      "##### Detail",
+      "- Files: `src/secret.ts`",
+    ].join("\n"),
+  });
+  const info = activePlanInfo(dir);
+  assert.equal(info.openTaskCount, 1);
+  assert.deepEqual(info.openFiles, ["src/a.ts"]);
+  assert.equal(decide({ projectDir: dir, filePath: "src/secret.ts", mode: "soft" }).action, "block");
+});
+
+test("a plan path may be a suffix of the edit path, never the other way round", () => {
+  const dir = project({ "docs/plans/p.md": APP + "### Task 1: X\n- Files: `src/auth/login.ts`\n" });
+  const edit = (p) => decide({ projectDir: dir, filePath: p, mode: "soft" }).action;
+  assert.equal(edit("src/auth/login.ts"), "allow");
+  assert.equal(edit("packages/app/src/auth/login.ts"), "allow"); // a monorepo sub-directory spelling
+  assert.equal(edit("login.ts"), "block"); // a shorter, unrelated root file
+  assert.equal(edit("other/login.ts"), "block");
+});
+
+test("docs/** follows the filesystem's case rule", () => {
+  const caseInsensitive = process.platform === "win32" || process.platform === "darwin";
+  assert.equal(isAlwaysAllowed("docs/notes.txt"), true);
+  assert.equal(isAlwaysAllowed("Docs/notes.txt"), caseInsensitive);
+  assert.equal(isAlwaysAllowed("src/Docs.ts"), false);
+});

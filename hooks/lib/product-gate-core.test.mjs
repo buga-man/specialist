@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildProductFixture, fixtureCommit } from "../../skills/product-index/scripts/lib/product-fixture.mjs";
 import { computeCatalog, loadProductManifest, saveCatalog } from "../../skills/product-index/scripts/lib/product-core.mjs";
-import { gateVerdict } from "./product-gate-core.mjs";
+import { findMember, gateVerdict } from "./product-gate-core.mjs";
 
 test("a non-member session stays silent — foreign members are never scanned", () => {
   const fx = buildProductFixture();
@@ -78,4 +78,29 @@ test("a corrupt catalog takes the rebuild path in silence; the verdict is fast",
   } finally {
     fx.cleanup();
   }
+});
+
+test("findMember: the exact directory wins over a case-insensitive neighbour", () => {
+  const members = [
+    { name: "Alpha", absPath: "/p/Alpha" },
+    { name: "alpha", absPath: "/p/alpha" },
+  ];
+  assert.equal(findMember(members, ["/p/alpha"]).name, "alpha");
+  assert.equal(findMember(members, ["/p/Alpha/src"]).name, "Alpha");
+  // no exact match — the case-insensitive pass is the Windows/macOS fallback
+  assert.equal(findMember(members, ["/P/ALPHA"]).name, "Alpha");
+  assert.equal(findMember(members, ["/elsewhere"]), null);
+  assert.equal(findMember(members, []), null);
+  assert.equal(findMember(members, [null, undefined]), null);
+});
+
+test("findMember: the session cwd counts, and the most specific member wins", () => {
+  const members = [
+    { name: "app", absPath: "/p" },
+    { name: "docs", absPath: "/p/docs" },
+  ];
+  // the project dir is the git root (the app member), the session sits in the docs member
+  assert.equal(findMember(members, ["/p", "/p/docs"]).name, "docs");
+  assert.equal(findMember(members, ["/p/docs"]).name, "docs");
+  assert.equal(findMember(members, ["/p"]).name, "app");
 });

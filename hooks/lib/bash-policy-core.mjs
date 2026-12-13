@@ -7,7 +7,8 @@
  *      commands (git status/log/diff/show/blame, git branch/remote without mutating
  *      flags, ls, cat, pwd, test -e);
  *   2. workspace-bound — every token that looks like a path is relative and contains
- *      no ".." component (absolute paths and parent escapes never pass);
+ *      no ".." component (absolute paths and parent escapes never pass); the tokens
+ *      are read the way the shell reads them, so quotes never hide a path or a flag;
  *   3. no side-effect plumbing — no >, >>, <, pipes, command substitution, background
  *      &, or newlines into a second command; && / || / ; chaining is allowed only when
  *      every segment passes the same three checks.
@@ -78,10 +79,45 @@ function stripGitDir(tokens) {
   return tokens.slice(2);
 }
 
+/** The tokens of one segment as the shell would hand them to the command —
+ *  unquoted, so a quoted `"../secret"` is judged by the path it names and a quoted
+ *  `"--output=x"` by the flag it is. Null when the quoting is not the plain shape:
+ *  an unbalanced quote, a quote glued to a bare token, a quote inside a bare token.
+ *  Null reads as "not provably read-only" — the fail-closed direction. */
+export function policyTokens(segment) {
+  const s = String(segment ?? "");
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const end = s.indexOf(ch, i + 1);
+      if (end === -1) return null; // unbalanced — the shell decides what it means
+      if (end + 1 < s.length && !/\s/.test(s[end + 1])) return null; // `"a"b` — glued
+      tokens.push(s.slice(i + 1, end));
+      i = end + 1;
+      continue;
+    }
+    let j = i;
+    while (j < s.length && !/\s/.test(s[j])) {
+      if (s[j] === '"' || s[j] === "'") return null; // a quote inside a bare token
+      j++;
+    }
+    tokens.push(s.slice(i, j));
+    i = j;
+  }
+  return tokens;
+}
+
 /** One segment verdict: allowed by the read-only allow-list? */
 function segmentAllowed(segment) {
   if (PLUMBING_RE.test(segment)) return false;
-  const tokens = segment.split(/\s+/).filter(Boolean);
+  const tokens = policyTokens(segment);
+  if (!tokens || !tokens.length) return false;
   // `--output…` writes a file (git's form); checked for every head — a non-git
   // --output is rejected too, which only ever narrows (fail-closed).
   if (tokens.some((t) => t.startsWith("--output"))) return false;

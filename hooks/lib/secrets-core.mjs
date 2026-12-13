@@ -49,7 +49,11 @@ export const DEFINITE = [
  *  allowlist escape hatch called out in the reason. */
 const LIKELY = [
   { label: "JWT (three dot-separated base64 segments)", re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b/ },
-  { label: "URL with embedded credentials (user:pass@host)", re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]{6,}@/i },
+  // The scheme is length-bounded: an unbounded `[a-z][a-z0-9+.-]*` backtracks one
+  // character at a time from every dot of a long dotted line (minified output), which
+  // is quadratic — 256 KB measured 12.8 s, enough for the 30 s hook budget to run out
+  // on a megabyte. No real URI scheme is longer than 15 characters.
+  { label: "URL with embedded credentials (user:pass@host)", re: /\b[a-z][a-z0-9+.-]{0,15}:\/\/[^\s/:@]+:[^\s/@]{6,}@/i },
   // The keyword edges mirror \b with unicode classes (never \b next to Cyrillic —
   // it is ASCII-bound there): the keyword must be a whole word, letters/digits/
   // underscore around it read as a longer identifier. The keyword list covers the
@@ -111,10 +115,28 @@ export function readAllowlist(projectDir, fileName = ".secrets-allow") {
   return out;
 }
 
+/** `git commit` options whose value is the next token — a flag letter inside that
+ *  value is prose, not a flag. */
+const COMMIT_VALUE_FLAGS = new Set([
+  "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+  "--fixup", "--squash", "-t", "--template", "--author", "--date",
+]);
+
 /** True when a `git commit` command stages tracked changes itself (`-a` / `-am` / `--all`
  *  / any short-flag cluster containing "a"). Shared with vuln-guard. */
 export function commitStagesAll(rest) {
-  return /(^|\s)(-[A-Za-z]*a[A-Za-z]*|--all)(\s|$)/.test(String(rest));
+  const tokens = shellTokens(String(rest ?? ""));
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].replace(/^["']|["']$/g, "");
+    if (COMMIT_VALUE_FLAGS.has(t)) {
+      i++; // the value of `-m "add -a flag support"` is a message, not a flag
+      continue;
+    }
+    if (t === "--all") return true;
+    if (t.startsWith("--")) continue; // long options never carry the letter
+    if (/^-[A-Za-z]*a[A-Za-z]*$/.test(t)) return true; // -a, -am, -na …
+  }
+  return false;
 }
 
 const allowlisted = (text, allowlist) => allowlist.some((re) => re.test(text));
@@ -372,6 +394,10 @@ export async function checkGitCommand({ projectDir, command, run }) {
           const fromIndex = r.stdout
             .split(/\r?\n/)
             .filter((l) => l.trim())
+            // A deletion (" D", "D ", "DD") stages no content — removing a leaked
+            // secret is exactly what the guard's own reason asks for, so it is no
+            // candidate for the sensitive-path check.
+            .filter((l) => l[0] !== "D" && l[1] !== "D")
             .map((l) => unquoteGitPath(l.slice(3).replace(/^.* -> /, "").trim()));
           const underSpecs = (p) => !dirSpecs.length || dirSpecs.some((d) => matchesPathspec(p, d));
           candidates = candidates.concat(fromIndex.filter(underSpecs));

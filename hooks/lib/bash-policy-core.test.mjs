@@ -72,6 +72,30 @@ test("workspace-bound: absolute paths, parent escapes, and home never pass", () 
   none("git -C .. log");
 });
 
+test("quoted tokens are read the way the shell reads them — quotes hide nothing", () => {
+  // a quoted path is judged by the path it names
+  none('cat "/etc/passwd"');
+  none('cat "C:/Users/x/secret"');
+  none('cat "~/notes.txt"');
+  none("cat '../secret.txt'");
+  none('ls ".."');
+  none('git -C ".." status');
+  // a quoted flag is judged by the flag it is
+  none('git diff "--output=out.txt"');
+  none("git log '--output=out.txt'");
+  // …and the plain quoted shapes still pass
+  allow('ls "src dir"');
+  allow("cat 'docs/hooks.md'");
+  allow('git log --oneline -5');
+});
+
+test("quoting that is not the plain shape reads as none (fail-closed)", () => {
+  none('cat "unbalanced'); // the shell decides what an unclosed quote means
+  none('git status"x"'); // a quote glued to a bare token
+  none('git log --output="x"'); // a quote inside a bare token
+  none('git log --format="%h %s"'); // read-only for real, but not provable here
+});
+
 test("git -C stays inside the workspace; safe relative directories pass", () => {
   allow("git -C src log --oneline -3");
   allow("git -C . status");

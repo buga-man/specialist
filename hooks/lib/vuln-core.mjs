@@ -135,7 +135,7 @@ function findingsToReason(findings, what, truncated) {
   );
 }
 
-async function scanFiles({ projectDir, files, run, what }) {
+async function scanFiles({ projectDir, files, run, what, cwd = projectDir }) {
   if (!files.length) return null;
   const engine = await probeSemgrep(run);
   if (!engine) return null; // no semgrep — nothing to scan with, stay silent
@@ -150,7 +150,7 @@ async function scanFiles({ projectDir, files, run, what }) {
     "--quiet",
     ...configArgs,
     ...files.slice(0, MAX_FILES),
-  ], { cwd: projectDir, timeout: 60000 });
+  ], { cwd, timeout: 60000 });
 
   // Semgrep exits 0 even when it reports findings (only --error would make findings exit 1) —
   // the truth lives in the JSON. Accept 0 and 1 as "scan completed"; anything else is a
@@ -172,6 +172,15 @@ async function scanFiles({ projectDir, files, run, what }) {
   );
   if (!findings.length) return null;
   return { reason: findingsToReason(findings, what, truncated) };
+}
+
+/** The repository root of a directory — `git diff --name-only` prints its paths
+ *  relative to the root, whatever directory the command ran in. Falls back to the
+ *  directory itself when git cannot answer (silence over a wrong root). */
+async function repoRoot(dir, run) {
+  const r = await run("git", ["rev-parse", "--show-toplevel"], { cwd: dir, timeout: 15000 });
+  const root = String(r.stdout ?? "").trim();
+  return r.code === 0 && root ? root : dir;
 }
 
 /** Staged files of a commit command: -a/-am → whole tracked delta, else the index. */
@@ -202,7 +211,17 @@ export async function checkGitCommit({ projectDir, command, run }) {
     if (sub !== "commit") continue;
     const dir = cmdDir || projectDir;
     const files = await commitFiles(dir, rest, run);
-    const result = await scanFiles({ projectDir: dir, files, run, what: "the staged changes" });
+    // The names are relative to the repository root, so semgrep must run there: with
+    // `git -C <subdir> commit` it used to start in the subdirectory, find none of the
+    // targets, exit 2 and print "unscanned" — the commit went through unscanned.
+    // The config and the allowlist still come from the directory the commit names.
+    const result = await scanFiles({
+      projectDir: dir,
+      files,
+      run,
+      what: "the staged changes",
+      cwd: await repoRoot(dir, run),
+    });
     if (result && result.unscanned) {
       console.error(result.reason); // visible, non-blocking — the commit proceeds
       continue;

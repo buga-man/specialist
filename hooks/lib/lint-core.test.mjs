@@ -132,6 +132,24 @@ test("ktlint: declared in gradle and available — formats; not declared or not 
   );
 });
 
+test("ktlint: the .bat name is probed when the bare name is absent; the binary that answers is the one used", async () => {
+  const declared = project({ "build.gradle.kts": 'plugins { id("org.jlleitschuh.gradle.ktlint") }' });
+  const calls = [];
+  const r = await lintFile({
+    projectDir: declared,
+    filePath: join(declared, "A.kt"),
+    run: async (cmd, args) => {
+      calls.push([cmd, args]);
+      if (args[0] === "--version") {
+        return cmd === "ktlint.bat" ? { code: 0, stdout: "ktlint 1.3", stderr: "" } : { code: null, stdout: "", stderr: "" };
+      }
+      return { code: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.deepEqual(r, { ok: true, tool: "ktlint", output: "" });
+  assert.deepEqual(calls.map((c) => c[0]), ["ktlint", "ktlint.bat", "ktlint.bat"]);
+});
+
 test("file outside the project and an unknown extension — null", async () => {
   const dir = project({});
   assert.equal(await lintFile({ projectDir: dir, filePath: "C:/elsewhere/a.ts", run: async () => ({ code: 0, stdout: "", stderr: "" }) }), null);

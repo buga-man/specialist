@@ -42,7 +42,11 @@ export default function (pi: ExtensionAPI) {
       const abs = resolve(ctx.cwd, filePath);
       const run = (cmd: string, args: string[], opts: Record<string, unknown>) => pi.exec(cmd, args, opts);
 
-      const notes = scopeChangeNotes(event.input ?? {}, projectDir);
+      // The core reads the target from file_path/notebook_path/filePath or a patch —
+      // pi's payload calls it `path`, so the boundary notes (a plan's "- Files:" scope
+      // line, an approval flip, an allowlist edit) never fired here. Pass the resolved
+      // path under the name the core knows.
+      const notes = scopeChangeNotes({ ...(event.input ?? {}), file_path: abs }, projectDir);
       const failures: string[] = [];
       const formatted = await formatFile({ projectDir, filePath: abs, run });
       if (formatted && !formatted.ok) {
