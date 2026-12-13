@@ -6,6 +6,25 @@ spec-driven code and up-to-date documentation. Skills are written once and work 
 host (the shared Agent Skills format); installation uses each host's native mechanisms,
 and the skills can be used without installing the plugin.
 
+## Start here
+
+The framework is a relay of artifacts. A task enters through `dispatch`, which names the
+role that owns it; the role's skills turn one artifact into the next; the hooks keep the
+work inside the promised scope; the three indexes keep the project's knowledge navigable.
+
+- [The task flow](docs/guides/task-flow.md) — one feature from `brainstorm` to
+  `tech-writer`: every stage, the artifact it produces, the point where the user decides,
+  the side flows (bugs, refactors, the fast lane) and the gates along the way.
+- [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
+  cycles, the eight shared skills, and what every one of the 64 skills is for and when to
+  reach for it.
+- [The knowledge indexes](docs/guides/knowledge-indexes.md) — `kb-index`, `codestyle` and
+  `product-index`: what each one answers, the commands, the configuration, and what to run
+  when a gate or a signal speaks.
+
+The rest of this README is the reference: the pipeline table, the repository structure, the
+hooks, the installation for every host, and how to add a skill or a hook.
+
 ## Pipeline
 
 ```
@@ -114,12 +133,12 @@ plugin.json                      Codex agent-plugin manifest (Agent Plugins v1):
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
 skills/                          pipeline skills (the same ones for every host); each is self-contained — its CLI and domain cores live in skills/<name>/scripts/
-rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/specs and docs/plans, and /prompts: templates — vibe-build, the review loop, a WATCHDOG.yml advisor roster
+rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/specs and docs/plans, and /prompts: templates — vibe-plan, the review loop, a WATCHDOG.yml advisor roster
 omp/commands/                    six omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-writer, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
 hooks/                           the hooks: hooks.json registers them in Claude Code, hooks-codex.json in Codex; the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), product-gate (the product layer stamp — never blocks), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
 extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, product-gate.ts, kb-gate.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
-docs/                           documentation: skills, hooks, installation; design notes; the not-adopted ledger; the skill template
+docs/                           documentation: skills, hooks, installation; the guides in docs/guides/ (task flow, roles and skills, knowledge indexes); design notes; the not-adopted ledger; the skill template
 scripts/                         helper scripts: copy-skills.sh (supports --role), roles.mjs (the roles map + the generator's source of truth), compliance.mjs — the self-audit (`npm run compliance`): strict SKILL.md frontmatter, docs parity, the router sync (dispatch names only real skills and every role entry), the fresh-context rule on every scout-dispatching skill, the generated docs/skill-index.md and roles/; check-extensions.mjs — the TypeScript-surface guard (part of npm test); skill CLIs live in the skill directories — skills/<name>/scripts/
 ```
 
@@ -177,6 +196,11 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 ## Documentation
 
+- [Guides](docs/guides/) — how the framework works end to end: the
+  [task flow](docs/guides/task-flow.md) from `brainstorm` to `tech-writer`,
+  [roles and skills](docs/guides/roles-and-skills.md), and the three
+  [knowledge indexes](docs/guides/knowledge-indexes.md) (`kb-index`, `codestyle`,
+  `product-index`).
 - [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
 - [Skills](docs/skills.md) — a human-readable description of all sixty-four skills: why they exist,
@@ -243,7 +267,7 @@ retry, then silence); the other extensions run unchanged.
 omp also gets an omp-only layer the other hosts never see: the `/role-analyst`,
 `/role-architect`, `/role-dev`, `/role-writer`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
 manifest key alone), a plan-discipline rule injected when docs/specs or docs/plans are
-edited, and `/prompts:` templates — vibe-build, the review loop, a WATCHDOG.yml advisor
+edited, and `/prompts:` templates — vibe-plan, the review loop, a WATCHDOG.yml advisor
 roster (details: [docs/installation.md](docs/installation.md)).
 
 ### Codex CLI
