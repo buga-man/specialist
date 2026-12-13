@@ -80,6 +80,7 @@ export async function formatFile({ projectDir, filePath, run }) {
         cwd: projectDir,
         timeout: 20000,
       });
+      if (r.code == null) return null; // spawn error / killed on timeout — no verdict, not a failure
       if (r.code === 0) return { ok: true, tool: "prettier", output: "" };
       return { ok: false, tool: "prettier", output: clip(`${r.stdout}\n${r.stderr}`) };
     }

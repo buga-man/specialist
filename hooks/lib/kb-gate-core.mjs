@@ -126,7 +126,7 @@ export function gateMessage({ staleness, digests }, cliPath, projectDir) {
     lines.push(`kb-index: digests below the contract: ${digests.length}`);
     for (const entry of digests.slice(0, 20)) lines.push(`  ${entry.path} — ${entry.state}`);
     lines.push(
-      `Refresh each digest — node "${cliPath}" digest "<document>" prints what is wrong and the stamp — ` +
+      `Refresh each digest — node "${cliPath}" digest "<document>" --project "${projectDir}" prints what is wrong and the stamp — ` +
         `then rebuild once: node "${cliPath}" build --project "${projectDir}"`,
     );
   }

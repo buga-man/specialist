@@ -16,6 +16,7 @@ import {
   shortClusterHas,
   shellSegments,
   shellTokens,
+  stripHead,
   unwrapSegment,
 } from "./git-command-core.mjs";
 
@@ -120,20 +121,34 @@ test("gitInvocations: compound commands and wrappers, one invocation per git wor
     ],
   );
   assert.deepEqual(gitInvocations('bash -c "git push"').map((i) => i.subcommands[0]), ["push"]);
-  // a compound inner command (`bash -c "cd a && git push"`) is opaque — see the limit below
+  // a compound inner command is split after the unwrap — nothing hides behind the wrap
+  assert.deepEqual(gitInvocations('bash -c "cd a && git push"').map((i) => i.subcommands[0]), ["push"]);
   assert.deepEqual(gitInvocations("FOO=1 bash -c 'git add .env'").map((i) => i.subcommands[0]), ["add"]);
   assert.deepEqual(gitInvocations("gitk --all && echo git push"), []);
-  // a `&&` inside a quoted string splits the command (the documented quote-unaware
-  // split): the first wrap loses its inner command, the trailing partial token
-  // `push"` is not a subcommand word any filter would match
   assert.deepEqual(
     gitInvocations('bash -c "git add . && git push"').map((i) => i.subcommands),
-    [['push"']],
+    [["add"], ["push"]],
   );
+  // a separator inside a quoted value is not a second command
+  assert.deepEqual(gitInvocations('git commit -m "fix; git push"').map((i) => i.subcommands), [["commit"]]);
+  // an empty env value still consumes the head, so the invocation behind it stays visible
+  assert.deepEqual(gitInvocations("VAR= git push").map((i) => i.subcommands), [["push"]]);
+});
+
+test("stripHead: env assignments and the command builtin, empty values included", () => {
+  assert.equal(stripHead("git push"), "git push");
+  assert.equal(stripHead("VAR= git push"), "git push");
+  assert.equal(stripHead('VAR="v y" command git push'), "git push");
+  assert.equal(stripHead("FOO='a b' git push"), "git push");
 });
 
 test("shellSegments and shellTokens: the shared primitives", () => {
   assert.deepEqual(shellSegments("a && b; c || d | e\nf"), ["a ", " b", " c ", " d ", " e", "f"]);
+  // a separator inside quotes belongs to the string, not to the command line
+  assert.deepEqual(shellSegments('bash -c "a && b" ; c'), ['bash -c "a && b" ', " c"]);
+  assert.deepEqual(shellSegments('git commit -m "fix; git push"'), ['git commit -m "fix; git push"']);
+  // an unbalanced quote falls back to the quote-unaware split (fail-closed)
+  assert.deepEqual(shellSegments('echo "unbalanced && git push'), ['echo "unbalanced ', " git push"]);
   assert.deepEqual(shellTokens('git commit -m "a && b"'), ["git", "commit", "-m", '"a && b"']);
   assert.deepEqual(shellTokens(""), []);
   assert.deepEqual(shellTokens(null), []);

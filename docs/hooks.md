@@ -104,7 +104,9 @@ is a boundary edit — edit-guard calls it out, and it lands in the plan's git d
 **The plan contract** (`docs/plans/*.md`, the markers are bilingual — English and the
 Russian spellings the plan rules standardize):
 
-- a task = a `### Task ...` / `### Задача ...` section;
+- a task = a `### Task ...` / `### Задача ...` section — exactly three hashes. `## Task` and
+  `#### Task` are ordinary sections and open nothing (a heading that is not a task
+  heading can only ever narrow the gate, never widen it);
 - task files = paths in backticks on the `- Files:` / `- Файлы:` line — a wrapped list's
   continuation lines count as the same line until a blank line, a new bullet, a
   heading, or a fence (globs are supported: `src/**/*.css`); if the line is present
@@ -115,8 +117,9 @@ Russian spellings the plan rules standardize):
   are step progress and do **not** close a task. That is why the plan template contains no
   `- Done:` line — the executor adds it when closing a task.
 - every other line is ignored by the gate (`- Verify:`, `- Verify (red):`, `- Risk:`,
-  `- Revert:`, `- Criteria:`), and `## ...` headers end a task — plan-level sections
-  (`## Revert`, `## Decision log`) belong after the last task.
+  `- Revert:`, `- Criteria:`), and **any** other heading ends a task (`##` plan-level
+  sections like `## Revert`, `## Decision log`, and a `#####` subsection alike) — a
+  scope line under a subsection header never joins the task above it.
 
 **Modes** (the `.spec-gate` file at the project root):
 
@@ -127,13 +130,19 @@ Russian spellings the plan rules standardize):
 | `fast` | the file gate as in `soft`, plus a process profile: fast lane is the default (see `skill-gate`) |
 | `off` | the hook is disabled |
 
-**Always allowed**: `docs/**` and any `*.md`. The `.spec-gate` file is not an exception:
+**Always allowed**: `docs/**` and any `*.md` (`docs/**` follows the filesystem's case
+rule — `Docs/notes.txt` is the same file on Windows and macOS, a different one on
+Linux). The `.spec-gate` file is not an exception:
 with an open plan, the agent cannot lift or weaken the gate itself — the mode is changed by
 the user. In `hard` without a plan it is blocked too (the pipeline's first step creates the
 plan); the user edits it.
 
 **Boundaries:** does not read the contents of edits (only the target file); does not
-intercept edits via Bash; semantic fit to the spec is checked by `spec-review`.
+intercept edits via Bash; semantic fit to the spec is checked by `spec-review`. An
+`apply_patch` path is relative to the **session cwd**, not to the project root, so the
+adapter resolves it against `payload.cwd` before the core judges it — a patch from
+`packages/app/` is checked as `packages/app/<path>`, the same rule config-guard and
+edit-guard follow.
 
 ## product-gate — the product layer stamp (never blocks)
 
@@ -234,9 +243,10 @@ non-zero exit blocks the commit with the tail of the output. The command comes f
 `.suite-gate` file at the project root — **the gate is opt-in**, deliberately the only such
 guard: a full suite costs minutes, so without the file nothing ever runs.
 
-- **`.suite-gate`:** the first line is the command (`npm test`, `mix test`, `cargo test`);
-  the lines after it are free-form notes for the team; `off` or an empty file disables the
-  gate; no file — the hook is silent.
+- **`.suite-gate`:** the first line that is neither blank nor a `#` note is the command
+  (`npm test`, `mix test`, `cargo test`); the other lines are free-form notes for the
+  team; `off` (compared with that command line alone, not with the whole file) or a file
+  without a command line disables the gate; no file — the hook is silent.
 - **Exit-code mapping:** 0 — green, the commit proceeds; non-zero — blocked with the last
   ~1500 characters of the output (test failures report themselves at the end). A spawn
   error or a timeout (570 s, under the 600 s registration cap) is uncertainty, not a red
@@ -258,7 +268,11 @@ checks at once:
    inspect, never mutate, except an explicit `--output`), `git branch` / `git remote`
    in their listing forms only, `ls`, `cat`, `pwd`, `test -e|-f|-d`;
 2. **workspace-bound** — every token that looks like a path is relative, inside the
-   tree, with no `..` component, no leading `/`, no drive letter, no `~`;
+   tree, with no `..` component, no leading `/`, no drive letter, no `~`. The tokens
+   are read the way the shell reads them, so quotes hide nothing: `cat "../secret"` and
+   `git diff "--output=x"` are judged by the path and the flag they name. Quoting that is
+   not the plain shape (an unbalanced quote, a quote glued to or inside a bare token,
+   as in `git log --format="%h %s"`) reads as *no decision* — the host asks;
 3. **no side-effect plumbing** — no `<` / `>` redirection, no pipes, no command
    substitution (`$(`, backticks), no background `&`.
 
@@ -344,8 +358,10 @@ boundary); the gate reads only the target path, never the edit's content.
 `PostToolUse` on `Bash` — on every host (see the table above; pi and OpenCode run
 the same check after their bash equivalents). After a tree-changing git operation
 (`commit`, `checkout`/`switch`, `merge`, `rebase`, `pull`, `reset`, `cherry-pick`,
-`stash pop/apply`), the hook dumbly cross-checks the derived artifacts against disk — the
-source of the change (a branch, a rebase, a pull) does not matter:
+`revert`, `restore`, `am`, `stash pop/apply`), the hook dumbly cross-checks the derived
+artifacts against disk — the source of the change (a branch, a rebase, a pull) does not
+matter. Every touched project reports: a `git -C <other>` beside the session's own root
+adds its own signal, and a project whose check fails never hides the others:
 
 - **the kb-index index diverged from disk** → signal: rebuild it now — it is a pure
   derivative of the data, no permission needed (the Stop gate will not release the turn
@@ -496,14 +512,16 @@ contract — not `fresh`, carrying grounding issues, or required-but-excluded �
 the disk, not from the index (a record whose mtime and size still match is trusted, a
 suspect is re-read). The block is one because the plugin blocks once per turn: a verdict
 that waited for a fresh index would never fire (`stop_hook_active` skips the next check).
-The way forward is one sequence — refresh each digest with `kb.mjs digest <document>`
-(it prints what is wrong and the stamp), then rebuild once, because the refreshed
-frontmatter changes the documents:
+The way forward is one sequence — refresh each digest with
+`kb.mjs digest <document> --project <project root>` (it prints what is wrong and the
+stamp; the `--project` flag is what makes the command read the same project the block
+was raised for), then rebuild once, because the refreshed frontmatter changes the
+documents:
 
 ```
 kb-index: digests below the contract: 1
   docs/<document>.md — stale
-Refresh each digest — node "<plugin>/skills/kb-index/scripts/kb.mjs" digest "<document>" prints what is wrong and the stamp — then rebuild once: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
+Refresh each digest — node "<plugin>/skills/kb-index/scripts/kb.mjs" digest "<document>" --project "<project root>" prints what is wrong and the stamp — then rebuild once: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
 ```
 
 A project without `digestRequired` gets the message of today, byte for byte. The same

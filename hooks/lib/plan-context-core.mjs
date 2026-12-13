@@ -150,7 +150,7 @@ function listDated(dir) {
  *  strictness bar applies to gates, not to an orientation line. */
 function specStatus(path) {
   try {
-    const head = readFileSync(path, "utf8").split(/^---$/m, 3);
+    const head = readFileSync(path, "utf8").replace(/^\uFEFF/, "").split(/^---$/m, 3);
     const block = head.length >= 3 ? head[1] : "";
     const m = block.match(/^status:[ \t]*([A-Za-z-]+)/m);
     return m ? m[1].toLowerCase() : null;

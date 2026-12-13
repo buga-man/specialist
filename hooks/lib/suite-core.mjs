@@ -38,9 +38,17 @@ export function readSuiteGateCommand(projectDir) {
   try {
     const p = join(projectDir, ".suite-gate");
     if (!existsSync(p)) return null;
-    const v = readFileSync(p, "utf8").trim();
-    if (!v || v.toLowerCase() === "off") return null;
-    return v.split(/\r?\n/)[0].trim() || null;
+    // The command is the first line that is neither blank nor a "#" note — `off` is
+    // compared with that line alone. Reading `off` against the whole file made
+    // "off\n# disabled for the release" a command named `off` (exit 1 on Windows:
+    // every commit blocked), and a leading "# npm test" note a command that is a
+    // comment (exit 0 on POSIX: the suite never ran and the commit passed).
+    for (const raw of readFileSync(p, "utf8").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      return line.toLowerCase() === "off" ? null : line;
+    }
+    return null;
   } catch {
     return null; // fail-safe: an unreadable config is a silent gate
   }

@@ -147,3 +147,29 @@ test("hook: the session's own git root wins over the host-pinned CLAUDE_PROJECT_
   assert.equal(r.status, 2, "the stale CODESTYLE.md sits in the session's git root — it must be read");
   assert.match(r.stderr, /ask the user/);
 });
+
+test("hook: two touched projects — both signals reach the agent", () => {
+  const a = gitProject();
+  const b = gitProject();
+  assert.equal(codeCommit(a.dir).status, 0);
+  assert.equal(codeCommit(b.dir).status, 0);
+  assert.equal(codeCommit(b.dir).status, 0);
+  writeCodestyleDoc(a.dir, a.base, "2020-01-01");
+  writeCodestyleDoc(b.dir, b.base, "2020-01-01");
+  const r = runHook(
+    {
+      tool_name: "Bash",
+      tool_input: { command: `git -C "${b.dir}" commit -m x && git commit -m y` },
+      cwd: a.dir,
+    },
+    a.dir,
+  );
+  assert.equal(r.status, 2);
+  assert.equal(
+    r.stderr.match(/git-watch: the tree changed under you/g).length,
+    2,
+    "a `git -C <other>` beside the session's own root must not hide the second signal",
+  );
+  assert.match(r.stderr, /1 code commits/);
+  assert.match(r.stderr, /2 code commits/);
+});

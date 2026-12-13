@@ -240,3 +240,35 @@ test("scanSingleFile: a finding in an edit — block; a file outside the project
     null,
   );
 });
+
+test("checkGitCommit: git -C <subdir> — git runs in the -C target, semgrep at the repository root", async () => {
+  const dir = project({});
+  const spawns = [];
+  const run = async (cmd, args, opts) => {
+    spawns.push({ cmd, args, cwd: opts?.cwd });
+    if (args.includes("--version")) return { code: 0, stdout: "1.100.0", stderr: "" };
+    if (args[0] === "rev-parse") return { code: 0, stdout: "/repo/root\n", stderr: "" };
+    if (args[0] === "diff") return { code: 0, stdout: "src/app.py\n", stderr: "" };
+    if (args.includes("scan")) return { code: 0, stdout: "", stderr: "" };
+    return { code: 0, stdout: "", stderr: "" };
+  };
+  await checkGitCommit({ projectDir: dir, command: "git -C /repo/root/hooks commit -m x", run });
+  // The staged names are relative to the repository root — semgrep must start there,
+  // or it finds none of the targets and the commit goes through unscanned.
+  assert.equal(spawns.find((s) => s.args.includes("scan")).cwd, "/repo/root");
+  assert.equal(spawns.find((s) => s.args[0] === "diff").cwd, "/repo/root/hooks");
+  assert.equal(spawns.find((s) => s.args[0] === "rev-parse").cwd, "/repo/root/hooks");
+});
+
+test("checkGitCommit: git cannot name the root — semgrep falls back to the -C directory", async () => {
+  const dir = project({});
+  const { run } = fakeRun({ staged: ["src/app.py"] });
+  const cwds = [];
+  const wrapped = async (cmd, args, opts) => {
+    cwds.push([args[0], opts?.cwd]);
+    return run(cmd, args, opts);
+  };
+  await checkGitCommit({ projectDir: dir, command: "git -C /elsewhere/repo commit -m x", run: wrapped });
+  const scan = cwds.find(([first]) => first === "scan");
+  assert.equal(scan[1], "/elsewhere/repo");
+});

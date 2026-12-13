@@ -31,6 +31,21 @@ test("host detection: a member that is not a function is pi — only registratio
   assert.equal(isOmpHost({ registerLinkScheme: "register" }), false);
 });
 
+test("host detection: a real pi API — registerTool/registerCommand and friends — is pi", () => {
+  const api = {
+    on: () => {},
+    sendMessage: () => {},
+    exec: () => {},
+    registerTool: () => {},
+    registerCommand: () => {},
+    registerShortcut: () => {},
+    registerFlag: () => {},
+    registerProvider: () => {},
+  };
+  assert.equal(isOmpHost(api), false);
+  assert.ok(!OMP_ONLY_MEMBERS.includes("registerCommand"), "registerCommand is a plain pi member");
+});
+
 test("host detection: an unrelated member is pi", () => {
   assert.equal(isOmpHost({ registerLinkSchemes: () => {} }), false);
   assert.equal(isOmpHost({ on: () => {} }), false);
@@ -52,7 +67,10 @@ test("host detection: the set is the union of the two former sets — narrowing 
     "registerFileWriteFallback",
     "registerTranscriptPresenter",
   ];
-  const formerProductGate = ["registerLinkScheme", "registerReloadHook", "registerCommand"];
+  // registerCommand is deliberately NOT here: it is a member of plain pi's
+  // ExtensionAPI as well, so probing it made every pi session read as omp and both
+  // gate extensions took the omp wiring there — kb-gate and product-gate never fired.
+  const formerProductGate = ["registerLinkScheme", "registerReloadHook"];
   for (const member of [...formerKbGate, ...formerProductGate]) {
     assert.ok(OMP_ONLY_MEMBERS.includes(member), member);
   }

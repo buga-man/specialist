@@ -18,7 +18,7 @@ const payload = readHookPayload();
 try {
   if (!isStopPayload(payload, { eventRequired: true })) process.exit(0);
   const projectDir = resolveProjectDir(payload);
-  const { lines } = gateVerdict(projectDir);
+  const { lines } = gateVerdict(projectDir, String(payload?.cwd || process.cwd()));
   if (lines.length) console.error(lines.join("\n"));
   process.exit(0);
 } catch {

@@ -20,9 +20,15 @@
 import { gitCommands } from "./secrets-core.mjs";
 
 /** git subcommands whose result can change the worktree or the commit graph. */
-const TREE_OPS = new Set(["commit", "checkout", "switch", "merge", "rebase", "pull", "reset", "cherry-pick"]);
+const TREE_OPS = new Set([
+  "commit", "checkout", "switch", "merge", "rebase", "pull", "reset", "cherry-pick",
+  // revert / restore / am change the worktree (and the first two the commit graph)
+  // exactly like the others — a stale index after them went unreported until the
+  // next Stop check.
+  "revert", "restore", "am",
+]);
 
-const OPS_PATTERN = "add|commit|push|checkout|switch|merge|rebase|pull|reset|cherry-pick|stash";
+const OPS_PATTERN = "add|commit|push|checkout|switch|merge|rebase|pull|reset|cherry-pick|stash|revert|restore|am";
 
 /** Parses a (possibly compound) shell command into its tree-changing git invocations
  *  ({ sub, rest, dir } — reuses the secrets-core parser). `git stash` counts only as

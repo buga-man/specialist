@@ -48,9 +48,51 @@ export function shellTokens(s) {
 }
 
 /** Split a (possibly compound) shell command into its raw segments — `&&`, `||`,
- *  `;`, `|` and newlines separate; quoting is not honored (a documented limit). */
+ *  `;`, `|` and newlines separate. Quoting is honored: a separator inside a quoted
+ *  string belongs to that string, so `bash -c "git add . && git push"` stays one
+ *  segment (and its inner command line is split after the unwrap) and a commit
+ *  message `"fix; git push"` is not a second command. An unbalanced quote falls
+ *  back to the quote-unaware split — a shape no parser can trust, and a false split
+ *  only ever produces segments the guards do not recognize. */
 export function shellSegments(command) {
-  return String(command ?? "").split(/&&|\|\||;|\||\n/);
+  const s = String(command ?? "");
+  const out = [];
+  let cur = "";
+  let quote = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === "&" && s[i + 1] === "&") {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    if (ch === "|" && s[i + 1] === "|") {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    if (ch === ";" || ch === "|" || ch === "\n") {
+      out.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  if (quote) return s.split(/&&|\|\||;|\||\n/); // unbalanced — the naive split
+  out.push(cur);
+  return out;
 }
 
 /** Strips one pair of surrounding quotes ("…" or '…'); other tokens pass through. */
@@ -65,7 +107,9 @@ function takeToken(s) {
   return m ? [m[1], s.slice(m[0].length)] : null;
 }
 
-const HEAD_WORD = /^([A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)|command)(?:\s+|$)/;
+// The value of an assignment may be empty (`VAR= git push` is valid shell) — an
+// empty value still consumes the head, so the invocation behind it stays visible.
+const HEAD_WORD = /^([A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)|command)(?:\s+|$)/;
 const IS_SHELL = (token) => {
   const w = unquoteToken(token);
   return w === "bash" || w === "sh";
@@ -75,7 +119,7 @@ const IS_SHELL = (token) => {
  *  alternation (`VAR=x command git push` too), none of them consumed as git's own.
  *  The head is matched on the string, not token-wise: a quoted value with spaces
  *  (`VAR2="v y"`) would otherwise be split by the tokenizer. */
-function stripHead(segment) {
+export function stripHead(segment) {
   let s = String(segment ?? "").trim();
   for (;;) {
     const m = HEAD_WORD.exec(s);
@@ -175,8 +219,17 @@ export function gitInvocations(command) {
   for (const raw of shellSegments(command)) {
     const segment = raw.trim();
     if (!segment) continue;
-    const invocation = parseGitSegment(unwrapSegment(segment));
-    if (invocation) out.push(invocation);
+    // An unwrapped `bash -c "…"` string is a command line of its own: its own
+    // `&&` / `;` / `|` separators are split here and every part is parsed, so
+    // `bash -c "git status && git push"` cannot hide the push from the guards. Each
+    // part still gets its env/command heads stripped; a second shell level is not
+    // unwrapped (the documented one-level cap).
+    for (const part of shellSegments(unwrapSegment(segment))) {
+      const p = part.trim();
+      if (!p) continue;
+      const invocation = parseGitSegment(stripHead(p));
+      if (invocation) out.push(invocation);
+    }
   }
   return out;
 }

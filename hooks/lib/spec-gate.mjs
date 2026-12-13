@@ -12,6 +12,7 @@
  * feeds it back to the agent), allow = exit 0 silently.
  * Any internal error → exit 0 (fail-safe: the hook never blocks legitimate work).
  */
+import { isAbsolute, resolve } from "node:path";
 import { applyPatchPaths, decide, readMode } from "./spec-core.mjs";
 import { readHookPayload, resolveProjectDir } from "./hook-kit.mjs";
 
@@ -33,9 +34,15 @@ try {
     } else {
       // No single target file — an apply_patch-style payload. Unknown shapes read as
       // null and stay silent; a recognizable patch is checked file by file.
+      // A Codex patch path is relative to the session cwd, not to the git root the
+      // gate resolves as the project dir — the same rule config-guard-codex and
+      // edit-guard-codex follow. Without this the gate judged `<root>/<path>` while
+      // the patch touched `<cwd>/<path>`: a false block and a false allow in one.
+      const cwd = String(payload?.cwd || process.cwd());
       const patchPaths = applyPatchPaths(input);
       for (const path of patchPaths ?? []) {
-        const result = decide({ projectDir, filePath: path, mode });
+        const target = isAbsolute(path) ? path : resolve(cwd, path);
+        const result = decide({ projectDir, filePath: target, mode });
         if (result.action === "block") {
           console.error(result.reason);
           process.exit(2);

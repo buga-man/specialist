@@ -33,7 +33,10 @@ export const OMP_ONLY_MEMBERS = [
   "registerFileWriteFallback",
   "registerTranscriptPresenter",
   "registerReloadHook",
-  "registerCommand",
+  // NOT "registerCommand": it is a member of plain pi's ExtensionAPI too
+  // (pi.registerCommand(name, options) — the documented slash-command registration),
+  // so probing it read every pi session as omp and both gate extensions took the
+  // omp wiring there: kb-gate and product-gate never fired on pi.
 ];
 
 /**

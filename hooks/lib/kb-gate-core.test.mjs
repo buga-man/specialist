@@ -172,7 +172,7 @@ test("gateMessage: only digests — the message starts at the digest sentence", 
   const message = gateMessage({ staleness: null, digests }, "CLI", "DIR");
   assert.match(message, /^kb-index: digests below the contract: 1\n/);
   assert.match(message, /^ {2}docs\/b\.md — stale$/m);
-  assert.match(message, /node "CLI" digest "<document>"/);
+  assert.match(message, /node "CLI" digest "<document>" --project "DIR"/);
   assert.match(message, /then rebuild once: node "CLI" build --project "DIR"/);
   assert.doesNotMatch(message, /documentation index is stale/);
 });
