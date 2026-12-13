@@ -1063,3 +1063,74 @@ test("search and map: a plain corpus stays silent about dates", () => {
   const mapText = kb(dir, "map", "docs");
   assert.ok(!mapText.includes("Changed"));
 });
+
+// ---- delta: what the index does not describe ----
+
+const DOC2 = [
+  "---", "id: REQ-002", "title: Returns", "status: draft", "doc-type: br", "---", "",
+  "# REQ-002", "", "## Scope", "Returns within thirty days.", "",
+].join("\n");
+
+test("delta: names what changed, appeared and vanished, with the live face", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC, "docs/req/REQ-000.md": DOC });
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "req", "REQ-001.md"), DOC.replace("Complaints from five channels", "Complaints from six channels"));
+  writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
+  rmSync(join(dir, "docs", "req", "REQ-000.md"));
+  const out = kb(dir, "delta");
+  assert.match(out, /3 documents differ from the index \(1 changed, 1 added, 1 removed\)/);
+  assert.match(out, /changed: docs\/req\/REQ-001\.md/);
+  assert.match(out, /REQ-001  Collection/);
+  assert.match(out, /Complaints from six channels/); // the live gist, not the indexed one
+  assert.match(out, /added: docs\/req\/REQ-002\.md/);
+  assert.match(out, /removed: docs\/req\/REQ-000\.md/);
+});
+
+test("delta: an index in sync says so; no index asks for a build", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  assert.match(kb(dir, "delta"), /index is in sync/);
+  const bare = project({ "docs/req/REQ-001.md": DOC });
+  assert.match(kb(bare, "delta"), /no index — run build/);
+});
+
+test("delta: --json carries the faces and writes nothing", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const report = JSON.parse(kb(dir, "delta", "--json"));
+  assert.deepEqual(report.added.map((f) => f.path), ["docs/req/REQ-002.md"]);
+  assert.equal(report.added[0].id, "REQ-002");
+  assert.equal(report.added[0].anchor.heading, "Scope");
+  assert.deepEqual(report.changed, []);
+  assert.deepEqual(report.missing, []);
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before);
+});
+
+// ---- search: the index never lies by omission ----
+
+test("search: a lagging index stamps the output; a fresh one does not", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  assert.doesNotMatch(kb(dir, "search", "complaints"), /^index:/m);
+  writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
+  assert.match(kb(dir, "search", "complaints"), /^index: 0 changed, 1 added, 0 removed since the last build/m);
+});
+
+test("search: no matches still carries the stamp", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
+  const out = kb(dir, "search", "nothingmatchesthis");
+  assert.match(out, /no matches/);
+  assert.match(out, /^index: 0 changed, 1 added, 0 removed/m);
+});
+
+test("search --json: stale carries the counts, absent when in sync", () => {
+  const dir = project({ "docs/req/REQ-001.md": DOC });
+  kb(dir, "build");
+  assert.equal(JSON.parse(kb(dir, "search", "complaints", "--json")).stale, undefined);
+  writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
+  assert.deepEqual(JSON.parse(kb(dir, "search", "complaints", "--json")).stale, { changed: 0, added: 1, missing: 0 });
+});

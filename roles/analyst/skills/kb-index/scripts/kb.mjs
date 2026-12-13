@@ -13,6 +13,7 @@
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
+ *   node kb.mjs delta   [--project <dir>] [--json]
  *   node kb.mjs audit   [--project <dir>] [--json]
  *   node kb.mjs clean   [--project <dir>]
  *
@@ -354,6 +355,15 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     filterByFace(recordsOf(projectDir), options.face || {}),
     options.updatedSince,
   );
+  // The index is a snapshot; on a branch where no gate enforces it, this line is
+  // the only place the agent learns that the hits may lag the files.
+  const divergence = indexDivergence(
+    projectDir,
+    selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir)),
+  );
+  const stamp = divergence
+    ? `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — these hits may lag the files; kb.mjs delta lists them`
+    : null;
   const { face, body } = searchWithBody(records, readSections(projectDir), query);
   // The paths whose digest is fresh — the middle layer exists there, and the
   // tag says so; a hit without the tag never mentions the digest.
@@ -381,6 +391,15 @@ function cmdSearch(projectDir, query, limit, options = {}) {
           ...dated(hit),
           snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
         })),
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
         ...(total === 0 ? { didYouMean: didYouMean(records, query) } : {}),
         ...(total > cutFace.length + cutBody.length ? { truncated: total - (cutFace.length + cutBody.length) } : {}),
       })}\n`,
@@ -397,6 +416,7 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       const where = suggestion.path ? ` (${suggestion.path})` : "";
       lines.push(`did you mean: ${suggestion.suggestion}${where}?`);
     }
+    if (stamp) lines.push(stamp);
     out(`${lines.join("\n")}\n`);
     return;
   }
@@ -427,6 +447,7 @@ function cmdSearch(projectDir, query, limit, options = {}) {
     }
   });
   if (hits.length > shown.length) lines.push(`… and ${hits.length - shown.length} more (--limit ${limit})`);
+  if (stamp) lines.push(stamp);
   out(`${lines.join("\n")}\n`);
 }
 
@@ -945,6 +966,79 @@ function cmdStatus(projectDir) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** The documents the index does not describe — the operational layer of a branch:
+ *  what changed, appeared or vanished since the last build, each with its live face
+ *  (read from the file, never from the index). Deterministic and read-only: it
+ *  builds nothing and decides nothing about relevance. */
+function cmdDelta(projectDir, options = {}) {
+  const index = readIndex(projectDir);
+  if (!index) {
+    out("kb-index: no index — run build\n");
+    return;
+  }
+  const config = readConfig(projectDir);
+  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const divergence = indexDivergence(projectDir, files) || { changed: [], added: [], missing: [] };
+  const knownPaths = new Set(files);
+  const byPath = new Map(index.map((record) => [record.path, record]));
+
+  const faceOf = (path, record) => ({
+    path,
+    id: record.id || "",
+    title: record.title || "",
+    status: record.status || "",
+    docType: record.docType || "",
+    gist: record.gist || "",
+    anchor: record.anchor ? { heading: record.anchor.heading, line: record.anchor.line } : null,
+  });
+  /** The live face of a document on disk — read from the file, never from the index. */
+  const liveFace = (path) =>
+    faceOf(
+      path,
+      buildRecord({
+        path,
+        content: readDoc(projectDir, path),
+        knownPaths,
+        mtime: mtimeOf(projectDir, path),
+        excluded: isExcluded(path, config),
+      }),
+    );
+  /** A file that is gone has no live face — the index record is what the agent still sees. */
+  const indexedFace = (path) => faceOf(path, byPath.get(path) || {});
+
+  const report = {
+    changed: divergence.changed.map(liveFace),
+    added: divergence.added.map(liveFace),
+    missing: divergence.missing.map(indexedFace),
+  };
+  if (options.json) {
+    out(`${JSON.stringify(report)}\n`);
+    return;
+  }
+
+  const total = report.changed.length + report.added.length + report.missing.length;
+  if (total === 0) {
+    out("kb-index: index is in sync\n");
+    return;
+  }
+  const lines = [
+    `kb-index: ${total} documents differ from the index (${report.changed.length} changed, ${report.added.length} added, ${report.missing.length} removed)`,
+  ];
+  const section = (name, faces) => {
+    for (const face of faces) {
+      lines.push(`${name}: ${face.path}`);
+      const tags = [face.status, face.docType].filter(Boolean).join("/");
+      const anchor = face.anchor ? `  §${face.anchor.heading}:${face.anchor.line}` : "";
+      lines.push(`  ${face.id || ""}  ${face.title || ""}${tags ? `  [${tags}]` : ""}${anchor}`.trimEnd());
+      if (face.gist) lines.push(`  ${cut(face.gist, 200)}`);
+    }
+  };
+  section("changed", report.changed);
+  section("added", report.added);
+  section("removed", report.missing);
+  out(`${lines.join("\n")}\n`);
+}
+
 function cmdClean(projectDir) {
   rmSync(indexDir(projectDir), { recursive: true, force: true });
   out("kb-index: .kbindex removed\n");
@@ -961,9 +1055,9 @@ function main(argv) {
   if (args.help || !command) {
     note(
       [
-        "usage: kb.mjs build|search|map|digest|health|related|path|status|audit|clean [--project <dir>] [--limit <n>]",
+        "usage: kb.mjs build|search|map|digest|health|related|path|status|delta|audit|clean [--project <dir>] [--limit <n>]",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|digest|health|related|path|audit [--json]",
+        "        map|digest|health|related|path|delta|audit [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
@@ -976,6 +1070,7 @@ function main(argv) {
         "  related <path|id>  — the documents linked to and from one document",
         "  path <a> <b>       — the shortest chain of documents between two documents",
         "  status             — the index-vs-disk divergence, without the gate",
+        "  delta              — the documents the index does not describe: changed, added, removed, with their live faces",
         "  audit              — report on the quality of the data",
         "  clean              — remove .kbindex",
       ].join("\n") + "\n",
@@ -989,6 +1084,9 @@ function main(argv) {
       break;
     case "status":
       cmdStatus(args.project);
+      break;
+    case "delta":
+      cmdDelta(args.project, { json: args.json });
       break;
     case "search": {
       const query = args._.slice(1).join(" ").trim();
