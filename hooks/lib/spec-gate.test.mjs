@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,11 @@ process.on("exit", () => {
 
 /** A temp git repo (the gate resolves the project dir as the git root) with one plan. */
 function repo(filesScope) {
-  const dir = mkdtempSync(join(tmpdir(), "spec-gate-"));
+  // The Windows CI temp dir sits under an 8.3 short name, while git answers
+  // --show-toplevel with the native long path: the hook would then compare a patch
+  // path against a differently spelled root and read it as outside the project.
+  // The fixture is built on the spelling git answers with (the hook-kit precedent).
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "spec-gate-")));
   dirs.push(dir);
   execFileSync("git", ["init", "-q"], { cwd: dir, stdio: "ignore" });
   mkdirSync(join(dir, "docs", "plans"), { recursive: true });
