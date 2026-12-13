@@ -43,7 +43,7 @@ The scripts live in the skill itself: the CLI is `<skill-dir>/scripts/kb.mjs`.
    `--updated-since 2026-11-01` (by the frontmatter's last-updated, else the
    file's modification day). A word with a leading `-` must not appear:
    `search gate -install` cuts the installation documents. For a machine
-   consumer — another hook — `--json` on `search`, `map`, `path` and `audit`
+   consumer — another hook — `--json` on `search`, `map`, `path`, `delta` and `audit`
    returns the same data as structured JSON, no table parsing.
 
 2. Map of a directory — when the request is wider than one document:
@@ -136,6 +136,25 @@ node "<skill-dir>/scripts/kb.mjs" status
 The index is not versioned and lives in `.kbindex/` of the project. The gates keep it
 in sync — Claude Code, ZCode, and Codex block the end of the turn until it is rebuilt;
 pi demands it at settle time; without a gate, run `build` by hand after editing docs.
+
+## When the branch is not a base branch
+
+A project may name its base branches (`baseBranches` in `.kbindex.json`). On any
+other branch the Stop gate and git-watch stay silent — the index is the base
+corpus's map, and rebuilding it after every edit of a branch that may never land
+is noise. Two things replace the gate:
+
+- every `search` prints `index: N changed, M added, K removed …` when the index
+  lags the files — read it before trusting the hits;
+- `kb.mjs delta` lists exactly those documents with their live faces. It is the
+  task's working set: what your branch changed, nothing else.
+
+```bash
+node "<skill-dir>/scripts/kb.mjs" delta
+```
+
+On a base branch (or without `baseBranches`) the gates behave as always: rebuild
+after an edit.
 
 ## When a document is searched by other words
 

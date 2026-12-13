@@ -53,7 +53,7 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { KB_CLI } from "../hooks/lib/hook-kit.mjs";
-import { digestStaleness, gateMessage, indexStaleness } from "../hooks/lib/kb-gate-core.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness } from "../hooks/lib/kb-gate-core.mjs";
 import { isOmpHost } from "../hooks/lib/host-core.mjs";
 import {
   SETTLE_BUDGET,
@@ -74,6 +74,7 @@ function resolveProjectDir(cwd: string): string {
  *  block — or null when both pass (or there is no index): the same text on every
  *  host, assembled in kb-gate-core.mjs and never here. */
 function gateBlock(projectDir: string): string | null {
+  if (!gateScope(projectDir).enforce) return null; // not a base branch — both wirings stay silent
   if (!readIndex(projectDir)) return null; // nothing to trust — leave alone
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);

@@ -42,6 +42,7 @@ class before anything is written or run:
 | `CODESTYLE.md` | run the codestyle generate flow in step 3 — evidence-backed rules over the whole corpus; the document lands uncommitted, committing is the user's command |
 | `.suite-gate` | propose the detected test command; the user owns the final line |
 | kb-index | run the `kb.mjs build` in step 3 when a documentation corpus exists — seconds, deterministic; from then on the Stop gate polices index freshness |
+| `.kbindex.json` `baseBranches` | ask once which branches must keep a fresh index (`main`/`dev`/`stage`…); an empty list keeps the gate on every branch — the default |
 | `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the adr skill |
 
 An existing piece is never re-created — its current content is echoed back in one
@@ -60,6 +61,8 @@ line so the user sees what the framework will read.
   project — offer one when the corpus needs scoping). `<kb-index-skill-dir>` is the
   kb-index skill's directory in the installed plugin; the script is that skill's own
   file and ships with it.
+- When the user names base branches, write them into `.kbindex.json` next to any other
+  field (never overwrite an existing file — show the diff first).
 - The decisions piece is `docs/decisions/` plus a `README.md` holding the empty
   index table; numbering starts at `0001` with the first real ADR, written by the
   adr skill.

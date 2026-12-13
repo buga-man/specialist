@@ -8,6 +8,7 @@ The project may hold a `.kbindex.json` in its root:
   "include": ["*.md"],
   "exclude": ["**/source-briefs/**"],
   "digestRequired": ["docs/*-design.md"],
+  "baseBranches": ["main", "dev", "stage"],
   "conventions": ["meta/**", "templates/**"],
   "gistMaxChars": 120,
   "bodySearch": true
@@ -20,6 +21,12 @@ The project may hold a `.kbindex.json` in its root:
   section terms — for customer material the plugin must not copy anywhere;
 - `digestRequired` — the namespaces held to the digest contract (the `exclude`
   glob syntax): every document there must carry a `fresh`, grounded digest;
+- `baseBranches` — the branches on which the Stop gate and the git-watch index
+  signal enforce a fresh index. Empty (the default) means every branch. On any
+  other branch the gates stay silent: the index describes the base corpus,
+  `kb.mjs delta` shows what the branch changed, and every `search` prints a
+  stamp when the index lags the files. No git, a detached HEAD or a broken
+  config → enforcement (fail-safe).
 - `conventions` — the convention-material globs: the audit keeps `orphans` complete
   and names the exempt subset (`conventionOrphans`) the docs-sanity sweep reads;
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
