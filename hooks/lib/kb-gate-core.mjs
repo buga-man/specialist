@@ -14,6 +14,7 @@
  */
 import { isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import {
+  currentBranch,
   digestVerdict,
   listMarkdownFiles,
   readConfig,
@@ -40,6 +41,25 @@ export function isStopPayload(payload, { eventRequired = false } = {}) {
   const name = payload?.hook_event_name;
   if (eventRequired) return name === "Stop";
   return !name || name === "Stop";
+}
+
+/**
+ * Whether the Stop gate enforces its verdict in this project right now.
+ *
+ * Enforce unless the project names its base branches and the checked-out branch
+ * is not one of them. No configuration, no git, a detached HEAD: enforce — the
+ * gate's standing fail-safe is that silence must never be the answer to a
+ * question we could not ask.
+ *
+ * @param {string} projectDir
+ * @returns {{ enforce: boolean, branch: string | null, baseBranches: string[] }}
+ */
+export function gateScope(projectDir) {
+  const baseBranches = readConfig(projectDir).baseBranches || [];
+  const branch = currentBranch(projectDir);
+  const enforce =
+    !baseBranches.length || branch === null || branch === "HEAD" || baseBranches.includes(branch);
+  return { enforce, branch, baseBranches };
 }
 
 /**

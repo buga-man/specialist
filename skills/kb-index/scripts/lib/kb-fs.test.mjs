@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readSections, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readSections, writeIndex, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -48,6 +48,17 @@ test("file list: the git branch preserves non-ASCII and spaces", () => {
   execFileSync("git", ["init", "-q"], { cwd: dir });
   execFileSync("git", ["add", "-A"], { cwd: dir });
   assert.deepEqual(listMarkdownFiles(dir), ["docs/Café notes 2026.md", "r&d/a.md"]);
+});
+
+test("currentBranch: the branch, HEAD when detached, null without git", () => {
+  const dir = gitProject({ "docs/a.md": "# A\n" });
+  const branch = currentBranch(dir);
+  assert.ok(branch && branch !== "HEAD", `a branch name, got ${branch}`);
+  execFileSync("git", ["checkout", "-q", "-b", "feat/x"], { cwd: dir });
+  assert.equal(currentBranch(dir), "feat/x");
+  execFileSync("git", ["checkout", "-q", "--detach"], { cwd: dir });
+  assert.equal(currentBranch(dir), "HEAD");
+  assert.equal(currentBranch(project({ "docs/a.md": "# A\n" })), null);
 });
 
 test("hash: same content — same hash, different content — different hash", () => {
@@ -162,6 +173,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     exclude: [],
     digestRequired: [],
     conventions: [],
+    baseBranches: [],
     gistMaxChars: 120,
     bodySearch: true,
   });
@@ -182,6 +194,9 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
   assert.deepEqual(config.conventions, ["meta/**", "templates/**"]);
   assert.equal(config.gistMaxChars, 80);
   assert.equal(config.bodySearch, true);
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main", 5] }));
+  assert.deepEqual(readConfig(dir).baseBranches, ["main", "5"]);
 });
 
 test("index: the directory ignores itself", () => {

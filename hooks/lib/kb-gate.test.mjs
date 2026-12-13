@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -163,6 +163,26 @@ test("hook: all fresh — silence", () => {
   const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, "");
+});
+
+test("hook: a non-base branch — a stale index does not block, and nothing is said", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/index.json": indexFile([{ path: "a.md", hash: "stale" }]) });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["checkout", "-q", "-b", "feat/x"], { cwd: dir });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, "");
+});
+
+test("hook: a base branch — the same stale index blocks", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/index.json": indexFile([{ path: "a.md", hash: "stale" }]) });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["checkout", "-q", "-b", "main"], { cwd: dir });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /documentation index is stale/);
 });
 
 test("hook: a required document that is excluded — blocked", () => {

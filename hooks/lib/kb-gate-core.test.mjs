@@ -5,11 +5,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
-import { digestStaleness, gateMessage, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -42,6 +43,14 @@ function indexTo({ dir, records }) {
 
 function requireIn(dir, patterns, exclude = []) {
   writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns, exclude }));
+}
+
+/** A temp project that is a git repository with the given branch checked out. */
+function gitProject(files = {}, branch = "main") {
+  const p = project(files);
+  execFileSync("git", ["init", "-q"], { cwd: p.dir });
+  execFileSync("git", ["checkout", "-q", "-b", branch], { cwd: p.dir });
+  return p;
 }
 
 const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
@@ -123,6 +132,31 @@ test("digestStaleness: an excluded required path counts as below the contract", 
 });
 
 // ---- the one block ----
+
+test("gateScope: no baseBranches — enforce, whatever the branch", () => {
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  assert.equal(gateScope(p.dir).enforce, true);
+});
+
+test("gateScope: a named base branch enforces, another branch does not", () => {
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  writeFileSync(join(p.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main", "dev"] }));
+  assert.deepEqual(gateScope(p.dir), { enforce: false, branch: "feat/x", baseBranches: ["main", "dev"] });
+  execFileSync("git", ["checkout", "-q", "-b", "main"], { cwd: p.dir });
+  assert.equal(gateScope(p.dir).enforce, true);
+});
+
+test("gateScope: no git and a detached HEAD enforce (fail-safe)", () => {
+  const plain = project({ "docs/a.md": "# A\n" });
+  writeFileSync(join(plain.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  assert.equal(gateScope(plain.dir).enforce, true); // git cannot answer
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  writeFileSync(join(p.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  execFileSync("git", ["add", "-A"], { cwd: p.dir });
+  execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "init"], { cwd: p.dir });
+  execFileSync("git", ["checkout", "-q", "--detach"], { cwd: p.dir });
+  assert.equal(gateScope(p.dir).enforce, true);
+});
 
 test("gateMessage: the index sentence stays byte-for-byte", () => {
   const staleness = { changed: ["docs/a.md"], added: [], missing: [] };

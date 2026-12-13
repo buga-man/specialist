@@ -17,7 +17,7 @@
 import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { readHookPayload, KB_CLI, resolveProjectDir } from "./hook-kit.mjs";
-import { digestStaleness, gateMessage, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
@@ -29,6 +29,7 @@ try {
   }
 
   const projectDir = resolveProjectDir(payload);
+  if (!gateScope(projectDir).enforce) process.exit(0); // not a base branch — the index is the base's map
   if (!readIndex(projectDir)) process.exit(0); // nothing to trust — nothing is created
 
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));

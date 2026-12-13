@@ -57,6 +57,27 @@ export function gitRoot(cwd) {
   return result.stdout.trim() || null;
 }
 
+/**
+ * The checked-out branch's short name, "HEAD" when detached, or null when git
+ * cannot answer (no repository, a failed spawn). Never throws.
+ *
+ * A repository without commits has no HEAD to resolve — `git rev-parse` fails
+ * there — but git still knows which branch it is on, so the unborn branch is
+ * answered by `git branch --show-current`. The answer is a branch name exactly
+ * as git prints it: no glob, no `refs/heads/` prefix.
+ *
+ * @param {string} projectDir
+ * @returns {string | null}
+ */
+export function currentBranch(projectDir) {
+  const opts = { cwd: projectDir, encoding: "utf8", windowsHide: true };
+  const result = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], opts);
+  if (!result.error && result.status === 0) return result.stdout.trim() || null;
+  const unborn = spawnSync("git", ["branch", "--show-current"], opts);
+  if (unborn.error || unborn.status !== 0) return null;
+  return unborn.stdout.trim() || null;
+}
+
 /** Every markdown file of a project, relative and posix, sorted. */
 export function listMarkdownFiles(projectDir) {
   const files = gitMarkdownFiles(projectDir);
@@ -349,12 +370,12 @@ export function readIndexMeta(projectDir, options = {}) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], gistMaxChars: 120, bodySearch: true };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {
