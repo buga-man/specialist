@@ -12,17 +12,17 @@
  * Fail-safe: a missing or broken index reads as "no verdict" (null); the callers
  * decide what silence means for their host protocol.
  */
-import { statSync } from "node:fs";
-import { join } from "node:path";
-import { comparableState, compareIndex, isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import {
-  computeHash,
   digestVerdict,
   listMarkdownFiles,
   readConfig,
-  readDoc,
   readIndex,
 } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
+
+// The divergence probe lives with the skill (hooks import from skills, never the
+// reverse); it keeps its old name here so no adapter changes its import.
+export { indexDivergence as indexStaleness } from "../../skills/kb-index/scripts/lib/kb-staleness.mjs";
 
 /**
  * The Stop-payload check, shared by the two kb-gate twins — the one place that knows
@@ -40,43 +40,6 @@ export function isStopPayload(payload, { eventRequired = false } = {}) {
   const name = payload?.hook_event_name;
   if (eventRequired) return name === "Stop";
   return !name || name === "Stop";
-}
-
-/**
- * The staleness verdict, or null when there is no index or it matches the disk.
- * Returns the diverging paths in full (changed/added/missing) — the callers show
- * counts and the top few names.
- *
- * @param {string} projectDir
- * @param {string[]} [paths] — the corpus paths, when the caller has already
- *   listed them (the Stop hook lists once for both verdicts).
- */
-export function indexStaleness(projectDir, paths) {
-  const index = readIndex(projectDir);
-  if (!index) return null;
-  const config = readConfig(projectDir);
-  // Both comparison sides hide the excluded paths (build keeps their stub
-  // records, the adapters' ready `paths` list keeps the excluded files) — an
-  // excluded edit never blocks, a stub never reads as missing.
-  const { index: compared, corpus } = comparableState(
-    index,
-    paths || selectPaths(listMarkdownFiles(projectDir), config),
-    config,
-  );
-
-  const byPath = new Map(compared.map((record) => [record.path, record]));
-  const disk = corpus.map((path) => {
-    const record = byPath.get(path);
-    if (record && !unchanged(projectDir, path, record)) {
-      // mtime+size drifted (or the record predates them) — re-hash to be sure.
-      return { path, hash: computeHash(readDoc(projectDir, path)) };
-    }
-    return { path, hash: record ? record.hash : computeHash(readDoc(projectDir, path)) };
-  });
-
-  const { changed, added, missing } = compareIndex(compared, disk);
-  if (!changed.length && !added.length && !missing.length) return null;
-  return { changed, added, missing };
 }
 
 /**
@@ -148,19 +111,6 @@ export function gateMessage({ staleness, digests }, cliPath, projectDir) {
     );
   }
   return lines.join("\n");
-}
-
-/** True when the file on disk still has the mtime and size the index recorded —
- *  then its content hash is trusted from the index without re-reading the file. */
-function unchanged(projectDir, path, record) {
-  const { bytes, mtime } = record;
-  if (!Number.isFinite(bytes) || !Number.isFinite(mtime) || mtime <= 0) return false;
-  try {
-    const stats = statSync(join(projectDir, ...String(path).split("/")));
-    return stats.size === bytes && stats.mtimeMs === mtime;
-  } catch {
-    return false; // unreadable/missing — treat as changed; compareIndex will sort it out
-  }
 }
 
 /** The human list of the worst offenders: "3 changed (docs/a.md, docs/b.md, +1 more)". */

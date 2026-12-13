@@ -38,8 +38,6 @@ import {
   brokenLinks,
   chainFindings,
   classifyCycle,
-  comparableState,
-  compareIndex,
   computeHash,
   cut,
   decodePath,
@@ -79,6 +77,7 @@ import {
   writeMaps,
   writeSections,
 } from "./lib/kb-fs.mjs";
+import { indexDivergence } from "./lib/kb-staleness.mjs";
 
 /** The frontmatter fields that hold relations between documents. */
 const REF_KEYS = RELATION_FIELDS;
@@ -929,37 +928,20 @@ function cmdStatus(projectDir) {
     out("kb-index: no index — run build\n");
     return;
   }
-  const config = readConfig(projectDir);
-  const files = selectPaths(listMarkdownFiles(projectDir), config);
-  // The comparison hides the excluded paths on both sides (build keeps their
-  // stub records) — an excluded edit never shows as changed, a stub never
-  // reads as missing; the header counts stay informational.
-  const { index: compared, corpus } = comparableState(index, files, config);
-  const byPath = new Map(compared.map((record) => [record.path, record]));
-  const disk = corpus.map((path) => {
-    const record = byPath.get(path);
-    if (
-      record &&
-      Number.isFinite(record.mtime) &&
-      record.mtime > 0 &&
-      record.mtime === mtimeOf(projectDir, path) &&
-      record.bytes === sizeOf(projectDir, path)
-    ) {
-      return { path, hash: record.hash }; // mtime+size match — trust the recorded hash
-    }
-    return { path, hash: computeHash(readDoc(projectDir, path)) };
-  });
-  const { changed, added, missing } = compareIndex(compared, disk);
+  const files = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
+  // One listing, one probe: the same two-stage comparison the gates run.
+  const divergence = indexDivergence(projectDir, files) || { changed: [], added: [], missing: [] };
 
   const lines = [`kb-index: ${index.length} documents indexed, ${files.length} on disk`];
   const section = (name, list) => {
     lines.push(`${name}: ${list.length}`);
     for (const path of list.slice(0, 20)) lines.push(`  ${path}`);
   };
-  section("changed", changed);
-  section("added", added);
-  section("missing", missing);
-  lines.push(changed.length + added.length + missing.length === 0 ? "index is fresh" : "index is stale — run build");
+  section("changed", divergence.changed);
+  section("added", divergence.added);
+  section("missing", divergence.missing);
+  const total = divergence.changed.length + divergence.added.length + divergence.missing.length;
+  lines.push(total === 0 ? "index is fresh" : "index is stale — run build");
   out(`${lines.join("\n")}\n`);
 }
 

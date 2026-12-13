@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
@@ -55,66 +55,9 @@ const digestMd = (stamp) =>
     DIGEST_BODY,
   ].join("\n");
 
-test("indexStaleness: in sync → null; no index → null", () => {
-  const p = project({ "docs/a.md": "# A\n" });
-  indexTo(p);
-  assert.equal(indexStaleness(p.dir), null);
-  assert.equal(indexStaleness(p.dir), null); // second call — the stat gate agrees
-  assert.equal(indexStaleness(p.dir), null); // and a third — cheap, no full re-read
-});
-
-test("indexStaleness: an edited, an added and a deleted document are named", () => {
-  const p = project({ "docs/a.md": "# A\n", "docs/b.md": "# B\n", "docs/gone.md": "# G\n" });
-  indexTo(p);
-
-  writeFileSync(join(p.dir, "docs", "a.md"), "# A changed\n");
-  const added = join(p.dir, "docs", "new.md");
-  writeFileSync(added, "# New\n");
-  unlinkSync(join(p.dir, "docs", "gone.md"));
-
-  const verdict = indexStaleness(p.dir);
-  assert.ok(verdict, "stale after edits");
-  assert.deepEqual(verdict.changed, ["docs/a.md"]);
-  assert.deepEqual(verdict.added, ["docs/new.md"]);
-  assert.deepEqual(verdict.missing, ["docs/gone.md"]);
-});
-
-test("indexStaleness: an mtime-only touch re-hashes and stays honest (content same → null)", () => {
-  const p = project({ "docs/a.md": "# A\n" });
-  indexTo(p);
-  // Same content, same size, bumped mtime — the stat gate misses, the hash catches it.
-  const next = Date.now() / 1000 + 60;
-  utimesSync(join(p.dir, "docs", "a.md"), next, next);
-  assert.equal(indexStaleness(p.dir), null);
-});
-
-test("indexStaleness: the excluded files never count — a stub may drift, appear, vanish", () => {
-  const p = project({
-    "docs/a.md": "# A\n",
-    "docs/context/source-briefs/b.md": "# B\n",
-  });
-  indexTo(p);
-  requireIn(p.dir, [], ["**/source-briefs/**"]);
-  const listed = () => [
-    "docs/a.md",
-    "docs/context/source-briefs/b.md",
-    "docs/context/source-briefs/new.md",
-  ];
-
-  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "b.md"), "# B changed\n");
-  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "new.md"), "# New\n");
-  assert.equal(indexStaleness(p.dir), null, "a drifted stub is invisible (the fallback corpus)");
-  assert.equal(indexStaleness(p.dir, listed()), null, "a drifted stub is invisible (the adapters' ready list)");
-
-  unlinkSync(join(p.dir, "docs", "context", "source-briefs", "b.md"));
-  assert.equal(indexStaleness(p.dir, listed()), null, "a vanished stub is not 'removed'");
-
-  writeFileSync(join(p.dir, "docs", "a.md"), "# A changed\n");
-  const verdict = indexStaleness(p.dir, listed());
-  assert.ok(verdict, "an included change is still named");
-  assert.deepEqual(verdict.changed, ["docs/a.md"]);
-  assert.deepEqual(verdict.added, []);
-  assert.deepEqual(verdict.missing, []);
+test("kb-gate-core re-exports the skill's divergence probe under its old name", async () => {
+  const { indexDivergence } = await import("../../skills/kb-index/scripts/lib/kb-staleness.mjs");
+  assert.equal(indexStaleness, indexDivergence);
 });
 
 test("stalenessDetail: counts, names, and the tail marker", () => {
