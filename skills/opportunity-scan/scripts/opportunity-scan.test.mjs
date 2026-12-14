@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +65,8 @@ test("federated: near-identical code across members is also flagged", async () =
 });
 
 test("single repository with kb-index, no .product: scanned with the explicit note", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "scan-single-"));
+  // Native realpath: the Windows CI temp dir sits under the 8.3 short name.
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "scan-single-")));
   try {
     git(dir, ["init"]);
     mkdirSync(join(dir, "docs"));
