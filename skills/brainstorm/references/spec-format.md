@@ -24,6 +24,11 @@ last-updated: YYYY-MM-DD
 ## 1. Business summary
 The problem, the desired outcome, and the value, in business prose. A reader
 outside the project must understand what and why from this section alone.
+**Value hypothesis:** If <X>, then <Y>, because <Z>.
+**Cost of inaction:** what is lost if the work is not done.
+**Alternatives:** at least two, including "do nothing":
+- <alternative 1>
+- Do nothing — <what happens if we do not act>
 
 ## 2. Scope
 - In scope: ...
@@ -63,8 +68,11 @@ still be worth merging. Priorities are the plan's slicing order.
 1. ...
 
 ## 6. Success metrics
-How the outcome is measured after release: metric, baseline, target, when measured.
-What nobody plans to measure is a wish, not a feature.
+How the outcome is measured after release. Every metric names its owner and its
+data source; a metric without an owner and a data source is `TBD`, not a metric.
+| Metric | Baseline | Target | When measured | Metric owner | Data source |
+|---|---|---|---|---|---|
+| <metric> | <baseline> | <target> | <when> | <owner, or TBD — needs validation via <how>> | <source, or TBD — needs validation via <how>> |
 
 ## 7. Glossary
 Only when domain terms appear in the criteria: term → definition a reader outside the

@@ -1,0 +1,129 @@
+{
+  "description": "specialist hooks for MiniMax Code (MiniMax plugin hook format). The same guards as hooks.json, registered through the *-minimax.mjs bridge adapters (native lowercase tool names: bash, edit, write, skill). MiniMax Code caps every handler at 10 seconds (1..10 s per timeout field, 15 s total per ordinary event), so suite-gate is not registered here — a test suite cannot finish inside the cap; vuln-guard and edit-guard are registered at 10 s and fail open when a slow tool exceeds it. product-gate's stamp updates at Stop; its advisory line is not surfaced by the MiniMax Stop wire (observation only).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/spec-gate-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\spec-gate-minimax.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/config-guard-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\config-guard-minimax.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/skill-gate-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\skill-gate-minimax.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/bash-policy-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\bash-policy-minimax.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/mutation-guard-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\mutation-guard-minimax.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/secrets-guard-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\secrets-guard-minimax.mjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/vuln-guard-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\vuln-guard-minimax.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/git-watch-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\git-watch-minimax.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/edit-guard-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\edit-guard-minimax.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/plan-context-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\plan-context-minimax.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/codestyle-reminder-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\codestyle-reminder-minimax.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/product-gate-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\product-gate-minimax.mjs\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/kb-gate-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\kb-gate-minimax.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

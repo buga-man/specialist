@@ -75,7 +75,38 @@ Every stage below names the skill, the role that owns it, the artifact it produc
 point where the user decides. Artifacts live in the target repository, carry the topic slug
 of the business spec (`YYYY-MM-DD-<topic>*`), and each spec links to its parents.
 
-### 1. Analyst — the business spec
+### 1. Analyst — the business layer, then the business spec
+
+**`project-brief`** is the entry for a PM/BA who arrives with an idea or a project
+description and often no repository or code. It writes `docs/product/brief.md` and, in
+a folder without a repository, sets up a docs-only workspace (`docs/product/` and a
+minimal `.kbindex.json`; `git init` only with consent and no commit). Then
+**`product-discovery`** turns a business goal into up to 7 ranked initiatives
+(`docs/product/YYYY-MM-DD-<initiative>.md`, each opening with a self-contained
+one-pager and scored by `impact × confidence ÷ effort`) and maintains
+`docs/product/roadmap.md` — executive summary, one row per initiative, and
+"consciously not doing" with reasons; `roadmap-check.mjs` verifies it. An initiative is
+not a spec: the user picks one and it becomes the raw task for `brainstorm`. After
+release, **`value-review`** compares the spec's §6 metrics with the metric data the user
+brings and writes `docs/product/YYYY-MM-DD-<topic>-value.md` — never inventing numbers.
+**`opportunity-scan`** proposes improvement candidates from the observable product, and
+**`process-map`** reconstructs a business process from code and specs with evidence per
+step, as-is/to-be divergences, and a derived offline HTML view under
+`docs/product/processes/`. The PM/BA guides are [pm-ba-start.md](pm-ba-start.md),
+[analyst-toolkit.md](analyst-toolkit.md), [launch-and-portfolio.md](launch-and-portfolio.md),
+and [business-case-and-signoff.md](business-case-and-signoff.md), with the reference in
+[the business layer](../business-layer.md).
+
+The rest of the analyst loop hangs off the same artifacts: **`requirements-intake`**
+turns incoming documents into a traced requirement matrix (`docs/product/requirements/`),
+**`research-synthesis`** turns notes into a synthesis and journey
+(`docs/product/research/`), **`readiness-check`** names gaps before a handoff,
+**`decision-log`** and **`product-glossary`** keep `docs/product/decisions/`,
+`assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
+and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
+**`business-signoff`** plan the measured release and the business UAT checklist,
+**`portfolio-review`** writes the review and measurement calendar, and
+**`stakeholder-update`** writes dated updates.
 
 **`brainstorm`** turns a raw task into a business spec (`docs/specs/YYYY-MM-DD-<topic>.md`).
 The spec contains no code — business meaning, rationale and verifiable criteria. The
@@ -84,7 +115,10 @@ rounds at most, ordered by what they move (scope → security/privacy → UX →
 detail); below that line the analyst proposes assumptions the user can overturn. Every must
 criterion carries a `Verify:` and a `Must-not:` boundary; business cases come as P1/P2/P3
 slices where the P1 tier alone is shippable; more than three blocking open questions means
-the picture is not one yet. The script `check-criteria` enforces the criteria shape.
+the picture is not one yet. The script `check-criteria` enforces the criteria shape;
+`check-value` enforces the business-value bar (value hypothesis, cost of inaction, at
+least two alternatives including do nothing in §1; a metric owner and data source for
+every metric in §6).
 
 **`system-analysis`** (optional) hardens the spec against the system as it behaves today:
 actors, business flows, data the business owns, integrations, constraints — written back
@@ -282,6 +316,8 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-sanity` |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `opportunity-scan`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `portfolio-review`, `stakeholder-update`, `launch-plan`, `business-case`, `business-signoff` |
+| `docs/product/processes/` | canonical process maps and their derived offline HTML views | `process-map` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 
 The whole chain of one feature is one glob away: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.

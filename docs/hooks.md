@@ -2,34 +2,37 @@
 
 The pipeline's rules live in skills, but a skill is a request to the model. A hook is a
 barrier at the tool level: an edit outside the plan does not go through, a secret never
-reaches git, a broken formatter is fixed on the spot. One logic, four wrappers for six
+reaches git, a broken formatter is fixed on the spot. One logic, five wrappers for seven
 hosts: the shared core in `hooks/lib/*.mjs`, plus one adapter per host — the Claude Code
 hook (stdin JSON, exit 2 = block), shared verbatim with ZCode, which speaks the same hook
 protocol, the Codex hook (the same stdin; JSON output where Codex differs —
 `apply_patch` edits, `additionalContext` on PostToolUse/SessionStart, `{"decision":
 "block"}` on Stop; registered by `hooks/hooks-codex.json`), the pi extension
 (`pi.on(...)`, TypeScript in `extensions/`) — the same files the oh-my-pi fork loads
-(omp; kb-gate's wiring is the one divergence, below), and the OpenCode plugin
-(`plugins/opencode/`, blocking by throwing from `execute.before`).
+(omp; kb-gate's wiring is the one divergence, below), the OpenCode plugin
+(`plugins/opencode/`, blocking by throwing from `execute.before`), and MiniMax Code —
+native lowercase tool payloads normalized by the `*-minimax.mjs` bridge wrappers
+(`minimax-kit.mjs`) before the Claude Code adapters run; registered by
+`hooks/hooks-minimax.json` from the native `.minimax-plugin/plugin.json`.
 
 ## Host support
 
-| Hook | Claude Code | ZCode | Codex | pi | OpenCode |
-|---|---|---|---|---|---|
-| `spec-gate` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | ✅ block | ✅ block |
-| `secrets-guard` | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block |
-| `vuln-guard` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks |
-| `suite-gate` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks |
-| `bash-policy` | ✅ read-only auto-approve | ✅ read-only auto-approve | — (own approval config) | — (own permission prompts) | — (own approval config) |
-| `mutation-guard` | ✅ block (opt-in) | ✅ block (opt-in) | ✅ block (opt-in) | — (no interception point) | — (no interception point) |
-| `config-guard` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | — (not wired) | — (not wired) |
-| `edit-guard` | ✅ failures return to the agent | ✅ failures return to the agent | ✅ findings via `additionalContext` | ✅ failures flag the result | ✅ failures throw |
-| `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output |
-| `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session |
-| `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation |
-| `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) |
-| `product-gate` | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ settle-time advisory (`agent_settled` → a follow-up, no continuation turn) | — (no turn-end interception point) |
-| `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) |
+| Hook | Claude Code | ZCode | Codex | pi | OpenCode | MiniMax Code |
+|---|---|---|---|---|---|---|
+| `spec-gate` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | ✅ block | ✅ block | ✅ block |
+| `secrets-guard` | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block |
+| `vuln-guard` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks (10 s cap) |
+| `suite-gate` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | — (10 s cap: not registered) |
+| `bash-policy` | ✅ read-only auto-approve | ✅ read-only auto-approve | — (own approval config) | — (own permission prompts) | — (own approval config) | ✅ read-only auto-approve |
+| `mutation-guard` | ✅ block (opt-in) | ✅ block (opt-in) | ✅ block (opt-in) | — (no interception point) | — (no interception point) | ✅ block (opt-in) |
+| `config-guard` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | — (not wired) | — (not wired) | ✅ block |
+| `edit-guard` | ✅ failures return to the agent | ✅ failures return to the agent | ✅ findings via `additionalContext` | ✅ failures flag the result | ✅ failures throw | ✅ failures return to the agent (10 s cap) |
+| `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output | ✅ signal (exit 2) |
+| `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session | ✅ session start |
+| `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation | ✅ session start |
+| `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) | ✅ Stop blocks (exit 2) |
+| `product-gate` | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ settle-time advisory (`agent_settled` → a follow-up, no continuation turn) | — (no turn-end interception point) | ◐ stamp only (the advisory is not surfaced on Stop) |
+| `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) | ✅ skill tool |
 
 oh-my-pi (omp, a pi fork) runs the same `extensions/*.ts` — every row above reads as the
 pi column there too, except `kb-gate` and `product-gate`: omp has no `agent_settled`, so
@@ -45,6 +48,19 @@ The ZCode column mirrors Claude Code on purpose: ZCode speaks the same hook prot
 exit 2 = block), registered by its own manifest (`.zcode-plugin/plugin.json`) that points
 at `hooks/hooks.json` — no ZCode-specific adapters exist.
 
+MiniMax Code runs the same cores through its own native wiring. `.minimax-plugin/plugin.json`
+points at `hooks/hooks-minimax.json`, whose handlers call `node "${PLUGIN_ROOT}/hooks/lib/<hook>-minimax.mjs"`
+(with a `commandWindows` twin) and whose matchers use the host's native lowercase tool
+names (`bash`, `edit`, `write`, `skill`). Each `*-minimax.mjs` bridge wrapper
+normalizes the native payload (`write` carries `path`, `edit` resolves `file_path`
+against the session cwd, the `skill` tool carries `name`) and delegates to the Claude
+Code adapter in a child process, mirroring its stdout, stderr and exit code. The host
+caps every handler at 10 seconds (integer `timeout` 1..10 s, 15 s per ordinary event,
+eight concurrent commands), so `suite-gate` is not registered there — a test suite cannot
+finish inside the cap — while `vuln-guard` and `edit-guard` keep their place at 10 s
+and fail open past it. `product-gate`'s member stamp still updates on Stop, but its
+advisory line is not surfaced by the MiniMax Stop wire (observation only).
+
 `edit-guard` bundles what follows an edit: the formatter, the linter, the opt-in
 semgrep scan (`.vuln-guard = always`), and the boundary-visibility notes (a plan's
 `- Files:` scope line edited; a plan's approval status flipped — an Edit touching the
@@ -54,17 +70,16 @@ column moved there from `vuln-guard`, whose own registration is the commit bound
 
 Codex runs untrusted hooks only after explicit trust (`/hooks`), and its PostToolUse is
 record-only — report-only hooks there deliver findings as `additionalContext` instead of
-blocking. Where a host has no interception point — `skill-gate` outside Claude Code and
-ZCode,
-`kb-gate` on OpenCode — the discipline degrades to what the skills request; that is a
-documented boundary, not a silent gap.
+blocking. Where a host has no interception point — `skill-gate` outside Claude Code,
+ZCode and MiniMax Code, `kb-gate` on OpenCode — the discipline degrades to what the
+skills request; that is a documented boundary, not a silent gap.
 
 ## Overview
 
 The overview maps the Claude Code and pi wiring; the Host support table above covers all
-six hosts (oh-my-pi counts through the pi column — the note under the table). Every hook
-the plugin registers appears in both tables; a host with no interception point for a hook
-is marked `—` rather than dropped.
+seven hosts (oh-my-pi counts through the pi column, MiniMax Code has its own column — the
+notes under the table). Every hook the plugin registers appears in both tables; a host
+with no interception point for a hook is marked `—` rather than dropped.
 
 | Hook | Claude Code | pi | What it does | Dependency | Project config |
 |---|---|---|---|---|---|
