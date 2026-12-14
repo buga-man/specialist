@@ -37,17 +37,18 @@ test("applyVersion: no occurrence — zero count, text untouched", () => {
   assert.equal(text, '{"version": "9.9.9"}');
 });
 
-test("VERSION_FILES: exactly the five static manifests", () => {
+test("VERSION_FILES: exactly the six static manifests", () => {
   assert.deepEqual(VERSION_FILES, [
     "package.json",
     "plugin.json",
     ".claude-plugin/plugin.json",
     ".zcode-plugin/plugin.json",
+    ".minimax-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
   ]);
 });
 
-/** A copy of the five manifests, all on the given version (one file drifted). */
+/** A copy of the six manifests, all on the given version (one file drifted). */
 function manifestTree(version, drift = null) {
   const dir = mkdtempSync(join(tmpdir(), "version-bump-"));
   for (const rel of VERSION_FILES) {
@@ -99,12 +100,12 @@ test("bumpVersion: a downgrade is refused and the same version is a no-op — no
   }
 });
 
-test("bumpVersion: a forward bump rewrites all five manifests", () => {
+test("bumpVersion: a forward bump rewrites all six manifests", () => {
   const dir = manifestTree("0.62.0");
   try {
     const result = bumpVersion(dir, "0.62.0", "0.63.0");
     assert.deepEqual(result.findings, []);
-    assert.equal(result.written.length, 5);
+    assert.equal(result.written.length, 6);
     for (const rel of VERSION_FILES) {
       const text = readFileSync(join(dir, rel), "utf8");
       assert.ok(text.includes('"0.63.0"'), rel);

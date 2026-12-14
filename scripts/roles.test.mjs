@@ -150,7 +150,7 @@ test("the map: kb-index and test-design are shared — the CLIs the roles call",
 });
 
 test("the map: the role lists hold the expected counts", () => {
-  assert.equal(ROLE_MAP.roles.analyst.length, 4);
+  assert.equal(ROLE_MAP.roles.analyst.length, 19);
   assert.equal(ROLE_MAP.roles.architect.length, 6);
   assert.equal(ROLE_MAP.roles.dev.length, 8);
   assert.equal(ROLE_MAP.roles.writer.length, 6);

@@ -306,7 +306,7 @@ function sameContent(actualBuf, expected) {
 /** Hook adapter basenames registered in both host manifests. */
 function registeredAdapters() {
   const names = new Set();
-  for (const file of ["hooks/hooks.json", "hooks/hooks-codex.json"]) {
+  for (const file of ["hooks/hooks.json", "hooks/hooks-codex.json", "hooks/hooks-minimax.json"]) {
     const manifest = JSON.parse(read(file));
     for (const groups of Object.values(manifest.hooks ?? {})) {
       for (const group of groups) {
@@ -1443,7 +1443,7 @@ function main() {
   // hook name from the adapter filename (strip -codex / extension) keeps both contracts.
   const hooksDoc = read("docs/hooks.md");
   const hookNames = (files) =>
-    [...new Set(files.map((f) => f.replace(/-codex\.(?:mjs|ts)$/, "").replace(/\.(?:mjs|ts)$/, "")))].sort();
+    [...new Set(files.map((f) => f.replace(/(?:-codex|-minimax)\.(?:mjs|ts)$/, "").replace(/\.(?:mjs|ts)$/, "")))].sort();
   for (const hook of hookNames(registeredAdapters())) {
     if (!headingRe(hook).test(hooksDoc)) {
       findings.push(`docs/hooks.md: no "## ${hook}" section for a registered hook`);

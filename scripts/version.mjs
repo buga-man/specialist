@@ -10,6 +10,7 @@
  *   - plugin.json (Codex)
  *   - .claude-plugin/plugin.json (Claude Code)
  *   - .zcode-plugin/plugin.json (ZCode)
+ *   - .minimax-plugin/plugin.json (MiniMax Code)
  *   - .claude-plugin/marketplace.json — 8 fields: the bundle entry, the five role
  *     entries, metadata, and the root version
  *
@@ -43,6 +44,7 @@ export const VERSION_FILES = [
   "plugin.json",
   ".claude-plugin/plugin.json",
   ".zcode-plugin/plugin.json",
+  ".minimax-plugin/plugin.json",
   ".claude-plugin/marketplace.json",
 ];
 

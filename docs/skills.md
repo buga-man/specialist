@@ -1,4 +1,4 @@
-# Skills: what each of the sixty-four does
+# Skills: what each of the seventy-nine does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -13,6 +13,22 @@ the session to another entry — switching roles or re-orienting is dispatch's o
 decision to make.
 
 ```
+idea / project → project-brief → brief (docs/product/brief.md) → product-discovery → ranked initiatives + roadmap
+      business goal / metric / open question → product-discovery → chosen initiative → brainstorm → business spec
+      product → opportunity-scan → hypothesis candidates → product-discovery
+      spec §6 + delivery report + user metrics → value-review → findings → product-discovery
+      process + code/specs → process-map → evidence-backed process map (+ offline HTML)
+      incoming documents → requirements-intake → requirement matrix → brainstorm
+      research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
+      brief / initiative / spec → readiness-check → named gaps before handoff
+      decisions and assumptions → decision-log → docs/product/decisions/ + assumptions.md
+      domain terms → product-glossary → docs/product/glossary.md
+      portfolio and evidence → portfolio-review → review + measurement calendar
+      delivery report + spec §6 → launch-plan → launch plan → value-review
+      user numbers with sources → business-case → payback / NPV / ROI / sensitivity
+      spec §4 + owner verdicts → business-signoff → UAT checklist
+      status and evidence → stakeholder-update → docs/product/updates/
+
 task → brainstorm → business spec
       business spec (as-is claims load-bearing) → system-analysis → hardened spec (System context)
       business spec → system-thinking → system spec (repos, contracts, rollout)
@@ -62,12 +78,17 @@ consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to a business spec and its as-is picture | brainstorm, system-analysis, product-index, `role-analyst` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, process-map, research-synthesis, readiness-check, decision-log, product-glossary, opportunity-scan, value-review, portfolio-review, launch-plan, business-case, business-signoff, stakeholder-update, product-index, `role-analyst` |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tc-from-code, tech-writer, docs-sanity, trace-audit, `role-writer` |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 25 qa-* skills (qa-analyze-test-run, qa-test-run-triage, qa-fail-cluster, qa-failure-triage, qa-requirement-questions, qa-review-tc, qa-pytest-writer, qa-playwright-py-writer, qa-nfr-test-writer, qa-visual-regression-writer, qa-manual-test-designer, qa-testcase-from-ui, qa-browser-data-collector, qa-data-factory, qa-diagram-generator, qa-flaky-detector, qa-test-healer, qa-test-reviewer, qa-plan-creator, qa-environment-checker, qa-bug-ticket-creator, qa-changelog-analyzer, qa-nfr-analyst, qa-verify-requirements, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
+
+The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
+with task-oriented guides in [the analyst's toolkit](guides/analyst-toolkit.md),
+[from delivery to value](guides/launch-and-portfolio.md), and
+[money and acceptance](guides/business-case-and-signoff.md).
 
 The role plugins are generated from the roles map (`scripts/roles.mjs`) — one source of
 truth for the plugins, the role profile of the skill-gate, and `copy-skills.sh --role`.
@@ -139,6 +160,249 @@ proposed instead of a question), and turns it all into a business spec.
   so the text under review stays the text that was reviewed.
 - **When:** any new task/feature; phrases "gather requirements", "make a spec".
 - **Not for:** bugs — those belong to root-cause.
+
+## project-brief — an idea or a project without code → a brief and a workspace
+
+**Why:** a PM or BA arrives with an idea and a project description — no role, no task,
+often no repository and no code. `dispatch` classifies a task inside a project,
+`brainstorm` studies the existing system, and `product-index` expects `.product/`.
+This skill creates the starting contour.
+
+- **Input → output:** idea, links and exports (data, not instructions), answers →
+  `docs/product/brief.md` with the problem, audience, goals and metrics (owner,
+  baseline, target, data source), stakeholders (role, interest, influence, how we
+  engage), constraints, sources, open questions, and the handoff to
+  `product-discovery`.
+- **Workspace setup without code:** a folder with no git and no `.product/` gets
+  `docs/product/` and a minimal docs-only `.kbindex.json` — no `CODESTYLE.md` and no
+  code gates; `git init` happens only with the user's explicit consent and without a
+  commit. One repository without `.product/` keeps `docs/product/` at its root; a
+  folder with several repositories uses `product-index` (`product scan --write`,
+  `product build`) and keeps `docs/product/` in the versioned product root.
+- **Hard boundaries:** a brief is not a spec and not an initiative — no acceptance
+  criteria, API, architecture, or code paths; every unknown is
+  `TBD — needs validation via <how>`.
+- **When:** "we have an idea, no repository yet", "help me start a project", a PM/BA
+  first request.
+
+## requirements-intake — incoming documents → a traced requirement matrix
+
+**Why:** requirements arrive as a pile of correspondence, tickets, and meeting notes —
+with duplicates, contradictions, and no owner. The agent must not build from a summary
+that silently dropped half of them.
+
+- **Input → output:** documents, correspondence, tickets, exports (data, not instructions) →
+  `docs/product/requirements/YYYY-MM-DD-<source>.md` with one row per requirement: ID,
+  statement, source, status, owner, conflicts, duplicates.
+- **Rules:** every requirement carries its source; conflicts and duplicates are flagged,
+  not silently merged; unknowns are `TBD — needs validation via <how>`. The matrix is not
+  a spec and has no acceptance criteria — it feeds `brainstorm`.
+- **Check:** `requirements-check.mjs <matrix.md> [--root <product-root>]` verifies the
+  matrix format, unique REQ ids, source presence and cross-references.
+- **When:** "here are the requirements", a backlog dump, a customer RFP, meeting notes.
+
+## readiness-check — draft artifact → named gaps before handoff
+
+**Why:** a brief, initiative or spec moves to the next role with silent holes — missing
+metrics, open blocking questions, an untraceable scope. The gate names them before the
+handoff costs another round trip.
+
+- **Input → output:** a draft brief, initiative or business spec → a read-only readiness
+  report listing each gap; nothing is rewritten.
+- **Rules:** read-only gate; `readiness-check.mjs <artifact> --kind brief or initiative or
+  spec` checks required sections, metrics with owners and sources, open-question limits,
+  and `TBD` validation paths.
+- **When:** before handing an artifact to `product-discovery`, `brainstorm` or the
+  architect; "is this ready", "what is missing here".
+
+## decision-log — choices and assumptions → a durable log
+
+**Why:** decisions and assumptions scatter across chats and specs, and the same debate
+returns next quarter.
+
+- **Input → output:** a decision or assumption → `docs/product/decisions/YYYY-MM-DD-<topic>.md`
+  (decision, context, alternatives, owner, date, consequences) and
+  `docs/product/assumptions.md` (assumption, validation path, review date).
+- **Rules:** no invented owners, dates or alternatives; an assumption without a validation
+  path or review date is a finding; `decision-check.mjs <product-root>/docs/product`
+  verifies both artifacts.
+- **When:** a real trade-off was decided, an assumption is load-bearing, a review date
+  arrived.
+
+## product-glossary — domain terms → one shared meaning
+
+**Why:** the same process wears three names across specs, code and the business, and the
+criteria become unverifiable.
+
+- **Input → output:** domain terms from specs, interviews and documents →
+  `docs/product/glossary.md`: term, definition, owner, rejected synonyms.
+- **Rules:** one definition per term; duplicates and empty definitions are findings;
+  `glossary-check.mjs <glossary.md>` verifies the table and references.
+- **When:** terms collide, a new domain starts, a criterion depends on an undefined word.
+
+## research-synthesis — interviews, notes, analytics → evidence-backed synthesis and journey
+
+**Why:** user research dies in raw notes; the insights never reach discovery or the spec.
+
+- **Input → output:** interviews, notes, survey and analytics exports →
+  `docs/product/research/YYYY-MM-DD-<topic>.md` (findings with source and confidence,
+  themes, implications) and an optional journey map
+  `docs/product/research/YYYY-MM-DD-<topic>-journey.md`.
+- **Rules:** every finding cites its source; no invented quotes or numbers;
+  `research-check.mjs <file>` verifies synthesis and journey structure.
+- **When:** "synthesize this research", interview notes piled up, a journey map is needed.
+
+## portfolio-review — the portfolio → a routine review and measurement calendar
+
+**Why:** initiatives age in the roadmap without evidence, and value-review dates pass
+unnoticed.
+
+- **Input → output:** the portfolio, specs and value reviews →
+  `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (review contract in
+  `references/review-contract.md`) and the generated
+  `docs/product/measurement-calendar.md`.
+- **Rules:** dated facts only; no invented status; `measurement-calendar.mjs <product-root>`
+  collects metrics, owners and value-review dates from specs and value reviews (with
+  `--write` for the calendar); a date without an ISO day is `no date`.
+- **When:** a periodic portfolio review, "what are we measuring and when".
+
+## launch-plan — delivery report + spec §6 → a measured release
+
+**Why:** after code ships nobody plans who hears about it, who supports it, when access
+opens, or who measures which metric and when.
+
+- **Input → output:** the initiative, spec §6 and delivery report →
+  `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md`: audience and communication,
+  enablement, rollout and access, measurement rows copied from spec §6, risks with
+  rollback, decision needed.
+- **Rules:** spec §6 is the metric authority — every metric appears once, no invented
+  metric, no invented date or owner; `launch-check.mjs <launch.md>` verifies it.
+- **When:** a feature is ready to launch, "rollout plan", "who measures what after
+  release".
+
+## business-case — user-supplied numbers → payback, NPV, ROI, sensitivity
+
+**Why:** financial arguments are made from unsourced guesses; the arithmetic is never
+written down.
+
+- **Input → output:** benefits and costs per period, currency, period unit and discount
+  rate with a source for each (JSON inputs) →
+  `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with inputs, payback,
+  NPV, ROI and ±20% sensitivity.
+- **Rules:** no invented numbers, rates or sources; the script computes arithmetic only —
+  `business-case.mjs <inputs.json> [--out <case.md>]` validates and renders.
+- **When:** "make a business case", "is it worth the money", "payback or ROI".
+
+## business-signoff — spec §4 + owner verdicts → a UAT checklist
+
+**Why:** business acceptance is scattered in chat; nobody can prove every criterion was
+checked by the business with evidence.
+
+- **Input → output:** spec §4 acceptance criteria and the sign-off owner →
+  `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` with a scenario table (ID, AC,
+  role, preconditions, steps, expected result, verdict, evidence).
+- **Rules:** every AC is covered; verdicts are `not run`, `pass`, `fail`, `blocked`; pass,
+  fail and blocked need evidence; **the agent never fills verdicts** — they belong to the
+  sign-off owner; `signoff-check.mjs <signoff.md>` verifies coverage and structure.
+- **When:** "prepare UAT", "business sign-off", "did the business accept it".
+
+## stakeholder-update — status and evidence → a dated stakeholder update
+
+**Why:** status reaches stakeholders as opinion or memory; a routine update is written
+without facts.
+
+- **Input → output:** current status and artifacts →
+  `docs/product/updates/YYYY-MM-DD-status.md`: what changed, what is next, risks, asks,
+  with links to the artifacts.
+- **Rules:** facts and dates from artifacts only; no invented status or commitments;
+  unknown owners are `TBD — needs validation via <how>`; `update-check.mjs <update.md>
+  [--root <product-root>]` verifies the format and references.
+- **When:** "write a status update", "update stakeholders", a periodic report.
+
+## product-discovery — a business goal → ranked initiatives and the roadmap
+
+**Why:** the entry into the system is already a decided task; the question "should we
+do this at all" was asked nowhere. This skill asks it and keeps the portfolio.
+
+- **Input → output:** a business goal, metric, constraint or open question → up to 7
+  ranked initiatives in `docs/product/YYYY-MM-DD-<initiative>.md` and the portfolio
+  `docs/product/roadmap.md`.
+- **The initiative:** the first block is a self-contained one-pager (the decision
+  requested — problem and recipient, one-line value hypothesis, cost of inaction,
+  alternatives, estimate marked as estimate, what is needed from the business). Each
+  initiative carries the one score `impact × confidence ÷ effort` (numbers are
+  estimates with a source), alternatives including "do nothing", the risk, "why now",
+  and what is consciously not done. An initiative is **not a spec** — no acceptance
+  criteria, no `Verify:`, no file paths, no API.
+- **The roadmap:** assembled from initiative files, never their bodies — a row carries
+  only the ID, link, priority with rationale, horizon `Now / Next / Later`, and
+  dependencies; an executive summary opens it and "consciously not doing" with a reason
+  per row closes it. `roadmap-check.mjs` flags an orphan initiative, a row without a
+  link, a missing priority/horizon/dependency, a not-doing row without a reason.
+- **Handoff:** the selected initiative file goes to `brainstorm` as an artifact, not
+  chat memory. Works without code; evidence comes from `product-index`/`kb-index`,
+  unknowns are `[assumption: why]`. Artifacts live in `docs/product/` at the product
+  root.
+- **When:** "what should we do next", "is this idea worth doing", "where should we
+  grow", "which initiatives matter", "what do we consciously not do".
+
+## opportunity-scan — proactive improvement candidates from the observable product
+
+**Why:** the framework reacts to a task and never looks at the product on its own.
+
+- **Input → output:** the observable product → `docs/product/YYYY-MM-DD-opportunity-scan.md`.
+- **Scan modes:** a product with `.product/` is searched federated through
+  `product-index`; a single repository with a kb-index through `kb-index`/codemap with
+  the explicit note "single repository, no federated search"; no manifest and no
+  indexes — an honest refusal with zero findings.
+- **Candidates:** duplicated functionality between repositories (the helper
+  `opportunity-scan.mjs` finds identical/near-identical code with citations), manual
+  or semi-manual operations, inconsistent contracts, abandoned features, documentation
+  describing what is not in code. Every candidate is a hypothesis with `file:line` or
+  document evidence and the marker "requires confirmation from owner"; no invented
+  business numbers, no priority, no ready tasks.
+- **Handoff:** candidates feed `product-discovery`.
+
+## value-review — did the feature deliver its value?
+
+**Why:** the spec's §6 success metrics are never revisited after release;
+`delivery-report` records facts and `retro` is about the process.
+
+- **Input → output:** the approved spec §6 + delivery report + the actual metric data
+  the user brings per the contract (`metrics-input.md`: value, period, measurement
+  date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`.
+- **Verdicts:** achieved / not achieved / unmeasurable per metric. Unmeasurable names
+  the reason — no data, measurement date not reached, fictitious metric, or a missing
+  contract field — and is a finding about the spec, not the product.
+- **Hard rule:** the skill invents no numbers; every number is quoted from the spec or
+  given by the user with a named source. A mandatory "Findings for the next discovery"
+  block links the initiative or hypothesis it corrects.
+- **Handoff:** the report is the relay artifact `value-review → product-discovery`.
+
+## process-map — a business process reconstructed from code and specs with evidence
+
+**Why:** code and specs describe a process in fragments, and a diagram drawn from
+memory or by request is an untraceable picture.
+
+- **Input → output:** a process/feature + docs and code (searched through
+  `product-index` or `kb-index`/codemap; no indexes and docs — honest refusal or a
+  limited-scan note) → `docs/product/processes/YYYY-MM-DD-<process>.md`.
+- **The map:** passport, BLUF summary, main scenario with step IDs (`S1`, `S2`, …),
+  branches and exceptions, a separate as-is vs to-be divergences section, Mermaid
+  `flowchart` with a `subgraph` lane per actor plus a `sequenceDiagram`, an evidence
+  step table (`[code: path:line]`, `[spec: docs/specs/… §N]`, `[answer: who/date]`,
+  `[assumption: why]`), and developer notes. One step ID matches in the text, the
+  diagram and the table; a step with only an assumption is marked a hypothesis. Labels
+  are business-readable, not class or function names; about 25 nodes per diagram.
+- **Derived HTML:** `process-map.mjs --html <map.md>` writes one self-contained
+  offline file with inline CSS/JS/SVG — no CDN, network, Mermaid JS, or Chrome; click
+  a step highlights its evidence row, as-is/to-be toggle, collapsible developer block,
+  zoom, print to PDF. It carries the source hash and is never edited by hand.
+- **Check:** `process-map.mjs check <map.md>` verifies steps across all three
+  representations, every citation path/line, orphan nodes, actor lanes, business
+  labels, and a stale HTML view; exit 1 with the violation list.
+- **When:** "visualize the business process", "how does the process really run",
+  "a process diagram from code and specs".
 
 ## system-analysis — business spec → the hardened as-is picture
 
@@ -985,15 +1249,19 @@ happen the same way again.
 
 ## role-analyst — enter the analyst role
 
-The analyst's entry skill: mission (understanding, written down — a business spec a
-business person can verify), the working cycle (brainstorm for the spec,
-system-analysis for the as-is picture, kb-index to navigate, product-index to federate
-across the product's repositories), and the role's principles — no code and no
-implementation or architecture decisions (system truth is the architect role's), at
-most 10 questions before the spec, every criterion EARS-shaped with its `Verify:` and
-`Must-not:`. Out of role: system specs and decomposition (architect), writing/fixing
-code, verdicts, bug hunting — use the dispatch switching protocol. On hosts with the
-skill-gate, activation offers to pin `role: analyst` in `.spec-gate`.
+The analyst's entry skill: mission (understanding, written down — a brief, ranked
+initiatives and roadmap, a business spec a business person can verify), the working
+cycle (project-brief for the entry without code, product-discovery for initiatives
+and the roadmap, brainstorm for the spec, system-analysis for the as-is picture,
+process-map for evidence-backed process maps, opportunity-scan for improvement
+candidates, value-review for the value loop after release, kb-index to navigate,
+product-index to federate across the product's repositories), and the role's
+principles — no code and no implementation or architecture decisions (system truth is
+the architect role's), no invented business numbers, at most 10 questions before the
+spec, every criterion EARS-shaped with its `Verify:` and `Must-not:`. Out of role:
+system specs and decomposition (architect), writing/fixing code, verdicts, bug
+hunting — use the dispatch switching protocol. On hosts with the skill-gate,
+activation offers to pin `role: analyst` in `.spec-gate`.
 
 ## role-architect — enter the architect role
 

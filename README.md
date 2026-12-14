@@ -1,7 +1,7 @@
 # specialist
 
 The repository is the **specialist** plugin: a full-cycle feature development framework
-for **Claude Code**, **ZCode**, **pi agent**, **oh-my-pi**, **Codex CLI**, and **OpenCode** — from a raw task to
+for **Claude Code**, **ZCode**, **pi agent**, **oh-my-pi**, **Codex CLI**, **OpenCode**, and **MiniMax Code** — from a raw task to
 spec-driven code and up-to-date documentation. Skills are written once and work in every
 host (the shared Agent Skills format); installation uses each host's native mechanisms,
 and the skills can be used without installing the plugin.
@@ -16,8 +16,21 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 64 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 79 skills is for and when to
   reach for it.
+- [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
+  idea to a brief, ranked initiatives, and the roadmap without a repository.
+- [The business layer — analyst toolkit reference](docs/business-layer.md) — the ten analyst
+  skills around the spec: requirements intake, research synthesis, glossary, decision log,
+  readiness gate, portfolio review, launch plan, business case, business sign-off, and
+  stakeholder updates, plus `brainstorm`'s ambiguity and NFR checks.
+- [The analyst's toolkit](docs/guides/analyst-toolkit.md) — a hands-on guide to the pre-spec
+  analyst tools: requirements matrix, research synthesis, glossary, decisions and
+  assumptions, the readiness gate, and sharper acceptance criteria.
+- [From delivery to value](docs/guides/launch-and-portfolio.md) — launch plans, portfolio
+  reviews and the measurement calendar, and factual stakeholder updates.
+- [Money and acceptance](docs/guides/business-case-and-signoff.md) — business cases from
+  sourced numbers and the business sign-off (UAT) checklist.
 - [The knowledge indexes](docs/guides/knowledge-indexes.md) — `kb-index`, `codestyle` and
   `product-index`: what each one answers, the commands, the configuration, and what to run
   when a gate or a signal speaks.
@@ -63,7 +76,9 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 
 | Skill | Input → Output |
 |---|---|
-| `brainstorm` | raw task → business spec (no code; the frontier interview — every askable question in one batch, recomputed each round, ≤10 per round ordered by what they move — scope > security/privacy > UX > technical detail, assumptions proposed below that line; every must criterion carries its `Verify:` and a `Must-not:` boundary — check-criteria enforces; business cases as P1/P2/P3 slices where the P1 tier alone is shippable; ≤3 blocking open questions or the picture is not one yet) |
+| `project-brief` | an idea or project description without a repository or code → `docs/product/brief.md` (problem, audience, goals and metrics with owners and data sources, stakeholders, constraints, sources, open questions) plus a docs-only workspace (`docs/product/`, minimal `.kbindex.json`; `git init` only with consent and no commit) → handoff to `product-discovery` |
+| `product-discovery` | business goal, metric, constraint or open question → up to 7 ranked initiatives `docs/product/YYYY-MM-DD-<initiative>.md` (self-contained one-pager first; impact × confidence ÷ effort with estimates marked by source; alternatives including do nothing; risk; why now; consciously not doing; no acceptance criteria or code paths) and the portfolio `docs/product/roadmap.md` (executive summary, one row per initiative, consciously not doing with reasons) — `roadmap-check.mjs` verifies coverage, links, horizons and reasons |
+| `brainstorm` | raw task → business spec (no code; the frontier interview — every askable question in one batch, recomputed each round, ≤10 per round ordered by what they move — scope > security/privacy > UX > technical detail, assumptions proposed below that line; every must criterion carries its `Verify:` and a `Must-not:` boundary — check-criteria enforces; value hypothesis, cost of inaction and at least two alternatives in §1 plus metric owner and data source in §6 — check-value enforces; business cases as P1/P2/P3 slices where the P1 tier alone is shippable; ≤3 blocking open questions or the picture is not one yet) |
 | `system-analysis` | drafted business spec → the hardened spec (the as-is picture — actors, business flows, data the business owns, integrations, constraints — written back into System context, each row cited; contradictions become sharpened criteria, scope corrections, or questions; as-is only — repositories, contracts, and change placement belong to system-thinking) |
 | `system-thinking` | business spec → system spec (which repositories change, contracts, blast radius; architecture changes are always explicit; contracts carry a completeness checklist and breaking/additive classification) |
 | `decompositor` | system spec → repo spec (change sites, repo patterns, anchor snippets) |
@@ -87,6 +102,19 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `kb-index` | documentation corpus → `.kbindex/`: an index of document faces + directory maps, two-tier `kb.mjs search` (the "face" first, then BM25 over section bodies) with the `§<heading>:<line>` anchor, a `related`/`path` graph over links and relations; `digest` reads what a document knows — 3–8 facts stamped against the body (a fresh hit carries a `digest` tag), `health` judges the `digestRequired` namespaces (coverage, freshness, grounding); the gates in Claude Code, Codex, pi, and oh-my-pi do not release a turn with a stale index or with required digests below the contract; `audit` reports broken links, supersedes findings, orphans, and stale drafts |
 | `docs-sanity` | corpus-wide sanity sweep: deterministic narrowing over `audit --json`, comparison of the documents about the same element, every finding proven with quotes from both sides; noise graded into records / convention material / archive / true noise with the `conventions` stop-list (the audit's `conventionOrphans`); significance as `load-bearing` proposals the owner confirms; the report re-verifies the previous sweep's findings and lives in the swept corpus's `docs/kb/` |
 | `product-index` | the product layer over one product folder: a manifest declares the member repositories, a freshness catalog stamps each member's commit, and a federated `product search` fans out over every member's kb-index and codemap with commit-stamped fresh/stale hits; `product init` analyzes the root, bootstraps or refreshes the members by question-free subagent waves of two, and builds the catalog and the root-documents index; the Stop gate never blocks — it updates the member stamp silently |
+| `opportunity-scan` | observable product (federated `product-index`, or a single repository through `kb-index`/codemap with the note "single repository, no federated search"; no manifest and no indexes — honest refusal, zero findings) → `docs/product/YYYY-MM-DD-opportunity-scan.md`: duplicated functionality, manual operations, inconsistent contracts, abandoned features, docs describing missing code — every candidate a hypothesis with `file:line` evidence and "requires confirmation from owner", no invented business numbers |
+| `value-review` | approved spec §6 + delivery report + metrics the user brings (value, period, measurement date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`: achieved / not achieved / unmeasurable per metric, a mandatory findings block for the next `product-discovery`, no invented numbers — a missing field makes the metric unmeasurable and a finding about the spec |
+| `process-map` | process or feature + code/specs → `docs/product/processes/YYYY-MM-DD-<process>.md` (passport, BLUF, scenario with step IDs, branches, as-is vs to-be divergences, Mermaid actor-lane flowchart + sequence diagram, evidence step table, developer notes) + derived offline HTML with inline SVG, as-is/to-be toggle and source hash; `process-map.mjs check` validates steps across text/diagram/table, citations and stale HTML |
+| `requirements-intake` | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/YYYY-MM-DD-<source>.md` (source, status, owner, conflicts, duplicates; `requirements-check.mjs` verifies matrix format and cross-references) |
+| `readiness-check` | draft brief, initiative or business spec → a read-only readiness report with named gaps before handoff (`readiness-check.mjs <artifact> --kind brief or initiative or spec`) |
+| `decision-log` | choices and assumptions → dated decision logs `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md`; `decision-check.mjs` verifies owners, dates and validation paths |
+| `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term, an owner, and rejected synonyms; `glossary-check.mjs` verifies duplicates, definitions and references |
+| `research-synthesis` | interviews, research notes, analytics → synthesis `docs/product/research/YYYY-MM-DD-<topic>.md` and journey map `...-journey.md`; findings cite sources and carry confidence; `research-check.mjs` verifies the contract |
+| `portfolio-review` | portfolio and evidence → `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and the generated `docs/product/measurement-calendar.md` (`measurement-calendar.mjs` collects spec §6 metrics and value-review dates) |
+| `launch-plan` | spec §6 + delivery report → launch plan `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` (audience, enablement, rollout, measurement rows exactly matching spec §6, risks with rollback, value review date; `launch-check.mjs` verifies) |
+| `business-case` | user-supplied benefit and cost series, currency, discount rate with sources → `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with payback, NPV, ROI and ±20% sensitivity (`business-case.mjs` validates inputs and computes) |
+| `business-signoff` | spec §4 acceptance criteria + owner verdicts → UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md`; `signoff-check.mjs` verifies AC coverage, evidence rules and verdict tokens; the agent never fills verdicts |
+| `stakeholder-update` | status and evidence → stakeholder update `docs/product/updates/YYYY-MM-DD-status.md`; `update-check.mjs` verifies facts, owners and references |
 | `codestyle` *(cross-cutting)* | repository conventions → `CODESTYLE.md`: rules with `file:line` evidence, anti-echo (regeneration only from code), generate/verify modes; the SessionStart hook reminds about staleness |
 | `lazy` *(cross-cutting)* | a behavioral overlay for any coding: the minimal complete change, the reuse ladder, no deliberation loops |
 | `scouts` *(cross-cutting)* | the subagent protocol behind every fan-out — parallel read-only recon and verification under an explicit grant: one question asks permission and count (`.spec-gate`'s `scouts: <N>` answers it standing), the granted count is the hard budget, no answer or no host support → the same missions sequentially; mission charters (one mission per scout, artifact paths not pastes, never pre-judged), fan-in (reports are hypotheses until re-verified, dedup by scenario, a silent scout is chased), read-only, no recursion |
@@ -130,26 +158,31 @@ traceability defect — spec-review and tech-writer check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 79-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
 skills/                          pipeline skills (the same ones for every host); each is self-contained — its CLI and domain cores live in skills/<name>/scripts/
 rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/specs and docs/plans, and /prompts: templates — vibe-plan, the review loop, a WATCHDOG.yml advisor roster
 omp/commands/                    six omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-writer, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
-hooks/                           the hooks: hooks.json registers them in Claude Code, hooks-codex.json in Codex; the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), product-gate (the product layer stamp — never blocks), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
+hooks/                           the hooks: hooks.json registers them in Claude Code and ZCode, hooks-codex.json in Codex, hooks-minimax.json in MiniMax Code (through the *-minimax.mjs bridge wrappers, minimax-kit.mjs); the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), product-gate (the product layer stamp — never blocks), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
 extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, product-gate.ts, kb-gate.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
-docs/                           documentation: skills, hooks, installation; the guides in docs/guides/ (task flow, roles and skills, knowledge indexes); design notes; the not-adopted ledger; the skill template
-scripts/                         helper scripts: copy-skills.sh (supports --role), roles.mjs (the roles map + the generator's source of truth), compliance.mjs — the self-audit (`npm run compliance`): strict SKILL.md frontmatter, docs parity, the router sync (dispatch names only real skills and every role entry), the fresh-context rule on every scout-dispatching skill, the generated docs/skill-index.md and roles/; check-extensions.mjs — the TypeScript-surface guard (part of npm test); skill CLIs live in the skill directories — skills/<name>/scripts/
+docs/                           documentation: skills, hooks, installation; the guides in docs/guides/ (task flow, roles and skills, knowledge indexes, PM/BA start, analyst guides), the business-layer reference; design notes; the not-adopted ledger; the skill template
+scripts/                         helper scripts: copy-skills.sh (supports --role), install-minimax.mjs (assembles and installs the local MiniMax Code plugin — bundle or one role), roles.mjs (the roles map + the generator's source of truth), compliance.mjs — the self-audit (`npm run compliance`): strict SKILL.md frontmatter, docs parity, the router sync (dispatch names only real skills and every role entry), the fresh-context rule on every scout-dispatching skill, the generated docs/skill-index.md and roles/; check-extensions.mjs — the TypeScript-surface guard (part of npm test); skill CLIs live in the skill directories — skills/<name>/scripts/
 ```
 
-## Hooks and extensions: one logic, six hosts
+## Hooks and extensions: one logic, seven hosts
 
-One logic (`hooks/lib/*.mjs` cores), four wrappers for six hosts: the Claude Code
+One logic (`hooks/lib/*.mjs` cores), five wrappers for seven hosts: the Claude Code
 adapters, shared verbatim with ZCode (which speaks the same hook protocol — the same
 events, matchers, and `${CLAUDE_PLUGIN_ROOT}`), Codex adapters
 (JSON output protocol, `apply_patch` support), pi extensions (`extensions/*.ts` — the
-same files the oh-my-pi fork loads; only kb-gate's wiring diverges there), and the
-OpenCode plugin (`plugins/opencode/`). Details and the plan contract:
+same files the oh-my-pi fork loads; only kb-gate's wiring diverges there), the
+OpenCode plugin (`plugins/opencode/`), and MiniMax Code — native lowercase tool names
+normalized by the `*-minimax.mjs` bridge wrappers to the Claude Code adapters; MiniMax
+Code caps every handler at 10 seconds, so `suite-gate` is not wired there (documented
+absence) and the other hooks fail open past the cap. Details and the plan contract:
 [docs/hooks.md](docs/hooks.md); the pi extension
 API — [extensions/README.md](extensions/README.md).
 
@@ -198,12 +231,17 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 
 - [Guides](docs/guides/) — how the framework works end to end: the
   [task flow](docs/guides/task-flow.md) from `brainstorm` to `tech-writer`,
-  [roles and skills](docs/guides/roles-and-skills.md), and the three
+  [roles and skills](docs/guides/roles-and-skills.md), the three
   [knowledge indexes](docs/guides/knowledge-indexes.md) (`kb-index`, `codestyle`,
-  `product-index`).
-- [Installation and dependencies](docs/installation.md) — all six hosts and skills-only;
+  `product-index`), the [PM/BA start](docs/guides/pm-ba-start.md), and the analyst
+  guides: [the analyst's toolkit](docs/guides/analyst-toolkit.md),
+  [from delivery to value](docs/guides/launch-and-portfolio.md), and
+  [money and acceptance](docs/guides/business-case-and-signoff.md).
+- [The business layer](docs/business-layer.md) — the analyst toolkit reference:
+  artifacts, formats, checks, and boundaries of the ten business-layer skills.
+- [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all sixty-four skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all seventy-nine skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -298,6 +336,36 @@ skills work on their own: `bash scripts/copy-skills.sh opencode` (→
 `~/.config/opencode/skills`); the compatibility sources `~/.claude/skills` and
 `~/.agents/skills` are picked up automatically.
 
+### MiniMax Code
+
+MiniMax Code installs local plugins from `<data-dir>/plugins/<name>/` (data-dir defaults
+to `~/.minimax`, `MINIMAX_DATA_DIR` overrides) and rescans that directory
+automatically. The installer assembles a clean native MiniMax package — the repository
+root itself carries the other hosts' manifests and `.git`, and MiniMax Code would pick
+the root `plugin.json` first:
+
+```bash
+git clone https://github.com/buga-man/specialist.git
+cd specialist
+node scripts/install-minimax.mjs
+```
+
+It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
+data-dir): the native manifest with all 79 skills, the package icons, the skills, and
+`hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
+discovered local plugin by default. Updating: `git pull` and rerun the script (the
+install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
+
+Registered hooks: spec-gate, config-guard, skill-gate, bash-policy, mutation-guard,
+secrets-guard, vuln-guard, git-watch, edit-guard, plan-context, codestyle-reminder,
+product-gate, kb-gate. MiniMax Code caps every hook handler at 10 seconds (15 s per
+ordinary event), so `suite-gate` (up to 600 s on the other hosts) is **not** wired
+here; `vuln-guard` and `edit-guard`'s opt-in semgrep run under the same 10 s cap and
+fail open past it, and `product-gate`'s advisory line is not surfaced by the MiniMax
+Stop wire (its stamp still updates). One role, skills-only:
+`node scripts/install-minimax.mjs --role qa` installs `specialist-qa` instead.
+Without the plugin: `bash scripts/copy-skills.sh minimax` (→ `~/.minimax/skills`).
+
 ### Roles (analyst / architect / developer / writer / QA)
 
 The framework ships as five skills-only role plugins alongside the full bundle — install
@@ -305,7 +373,7 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from a raw task to a business spec and its as-is picture | `brainstorm`, `system-analysis`, `product-index`, `role-analyst` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `requirements-intake`, `product-discovery`, `brainstorm`, `system-analysis`, `process-map`, `research-synthesis`, `readiness-check`, `decision-log`, `product-glossary`, `opportunity-scan`, `value-review`, `portfolio-review`, `launch-plan`, `business-case`, `business-signoff`, `stakeholder-update`, `product-index`, `role-analyst` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
 | `specialist-writer` | the as-built record after implementation — the delivery report, cases from the implemented logic, true documentation | `delivery-report`, `tc-from-code`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
@@ -325,6 +393,8 @@ each role's own skills; the eight shared ones ride in every plugin.
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.
   Switching roles day-to-day = enabling/disabling the installed plugins.
 - **Codex CLI** — `codex plugin add specialist-qa@specialist`.
+- **MiniMax Code** — `node scripts/install-minimax.mjs --role qa` installs the
+  skills-only `specialist-qa` local plugin.
 - **pi / skills-only** — `bash scripts/copy-skills.sh <target> --role qa` copies only
   that role's skills (`pi` for pi, `omp` for oh-my-pi); **OpenCode** — point
   `opencode.json`'s `skills` array at `roles/qa/skills` inside this repository.
@@ -348,6 +418,7 @@ bash scripts/copy-skills.sh omp      # → ~/.omp/agent/skills (oh-my-pi; omp do
 bash scripts/copy-skills.sh agents   # → ~/.agents/skills (read by pi, oh-my-pi, and OpenCode)
 bash scripts/copy-skills.sh codex    # → ~/.codex/skills
 bash scripts/copy-skills.sh opencode # → ~/.config/opencode/skills
+bash scripts/copy-skills.sh minimax  # → ~/.minimax/skills
 ```
 
 Existing skills are not overwritten without confirmation. The target can also be an
@@ -365,7 +436,7 @@ In this mode hooks and extensions are **not** installed — skills only.
    criteria with their failure tells) — add them when the skill's scope is easy to
    overstep, it has known failure shapes, or its success is observable.
 3. The skill must be portable — no machine-specific paths, credentials, or settings.
-   Host-specifics: Claude Code and Codex hooks → `hooks/`, pi and oh-my-pi extensions → `extensions/`, OpenCode → `plugins/opencode/`.
+   Host-specifics: Claude Code, ZCode, Codex and MiniMax Code hooks → `hooks/` (MiniMax Code through the `*-minimax.mjs` bridge wrappers), pi and oh-my-pi extensions → `extensions/`, OpenCode → `plugins/opencode/`.
    Skill scripts live in the skill's directory (`skills/<name>/scripts/`), paths in
    SKILL.md are relative (`<skill-dir>`); `${CLAUDE_PLUGIN_ROOT}` and other host
    variables are forbidden in SKILL.md.

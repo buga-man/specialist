@@ -106,7 +106,25 @@ question.
   The mechanical part of the bar — Verify and
   Must-not presence on must, unmeasurable wording, the count band — is checked by
   `node "<skill-dir>/scripts/check-criteria.mjs" <spec-path>` before saving; fix what it names.
-- **Value-first, above the formal bar**: a formally perfect spec describing the wrong problem
+- **The business-value bar** — checked before saving by
+  `node "<skill-dir>/scripts/check-value.mjs" <spec-path>`; fix what it names:
+  - **An initiative without alternatives is not a spec** — §1 names the value
+    hypothesis, the cost of inaction, and at least two alternatives including
+    "do nothing" (references/spec-format.md).
+  - **A metric without an owner and a data source is TBD, not a metric** — §6
+    names both for every metric; an unknown is written as
+    `TBD — needs validation via <how>`, never invented.
+- **The ambiguity and coverage bar** — checked before saving by
+  `node "<skill-dir>/scripts/check-ambiguity.mjs" <spec-path>`; fix what it names:
+  - **A vague criterion is not verifiable** — "fast", "convenient", "etc." and
+    their Russian equivalents in §4 are findings; replace them with a measurable
+    threshold or move the prose out of the criterion. A bare `TBD` inside a
+    criterion is a finding too.
+  - **Walk the NFR coverage checklist** (`references/nfr-checklist.md`) before
+    the criteria are final: roles and permissions, error paths and boundaries,
+    data lifecycle, audit, performance, availability, security and privacy,
+    localization, accessibility, integrations, compliance, observability —
+    each is either a requirement in the spec or explicitly closed in Scope.- **Value-first, above the formal bar**: a formally perfect spec describing the wrong problem
   is worse than a rough spec describing the right one. Two checks before anything else passes:
   - **Problem, not solution** — strip implementation from the summary and criteria; the
     need must stand alone. If the "problem" collapses without the how, it was a solution

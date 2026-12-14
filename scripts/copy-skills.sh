@@ -11,6 +11,7 @@
 #   agents   ~/.agents/skills     — cross-harness directory (read by pi, oh-my-pi, and OpenCode)
 #   codex    ~/.codex/skills      — personal Codex CLI skills
 #   opencode ~/.config/opencode/skills — global OpenCode skills
+#   minimax  ~/.minimax/skills    — personal MiniMax Code skills
 #   <path>   an arbitrary directory (e.g. .claude/skills or .codex/skills inside a project)
 #
 # --role copies only the skills of that role plugin (analyst / architect / dev / writer / qa): the list
@@ -49,6 +50,7 @@ case "$TARGET_ARG" in
   agents)   DEST="$HOME/.agents/skills" ;;
   codex)    DEST="$HOME/.codex/skills" ;;
   opencode) DEST="$HOME/.config/opencode/skills" ;;
+  minimax)  DEST="$HOME/.minimax/skills" ;;
   *)        DEST="$TARGET_ARG" ;;
 esac
 
