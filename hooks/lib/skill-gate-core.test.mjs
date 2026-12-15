@@ -93,7 +93,7 @@ test("decide: the role check normalizes names — plugin prefixes are blocked to
 });
 
 test("decide: a writer pin — its own skills allowed, other roles' blocked", () => {
-  for (const skill of ["delivery-report", "tc-from-code", "tech-writer", "docs-sanity", "trace-audit", "role-writer"]) {
+  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit", "role-writer"]) {
     assert.equal(decide({ mode: "soft", role: "writer", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "writer", skill: "dispatch" }).action, "allow");

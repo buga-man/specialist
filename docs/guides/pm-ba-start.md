@@ -68,9 +68,9 @@ Between these stages the analyst role has focused tools, all optional:
   NPV, ROI, and ±20% sensitivity into `docs/product/business-cases/`.
 - **`launch-plan`** — after delivery: audience, enablement, rollout, measurement
   rows from spec §6, risks, and the value-review date in `docs/product/launches/`.
-- **`business-signoff`** — the UAT checklist in `docs/product/signoff/` tied to
+- **`readiness-check`** — the UAT checklist in `docs/product/signoff/` tied to
   spec §4; you (the sign-off owner) record the verdicts and evidence.
-- **`portfolio-review`** — the periodic review in `docs/product/reviews/` and the
+- **`value-review`** — the periodic review in `docs/product/reviews/` and the
   generated `docs/product/measurement-calendar.md`.
 - **`stakeholder-update`** — a dated status update in `docs/product/updates/`.
 
@@ -81,7 +81,7 @@ Step-by-step guides for these tools: [the analyst's toolkit](analyst-toolkit.md)
 
 For a process picture reconstructed from code and specs, ask in plain language
 ("visualize the business process", "how the process really runs", "a process
-diagram from the code and specs"): `process-map` writes a Markdown map with
+diagram from the code and specs"): `system-analysis` writes a Markdown map with
 evidence and an offline HTML view under `docs/product/processes/`.
 
 ## Where everything lives

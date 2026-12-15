@@ -478,7 +478,7 @@ export function corpusSkillNameFindings(files, known) {
 /** The reference targets exist: a SKILL.md that backticks `references/<file>.md` sends
  *  the reader to a file, and a dangling pointer is a silent dead end — the file was
  *  renamed or deleted and every mention of it rotted. The resolver is corpus-wide on
- *  purpose: cross-skill mentions (qa-nfr-test-writer pointing at qa-nfr-analyst's
+ *  purpose: cross-skill mentions (a skill pointing at another skill's
  *  checklist) are legal doctrine sharing, so a basename carried by ANY skill resolves.
  *  `files` — [{rel, text, skill}] (skill=true for SKILL.md); `basenames` — every
  *  reference basename that exists across the corpus (corpusReferenceBasenames()).
@@ -646,11 +646,6 @@ export const REAL_MIRRORS = [
     label: "report-contract",
   },
   {
-    mirrorRel: "skills/qa-environment-checker/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
     mirrorRel: "skills/delivery-report/references/report-contract.md",
     sourceRel: "skills/code-review/references/report-contract.md",
     label: "report-contract",
@@ -701,12 +696,7 @@ export const REPORT_CORE_SKILLS = [
   "lazy",
   "qa-analyze-test-run",
   "qa-api-contract-curator",
-  "qa-changelog-analyzer",
-  "qa-environment-checker",
-  "qa-flaky-detector",
-  "qa-review-tc",
-  "qa-test-reviewer",
-  "qa-verify-requirements",
+  "qa-test-healer",
   "refactor",
   "retro",
   "root-cause",

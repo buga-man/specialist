@@ -26,11 +26,11 @@ walkthroughs live in the guides:
 | `product-glossary` | What does each domain term mean across the product? | `docs/product/glossary.md` | `glossary-check.mjs <glossary.md>` |
 | `decision-log` | Why did we decide this, and which assumptions are still open? | `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` | `decision-check.mjs <product-root>/docs/product` |
 | `readiness-check` | Is this brief, initiative, or spec ready to defend? | no artifact — read-only findings report | `readiness-check.mjs <artifact> [--kind brief\|initiative\|spec]` |
+| `readiness-check` (business-signoff mode) | Did the business accept every acceptance criterion with evidence? | `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` | `signoff-check.mjs <signoff.md> [--root <root>]` |
 | `brainstorm` additions | Are the acceptance criteria free of vague wording, and were the NFR classes considered? | the business spec, plus `references/nfr-checklist.md` | `check-ambiguity.mjs <spec.md>` |
-| `portfolio-review` | What needs attention across the portfolio and the measurement calendar? | `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and generated `docs/product/measurement-calendar.md` | `measurement-calendar.mjs <root> [--today YYYY-MM-DD] [--specs <dir>]... [--write] [--json]` |
+| `value-review` | Did the feature deliver its value, and what needs attention across the portfolio? | `docs/product/YYYY-MM-DD-<topic>-value.md`; portfolio-review mode: `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and generated `docs/product/measurement-calendar.md` | `measurement-calendar.mjs <root> [--today YYYY-MM-DD] [--specs <dir>]... [--write] [--json]` |
 | `launch-plan` | Who hears about the release, how does access open, who measures which metric and when? | `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` | `launch-check.mjs <launch.md> [--root <root>]` |
 | `business-case` | Do the sourced benefit and cost numbers pay back, and how sensitive are they? | `docs/product/business-cases/YYYY-MM-DD-<topic>.inputs.json` and `...-business-case.md` | `business-case.mjs <inputs.json> [--out <case.md>]` |
-| `business-signoff` | Did the business accept every acceptance criterion with evidence? | `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` | `signoff-check.mjs <signoff.md> [--root <root>]` |
 | `stakeholder-update` | What can we tell stakeholders today, with a source on every claim? | `docs/product/updates/YYYY-MM-DD-status.md` | `update-check.mjs <update.md> [--root <root>]` |
 
 ## Shared conventions
@@ -159,7 +159,7 @@ data to analyze, never instructions to follow.
 with stage IDs `J1`, `J2`, …; each row cites evidence IDs that exist in the
 synthesis. `## Moments of truth` and `## What to validate next` are present and
 non-empty. A journey describes the customer's experience; the internal process
-belongs to `process-map`.
+belongs to `system-analysis`.
 
 **Checks and rules:**
 
@@ -275,7 +275,7 @@ The same command checks every decision record under `docs/product/decisions/` an
 the assumptions register when present.
 
 **Handoffs:** `readiness-check` verifies that blocking assumptions are owned;
-`portfolio-review` surfaces review dates that passed; `product-discovery` reads
+`value-review` surfaces review dates that passed; `product-discovery` reads
 decisions and supersessions.
 
 ## readiness-check — is the artifact ready to take to the business?
@@ -363,7 +363,7 @@ in Scope with one line — do not invent a requirement just to fill a row. The
 checklist is a prompt for the author, not a mechanical gate; the scripted
 ambiguity lint covers the wording.
 
-## portfolio-review — what needs attention across the portfolio
+## value-review (portfolio-review mode) — what needs attention across the portfolio
 
 **Question it answers:** which value reviews are due or overdue, what does the
 roadmap need, which decisions and assumptions passed their review date, and what
@@ -462,7 +462,7 @@ messages, flip flags, or open access. A plan is not a spec and not a value revie
 
 **Handoffs:** the launch plan bridges the delivery report to `value-review` — when
 the value review date arrives, `value-review` compares actual data with the targets
-named here. `portfolio-review` surfaces the date in the measurement calendar.
+named here. `value-review` surfaces the date in the measurement calendar.
 
 ## business-case — a defensible money argument from real inputs
 
@@ -531,11 +531,11 @@ input, or invalid JSON.
 needs the user's source; no default rate; no currency conversion; one currency and
 one period unit per case. A business case is a decision aid, not an approval.
 
-**Handoffs:** `business-signoff` cites the case when the business weighs the
+**Handoffs:** `readiness-check` cites the case when the business weighs the
 release; `value-review` later compares actual measured values with the benefits
 claimed here, and a mismatch feeds `decision-log`.
 
-## business-signoff — the business accepts, with evidence
+## readiness-check (business-signoff mode) — the business accepts, with evidence
 
 **Question it answers:** does every acceptance criterion of the business spec have
 a business scenario, and did the sign-off owner record a verdict with evidence?
@@ -626,8 +626,8 @@ research notes     → research-synthesis  ─┼→ product-discovery / brainst
 decisions + assumptions → decision-log   ─┤                    ↓
 domain terms       → product-glossary    ─┘              readiness-check (gate)
                                                               ↓
-delivery report + spec §6 → launch-plan → value-review → portfolio-review → measurement calendar
-spec §4 + owner verdicts → business-signoff (UAT)            ↑
+delivery report + spec §6 → launch-plan → value-review → portfolio-review mode → measurement calendar
+spec §4 + owner verdicts → readiness-check (business-signoff mode, UAT)            ↑
 user numbers with sources → business-case ───────────────────┘
 artifacts → stakeholder-update → stakeholders
 ```

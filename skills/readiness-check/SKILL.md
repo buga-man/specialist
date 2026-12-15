@@ -1,6 +1,6 @@
 ---
 name: readiness-check
-description: Run the readiness gate on a brief, initiative, or business spec before stakeholders see it — check that TBDs carry a validation path, metrics have owners and data sources, alternatives and cost of inaction exist, and open questions carry working assumptions. Use when asked whether an artifact is ready to defend or hand off. Reports gaps, changes nothing.
+description: Run the readiness gate on a brief, initiative, or business spec before stakeholders see it — check that TBDs carry a validation path, metrics have owners and data sources, alternatives and cost of inaction exist, and open questions carry working assumptions — and prepare and check a business sign-off (UAT) checklist tied to the spec's acceptance criteria, leaving every verdict to the sign-off owner. Use when asked whether an artifact is ready to defend or hand off, or for user acceptance and a sign-off checklist. Readiness reports gaps and changes nothing; sign-off never invents a verdict or evidence.
 ---
 
 # readiness-check — is the artifact ready to take to the business?
@@ -67,6 +67,18 @@ The mechanical gate does not replace the judgment checks in
 sourced, whether the alternatives are genuine, whether the estimate is credible.
 It confirms the **form** those answers must have; the author and the user
 confirm the content.
+
+## Business sign-off mode
+
+When the ask is user acceptance for delivered criteria, prepare and mechanically check
+the business sign-off checklist: tie every acceptance criterion of the spec's section 4
+to a business scenario (role, preconditions, steps, expected result, criterion
+reference), write `<product-root>/docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md`
+(format in `references/signoff-format.md`), and validate it with
+`scripts/signoff-check.mjs`. Every verdict starts `not run`; only the sign-off owner or
+a witness records `pass` / `fail` / `blocked` with evidence. The agent never accepts
+work or invents evidence; a failed scenario routes to `defect-triage` or the
+`launch-plan` risks. The full protocol lives in `references/business-signoff.md`.
 
 ## Hard boundaries
 

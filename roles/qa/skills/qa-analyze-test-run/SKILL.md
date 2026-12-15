@@ -1,6 +1,6 @@
 ---
 name: qa-analyze-test-run
-description: Analyze any test run (regression, story, bug fix, partial plan) into metrics, pass rate, suitability, failure clusters by root cause, evidence grades, and a dated report, then place every outcome into cards, questions, tickets, or the summary. Use when asked to analyze or triage a test run or update the triage. One failure vs requirements is qa-failure-triage.
+description: Analyze any test run (regression, story, bug fix, partial plan) into metrics, pass rate, suitability, failure clusters by root cause, evidence grades, and a dated report; place every outcome into cards, questions, tickets, or the summary; and run the cluster-card lifecycle (create, update, status, close) plus bug-ticket emission to a tracker only on the user's explicit command. Use when asked to analyze or triage a test run, work a failure-cluster card, or turn a matured defect into a ticket. One failure vs requirements is qa-failure-triage.
 ---
 
 # Run analysis and triage
@@ -67,10 +67,10 @@ writes nothing itself:
 
 | Entity | Tracker analog | Where it lives | Skill |
 |---|---|---|---|
-| Cluster `C<N>` | a bug | a card in `docs/qa/clusters/` | `qa-fail-cluster` |
-| Work item `C<N>-W-nn` | a task | the card's Work section | `qa-fail-cluster` |
-| Question `C<N>-Q-nn` | a question / decision request | a question file + registry row | `qa-requirement-questions` |
-| Bug ticket | a ticket to dev | a ticket file next to the card (+ tracker write on command) | `qa-bug-ticket-creator` |
+| Cluster `C<N>` | a bug | a card in `docs/qa/clusters/` | `qa-analyze-test-run` |
+| Work item `C<N>-W-nn` | a task | the card's Work section | `qa-analyze-test-run` |
+| Question `C<N>-Q-nn` | a question / decision request | a question file + registry row | `qa-failure-triage` |
+| Bug ticket | a ticket to dev | a ticket file next to the card (+ tracker write on command) | `qa-analyze-test-run` |
 | Run summary / journal | a dashboard | the dated analysis report | this skill |
 
 The cluster ID space is shared across cards, questions, and the report. Do not
@@ -78,18 +78,18 @@ duplicate questions and work items — reference them by ID.
 
 1. **The source.** Fresh from an analysis — that run's report; otherwise the latest
    full report under `docs/qa/runs/` — never a YAML `related:` list.
-2. **Clusters.** For every cluster from the report — new → `qa-fail-cluster` "A new
+2. **Clusters.** For every cluster from the report — new → `qa-analyze-test-run` "A new
    cluster" (including the mechanical labels); existing → update `n_fail`/`n_skip`,
    the evidence, the History. Every cluster gets its placement in the same session —
    never "we'll place it later".
 3. **Questions.** The root is in the requirements (the `qa-failure-triage` gate) →
-   `qa-requirement-questions`. After an answer protocol — the Answer section goes
+   `qa-failure-triage`. After an answer protocol — the Answer section goes
    there too.
 4. **Work.** New actions, status changes, lifting `blocked-on-answer` after an answer
-   → the card's Work section (`qa-fail-cluster`).
-5. **Cluster statuses.** Every status change → `qa-fail-cluster` "Status". N fail = 0
+   → the card's Work section (`qa-analyze-test-run`).
+5. **Cluster statuses.** Every status change → `qa-analyze-test-run` "Status". N fail = 0
    and everything done → "Closure".
-6. **A defect matures into a ticket** → `qa-bug-ticket-creator`.
+6. **A defect matures into a ticket** → `qa-analyze-test-run`.
 7. **Summaries** → the run report: the run row, the re-sorted deferral table, the closures.
 
 The situation → card status mapping lives in `references/triage-placement.md`. Only
@@ -100,12 +100,31 @@ skip's reason comes from its label in the junit — not from a guess.
 Forks: a root without a cluster → create the cluster first; `blocked-on-answer`
 without an open question → create the question or lift the block; "the same root as a
 closed C<M>" and a mechanical bucket with several roots → the ID rules of
-`qa-fail-cluster` "A new cluster"; an answer does not license fixing a spec-based test
-under a prototype until the **B** variant is chosen (`qa-requirement-questions`).
+`qa-analyze-test-run` "A new cluster"; an answer does not license fixing a spec-based test
+under a prototype until the **B** variant is chosen (`qa-failure-triage`).
 
 Do not fix the product "so the test passes"; do not write recaps or "New findings"
 pockets into summaries; commit and push only on the user's explicit command
 (`sh-tracker` carries the same discipline for tracker writes).
+
+## Cluster-card mode
+
+Cards live in `docs/qa/clusters/C<N>.md`; one cluster = one root = one decision. Apply
+`references/cluster-cards.md` for the reader layers (human summary first, then technical
+evidence, then working state), statuses, new-cluster IDs, closure only on a sustained
+zero-fail verify run, and old-card upgrades; content rules are in
+`references/card-content.md`. Status lives only in frontmatter — never keep a second
+copy; on every status change update the incoming references in the same step. Questions
+go through `qa-failure-triage`.
+
+## Bug-ticket mode
+
+When a defect matures into a ticket, apply `references/bug-ticket.md` — expected vs
+actual, reproduction steps, evidence, severity/priority per `references/severity-guide.md`,
+duplicate detection, ISO 29119-3 structure, and the record contract with
+`sh-tracker`: the ticket file comes first, the tracker/GitHub issue only on the user's
+explicit command. Template — `templates/bug-ticket-template.md`; format —
+`references/bug-report-format.md`.
 
 ## Exit
 

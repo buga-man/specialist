@@ -40,7 +40,7 @@ refinements.
 specifications and navigation (specs are often written by us, concretizing a brief —
 hence the frequently missing step between a brief and a tech spec). If a SPEC/UC
 contradicts the source's ACs — the source wins, and that is a finding
-(`qa-verify-requirements`), not a silent divergence.
+(`test-analysis`), not a silent divergence.
 
 A SPEC may not exist for every REQ and new ones may not appear — that is normal.
 If a SPEC **exists** — trace and orient by it. If UC/US **exist** — the same for the

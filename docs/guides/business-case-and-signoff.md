@@ -1,9 +1,9 @@
-# Money and acceptance — business-case and business-signoff
+# Money and acceptance — business-case and readiness-check (sign-off mode)
 
 Two decisions belong to the business, not to the agent: whether the money adds up,
 and whether the delivered feature is accepted. These tools prepare the evidence for
 both: `business-case` turns user-supplied numbers with sources into a reproducible
-financial calculation, and `business-signoff` prepares and checks the user
+financial calculation, and `readiness-check` prepares and checks the user
 acceptance (UAT) checklist tied to the spec's acceptance criteria. The agent
 computes and prepares; the business owner decides and signs.
 
@@ -129,7 +129,7 @@ Definitions the script uses:
   assumptions with their validation path. Later, `value-review` compares actual
   measured values with the benefits claimed here; a mismatch feeds `decision-log`.
 
-## 2. Business sign-off: `business-signoff`
+## 2. Business sign-off: `readiness-check`
 
 ### When to reach for it
 
@@ -233,7 +233,7 @@ must exist in spec §4.
 
 A feature often goes to the business with both artifacts at once: the
 `business-case` shows whether the investment pays back from sourced numbers, and
-the `business-signoff` checklist shows whether every spec criterion was observed
+the `readiness-check` checklist shows whether every spec criterion was observed
 and accepted. Keep the responsibilities separate:
 
 - The case is evidence for the business's cost/benefit judgment; the decision that

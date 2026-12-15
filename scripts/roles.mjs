@@ -27,17 +27,13 @@ export const ROLE_MAP = {
       "product-discovery",
       "brainstorm",
       "system-analysis",
-      "process-map",
       "research-synthesis",
       "readiness-check",
       "decision-log",
       "product-glossary",
-      "opportunity-scan",
       "value-review",
-      "portfolio-review",
       "launch-plan",
       "business-case",
-      "business-signoff",
       "stakeholder-update",
       "product-index",
       "role-analyst",
@@ -62,7 +58,6 @@ export const ROLE_MAP = {
     ],
     writer: [
       "delivery-report",
-      "tc-from-code",
       "tech-writer",
       "docs-sanity",
       "trace-audit",
@@ -77,31 +72,16 @@ export const ROLE_MAP = {
       "defect-triage",
       "role-qa",
       "qa-analyze-test-run",
-      "qa-fail-cluster",
-      "qa-requirement-questions",
       "qa-failure-triage",
-      "qa-data-factory",
-      "qa-diagram-generator",
-      "qa-flaky-detector",
       "qa-test-healer",
-      "qa-test-reviewer",
-      "qa-review-tc",
-      "qa-nfr-test-writer",
-      "qa-python-test-writer",
-      "qa-visual-regression-writer",
+      "qa-test-writer",
       "qa-manual-test-designer",
-      "qa-browser-data-collector",
-      "qa-changelog-analyzer",
       "qa-nfr-analyst",
-      "qa-plan-creator",
-      "qa-environment-checker",
-      "qa-bug-ticket-creator",
-      "qa-verify-requirements",
       "qa-api-contract-curator",
     ],
   },
   // kb-index and test-design are shared: bootstrap (in every role) runs kb.mjs build,
-  // docs-sanity (writer) runs the kb-index audit, tc-from-code (writer) runs cases.mjs
+  // docs-sanity (writer) runs the kb-index audit, delivery-report (writer) runs cases.mjs
   // check, and sh-traceability (shared) links the TEST-ID registry test-design owns.
   // A CLI its role does not ship is an unrunnable step (the F-10 gate).
   shared: [
@@ -122,18 +102,17 @@ export const ROLE_DESCRIPTIONS = {
   analyst:
     "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace (project-brief), " +
     "requirements intake from documents and correspondence (requirements-intake), a business goal to ranked product " +
-    "initiatives and the roadmap (product-discovery), a raw task to a business spec and the as-is system picture behind " +
-    "it (brainstorm, system-analysis), evidence-backed process maps (process-map), research synthesis and journey maps " +
-    "(research-synthesis), readiness checks before handoff (readiness-check), decision and assumption logs (decision-log), " +
-    "the product glossary (product-glossary), product improvement candidates (opportunity-scan), the value loop after " +
-    "release (value-review), portfolio reviews and the measurement calendar (portfolio-review), launch plans (launch-plan), " +
-    "business cases (business-case), business sign-off checklists (business-signoff), stakeholder updates " +
+    "initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and " +
+    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps " +
+    "(research-synthesis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
+    "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
+    "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
     "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +
     "documentation navigable. " +
     "Skills-only plugin; the guards ship with the full specialist bundle.",
   writer:
     "The writer role of the specialist framework — after the implementation lands: the " +
-    "as-built delivery report (what each feature added, the impact it carries), test " +
+    "as-built delivery report (what each feature added, the impact it carries) with test " +
     "cases derived from the implemented logic, the docs audit and the end-user manual, " +
     "corpus hygiene sweeps, and the traceability audit. The delivery report feeds the " +
     "spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the " +
@@ -152,9 +131,13 @@ export const ROLE_DESCRIPTIONS = {
     "plugin; the guards ship with the full specialist bundle.",
   qa:
     "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, " +
-    "missed criteria, corner cases), test design, acceptance against the specs, " +
-    "live-stand acceptance, quality review, adversarial bug and security hunting, " +
-    "defect triage. Skills-only plugin; the guards ship with the full specialist bundle.",
+    "missed criteria, corner cases), test design, case review, QA plans and diagrams, " +
+    "acceptance against the specs, live-stand acceptance and environment readiness, " +
+    "quality review with test-code review and regression scope, adversarial bug and " +
+    "security hunting, defect triage, run analysis with bug tickets, failing-test " +
+    "healing, Python/Playwright test writing with visual regression and test data, " +
+    "manual test design, NFR analysis, and API contract curation. " +
+    "Skills-only plugin; the guards ship with the full specialist bundle.",
 };
 
 /** The role names, in map order. */

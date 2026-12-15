@@ -89,8 +89,8 @@ one-pager and scored by `impact × confidence ÷ effort`) and maintains
 not a spec: the user picks one and it becomes the raw task for `brainstorm`. After
 release, **`value-review`** compares the spec's §6 metrics with the metric data the user
 brings and writes `docs/product/YYYY-MM-DD-<topic>-value.md` — never inventing numbers.
-**`opportunity-scan`** proposes improvement candidates from the observable product, and
-**`process-map`** reconstructs a business process from code and specs with evidence per
+**`product-discovery`** proposes improvement candidates from the observable product, and
+**`system-analysis`** reconstructs a business process from code and specs with evidence per
 step, as-is/to-be divergences, and a derived offline HTML view under
 `docs/product/processes/`. The PM/BA guides are [pm-ba-start.md](pm-ba-start.md),
 [analyst-toolkit.md](analyst-toolkit.md), [launch-and-portfolio.md](launch-and-portfolio.md),
@@ -104,8 +104,8 @@ turns incoming documents into a traced requirement matrix (`docs/product/require
 **`decision-log`** and **`product-glossary`** keep `docs/product/decisions/`,
 `assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
 and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
-**`business-signoff`** plan the measured release and the business UAT checklist,
-**`portfolio-review`** writes the review and measurement calendar, and
+**`readiness-check`** plan the measured release and the business UAT checklist,
+**`value-review`** writes the review and measurement calendar, and
 **`stakeholder-update`** writes dated updates.
 
 **`brainstorm`** turns a raw task into a business spec (`docs/specs/YYYY-MM-DD-<topic>.md`).
@@ -233,7 +233,7 @@ the analyst as proposed amendments, contract drift goes to the architect.
 (`docs/audits/DELIVERY-<NNN>.md`): the facts, the impact, what each feature touches. It
 comes first — the audit reads it as its candidate list.
 
-**`tc-from-code`** walks the implemented code paths and files the as-built rows into the
+**`delivery-report`** walks the implemented code paths and files the as-built rows into the
 cases artifact under `test-design`'s rules.
 
 **`tech-writer`** runs two modes, usually together after a merge or before a release:
@@ -311,13 +311,13 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/specs/` | business / system / repo specs and the findings reports (`-review`, `-quality`, `-audit`, `-arch`, `-retro`, `-trace`) | the spec and review skills |
 | `docs/plans/` | implementation plans under the spec-gate | `implementation-plan`, `refactor` |
 | `docs/qa/` | dated QA reports (`*-gaps.md`, `*-triage.md`); run analyses in `runs/` | `test-analysis`, `defect-triage`, the `qa-*` triage family |
-| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `tc-from-code` |
+| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `delivery-report` |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-sanity` |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `opportunity-scan`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `portfolio-review`, `stakeholder-update`, `launch-plan`, `business-case`, `business-signoff` |
-| `docs/product/processes/` | canonical process maps and their derived offline HTML views | `process-map` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 
 The whole chain of one feature is one glob away: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.

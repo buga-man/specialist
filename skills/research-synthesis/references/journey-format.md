@@ -41,7 +41,7 @@ last-updated: YYYY-MM-DD
   `E3`) from the synthesis and they must exist there.
 - **Moments of truth** and **What to validate next** are present and non-empty.
 - **This is not a process map:** a journey describes the customer's experience;
-  `process-map` describes the internal process reconstructed from code and
+  `system-analysis` describes the internal process reconstructed from code and
   specs. Do not copy code paths here.
 
 ## Mechanical check

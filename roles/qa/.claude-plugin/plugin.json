@@ -1,6 +1,6 @@
 {
   "name": "specialist-qa",
-  "description": "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, acceptance against the specs, live-stand acceptance, quality review, adversarial bug and security hunting, defect triage. Skills-only plugin; the guards ship with the full specialist bundle.",
+  "description": "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, NFR analysis, and API contract curation. Skills-only plugin; the guards ship with the full specialist bundle.",
   "version": "0.65.0",
   "author": {
     "name": "Specialist"

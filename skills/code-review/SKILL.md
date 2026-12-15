@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a diff for code quality and logic — readability, structure, naming, needless work, and stale impact on the suite (tests to rerun or now misleading, coverage lost). Use when asked to review code quality or suboptimal logic. Findings carry file-line evidence and severity. Acceptance is spec-review; bugs are bug-hunt. The reviewer does not fix.
+description: Review a diff for code quality and logic — readability, structure, naming, needless work, and stale impact on the suite (tests to rerun or now misleading, coverage lost). Also covers test-code review (anti-pattern catalog, hygiene check, merge verdict) and regression-scope recommendations from git history. Use when asked to review code or test code quality, or which tests a change needs. Findings carry file-line evidence and severity. Acceptance is spec-review; bugs are bug-hunt. The reviewer does not fix.
 ---
 
 # Code review
@@ -155,6 +155,20 @@ Report core: Summary / Findings / Verdict / Next actions.
 - **Zero findings is a valid verdict** — filler nits and speculative "consider using X"
   are the reviewer's chief failure mode. Final test of every finding: would a senior
   here actually change this? No → drop it.
+
+## Test-code review mode
+
+When the object is test code, apply `references/test-code-review.md` — structure, assertion
+quality, TC/AC correspondence, stability, the code-hygiene compact check, the smell catalog
+(`references/anti-patterns.md`), the checklist (`references/review-checklist.md`), and the
+ready-for-merge verdict. Product code stays under the quality/logic passes above.
+
+## Regression-scope mode
+
+When a change needs a must-run/should-run/optional test recommendation, apply
+`references/changelog-analysis.md` — git diff and commit history mapped through
+`references/git-analysis-patterns.md` and `references/impact-mapping.md` into
+add/update/run suggestions. Pre-change blast radius is `change-impact`.
 
 ## Rules
 

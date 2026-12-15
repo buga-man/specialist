@@ -5,7 +5,7 @@ how does the release actually happen and get measured, what across the portfolio
 needs attention now, and what can we truthfully tell stakeholders today?
 
 This guide covers the analyst tools for those questions: `launch-plan`,
-`portfolio-review` with its generated measurement calendar, and
+`value-review` with its generated measurement calendar, and
 `stakeholder-update`. They sit around `value-review`, where you bring the actual
 metric data after release. Full formats and rules:
 [the business layer reference](../business-layer.md). Related guides:
@@ -17,7 +17,7 @@ metric data after release. Full formats and rules:
 ```
 delivery report (docs/audits/) + spec §6 → launch-plan → launch → value-review (your actual metrics)
                                                                         ↓
-portfolio artifacts → portfolio-review → review agenda + measurement-calendar.md → product-discovery decisions
+portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → product-discovery decisions
 
 roadmap, delivery reports, value reviews, decisions → stakeholder-update → dated status update
 ```
@@ -25,7 +25,7 @@ roadmap, delivery reports, value reviews, decisions → stakeholder-update → d
 - **`launch-plan`** runs after delivery is visible and before release is due; it
   names who hears about the change, who is trained, when access opens, which spec
   metrics are measured and by whom, the value-review date, and the rollback plan.
-- **`portfolio-review`** runs on a cadence; it regenerates the measurement calendar
+- **`value-review`** runs on a cadence; it regenerates the measurement calendar
   from specs and value reviews, collects what is waiting on people, and writes a
   dated agenda for the next `product-discovery` pass.
 - **`stakeholder-update`** runs whenever stakeholders ask "where are we?"; it
@@ -118,10 +118,10 @@ Exit 0 is a clean plan; exit 1 lists every finding. Typical fixes:
 
 The plan is the bridge to `value-review`: when the value-review date arrives,
 `value-review` compares your actual metric data with the targets named here.
-`portfolio-review` surfaces that date in the measurement calendar. Failed business
+`value-review` surfaces that date in the measurement calendar. Failed business
 sign-off scenarios that become launch risks belong in this plan's risk table.
 
-## 2. Portfolio review and the measurement calendar: `portfolio-review`
+## 2. Portfolio review and the measurement calendar: `value-review`
 
 ### When to reach for it
 

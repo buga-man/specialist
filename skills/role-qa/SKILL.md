@@ -13,7 +13,7 @@ is a review after which nobody has to check whether you actually checked.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| probe | `test-analysis` | spec → gaps report (`docs/qa/*-gaps.md`): holes, missed criteria, corner-case axes, formalization — before implementation |
+| probe | `test-analysis` | draft spec chain or incoming requirements package → gaps or verification report (`docs/qa/*`): holes, missed criteria, corner-case axes, ambiguity, untestable criteria — before implementation and test design |
 | design | `test-design` | accepted criteria → the cases artifact (`docs/tests/*-cases.md`): TEST-ID'd, grader-typed, executable |
 | accept | `spec-review` | implementation → criterion-by-criterion verdicts with evidence |
 | on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
@@ -34,31 +34,30 @@ skill is reached when its specific job is the task. Each skill's description car
 its negative space (what belongs to the neighboring skill).
 
 **Run triage** — a test run to placed, owned findings: `qa-analyze-test-run` (run →
-metrics, root clusters, evidence grades, and placement), `qa-fail-cluster` (one
-cluster = one root = one decision),
-`qa-failure-triage` (one failure vs requirements — the owner-question gate),
-`qa-requirement-questions` (the question lifecycle — file, answer protocol,
-close, unblock), `qa-bug-ticket-creator` (the defect matures into a ticket).
+metrics, root clusters, evidence grades, placement, cluster cards, and bug tickets),
+`qa-failure-triage` (one failure vs requirements — the owner-question gate and the
+question lifecycle: file, answer protocol, close, unblock).
 Artifact home: `docs/qa/` — run analyses in `runs/`; the other dated QA reports
 (gaps, triage) flat under `docs/qa/`; cards in `clusters/`, questions in
 `questions/`.
 
-**Requirement verification** — `qa-verify-requirements` (the static pass over a
-requirements package before test design; findings become questions, not edits).
+**Requirement verification** — Mode B of `test-analysis` (the static pass over an
+incoming requirements package before test design; findings become questions, not
+edits).
 
-**Reviewers** — `qa-review-tc` (the test-case review in two phases — the author's
-self-check, then the fresh-context reviewer), `qa-test-reviewer`
-(code review for test code, ending in the merge verdict).
+**Reviewers** — `test-design` (the test-case review in two phases — the author's
+self-check, then the fresh-context reviewer; plus QA plan and diagram modes),
+`code-review` (test-code review mode; regression-scope mode).
 
-**Writers** — `qa-python-test-writer` (pytest unit/integration and Playwright E2E),
-`qa-nfr-test-writer` (security + accessibility from the NFR criteria),
-`qa-visual-regression-writer`, `qa-manual-test-designer` (manual cases, charters,
-UI-artifact cases), `qa-browser-data-collector` — from cases to code, and from live
-apps or UI artifacts to cases.
+**Writers and NFR** — `qa-test-writer` (pytest unit/integration, Playwright E2E,
+visual regression mode, test-data mode), `qa-nfr-analyst` (NFR criteria in Mode A;
+security + accessibility tests in Mode B), `qa-manual-test-designer` (manual cases,
+charters, UI-artifact cases, live-app collection mode) — from cases to code, and from
+live apps or UI artifacts to cases.
 
-**Utilities** — `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`,
-`qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`,
-`qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
+**Utilities** — `qa-test-healer` (healing broken automation and flaky-test detection),
+`qa-api-contract-curator` (OpenAPI contracts). Plan and diagram modes live in
+`test-design`; environment readiness is `stand-acceptance`'s mode.
 
 **Shared models (every role)** — `sh-traceability` (the traceability model; auditing an
 existing chain is `trace-audit`), `sh-tracker` (tracker writes on explicit command only;
@@ -71,10 +70,10 @@ commits and pushes the same).
 | confidence — confirmed / likely / unverified / refuted | `defect-triage` | is a reported defect reproducible at the claimed revision |
 | proof grade — confirmed / unconfirmed / suspicion | `qa-analyze-test-run` (the run report) | how strong the evidence behind a requirements question is |
 | blocker / worth fixing / note | `code-review` | code-review severity |
-| 🔴 blockers / 🟡 warnings / 🔵 suggestions | `qa-review-tc` | the test-case document review |
+| 🔴 blockers / 🟡 warnings / 🔵 suggestions | `test-design` | the test-case document review |
 | PASS / FAIL + evidence | `stand-acceptance` | each acceptance check |
 | Breaking / Non-breaking | `qa-api-contract-curator` | contract change classes |
-| Critical / High / Medium / Low | `qa-test-reviewer`, `qa-flaky-detector`, `qa-bug-ticket-creator` | reported-finding priority |
+| Critical / High / Medium / Low | `code-review`, `qa-test-healer`, `qa-analyze-test-run` | reported-finding priority |
 
 The scales deliberately stay separate — each grades a different axis, and the same word
 ("confirmed") means different things in different scales. Do not translate between them

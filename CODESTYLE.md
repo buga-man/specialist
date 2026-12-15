@@ -213,10 +213,10 @@ enforce, and what they deliberately leave to the skill's origin.
 
 - **Two legal skill formats**: the native prose format (a flowing argument — purpose →
   method → boundaries; `skills/defect-triage`) and the pack workflow format (the
-  Purpose / Workflow / Scope / References sections; `skills/qa-test-reviewer`). The
+  Purpose / Workflow / Scope / References sections; `skills/code-review`). The
   canon is what both share — the boundary sentences in the description, the 220-line /
   13 KB cap (§10), the English-only surface — not a forced section shape:
-  `skills/qa-diagram-generator` (pack) and `skills/root-cause` (native) pass the same gates.
+  `skills/test-design` (pack) and `skills/root-cause` (native) pass the same gates.
 - **The product-layer artifacts**: `.product/` at a product root — `product.json`
   (the person-owned declaration), `members.json` (the derived catalog: commit stamps,
   exclude fingerprints), `index/` (the derived root-documents index). All three are

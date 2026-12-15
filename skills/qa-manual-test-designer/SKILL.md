@@ -1,15 +1,15 @@
 ---
 name: qa-manual-test-designer
-description: Design manual test cases and exploratory charters from specs (decision tables, state transitions, scenarios, risk prioritization, personas), and derive UI test cases from screenshots, mockups, or Figma exports via vision analysis. Use when manual cases, charters, or UI-artifact cases are wanted; automated cases are test-design, test code is qa-python-test-writer.
+description: Design manual test cases and exploratory charters from specs (decision tables, state transitions, scenarios, risk prioritization, personas), derive UI cases from screenshots, mockups, or Figma exports via vision analysis, and explore a live web app through the Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows as input for cases. Use when manual cases, charters, UI-artifact cases, or live-app exploration are wanted; executable automated case design is test-design; test code is qa-test-writer.
 ---
 
 # Manual and UI test-case designer
 
 Design manual test cases and exploratory testing charters from a written specification,
 or derive UI test cases from screenshots, mockups, and Figma exports. Automated test
-code belongs to `qa-python-test-writer`, `qa-nfr-test-writer`, and
-`qa-visual-regression-writer`; the TEST-ID'd automated cases artifact belongs to
-`test-design`; exploring a live app belongs to `qa-browser-data-collector`.
+code belongs to `qa-test-writer`, `qa-nfr-analyst`, and
+`qa-test-writer`; the TEST-ID'd automated cases artifact belongs to
+`test-design`; exploring a live app belongs to `qa-manual-test-designer`.
 
 ## Source modes
 
@@ -81,7 +81,7 @@ references for traceability:
 Rules: prefer semantic element descriptions over coordinates; make no assumptions about
 backend or dynamic behavior that the image does not show; note a design-vs-implementation
 gap as design intent; do not modify source images; use the live app collector
-(`qa-browser-data-collector`) when the running app must be explored.
+(`qa-manual-test-designer`) when the running app must be explored.
 
 ## Outputs
 
@@ -91,6 +91,15 @@ gap as design intent; do not modify source images; use the live app collector
 | Exploratory charter | mission, areas, time-box, notes template | session planning |
 | Session report | findings, bugs, risks, follow-ups | post-session debrief |
 | UI test case set | meta block, title, steps, expected, visual refs | cases from UI artifacts |
+
+## Live-app collection mode
+
+When a live app must be explored before cases can be written, apply
+`references/live-app-collection.md` through the Playwright MCP: collect structure,
+fields, validation rules, endpoints, and flows into a UI spec feeding the case designers
+and writers. Data-collection checklist — `references/data-collection-checklist.md`;
+MCP patterns — `references/playwright-mcp-patterns.md`. Formalizing captured API
+traffic is `qa-api-contract-curator`; running tests or mutating data is out of scope.
 
 ## Boundaries
 

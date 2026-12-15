@@ -1,6 +1,6 @@
 ---
 name: qa-api-contract-curator
-description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate completeness, detect breaking changes, and define versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec process, and requirements verification is qa-verify-requirements.
+description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate completeness, detect breaking changes, and define versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec process, and requirements verification is Mode B of test-analysis.
 ---
 
 # API contract curator
@@ -24,14 +24,14 @@ Manage and formalize API contracts. Detect breaking changes, generate OpenAPI (O
 | **Developer interviews/descriptions** | Natural language API descriptions | Extract endpoints, methods, parameters, responses; formalize into OAS |
 | **Codebase analysis** | Express routes, FastAPI endpoints, Spring controllers, etc. | Scan route definitions, decorators, DTOs; derive contract from implementation |
 
-A live-app UI exploration (pages, flows, screenshots) is `qa-browser-data-collector`;
+A live-app UI exploration (pages, flows, screenshots) is `qa-manual-test-designer`;
 this skill formalizes the API traffic only.
 
 ## Workflow
 
 1. **Collect endpoint data** — Gather from one or more input sources; merge and deduplicate.
 2. **Normalize into OpenAPI 3.x** — Convert all data into a single OpenAPI 3.x specification (YAML preferred).
-3. **Validate schema completeness** — Ensure paths, schemas, parameters, and responses are documented; flag gaps (the contract-completeness gate for test design is `qa-verify-requirements`).
+3. **Validate schema completeness** — Ensure paths, schemas, parameters, and responses are documented; flag gaps (the contract-completeness gate for test design is `test-analysis` Mode B).
 4. **Detect breaking changes** — Compare against previous version (if available); produce breaking change report.
 5. **Generate request/response examples** — Add realistic examples for each operation.
 
@@ -74,8 +74,8 @@ See `references/breaking-changes.md` for catalog and mitigation strategies.
 
 ## Feeds into
 
-- **qa-nfr-test-writer** — security scenarios against the contract
-- **qa-python-test-writer** — the API/integration test layer from the contract
+- **qa-nfr-analyst** — security scenarios against the contract
+- **qa-test-writer** — the API/integration test layer from the contract
 
 ## Scope
 

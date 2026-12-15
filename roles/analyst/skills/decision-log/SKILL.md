@@ -74,9 +74,9 @@ node "<skill-dir>/scripts/decision-check.mjs" "<product-root>/docs/product"
 - **No technical ADRs.** Repositories, contracts, and architecture decisions
   stay with `adr`.
 - **Decisions and assumptions are read by** `readiness-check`,
-  `portfolio-review`, and `product-discovery`; hand them off by file path.
+  `value-review`, and `product-discovery`; hand them off by file path.
 
 ## Next
 
 `readiness-check` checks that blocking assumptions are resolved and owned;
-`portfolio-review` surfaces reviews due and open assumptions.
+`value-review` surfaces reviews due and open assumptions.

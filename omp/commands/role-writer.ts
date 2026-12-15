@@ -16,7 +16,8 @@ export default function () {
         "session. The slash command is the user's explicit consent to switch (the dispatch " +
         "protocol) — if work is already in flight in another role, wrap up and record the " +
         "handover first. Then run the writer protocol: the as-built delivery-report over the " +
-        "delivered range, tc-from-code rows into the cases artifact, the tech-writer audit " +
+        "delivered range, as-built case rows into the cases artifact (the delivery-report as-built " +
+        "cases mode), the tech-writer audit " +
         "and the user manual, docs-sanity and trace-audit sweeps — and stay in the role " +
         "until the user switches again."
       );

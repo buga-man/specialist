@@ -58,7 +58,7 @@ A journey map is a separate artifact built on the same evidence IDs:
 `<product-root>/docs/product/research/YYYY-MM-DD-<topic>-journey.md`, format in
 `references/journey-format.md`. It covers the customer's stages, touchpoints,
 actions, pains, evidence, and opportunities — not the internal process map
-(`process-map` reconstructs how the organization works from code and specs).
+(`system-analysis` reconstructs how the organization works from code and specs).
 The header links the synthesis file; every row cites evidence IDs from it.
 Do not invent stages or pains the sources do not support.
 
