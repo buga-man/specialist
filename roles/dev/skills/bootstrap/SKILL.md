@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, create and run everything the user confirmed. The .spec-gate config (mode and guards), docs/specs/ and docs/plans/, CODESTYLE.md via the codestyle generate flow (written uncommitted — committing stays the user's command), the kb-index build, an optional docs/decisions/ index skeleton, an optional .suite-gate test command. Existing documentation migrates into the structure under one rule — port the content, never rewrite its meaning. Use when the user asks to set up, initialize, or onboard a repository for the framework.
+description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/specs, docs/plans, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs migrate by porting content. Use when asked to set up, initialize, or onboard a repository.
 ---
 
 # Bootstrap

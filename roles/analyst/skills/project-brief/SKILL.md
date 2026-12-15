@@ -1,6 +1,6 @@
 ---
 name: project-brief
-description: The entry point for a PM or business analyst who arrives with an idea or a project description and no task, role, repository, or code. Turn the idea into docs/product/brief.md, set up a docs-only product workspace when no repository exists, and hand off to product-discovery. Use when the user describes a new project or idea from scratch, asks where to start, or has no repository yet. Not for a feature spec — brainstorm owns that.
+description: Turn a project idea with no repository or task into docs/product/brief.md, a docs-only product workspace, and a handoff to product-discovery. Use when the user describes a new project from scratch, asks where to start, or has no repo yet. Not for a feature spec — brainstorm owns that.
 ---
 
 # project-brief — the entry point for an idea and a project without code

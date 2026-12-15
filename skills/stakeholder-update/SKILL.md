@@ -1,6 +1,6 @@
 ---
 name: stakeholder-update
-description: Prepare a factual product status update for stakeholders from existing artifacts — the roadmap, delivery reports, value reviews, decisions, and open questions — with sections for done, next, blocked, and decisions needed, each claim linked to its source and no invented progress percentages. Use when the user asks for a status update, a steering-committee brief, or a regular stakeholder summary. Reads and summarizes evidence; changes no product artifact.
+description: Prepare a factual product status update from existing artifacts — roadmap, delivery reports, value reviews, decisions, open questions — with done, next, blocked, and decisions needed, each claim linked to its source and no invented progress percentages. Use for a status update, steering-committee brief, or stakeholder summary. Changes no artifact.
 ---
 
 # stakeholder-update — a factual status update from existing artifacts

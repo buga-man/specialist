@@ -1,6 +1,6 @@
 ---
 name: trace-audit
-description: Mechanical audit of the spec pipeline's own artifacts — walk docs/specs/ and docs/plans/ and report what the pipeline left behind. The walk script (walk.mjs) catches what needs no judgment — must criteria without a Verify, parent/children desync, dead links, id/slug mismatch, TEST-ID reuse across the registry, stale blocking, draft status outgrown; the judgment checks add implementation without a review, findings that never closed across reports, the untriaged queue. Use when the user asks for a traceability audit or pipeline health, "what's uncovered", "which specs never got reviewed", or before a release to see the gaps the busy flow skipped. Reports only — the fixes route to their owning roles.
+description: Mechanically audit the spec pipeline's artifacts in docs/specs/ and docs/plans/ — walk.mjs catches must criteria without Verify, parent/child desync, dead links, TEST-ID reuse, stale blocking, and outgrown drafts; judgment checks add unreviewed implementations, unclosed findings, and the untriaged queue. Use for traceability audits or pipeline health. Reports only.
 ---
 
 # Trace audit

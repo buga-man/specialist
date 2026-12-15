@@ -49,7 +49,7 @@ does not run someone else's formatter where the project did not choose it.
 |---|---|---|
 | `tech-writer` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
 | `stand-acceptance` | the docker compose stand of the specific project; the host's browser automation for the UI checks | A team-and-project skill (a deliberate exception to portability) |
-| the other 77 skills | only the agent itself and the repository | — |
+| the other 74 skills | only the agent itself and the repository | — |
 
 ## Installing into Claude Code
 
@@ -58,9 +58,9 @@ does not run someone else's formatter where the project did not choose it.
 /plugin install specialist@specialist
 ```
 
-After installation the following register automatically: 79 skills (autoloaded by
+After installation the following register automatically: 76 skills (autoloaded by
 description — the eight shared ones plus each role's own set: analyst 19, architect 6,
-dev 8, writer 6, QA 32), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
+dev 8, writer 6, QA 29), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
 SessionStart; product-gate, kb-gate on Stop).
@@ -172,10 +172,10 @@ The package lands at `~/.minimax/plugins/specialist/` (or under
 `node scripts/install-minimax.mjs --data-dir <dir>`):
 
 ```text
-.minimax-plugin/plugin.json   native manifest: version, the explicit 79-skill list,
+.minimax-plugin/plugin.json   native manifest: version, the explicit 76-skill list,
                               hooks/hooks-minimax.json, category, example queries
 icon.png / icon-dark.png      the package icons
-skills/                       the 79 skills with their scripts and references
+skills/                       the 76 skills with their scripts and references
 hooks/hooks-minimax.json      hook registration in the MiniMax plugin hook format
 hooks/lib/                    shared cores, Claude adapters, *-minimax bridge wrappers
 scripts/roles.mjs             the role map skill-gate and plan-context import

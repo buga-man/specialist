@@ -1,9 +1,8 @@
 # The report contract — defect-triage mirror
 
-Mirror of code-review's `references/report-contract.md` (the qa role ships both) —
-kept beside the triage queue so the findings-report contract travels with the
-triage reports even when code-review is not installed. Recopy: this note, a
-`---` line, then the original verbatim.
+Generated mirror of code-review's `references/report-contract.md` — kept beside this skill
+so the text travels with it even when code-review is not installed. Edit the owner,
+never this file: run `node scripts/compliance.mjs --fix` to regenerate.
 
 ---
 
@@ -19,10 +18,11 @@ bug-hunt: the threat sketch, the session charter, the severity scale, fix
 criteria; arch-review: the contract-by-contract walk and the promotion walk).
 
 code-review holds the canonical copy; every skill that emits a report-class
-artifact mirrors it beside its output format (file reporters carry the mirror
-file; chat reporters name the core inline). compliance.mjs guards the mirrors:
-each must contain the original verbatim (newline-insensitively) — the same
-contract as the EARS mirror — and guards the core marker in every
+artifact carries a generated mirror beside its output format (file reporters
+carry the mirror file; chat reporters name the core inline). A mirror is a
+derived artifact: edit this file, then run `node scripts/compliance.mjs --fix`
+to regenerate the mirrors — compliance.mjs flags a mirror that no longer
+matches this text (newline-insensitively) and guards the core marker in every
 report-class SKILL.md.
 
 ## The universal skeleton — five slots

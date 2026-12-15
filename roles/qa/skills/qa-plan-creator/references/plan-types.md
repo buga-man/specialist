@@ -72,7 +72,7 @@ The ISO document structure — see `plan-skeleton.md`; no deltas beyond it.
   |---|---|---|
   | Day 1–2 | Environment setup, tools access | `qa-environment-checker` |
   | Day 3–5 | Docs review, codebase tour | `qa-verify-requirements` |
-  | Week 2 | Test cases from docs/UI, first reviews | `qa-testcase-from-ui`, `qa-manual-test-designer` |
+  | Week 2 | Test cases from docs/UI, first reviews | `qa-manual-test-designer` |
   | Week 3 | First automation, CI/CD setup | the project's automation stack |
   | Week 4 | Independent testing, coverage analysis | the project's coverage report |
 - Deliverables: environment verified, first test cases reviewed, first

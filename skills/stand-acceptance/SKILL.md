@@ -1,6 +1,6 @@
 ---
 name: stand-acceptance
-description: Feature acceptance on a project's local docker stand — live acceptance of what a local run cannot prove (a spec-review verdict "unverifiable — check on a live environment"), evidence-backed PASS/FAIL lines, a READY / NOT READY verdict, and exploratory charters on the stand. The concrete recipe — login, token minting, service calls, browser checks, logs/DB, rebuild — lives in references/stand-recipe.md. Use when a feature needs live acceptance, when checking how a change behaves in the running system, or when the user says "check on the stand", "accept on the stand".
+description: Live acceptance on a project's local docker stand for what a local run cannot prove (a spec-review verdict of unverifiable) — evidence-backed PASS/FAIL lines, READY / NOT READY verdict, and exploratory charters. The login, token, service, browser, log/DB, and rebuild recipe lives in references/stand-recipe.md. Use when checking a change on the running stand.
 ---
 
 # Acceptance on the stand (docker compose, project `<project>`)

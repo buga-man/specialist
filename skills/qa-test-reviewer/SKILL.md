@@ -1,6 +1,6 @@
 ---
 name: qa-test-reviewer
-description: Code review for test code — structure, assertion quality, coverage alignment, anti-patterns, and a code-smell catalog with before/after examples, ending in a ready-for-merge verdict. Use when test code needs a review; product code belongs to code-review, and the test-case document review is qa-review-tc.
+description: Code review for test code — structure, assertion quality, coverage alignment, anti-patterns, and a code-smell catalog with before/after examples, ending in a ready-for-merge verdict. Use when test code needs a review. Product code belongs to code-review; test-case documents belong to qa-review-tc.
 ---
 
 # Test code reviewer

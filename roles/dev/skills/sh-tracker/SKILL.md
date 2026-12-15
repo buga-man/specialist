@@ -1,6 +1,6 @@
 ---
 name: sh-tracker
-description: The shared tracker discipline — read freely while the MCP/API is alive, write (create, update, comment, transition) only on an explicit user command. Use whenever the session touches a project tracker such as Jira, Linear, Azure DevOps, or a customer system. Commits and pushes follow the same explicit-command rule.
+description: Shared tracker discipline — read freely while the MCP or API is alive, write (create, update, comment, transition) only on an explicit user command. Use whenever the session touches a project tracker such as Jira, Linear, Azure DevOps, or a customer system. Commits and pushes follow the same explicit-command rule.
 ---
 
 ## The tracker profile — the mandatory first step

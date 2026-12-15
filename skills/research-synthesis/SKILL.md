@@ -1,6 +1,6 @@
 ---
 name: research-synthesis
-description: Synthesize customer interviews, surveys, support tickets, and other research notes into an evidence-backed research synthesis — verbatim quotes mapped to observations, separated from interpretations and hypotheses — and optionally a customer journey map. Use when the user brings interview notes or feedback and asks what customers need, what the research says, or to build a journey map. Evidence stays quoted and attributed; no invented quotes or numbers.
+description: Synthesize interviews, surveys, support tickets, and research notes into an evidence-backed synthesis — verbatim quotes mapped to observations, separate from interpretations and hypotheses — and optionally a customer journey map. Use when the user brings research notes and asks what customers need. No invented quotes or numbers.
 ---
 
 # research-synthesis — from raw research notes to evidence

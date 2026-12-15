@@ -1,6 +1,6 @@
 ---
 name: kb-index
-description: "Find documentation fast in a large corpus. Use when the user asks where something is documented (\"where is X documented\", \"find the document about …\"), asks for the documents around a topic (\"which documents relate to …\", \"what depends on …\"), or asks to refresh the documentation index (\"refresh the index\"). Also use when the user asks what a document says or knows (\"what does REQ-015 require\", \"summarize the service level of …\") — a document with a fresh digest answers from its 3 to 8 grounded facts without opening the body; and when the user asks whether the documentation's knowledge is fresh or which digests are stale (\"is the documentation up to date\", \"health check\"). Searches the index of document faces (id, title, gist, anchor) first, then the document bodies section by section (BM25), and can walk the graph of links and relations between documents. Never reads whole documents to decide whether they matter."
+description: Find documentation fast in a large corpus — search document faces, then section bodies (BM25), walk links and relations, read grounded digests (3 to 8 facts), check freshness and digest health, and refresh the index. Use for where or what a document says, related documents, or index maintenance. Never reads whole documents to decide relevance.
 ---
 
 # kb-index

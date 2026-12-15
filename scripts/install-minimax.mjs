@@ -9,7 +9,7 @@
  * .git — so this script assembles a minimal native MiniMax package in a staging
  * directory and swaps it into place:
  *
- *   .minimax-plugin/plugin.json   the native manifest (version, 79 skills, hooks)
+ *   .minimax-plugin/plugin.json   the native manifest (version, 76 skills, hooks)
  *   icon.png / icon-dark.png      the package icons the manifest names
  *   skills/                       every skill of the bundle (tests excluded)
  *   hooks/hooks-minimax.json      the MiniMax hook registration (10 s handler cap)

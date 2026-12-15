@@ -1,6 +1,6 @@
 ---
 name: qa-requirement-questions
-description: The lifecycle of questions to the requirement owner — file a closed question out of the qa-failure-triage gate (one question = one file plus a registry row), record the owner's decisions as dated answer protocols, close the questions in the registry, and lift blocked-on-answer from the waiting work items. Use when a cluster's root is a requirement, a scope boundary, or a canon clash, or when the user reports decisions ("the analyst answered", "record the answers").
+description: The lifecycle of questions to the requirement owner — file a closed question from the qa-failure-triage gate (one question per file plus a registry row), record the owner's decisions as dated answer protocols, close questions, and lift blocked-on-answer from waiting work. Use when a root is a requirement, scope boundary, or canon clash, or when an answer arrives.
 ---
 
 # Requirement questions (file → answer → close)

@@ -1,6 +1,6 @@
 ---
 name: qa-nfr-test-writer
-description: Generate NFR test code from the qa-nfr-analyst criteria — security tests from the OWASP Top 10 and the WSTG (custom TypeScript/Python scripts, ZAP DAST) and accessibility tests for WCAG 2.2 (axe-core, Pa11y, Lighthouse). Use when security or accessibility test coverage is wanted; hunting exploitable holes in shipped code belongs to bug-hunt, the quality-attribute analysis itself belongs to qa-nfr-analyst.
+description: Generate security and accessibility test code from qa-nfr-analyst criteria — OWASP Top 10 and WSTG tests (custom scripts, ZAP DAST) and WCAG 2.2 checks (axe-core, Pa11y, Lighthouse). Use when security or accessibility coverage is wanted; hunting exploitable holes in shipped code is bug-hunt, the analysis is qa-nfr-analyst.
 ---
 
 # NFR test writer (security + accessibility)

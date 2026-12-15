@@ -41,7 +41,7 @@ out-of-role part as an artifact for the other role. No answer means stay.
 On hosts without the hook (pi, oh-my-pi, Codex CLI, OpenCode) `dispatch` is the only
 enforcement.
 
-**Installing.** The full `specialist` bundle carries all 79 skills and the guards; a role
+**Installing.** The full `specialist` bundle carries all 76 skills and the guards; a role
 plugin carries only that role's skills plus the eight shared ones and no hooks. Do not
 combine a role plugin with the bundle — the skill names collide. Several roles together are
 fine. Details: [docs/installation.md](../installation.md).
@@ -54,7 +54,7 @@ fine. Details: [docs/installation.md](../installation.md).
 | architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance | `role-architect` | 6 | the system and repo specs, the decision corpus, the Review focus |
 | dev | `specialist-dev` | a repo spec to spec-driven code | `role-dev` | 8 | the branch, the plan's `Verify:` commands, the final report |
 | writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | `role-writer` | 6 | the delivery report, the as-built cases, the audit and the manual |
-| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 32 | findings with trigger scenarios, verdicts with evidence |
+| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 29 | findings with trigger scenarios, verdicts with evidence |
 
 Every role plugin also carries the eight shared skills listed at the end of this guide.
 
@@ -292,8 +292,7 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report | "analyze this test run" |
-| `qa-test-run-triage` | the placement orchestrator: every outcome of a run goes where it lives | after the analysis, or "update the triage" |
+| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives | "analyze this test run", after the analysis "update the triage" |
 | `qa-fail-cluster` | the cluster card — one cluster = one root = one decision | a new cluster comes out of a run analysis |
 | `qa-failure-triage` | one failure vs requirements — the owner-question gate | one failed test or one product-vs-spec mismatch needs a verdict |
 | `qa-requirement-questions` | the question lifecycle: file, answer protocol, close, unblock | a cluster's root is a requirement, a scope boundary or a canon clash |
@@ -311,12 +310,10 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-pytest-writer` | pytest unit and integration tests — fixtures, parametrize, markers, conftest | Python test code is wanted |
-| `qa-playwright-py-writer` | Playwright E2E for Python — async/sync API, pytest-playwright, the POM pattern, optional live record | browser E2E automation is wanted |
+| `qa-python-test-writer` | Python test code in two modes: pytest unit and integration — fixtures, parametrize, markers, conftest; Playwright E2E — async/sync API, pytest-playwright, the POM pattern, optional live record | Python test code or browser E2E automation is wanted |
 | `qa-nfr-test-writer` | security tests (OWASP Top 10, WSTG, ZAP) and accessibility tests (WCAG 2.2, axe-core, Pa11y, Lighthouse) from NFR criteria | security or accessibility coverage is wanted |
 | `qa-visual-regression-writer` | screenshot comparison — Playwright, Percy, BackstopJS — with baseline management | layout-drift coverage is wanted |
-| `qa-manual-test-designer` | manual cases and exploratory charters — specification-based techniques, risk-based prioritization, personas | manual cases or charters are wanted |
-| `qa-testcase-from-ui` | cases from screenshots, mockups and Figma exports — vision analysis of the interactive elements | UI artifacts are the only source |
+| `qa-manual-test-designer` | manual cases and exploratory charters — specification-based techniques, risk-based prioritization, personas; plus cases from screenshots, mockups and Figma exports via vision analysis of the interactive elements | manual cases or charters are wanted, or UI artifacts are the only source |
 | `qa-browser-data-collector` | live app exploration through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | a live app must be explored before cases are written |
 
 ### Utilities

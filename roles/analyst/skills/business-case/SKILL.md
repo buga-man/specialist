@@ -1,6 +1,6 @@
 ---
 name: business-case
-description: Build a business case from user-supplied numbers — benefits and costs per period, currency, and discount rate with a source for each — computing payback, NPV, ROI, and ±20% sensitivity in a committed markdown artifact. Use when the user asks to justify an initiative or feature financially, compare payback or ROI, or prepare numbers for sign-off. Never invents numbers, rates, or sources.
+description: Build a business case from user-supplied numbers with a source for each — benefits and costs per period, currency, discount rate — computing payback, NPV, ROI, and ±20% sensitivity in a committed markdown artifact. Use when asked to justify an initiative financially, compare payback or ROI, or prepare numbers for sign-off. Never invents numbers, rates, or sources.
 ---
 
 # business-case — a defensible money argument from real inputs

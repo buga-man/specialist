@@ -1,6 +1,6 @@
 ---
 name: qa-bug-ticket-creator
-description: Generate structured bug reports from test failures — expected/actual, reproduction steps, evidence, severity and priority — and create the tracker or GitHub issue only on the user's explicit command, with duplicate detection. Use when a defect matures into a ticket; the cluster card comes first (qa-fail-cluster).
+description: Generate structured bug reports from test failures — expected and actual, reproduction steps, evidence, severity and priority — and create the tracker or GitHub issue only on the user's explicit command, with duplicate detection. Use when a defect matures into a ticket; the cluster card comes first (qa-fail-cluster).
 ---
 
 # Bug ticket creator

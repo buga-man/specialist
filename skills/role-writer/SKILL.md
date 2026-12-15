@@ -1,6 +1,6 @@
 ---
 name: role-writer
-description: Enter the writer role of the specialist framework — record what the implementation actually delivered (the as-built delivery report), derive the test cases the implemented logic implies, and keep the documentation true to the code (docs audit, user manual, corpus sweeps, traceability audit). Load before delivery-report, tc-from-code, tech-writer, docs-sanity, or trace-audit work, when the user asks for the as-built record of a delivery or for documentation that matches the code, or to switch to the writer role.
+description: Enter the writer role — record what implementation delivered (delivery report), derive test cases from implemented logic, and keep documentation true to code through docs audit, user manual, corpus sweeps, and traceability audit. Load before delivery-report, tc-from-code, tech-writer, docs-sanity, or trace-audit work, or to switch to the writer role.
 ---
 
 # Writer

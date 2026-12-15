@@ -41,7 +41,8 @@
  * (npm test) and deliberately not duplicated here.
  *
  * Exit codes: 0 — compliant, 1 — findings (a WIP-guard refusal included), 2 — usage
- * error. --fix regenerates the derived artifacts (docs/skill-index.md and roles/).
+ * error. --fix regenerates the derived artifacts (docs/skill-index.md, roles/ and the
+ * reference mirrors — see REAL_MIRRORS).
  *
  * Run: node scripts/compliance.mjs [--fix] [--force]
  */
@@ -580,13 +581,14 @@ export function vagueContractFindings(aPath, aSource, bPath, bSource) {
 }
 
 /** The real mirrors of the repository ({mirrorRel, sourceRel, label}): a skill
- *  ships its own copy of another skill's reference so the doctrine travels
+ *  ships a generated copy of another skill's reference so the doctrine travels
  *  with the role plugin that has no donor (spec-review carries the EARS bar
- *  without brainstorm; bug-hunt, arch-review and docs-sanity carry the
+ *  without brainstorm; the report-class file reporters carry the
  *  findings-report contract without code-review). A mirror is a derived
- *  artifact — the original's full text must stay contained in the copy, or it
- *  has silently drifted (compared newline-insensitively, like the roles
- *  trees). The main run and the real-mirrors test both read this list. */
+ *  artifact like the roles trees: mirrorText() builds it from the owner's
+ *  verbatim text plus the generated header, compliance --fix rewrites it, and
+ *  a hand edit is flagged as stale (compared newline-insensitively). The main
+ *  run and the real-mirrors test both read this list. */
 export const REAL_MIRRORS = [
   {
     mirrorRel: "skills/spec-review/references/ears-patterns.md",
@@ -788,16 +790,43 @@ export function reportCoreStructureFindings(surfaces) {
   return findings;
 }
 
+/** The title of a mirror's generated header, per mirror label. */
+const MIRROR_TITLES = { EARS: "EARS patterns", "report-contract": "The report contract" };
+
+/** The deterministic text of a mirror: a generated header naming the owner,
+ *  a `---` separator, then the owner's text verbatim. The owner is the only
+ *  hand-edited source; --fix writes this result into every mirror. */
+export function mirrorText({ mirrorRel, sourceRel, label }, sourceText) {
+  const skillOf = (rel) => {
+    const parts = rel.split("/");
+    const at = parts.indexOf("skills");
+    return at >= 0 ? parts[at + 1] : parts[0];
+  };
+  const owner = skillOf(sourceRel);
+  const skill = skillOf(mirrorRel);
+  const sourceFile = sourceRel.split("/").slice(-1)[0];
+  const title = MIRROR_TITLES[label] ?? label;
+  const body = String(sourceText ?? "").replace(/\r\n/g, "\n");
+  return (
+    `# ${title} — ${skill} mirror\n\n` +
+    `Generated mirror of ${owner}'s \`references/${sourceFile}\` — kept beside this skill\n` +
+    `so the text travels with it even when ${owner} is not installed. Edit the owner,\n` +
+    `never this file: run \`node scripts/compliance.mjs --fix\` to regenerate.\n\n` +
+    "---\n\n" +
+    body
+  );
+}
+
 /** The reference mirrors ({mirrorRel, sourceRel, label}): a mirror is a derived
- *  artifact — the original's full text must stay contained in the copy, or the
- *  copy has silently drifted (compared newline-insensitively, like the roles
- *  trees). Reads from disk when `readText` is not supplied; the tests inject
- *  fixtures. */
+ *  artifact — every byte must equal mirrorText(owner text, header), or the copy
+ *  is stale (compared newline-insensitively, like the roles trees). Reads from
+ *  disk when `readText` is not supplied; the tests inject fixtures. */
 export function mirrorFindings(mirrors, readText) {
   const read = readText ?? ((rel) => readFileSync(join(REPO_ROOT, rel), "utf8"));
   const norm = (s) => s.replace(/\r\n/g, "\n");
   const findings = [];
-  for (const { mirrorRel, sourceRel, label } of mirrors) {
+  for (const entry of mirrors) {
+    const { mirrorRel, sourceRel, label } = entry;
     let mirror, source;
     try {
       mirror = read(mirrorRel);
@@ -811,10 +840,10 @@ export function mirrorFindings(mirrors, readText) {
       findings.push(`${sourceRel} — the ${label} mirror's original is missing`);
       continue;
     }
-    if (!norm(mirror).includes(norm(source))) {
+    if (norm(mirror) !== mirrorText(entry, source)) {
       findings.push(
-        `${mirrorRel} no longer contains ${sourceRel} — the ` +
-          "mirror drifted; recopy the original (keep the mirror note at the top)",
+        `${mirrorRel} is stale — the generated mirror drifted from ${sourceRel}; ` +
+          "rebuild with: node scripts/compliance.mjs --fix",
       );
     }
   }
@@ -1317,7 +1346,7 @@ function main() {
   if (process.argv.slice(2).some((a) => !a.startsWith("--"))) {
     process.stdout.write(
       "usage: node scripts/compliance.mjs [--fix] [--force]\n" +
-        "  --fix    regenerate the derived artifacts (docs/skill-index.md, roles/)\n" +
+        "  --fix    regenerate the derived artifacts (docs/skill-index.md, roles/, reference mirrors)\n" +
         "  --force  with --fix: rebuild even when skills/ carries uncommitted changes\n",
     );
     process.exit(2);
@@ -1371,8 +1400,26 @@ function main() {
   findings.push(...roleReferenceFindings(roleContext.referenceCitations, roleContext));
   findings.push(...roleCliFindings(roleContext.cliCitations, roleContext));
 
-  // The reference mirrors — see REAL_MIRRORS. A pair is listed once; the run
-  // that regenerates the roles trees reads the same list.
+  // The reference mirrors — see REAL_MIRRORS. Generated derived artifacts like
+  // the roles trees: --fix rewrites the stale ones from their owner; otherwise
+  // mirrorFindings flags them.
+  if (fix) {
+    for (const entry of REAL_MIRRORS) {
+      let source;
+      try {
+        source = read(entry.sourceRel);
+      } catch {
+        continue; // the missing owner is reported by mirrorFindings below
+      }
+      const expected = mirrorText(entry, source);
+      const abs = join(REPO_ROOT, entry.mirrorRel);
+      const actual = existsSync(abs) ? readFileSync(abs, "utf8") : null;
+      if (actual !== null && actual.replace(/\r\n/g, "\n") === expected) continue;
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, Buffer.from(expected, "utf8"));
+      process.stdout.write(Buffer.from(`rebuilt ${entry.mirrorRel}\n`, "utf8"));
+    }
+  }
   findings.push(...mirrorFindings(REAL_MIRRORS));
 
   // The report core — see reportCoreFindings: every Report-class skill pins the

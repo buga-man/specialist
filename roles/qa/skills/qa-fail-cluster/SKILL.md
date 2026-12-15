@@ -1,6 +1,6 @@
 ---
 name: qa-fail-cluster
-description: The failure-cluster card — create, update, move between statuses, close. One cluster = one root = one decision. A human summary first, then the technical evidence and the root, risks and forecast, work items, history. Use when a new cluster comes out of a run analysis or the user asks to work a cluster card. The run-wide pipeline is qa-test-run-triage; one failure's verdict against the requirements is qa-failure-triage.
+description: Work a failure-cluster card — create, update, change status, close. One cluster equals one root and one decision — human summary first, then technical evidence, root, risks and forecast, work items, history. Use when a new cluster comes out of a run analysis or the user asks to work a card. One failure's requirements verdict is qa-failure-triage.
 ---
 
 # Failure-cluster cards
@@ -94,7 +94,7 @@ changed in the cluster, the moves between statuses. No commit.
 
 ## Related
 
-- `qa-test-run-triage` — the orchestrator, the step order after a run analysis.
+- `qa-analyze-test-run` — the run analysis and placement, the step order after a run.
 - `qa-requirement-questions` — the question files, the answer protocols.
 - `qa-failure-triage` — the requirements gate, the status axes.
 - `qa-bug-ticket-creator` — when a defect matures into a ticket.

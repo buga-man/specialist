@@ -1,4 +1,4 @@
-# Skills: what each of the seventy-nine does
+# Skills: what each of the seventy-six does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -82,7 +82,7 @@ consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tc-from-code, tech-writer, docs-sanity, trace-audit, `role-writer` |
-| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 25 qa-* skills (qa-analyze-test-run, qa-test-run-triage, qa-fail-cluster, qa-failure-triage, qa-requirement-questions, qa-review-tc, qa-pytest-writer, qa-playwright-py-writer, qa-nfr-test-writer, qa-visual-regression-writer, qa-manual-test-designer, qa-testcase-from-ui, qa-browser-data-collector, qa-data-factory, qa-diagram-generator, qa-flaky-detector, qa-test-healer, qa-test-reviewer, qa-plan-creator, qa-environment-checker, qa-bug-ticket-creator, qa-changelog-analyzer, qa-nfr-analyst, qa-verify-requirements, qa-api-contract-curator) |
+| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 22 qa-* skills (qa-analyze-test-run, qa-fail-cluster, qa-failure-triage, qa-requirement-questions, qa-review-tc, qa-python-test-writer, qa-nfr-test-writer, qa-visual-regression-writer, qa-manual-test-designer, qa-browser-data-collector, qa-data-factory, qa-diagram-generator, qa-flaky-detector, qa-test-healer, qa-test-reviewer, qa-plan-creator, qa-environment-checker, qa-bug-ticket-creator, qa-changelog-analyzer, qa-nfr-analyst, qa-verify-requirements, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -652,8 +652,7 @@ existing cases artifact — the same registry, format, and check script as `test
 (no second format, no second registry). The expected value stays an independent literal
 (an expectation recomputed by the algorithm the code runs verifies nothing); behavior
 the code implements but no criterion names is a missed-criterion finding for
-`test-analysis`, never a silent row. Cases from specs stay with `test-design` and
-`qa-manual-test-designer`; cases from UI artifacts stay with `qa-testcase-from-ui`.
+`test-analysis`, never a silent row. Cases from specs stay with `test-design`; manual cases and cases from UI artifacts stay with `qa-manual-test-designer`.
 
 ## test-design — criteria → the cases artifact
 
@@ -1346,29 +1345,17 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 ---
 
-## qa-analyze-test-run — test run → metrics, root clusters, evidence grades
+## qa-analyze-test-run — test run → metrics, root clusters, placements, evidence grades
 
-**Why:** a run lands as a pile of reds — without clustering by root cause and grading the evidence, fixes chase symptoms and the same failure returns.
+**Why:** a run lands as a pile of reds — without clustering by root cause, grading the evidence, and placing every outcome where it lives, fixes chase symptoms and the same root returns next run.
 
-- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus cluster placements.
+- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus placed cluster cards, questions, bug tickets, updated summaries.
 
-- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes.
+- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes; then placement — every outcome class routed (real reds to clusters, requirements roots to questions, mature defects to tickets) in the same session.
 
-- **When:** "analyze this run", "triage the run".
+- **When:** "analyze this run", "triage the run", after the analysis "update the triage".
 
 - **Not for:** one failure vs requirements — `qa-failure-triage`; incoming defect reports — `defect-triage`.
-
-## qa-test-run-triage — the post-analysis placement orchestrator
-
-**Why:** an analysis without placement decays — the report says what broke, nothing owns the follow-up, and the same root reappears next run.
-
-- **Input → output:** a run analysis report → placed cluster cards, questions, bug tickets, updated summaries.
-
-- **Method:** every outcome class routed — real reds to clusters, requirements roots to questions, mature defects to tickets; placements happen in the same session.
-
-- **When:** after `qa-analyze-test-run`, "update the triage".
-
-- **Not for:** the analysis itself — `qa-analyze-test-run`.
 
 ## qa-fail-cluster — one cluster = one root = one decision
 
@@ -1442,29 +1429,17 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **Not for:** the bug-ticket content itself — `qa-bug-ticket-creator`.
 
-## qa-pytest-writer — pytest unit and integration tests for Python
+## qa-python-test-writer — pytest unit/integration and Playwright E2E tests for Python
 
-**Why:** converting test cases to code by hand drifts from the AC — the writer works from the case spec with the framework's patterns built in.
+**Why:** converting test cases to code by hand drifts from the AC, and E2E code from vague steps is flaky by construction — one writer carries both Python layers with the framework's patterns built in.
 
-- **Input → output:** test-case specifications or code → pytest code (fixtures, parametrize, markers, conftest).
+- **Input → output:** test-case specifications, code, or a live record session → pytest unit/integration code (fixtures, parametrize, markers, conftest) or Playwright Python E2E code with POM and pytest-playwright wiring.
 
-- **Method:** case-driven generation, marker/conftest conventions, parametrization over copy-paste.
+- **Method:** two modes — Mode A pytest unit and integration (case-driven generation, marker/conftest conventions, parametrization over copy-paste) and Mode B Playwright Python E2E (stable locators, auto-wait, POM; Generate Mode from cases, optional Record Mode through the Playwright MCP).
 
-- **When:** Python test code is wanted.
+- **When:** Python test code is wanted — unit/integration tests or browser E2E automation.
 
-- **Not for:** browser E2E — `qa-playwright-py-writer`.
-
-## qa-playwright-py-writer — Playwright E2E tests for Python
-
-**Why:** E2E code from vague steps is flaky by construction — POM, stable locators and auto-wait patterns are the writer's defaults, not afterthoughts.
-
-- **Input → output:** test cases or a live record session → Playwright Python E2E code with POM and pytest-playwright wiring.
-
-- **Method:** Generate Mode from cases; optional Record Mode through the Playwright MCP (Generate needs no MCP).
-
-- **When:** browser E2E automation for Python is wanted.
-
-- **Not for:** unit/integration layers — `qa-pytest-writer`.
+- **Not for:** visual baseline comparison — `qa-visual-regression-writer`; security and accessibility coverage — `qa-nfr-test-writer`.
 
 ## qa-nfr-test-writer — NFR test code — security (OWASP/WSTG, ZAP) and accessibility (WCAG, axe-core)
 
@@ -1486,29 +1461,19 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **When:** screenshot/layout-drift coverage is wanted.
 
-- **Not for:** functional E2E flows — `qa-playwright-py-writer`.
+- **Not for:** functional E2E flows — `qa-python-test-writer`.
 
-## qa-manual-test-designer — manual test cases and exploratory charters
+## qa-manual-test-designer — manual cases, exploratory charters, and cases from UI artifacts
 
-**Why:** manual coverage by intuition misses classes — specification-based techniques and risk prioritization make the case set defensible.
+**Why:** manual coverage by intuition misses classes, and when UI artifacts are the only source cases get invented ad hoc — specification-based techniques, risk prioritization and vision analysis make the case set defensible.
 
-- **Input → output:** a requirement/spec → manual cases and exploratory charters (`references/test-design-techniques.md` holds the technique catalog).
+- **Input → output:** a requirement/spec (Mode A) or screenshots/mockups/Figma exports (Mode B) → manual cases and exploratory charters; Mode B derives interactive elements and scenarios from the interface (`references/ui-element-patterns.md`, `references/visual-analysis-guide.md`; `references/test-design-techniques.md` holds the technique catalog).
 
-- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions.
+- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions; Mode B vision analysis of what the interface actually offers.
 
-- **When:** manual cases or charters are wanted.
+- **When:** manual cases or charters are wanted, or UI artifacts are the only source available.
 
-- **Not for:** executable automated coverage — `test-design`.
-
-## qa-testcase-from-ui — test cases from screenshots, mockups, Figma
-
-**Why:** when UI artifacts are the only source, cases get invented ad hoc — vision analysis derives scenarios from what the interface actually offers.
-
-- **Input → output:** screenshots/mockups/Figma exports → structured test cases (interactive elements, scenarios).
-
-- **When:** UI artifacts are the only source available.
-
-- **Not for:** generating test code — hand off to `qa-playwright-py-writer`.
+- **Not for:** executable automated coverage — `test-design`; generating test code — `qa-python-test-writer`.
 
 ## qa-browser-data-collector — explore a live app through the Playwright MCP
 
@@ -1626,7 +1591,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **When:** a change needs a regression-scope recommendation.
 
-- **Not for:** filing the follow-ups — route them through `qa-test-run-triage`.
+- **Not for:** filing the follow-ups — route them through `qa-analyze-test-run`.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 

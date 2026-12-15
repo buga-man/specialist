@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Improve the structure of existing code without changing what it does — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when the user asks to refactor a file, module, or branch ("refactor", "clean up the structure", "split this up", "decompose the logic", "simplify"), or to act on the structural findings of a `*-quality` report. The oracle is the current behavior. Not for new behavior (`spec-implementation`), bugs (`root-cause`), performance work that needs a measurement (the plan), or reviewing structure without editing (`code-review`).
+description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings of a quality report. The current behavior is the oracle. Not for new behavior, bugs, or review.
 ---
 
 # Refactor

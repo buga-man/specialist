@@ -1,6 +1,6 @@
 ---
 name: opportunity-scan
-description: Proactively scan a product for improvement candidates — duplicated functionality between repositories, manual or semi-manual operations, inconsistent contracts, abandoned features, documentation describing what is not in code — and write a hypothesis report with evidence for each candidate. Use when the user asks what can be improved in the product, where duplication lives, to find opportunities, or to scan the product for improvements. Candidates are hypotheses requiring confirmation from the owner, never ready tasks or invented business numbers.
+description: Scan a product for improvement candidates — duplicated functionality across repos, manual operations, inconsistent contracts, abandoned features, docs describing missing code — and write a hypothesis report with evidence per candidate. Use when asked what can be improved, where duplication lives, or to find opportunities. Candidates need owner confirmation; no invented business numbers.
 ---
 
 # opportunity-scan — proactive improvement candidates from the observable product

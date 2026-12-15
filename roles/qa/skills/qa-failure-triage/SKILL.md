@@ -1,6 +1,6 @@
 ---
 name: qa-failure-triage
-description: Single-failure triage against requirements — decide whether a failure or a discrepancy is a requirements question, compare the three layers, grade the evidence, and frame the closed decision for the requirement owner. Use when one failed test or one product-vs-spec mismatch needs a verdict. Run-wide cluster analysis belongs to qa-analyze-test-run; incoming defect reports belong to defect-triage.
+description: Single-failure triage against requirements — decide whether a failure or product-vs-spec discrepancy is a requirements question, compare requirement, test expectation, and observed fact, grade the evidence, and frame the closed decision for the owner. Use for one failed test or mismatch. Run-wide analysis is qa-analyze-test-run; defect queues are defect-triage.
 ---
 
 # Failure triage (one failure vs the requirements)

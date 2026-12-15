@@ -1,6 +1,6 @@
 ---
 name: qa-verify-requirements
-description: Static verification of a requirements package — business requirements, specs, or an external customer document — before test design. Finds ambiguity, incompleteness, inconsistency, and untestable ACs, and files them as findings and questions for the requirement owner. Use when requirements arrive and tests must be designed against them; reviewing an existing test case is qa-review-tc, criterion verdicts on an implementation are spec-review, live-stand acceptance is stand-acceptance. Attacking a draft spec for holes before planning is test-analysis — this skill verifies an incoming requirements package against its own wording.
+description: Statically verify an incoming requirements package (business requirements, spec, or external document) before test design — find ambiguity, incompleteness, inconsistency, untestable criteria, and missing traceability, filed as findings and questions for the owner. Use when requirements arrive for test design. Draft-spec attacks are test-analysis; test case reviews are qa-review-tc.
 ---
 
 # Requirements verification

@@ -1,6 +1,6 @@
 ---
 name: readiness-check
-description: Run the readiness gate before a PM or BA takes a brief, initiative, or business spec to stakeholders — mechanically check that no unresolved TBD lacks a validation path, every metric has an owner and a data source, alternatives and the cost of inaction are present, and every open question carries a working assumption. Use when the user asks whether an initiative or spec is ready to defend, review, or hand off. Reports findings and changes nothing.
+description: Run the readiness gate on a brief, initiative, or business spec before stakeholders see it — check that TBDs carry a validation path, metrics have owners and data sources, alternatives and cost of inaction exist, and open questions carry working assumptions. Use when asked whether an artifact is ready to defend or hand off. Reports gaps, changes nothing.
 ---
 
 # readiness-check — is the artifact ready to take to the business?

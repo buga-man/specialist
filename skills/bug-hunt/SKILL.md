@@ -1,6 +1,6 @@
 ---
 name: bug-hunt
-description: Adversarial review of a diff, branch, or code area — hunt for bugs (boundaries, off-by-one, error paths, races, leaks, broken invariants, misuse personas) and security holes (injection, authn/authz, IDOR, secrets, crypto misuse) before they ship. Use when the user asks to find bugs, hunt for defects, or audit code security. Every finding carries a trigger scenario, fix criteria, and severity, persisted as a report deduplicated against prior audits. A known reproducible bug goes to `root-cause` instead; spec compliance belongs to `spec-review`. Runs best in a fresh session — the hunter does not fix.
+description: Adversarial review of a diff, branch, or code area — hunt bugs (boundaries, error paths, races, leaks, broken invariants) and security holes (injection, auth, IDOR, secrets, crypto misuse) before they ship. Use when asked to find bugs or audit security. Every finding carries a trigger scenario, fix criteria, and severity in a deduplicated report. Known bugs go to root-cause.
 ---
 
 # Bug hunt

@@ -1,6 +1,6 @@
 ---
 name: sh-traceability
-description: The shared traceability model for every role — requirement→spec→test case→test chains, the parent field, and the RTM link statuses. Use when building or maintaining traceability links; auditing an existing chain is trace-audit. Role skills execute the syncs against this model — never duplicate the model in a role skill.
+description: Shared traceability model for every role — requirement to spec to test case to test chains, the parent field, and RTM link statuses. Use when building or maintaining traceability links; auditing an existing chain is trace-audit. Role skills execute syncs against this model — never duplicate it in a role skill.
 ---
 
 The single source of the traceability model; duplicating the model in role skills is

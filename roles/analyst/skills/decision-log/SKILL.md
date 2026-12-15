@@ -1,6 +1,6 @@
 ---
 name: decision-log
-description: Record product decisions and keep the assumptions register for the product — a dated product decision record per business choice with owner, status, options, consequences and review date, plus one docs/product/assumptions.md ledger for assumptions with owners, validation methods and statuses. Use when a business decision is made or overturned, when assumptions from briefs, initiatives, specs or process maps need one home, or before a readiness or portfolio review. Not for technical ADRs — adr owns those.
+description: Record product decisions as dated records (owner, status, options, consequences, review date) and keep the assumptions register in docs/product/assumptions.md with owners, validation methods, and statuses. Use when a business decision is made or overturned, assumptions need one home, or before a readiness or portfolio review. Not for technical ADRs.
 ---
 
 # decision-log — the memory of business decisions and assumptions

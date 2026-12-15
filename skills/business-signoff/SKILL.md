@@ -1,6 +1,6 @@
 ---
 name: business-signoff
-description: Prepare and check a business sign-off (UAT) checklist for a feature or initiative — a scenario table tied to the business spec's acceptance criteria with role, steps, expected result, verdict, and evidence — leaving the verdict to the sign-off owner. Use when the user asks to prepare user acceptance, a sign-off checklist, or confirm that the business accepted delivered criteria. Never invents a verdict or evidence.
+description: Prepare and check a business sign-off (UAT) checklist tied to the spec's acceptance criteria — role, steps, expected result, verdict, evidence — leaving the verdict to the sign-off owner. Use when asked for user acceptance, a sign-off checklist, or confirmation that the business accepted delivered criteria. Never invents a verdict or evidence.
 ---
 
 # business-signoff — the business accepts, with evidence

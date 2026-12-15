@@ -15,12 +15,9 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `defect-triage`
 - `role-qa`
 - `qa-analyze-test-run`
-- `qa-test-run-triage`
 - `qa-fail-cluster`
 - `qa-requirement-questions`
 - `qa-failure-triage`
-- `qa-playwright-py-writer`
-- `qa-pytest-writer`
 - `qa-data-factory`
 - `qa-diagram-generator`
 - `qa-flaky-detector`
@@ -28,9 +25,9 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-test-reviewer`
 - `qa-review-tc`
 - `qa-nfr-test-writer`
+- `qa-python-test-writer`
 - `qa-visual-regression-writer`
 - `qa-manual-test-designer`
-- `qa-testcase-from-ui`
 - `qa-browser-data-collector`
 - `qa-changelog-analyzer`
 - `qa-nfr-analyst`

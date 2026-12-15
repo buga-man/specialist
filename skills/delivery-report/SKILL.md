@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: The as-built record of a delivery — what each feature actually added, the impact it carries, and the report of the completed work, written from the git range after the implementation lands. Use when a release range, a merged PR set, or a finished feature run needs its factual report — before the spec audit and the release notes. The single-edit blast-radius check is change-impact; the undocumented / stale-claim verdicts against specs are tech-writer's audit mode; the regression-test scope is qa-changelog-analyzer; code quality is code-review.
+description: Write the as-built record of a delivery from the git range after implementation lands — what each feature added, the impact it carries, and the completed work. Use when a release range, merged PR set, or finished feature run needs its factual report before the spec audit and release notes. Blast radius is change-impact; docs audit tech-writer; regression scope qa-changelog-analyzer.
 ---
 
 # Delivery report

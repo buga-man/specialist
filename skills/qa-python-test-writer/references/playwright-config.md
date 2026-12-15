@@ -54,7 +54,7 @@ def authenticated_page(page: Page, base_url: str):
 
 ## Pytest configuration
 
-The generic pytest.ini / pyproject.toml setup (testpaths, addopts, markers) is taught by `qa-pytest-writer` (`references/config.md`) — configure the pytest layer there. Playwright-specific settings below.
+The generic pytest.ini / pyproject.toml setup (testpaths, addopts, markers) is taught in `references/config.md` of this skill — configure the pytest layer there. Playwright-specific settings below.
 
 ### Async Mode (Optional)
 
