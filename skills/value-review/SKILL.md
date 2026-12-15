@@ -1,6 +1,6 @@
 ---
 name: value-review
-description: Close the value loop after release — compare an approved spec's success metrics with actual numbers the user brings, give an achieved / not achieved / unmeasurable verdict per metric, and name what product discovery must change. Use when asked whether a feature delivered its value or to write a value review. Never invents numbers; missing data means unmeasurable.
+description: Close the value loop after release — compare an approved spec's success metrics with actual numbers the user brings, give an achieved / not achieved / unmeasurable verdict per metric, and name what product discovery must change — plus the portfolio review — the generated measurement calendar (reviewed, scheduled, due, overdue, or no date), stale initiatives, open decisions and assumptions, and the next discovery agenda. Use when asked whether a feature delivered its value, to write a value review, or what needs attention across the portfolio. Never invents numbers; missing data means unmeasurable.
 ---
 
 # value-review — did the feature deliver its value?
@@ -77,6 +77,20 @@ The report contains, in order:
    every metric number is either from the spec or from the user's record.
 6. Hand the report to `product-discovery` — the file is the relay artifact
    (`value-review → product-discovery`), never chat memory.
+
+## Portfolio review mode
+
+When asked what needs attention across the portfolio, what to measure now, or which
+value reviews are overdue, turn the portfolio artifacts into one factual review:
+refresh `docs/product/measurement-calendar.md` (generated, never hand-edited, via
+`scripts/measurement-calendar.mjs`), run `product-discovery`'s roadmap check, collect
+open decisions and assumptions past their review date, unconfirmed opportunity
+candidates, and findings from recent value reviews, and write the agenda to
+`docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (format in
+`references/review-contract.md`). Read-only: it writes only the calendar and the
+agenda, never invents values or progress; the agenda feeds `product-discovery`,
+`value-review`, and `decision-log`. The full protocol lives in
+`references/portfolio-review.md`.
 
 ## Rules
 

@@ -73,5 +73,5 @@ owner, or a bare `TBD`.
 
 The launch plan bridges the delivery report to `value-review`: when the value
 review date arrives, `value-review` compares the user's actual data with the
-targets named here. `portfolio-review` surfaces the date in the measurement
+targets named here. `value-review` surfaces the date in the measurement
 calendar.

@@ -74,7 +74,7 @@ order is ranked by churn: `git log --follow` frequency of the touched files × c
 (shared modules before leaf code) — the hot files get the deep read, the leaves get
 breadth.
 
-**Source.** qa-changelog-analyzer (the run / update / add triple), qa-risk-analyzer
+**Source.** code-review (regression-scope mode: the run / update / add triple), qa-risk-analyzer
 (Risk = Complexity × ChangeFrequency × (1 − TestCoverage) — adapted to what git gives for
 free).
 
@@ -117,7 +117,7 @@ prior `*-audit` reports — same scenario already open → link and carry its st
 duplicate row. Cheap addition: one line in the destroyer pass for the misuse personas
 (the novice's random input, the power user's shortcuts).
 
-**Source.** `.agent/templates-local/bug.md` (its fix-criteria section), qa-bug-ticket-creator
+**Source.** `.agent/templates-local/bug.md` (its fix-criteria section), qa-analyze-test-run (bug-ticket mode)
 (Search → Compare → Create), qa-manual-test-designer (personas).
 
 **DoD.** SKILL.md §4; `docs/skills.md` sync.

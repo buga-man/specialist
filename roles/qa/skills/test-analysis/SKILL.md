@@ -1,16 +1,24 @@
 ---
 name: test-analysis
-description: The spec-side adversarial pass — attack a draft specification for holes (undefined behavior, missing error paths, contradictions), missed acceptance criteria, corner cases, and vague wording, producing a gaps report with proposed amendments and grader-typed Verify entries. Use before planning; incoming requirements packages are qa-verify-requirements, code bugs are bug-hunt.
+description: Static verification of a specification before code exists — attack a draft spec chain for holes (undefined behavior, missing error paths, contradictions, missed criteria, corner cases) or verify an incoming requirements package for ambiguity, incompleteness, inconsistency, untestable criteria, missing traceability. Produces a report with proposed amendments and owner questions, never edits a spec silently. Use before planning or test design; code bugs are bug-hunt and code quality is code-review.
 ---
 
-# Test analysis (probing the specification)
+# Test analysis (static verification of the specification)
 
-The spec is a product, and this skill hunts its defects. `bug-hunt` assumes the code is
-broken; test-analysis assumes the **spec is incomplete** — the author wrote the happy
-path and what they remembered. The output is not a verdict on code (none exists yet);
-it is a gaps report: named holes, criteria the spec should have but does not, and
-corner cases nobody wrote down — each as a ready-to-paste criterion the analyst can
-accept as an amendment.
+The spec is a product, and this skill hunts its defects before code exists. Two modes
+share one discipline — findings and questions, never invented requirements or silent
+edits:
+
+- **Mode A — draft spec chain** (business, system, repo specs) → a gaps report:
+  holes, contradictions, missed criteria, corner cases, vague wording, proposed amendments.
+- **Mode B — incoming requirements package** (external document, ticket export) → a
+  verification report and owner questions: ambiguity, incompleteness, inconsistency,
+  untestable criteria, missing traceability.
+
+The three questions in both modes: (1) is there an observable expected result? (2)
+does the text allow exactly one interpretation? (3) do any two statements contradict?
+
+## Mode A — the spec-side adversarial pass
 
 Runs twice in a feature's life, once per spec tier: on the **business spec** after
 brainstorm and before `system-thinking` (criteria, business cases, glossary), and on
@@ -19,25 +27,20 @@ elements tables, repo-side seams). The passes share the probe and the axes; the 
 works the mining surfaces the first did not have. A trivial fix skips this skill (the
 fast lane); a cross-repo contract change never does.
 
-## Flow
+Flow: 1 read the chain → 2 probe (script) → 3 holes → 4 mine missed criteria → 5 corner-case axes → 6 formalize → 7 gaps report.
 
-```
-1 read the chain → 2 mechanical probe (script) → 3 holes pass → 4 mine the missed criteria
-→ 5 corner-case axes → 6 formalize → 7 the gaps report
-```
-
-## 1. Read the chain
+### 1. Read the chain
 
 - The target is the tier this run is for (see above): the business spec — criteria,
   business cases, open questions — on the first run; the system and repo specs —
   contract error tables, field lists, UI elements tables — on the second.
-- The rest of the chain is context and the formal pass's check surface:
-  contradictions between documents, an error row no criterion covers, a term used
-  but never defined in the glossary.
+- The rest of the chain is context and the formal pass's check surface: contradictions
+  between documents, an error row no criterion covers, a term used but never defined in
+  the glossary.
 - A `docs/tests/*-cases.md` artifact for this topic, when one exists, joins the
   surface — the gaps report and the cases artifact must not disagree about coverage.
 
-## 2. The mechanical probe — the script
+### 2. The mechanical probe — the script
 
 ```bash
 node "<skill-dir>/scripts/probe.mjs" docs/specs/<spec>.md
@@ -49,11 +52,10 @@ loads; resolve the path from there.
 The script catches what needs no judgment: a must criterion without a `Verify:`,
 duplicated criterion texts, unmeasurable wording (the bilingual vague list), the
 must-count band, and three hole signals — no error-path criterion, no boundary
-criterion, dual-mode keywords with no both-modes criterion. Fix what it names in the
-report; the judgment passes below catch the rest. Exit 1 means errors — the spec is
-not ready to hand downstream even if the prose reads well.
+criterion, dual-mode keywords with no both-modes criterion. Fix what it names; exit 1
+means errors — the spec is not ready to hand downstream.
 
-## 3. Holes — what the spec does not say
+### 3. Holes — what the spec does not say
 
 - **Undefined behavior** — for each action and each data element, the cases the spec
   never answers: what happens on empty, on invalid, on the second attempt, when the
@@ -66,7 +68,7 @@ not ready to hand downstream even if the prose reads well.
 - **Undefined terms** — a word a criterion depends on that the glossary does not
   define; an undefined term makes its criterion unverifiable, however well shaped.
 
-## 4. Mine the missed criteria
+### 4. Mine the missed criteria
 
 Systematic sources — each row of these is a criterion waiting to be written:
 
@@ -87,7 +89,7 @@ Systematic sources — each row of these is a criterion waiting to be written:
 The diff is the deliverable: enumerate the mined criteria, strike the ones the spec
 already has (naming where), and the remainder is the missed-criteria list.
 
-## 5. Corner-case axes — enumerate, do not recall
+### 5. Corner-case axes — enumerate, do not recall
 
 Walk every data element and interaction by axes, in order — a case found by walking
 the axis list, not by remembering:
@@ -105,19 +107,16 @@ the axis list, not by remembering:
 This axis list is the canonical one — `test-design` §3 executes the same five as case
 rows; a change here lands there in the same edit, or the two skills drift.
 
-### Scouts — parallel axes and sources (stages 4–5, a wide spec)
+#### Scouts — parallel axes and sources (stages 4–5, a wide spec)
 
-The six mining sources (§4) and the five axes (§5) are independent readers —
-each walks its own surface of the same spec. A wide spec may fan them out
-read-only through the `scouts` skill (grant first; no grant — sequential;
-every scout a fresh context): one
-scout per source or per axis, each returning its raw candidates — holes as
-questions, mined criteria with their evidence line. What stays central
-regardless: the mined-criteria diff and its dedupe (strike what the spec already
-has — one number space), the axis coverage note, the formalization pass (§6),
-and the report. The probe script never fans out.
+The mining sources (§4) and the axes (§5) are independent readers — a wide spec may
+fan them out read-only through `scouts` (grant first; no grant — sequential; fresh
+context per scout): one scout per source or axis returns raw candidates — holes as
+questions, mined criteria with their evidence line. The mined-criteria diff and dedupe
+(strike what the spec already has), axis coverage note, formalization (§6), and report
+stay central. The probe script never fans out.
 
-## 6. Formalize the vague
+### 6. Formalize the vague
 
 A vague criterion does not get deleted — it gets a table:
 
@@ -127,7 +126,7 @@ A vague criterion does not get deleted — it gets a table:
 - **State table** — for stateful behavior — the transition table IS the spec; prose
   bows to it.
 
-## 7. The gaps report
+### 7. The gaps report
 
 - Save as `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — a QA report, not a spec-chain link
   (it never closes a chain, so it stays out of docs/specs/).
@@ -156,7 +155,44 @@ A vague criterion does not get deleted — it gets a table:
   `Verify: model — <the judgment call>` (a last resort, marked honestly — a model
   grader never proves; it opines).
 
+## Mode B — incoming requirements package
+
+1. **Input** — the path or ID of a business requirement, a spec, a folder, or an
+   external customer document (either ID scheme of `sh-traceability`); the mode —
+   report only / propose text edits (unapplied) / apply the patch after the owner's
+   explicit approval; the project's requirement sources and layout — ask the user on
+   first run and record the answers in the session report.
+2. **Algorithm** — identify the ID scheme (A — multi-level, B — REQ→SPEC, or mixed);
+   walk the defect criteria and reader checklist in
+   `references/requirements-verification.md`; for every AC test whether a positive
+   and a negative/edge case can be built from it; cross-check contradictions between
+   ACs, across requirements, and against neighboring specs and recorded decisions;
+   check traceability — do the IDs exist, where does a test case's `parent` attach,
+   what is missing for the RTM.
+3. **Never invent the missing requirements** — findings and questions only. A finding
+   becomes a question through the `qa-failure-triage` gate — with the top source
+   file + section + the concrete source scenarios; without that citation it does not
+   enter the registry.
+4. **Report** — follows the report core below with the requirements package as its
+   object: Summary (the set, IDs, scheme, mode, BLUF) → Findings (the defect table with
+   mandatory citations) → Verdict (ready for test design or needs rework, backed by the
+   coverable-now vs blocked lists) → Next actions (blocked findings → questions via
+   `qa-failure-triage`; the rest → `test-design`). Full shape —
+   `references/requirements-verification.md`.
+5. **Never rewrite a requirement source — append only.** Never rewrite or renumber an
+   external source, even with a full owner answer; append only the missing piece
+   verbatim from its source (or the owner's verbatim quote), without shifting numbering.
+   No source at hand — ask for the citation (`references/requirements-verification.md`).
+
+## Report contract
+
+Both modes follow the report contract v2 (`references/report-contract.md`):
+
 Report core: Summary / Findings / Verdict / Next actions.
+
+Mode A saves `docs/qa/YYYY-MM-DD-<topic>-gaps.md` (classed findings, axis coverage,
+grader-typed amendments); Mode B reports against the requirements package (defect
+table with citations, two-list verdict, next actions to questions or `test-design`).
 
 ## Rules
 
@@ -164,16 +200,20 @@ Report core: Summary / Findings / Verdict / Next actions.
   it names what the spec left unanswered and proposes the shape of the answer.
 - **Every proposed criterion is verifiable** — EARS shape, must/should mark, grader
   type; a proposal without a `Verify:` repeats the disease it treats.
-- **The probe script runs before judgment** — its findings are quoted in the report;
-  a report that skips a script error explains why.
-- **Proportionality** — the pass scales with the blast radius (system-thinking's
+- **The probe script runs before judgment in Mode A** — its findings are quoted in
+  the report; a report that skips a script error explains why.
+- **Proportionality** — the pass scales with the blast radius (`system-thinking`'s
   classes); a small feature gets the probe and the axes, a cross-repo change gets
   every pass.
+- **Mode B is read-only on the source** — never edit requirements without an explicit
+  request; at most a proposed diff in the chat; append-only applies to any allowed
+  edit.
 
 ## Next
 
-Missed criteria and holes → amendments through the spec-owning role (business — analyst;
-system/repo — architect; the user approves).
+Mode A missed criteria and holes → amendments through the spec-owning role (business —
+analyst; system/repo — architect; the user approves). Mode B blocked findings →
+`qa-failure-triage` questions with the owner; the coverable-now list proceeds.
 The accepted criteria → `test-design` — the cases artifact turns them into a
 TEST-ID'd executable suite; `implementation-plan` may start in parallel on the
 unaffected tasks.

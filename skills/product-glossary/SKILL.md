@@ -63,6 +63,6 @@ bare `TBD`.
 
 ## Handoff
 
-`brainstorm` and `process-map` read the glossary at write time; conflicting
+`brainstorm` and `system-analysis` read the glossary at write time; conflicting
 terms become findings for their next pass. `readiness-check` does not require a
 glossary, but a spec reviewed against one is less likely to be ambiguous.

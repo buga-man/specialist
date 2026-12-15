@@ -16,11 +16,11 @@ Read the task and name the role:
 - **analyst** — understanding and specifying the business side. Project idea from
   scratch → `project-brief`; incoming documents → `requirements-intake`; business goal
   → `product-discovery`; raw task → `brainstorm`; as-is picture → `system-analysis`;
-  process map → `process-map`; research and journeys → `research-synthesis`; readiness
+  process map → `system-analysis`; research and journeys → `research-synthesis`; readiness
   gate → `readiness-check`; decisions → `decision-log`; glossary → `product-glossary`;
-  improvement candidates → `opportunity-scan`; value after release → `value-review`;
-  portfolio review → `portfolio-review`; launch plan → `launch-plan`; business case →
-  `business-case`; sign-off checklist → `business-signoff`; stakeholder update →
+  improvement candidates → `product-discovery`; value after release → `value-review`;
+  portfolio review → `value-review`; launch plan → `launch-plan`; business case →
+  `business-case`; sign-off checklist → `readiness-check`; stakeholder update →
   `stakeholder-update`; product federation → `product-index`; documentation corpus →
   `kb-index`. Signals: "what should we build", "write a spec", "is it worth doing",
   "where to grow", "which initiatives matter", "what we
@@ -39,7 +39,7 @@ Read the task and name the role:
 - **dev** — making it. Repo spec → plan → code, fixes, refactors, conventions. Signals:
   "implement", "fix", "refactor", "add a dependency", "make it work".
 - **writer** — recording it truthfully after it is made: the as-built delivery report
-  (`delivery-report`), cases from the implemented logic (`tc-from-code`), documentation
+  (`delivery-report`), cases from the implemented logic (`delivery-report`), documentation
   audits and the user manual (`tech-writer`), corpus hygiene sweeps (`docs-sanity`),
   the traceability audit (`trace-audit`). Signals: "what did this release add",
   "write the delivery report", "cases from the implemented code", "docs are stale",
@@ -103,11 +103,11 @@ a session, a subagent, a human — starts from it.
 | analyst → writer | the approved business spec (plus system/repo specs where they exist) — the as-built record against them |
 | project-brief → product-discovery | the brief (`docs/product/brief.md`) — problem, audience, goals and metrics, stakeholders, constraints, open questions |
 | product-discovery → brainstorm | the selected initiative (`docs/product/YYYY-MM-DD-<initiative>.md`); the roadmap (`docs/product/roadmap.md`) is the portfolio view |
-| opportunity-scan → product-discovery | the scan (`docs/product/YYYY-MM-DD-opportunity-scan.md`) — hypothesis candidates needing owner confirmation |
+| product-discovery (opportunity-scan mode) → product-discovery | the scan (`docs/product/YYYY-MM-DD-opportunity-scan.md`) — hypothesis candidates needing owner confirmation |
 | value-review → product-discovery | the value review (`docs/product/YYYY-MM-DD-<topic>-value.md`) — verdicts per metric and next-discovery findings |
 | requirements-intake / research-synthesis → brainstorm | the requirement matrix (`docs/product/requirements/`) and the research synthesis with journey (`docs/product/research/`) |
-| portfolio-review / launch-plan → value-review | the portfolio review (`docs/product/reviews/`), the measurement calendar (`docs/product/measurement-calendar.md`), the launch plan (`docs/product/launches/`) |
-| business-case / business-signoff / stakeholder-update → user | the business case (`docs/product/business-cases/`), the sign-off checklist (`docs/product/signoff/`), the stakeholder update (`docs/product/updates/`) |
+| value-review (portfolio-review mode) / launch-plan → value-review | the portfolio review (`docs/product/reviews/`), the measurement calendar (`docs/product/measurement-calendar.md`), the launch plan (`docs/product/launches/`) |
+| business-case / readiness-check (business-signoff mode) / stakeholder-update → user | the business case (`docs/product/business-cases/`), the sign-off checklist (`docs/product/signoff/`), the stakeholder update (`docs/product/updates/`) |
 | analyst → user | the process map (`docs/product/processes/YYYY-MM-DD-<process>.md`) plus its offline `.html` view — evidence per step, divergences |
 | architect → dev | the system and repository specs (`...-implementation.md`, `...-<repo>.md`) plus the decision corpus (`docs/decisions/`) when one exists |
 | architect → qa | the Review focus: failure modes the specs imply but no task tests; the system and repo specs — `test-analysis`'s second pass runs before planning |
@@ -131,13 +131,13 @@ map:
 | `docs/plans/` | implementation plans under the spec-gate (id/status, `- Files:` task scopes) | `implementation-plan`, `refactor` (hard mode), the spec-gate hook |
 | `docs/qa/` | dated QA reports flat (`*-gaps.md`, `*-triage.md`) | `test-analysis`, `defect-triage` |
 | `docs/qa/runs/` | run analyses — junit beside the report; `clusters/`, `questions/`, `questions/answers/` | the `qa-*` triage family |
-| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `tc-from-code` (as-built rows) |
+| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `delivery-report` (as-built rows) |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer` (audit mode), `delivery-report` |
 | `docs/kb/` | docs-sanity findings (outside the digest requirement) | `docs-sanity` |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
-| `docs/product/` | analyst loop: brief, initiatives, roadmap, value/scan reviews; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `opportunity-scan`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `portfolio-review`, `stakeholder-update`, `launch-plan`, `business-case`, `business-signoff` |
-| `docs/product/processes/` | canonical process maps (`YYYY-MM-DD-<process>.md`) and derived offline HTML views | `process-map` |
+| `docs/product/` | analyst loop: brief, initiatives, roadmap, value/scan reviews; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/processes/` | canonical process maps (`YYYY-MM-DD-<process>.md`) and derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
 
 Split rule from `role-qa`: run analyses in `runs/`, other dated QA reports flat under

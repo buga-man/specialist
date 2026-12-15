@@ -41,7 +41,7 @@ out-of-role part as an artifact for the other role. No answer means stay.
 On hosts without the hook (pi, oh-my-pi, Codex CLI, OpenCode) `dispatch` is the only
 enforcement.
 
-**Installing.** The full `specialist` bundle carries all 76 skills and the guards; a role
+**Installing.** The full `specialist` bundle carries all 56 skills and the guards; a role
 plugin carries only that role's skills plus the eight shared ones and no hooks. Do not
 combine a role plugin with the bundle — the skill names collide. Several roles together are
 fine. Details: [docs/installation.md](../installation.md).
@@ -50,11 +50,11 @@ fine. Details: [docs/installation.md](../installation.md).
 
 | Role | Plugin | Mission | Entry skill | Own skills | Hands over |
 |---|---|---|---|---|---|
-| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | `role-analyst` | 19 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
+| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | `role-analyst` | 15 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
 | architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance | `role-architect` | 6 | the system and repo specs, the decision corpus, the Review focus |
 | dev | `specialist-dev` | a repo spec to spec-driven code | `role-dev` | 8 | the branch, the plan's `Verify:` commands, the final report |
-| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | `role-writer` | 6 | the delivery report, the as-built cases, the audit and the manual |
-| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 29 | findings with trigger scenarios, verdicts with evidence |
+| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | `role-writer` | 5 | the delivery report, the as-built cases, the audit and the manual |
+| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 14 | findings with trigger scenarios, verdicts with evidence |
 
 Every role plugin also carries the eight shared skills listed at the end of this guide.
 
@@ -75,17 +75,17 @@ have closed.
 | discover | `product-discovery` | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
 | specify | `brainstorm` | raw task (with the chosen initiative) → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
-| visualize | `process-map` | process + code/specs → evidence-backed process map and derived offline HTML |
+| visualize (mode) | `system-analysis` | process + code/specs → evidence-backed process map and derived offline HTML |
 | synthesize | `research-synthesis` | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
 | ready | `readiness-check` | draft brief, initiative or spec → named gaps before handoff (read-only) |
 | decide | `decision-log` | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
 | glossary | `product-glossary` | domain terms → `docs/product/glossary.md` |
-| scan | `opportunity-scan` | observable product → improvement candidates, hypotheses with evidence |
+| scan (mode) | `product-discovery` | observable product → improvement candidates, hypotheses with evidence |
 | review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
-| portfolio | `portfolio-review` | portfolio and evidence → portfolio review and the measurement calendar |
+| portfolio (mode) | `value-review` | portfolio and evidence → portfolio review and the measurement calendar |
 | launch | `launch-plan` | spec §6 + delivery report → launch plan with measurement rows and value review date |
 | money | `business-case` | user-supplied numbers with sources → payback, NPV, ROI, ±20% sensitivity |
-| accept | `business-signoff` | spec §4 + owner verdicts → UAT checklist |
+| accept (mode) | `readiness-check` | spec §4 + owner verdicts → UAT checklist |
 | update | `stakeholder-update` | status and evidence → dated stakeholder update |
 | navigate | `kb-index` | the way into the project's documentation corpus |
 | federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |
@@ -110,21 +110,17 @@ verdicts and bug hunting (qa).
 |---|---|---|
 | `project-brief` | an idea or project description without code → `docs/product/brief.md` and a docs-only workspace | a PM/BA starts with an idea and no repository, task, or role |
 | `requirements-intake` | incoming documents, correspondence, tickets → traced requirement matrix with source, status, conflicts | "here are the requirements", a backlog dump, an RFP, meeting notes |
-| `product-discovery` | business goal → up to 7 ranked initiatives with one-pagers, and `docs/product/roadmap.md` with executive summary and "consciously not doing" | "what should we do next", "is it worth doing", "where to grow", "evaluate an idea"; the portfolio needs an update |
-| `opportunity-scan` | observable product → improvement candidates with `file:line` evidence, hypotheses marked requires confirmation from owner | "what can be improved", "where is the duplication", "find opportunities" |
-| `value-review` | spec §6 + delivery report + user metrics → achieved / not achieved / unmeasurable verdicts and findings for the next discovery; never invents numbers | after release, "did the feature deliver its value", "review the metrics" |
-| `process-map` | process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML; `process-map.mjs check` validates | "visualize the business process", "how does the process really run", "process diagram from code and specs" |
+| `product-discovery` | business goal → up to 7 ranked initiatives with one-pagers, and `docs/product/roadmap.md` with executive summary and "consciously not doing"; opportunity-scan mode: observable product → improvement candidates with `file:line` evidence, hypotheses marked requires confirmation from owner | "what should we do next", "is it worth doing", "where to grow", "evaluate an idea"; "what can be improved", "where is the duplication", "find opportunities"; the portfolio needs an update |
+| `value-review` | spec §6 + delivery report + user metrics → achieved / not achieved / unmeasurable verdicts and findings for the next discovery; portfolio-review mode: the generated measurement calendar and the review agenda; never invents numbers | after release, "did the feature deliver its value", "review the metrics"; a periodic portfolio review, "what are we measuring and when" |
 | `research-synthesis` | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
-| `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps | before a handoff, "is it ready", "what is missing here" |
+| `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps; business sign-off mode: spec §4 + owner verdicts → UAT checklist, the agent never fills verdicts | before a handoff, "is it ready", "what is missing here"; "prepare UAT", "business sign-off" |
 | `decision-log` | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term and rejected synonyms | terms collide, a criterion depends on an undefined word |
-| `portfolio-review` | portfolio + evidence → review and generated measurement calendar | a periodic portfolio review, "what are we measuring and when" |
 | `launch-plan` | spec §6 + delivery report → launch plan with audience, enablement, rollout, measurement rows, risks and value review date | a feature is ready to launch, "rollout plan" |
 | `business-case` | user-supplied benefit and cost series with sources → payback, NPV, ROI, ±20% sensitivity | "make a business case", "is it worth the money" |
-| `business-signoff` | spec §4 + owner verdicts → UAT checklist; the agent never fills verdicts | "prepare UAT", "business sign-off" |
 | `stakeholder-update` | status and evidence → dated stakeholder update | "write a status update", a periodic report |
 | `brainstorm` | raw task → business spec: the frontier interview, criteria with `Verify:` and `Must-not:`, value hypothesis/cost of inaction/alternatives and metric owner/data source (`check-value`), P1/P2/P3 slices | a new task, feature or change arrives — however briefly stated |
-| `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited | the spec bets on today's system — several subsystems, migration, integrations, NFRs |
+| `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited; process-map mode: process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML (`process-map.mjs check` validates) | the spec bets on today's system — several subsystems, migration, integrations, NFRs; "visualize the business process", "how does the process really run", "process diagram from code and specs" |
 | `product-index` | the product layer: one manifest, one freshness catalog, one federated search | a task spans several repositories of one product folder |
 | `role-analyst` | the role's entry skill — mission, cycle, principles, switching | before analyst work, or to switch into the role |
 
@@ -219,7 +215,7 @@ reader who never saw the work reconstructing what happened from the artifacts al
 | Stage | Skill | Input → output |
 |---|---|---|
 | record | `delivery-report` | the delivery range → the as-built report (`docs/audits/`, `DELIVERY-<NNN>`) |
-| exercise | `tc-from-code` | the implemented logic → case rows in the cases artifact (`docs/tests/`) |
+| exercise (mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/tests/`) |
 | audit | `tech-writer` | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
 | sweep | `docs-sanity` | the documentation corpus → the sanity report (`docs/kb/`) |
 | trace | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
@@ -240,8 +236,7 @@ maintenance loop: report, audit, manual after every merge.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `delivery-report` | the git range → the as-built record: what each feature added, what it touches, where it is verified | "what did this release add", "write the delivery report" — before the spec audit and the release notes |
-| `tc-from-code` | the implemented code paths → as-built rows in the cases artifact | after implementation, when the delivered behavior needs its cases |
+| `delivery-report` | the git range → the as-built record: what each feature added, what it touches, where it is verified; as-built cases mode: the implemented code paths → rows in the cases artifact | "what did this release add", "write the delivery report" — before the spec audit and the release notes; after implementation, when the delivered behavior needs its cases |
 | `tech-writer` | two modes: the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
 | `docs-sanity` | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
 | `trace-audit` | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
@@ -280,10 +275,10 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `test-analysis` | spec → gaps report: holes, missed criteria, corner-case axes, vague wording formalized, grader-typed proposals | "probe the requirements", "find gaps in the spec" — on a draft spec, before planning |
+| `test-analysis` | static verification of a spec or requirements package: Mode A — draft spec chain → gaps report (holes, missed criteria, corner-case axes, vague wording formalized, grader-typed proposals); Mode B — incoming requirements package → findings with citations and a ready-for-test-design verdict | "probe the requirements", "find gaps in the spec" — on a draft spec before planning; "verify these requirements" — before test design |
 | `spec-review` | implementation → per-criterion verdicts with evidence, gap classes on failures, `Converged: pass N` | "review", "check", "accept the implementation" — best in a fresh session |
-| `stand-acceptance` | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY | "check on the stand", "accept on the stand" |
-| `code-review` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite | "review code quality", "find suboptimal logic" |
+| `stand-acceptance` | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; environment-readiness mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
+| `code-review` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
 | `bug-hunt` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
 | `defect-triage` | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
 | `role-qa` | the role's entry skill, including the toolkit map and the verdict scales | before QA work, or to switch into the role |
@@ -292,43 +287,24 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives | "analyze this test run", after the analysis "update the triage" |
-| `qa-fail-cluster` | the cluster card — one cluster = one root = one decision | a new cluster comes out of a run analysis |
-| `qa-failure-triage` | one failure vs requirements — the owner-question gate | one failed test or one product-vs-spec mismatch needs a verdict |
-| `qa-requirement-questions` | the question lifecycle: file, answer protocol, close, unblock | a cluster's root is a requirement, a scope boundary or a canon clash |
-| `qa-bug-ticket-creator` | a matured defect → a structured ticket, created only on the user's explicit command | a defect is ready to become a ticket |
-| `qa-review-tc` | test-case review in two phases — the author's self-check, then a fresh-context reviewer | "check this TC", "review this TC" |
-
-### Requirement verification and review
-
-| Skill | What it is for | Reach for it when |
-|---|---|---|
-| `qa-verify-requirements` | static verification of a requirements package: ambiguity, incompleteness, inconsistency, untestable ACs — filed as findings and questions | requirements arrive and tests must be designed against them |
-| `qa-test-reviewer` | code review for test code: structure, assertion quality, coverage alignment, anti-patterns — ending in a merge verdict | test code needs a review |
+| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives; cluster-card mode (one cluster = one root = one decision, `docs/qa/clusters/C<N>.md`) and bug-ticket mode (a matured defect → a structured ticket, created only on the user's explicit command) | "analyze this test run", after the analysis "update the triage"; a new cluster comes out of a run analysis; a defect is ready to become a ticket |
+| `qa-failure-triage` | one failure vs requirements — the owner-question gate and the question lifecycle: file, answer protocol, close, unblock | one failed test or product-vs-spec mismatch needs a verdict; a cluster's root is a requirement, a scope boundary or a canon clash; an answer arrives |
+| `test-design` | test-case review mode: two phases — the author's self-check, then a fresh-context reviewer; QA plan mode (ten plan types on the eight-section skeleton); diagram mode (Mermaid diagrams of 14 types) | "check this TC", "review this TC"; a plan document is wanted; a diagram is wanted |
 
 ### Writers
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-python-test-writer` | Python test code in two modes: pytest unit and integration — fixtures, parametrize, markers, conftest; Playwright E2E — async/sync API, pytest-playwright, the POM pattern, optional live record | Python test code or browser E2E automation is wanted |
-| `qa-nfr-test-writer` | security tests (OWASP Top 10, WSTG, ZAP) and accessibility tests (WCAG 2.2, axe-core, Pa11y, Lighthouse) from NFR criteria | security or accessibility coverage is wanted |
-| `qa-visual-regression-writer` | screenshot comparison — Playwright, Percy, BackstopJS — with baseline management | layout-drift coverage is wanted |
-| `qa-manual-test-designer` | manual cases and exploratory charters — specification-based techniques, risk-based prioritization, personas; plus cases from screenshots, mockups and Figma exports via vision analysis of the interactive elements | manual cases or charters are wanted, or UI artifacts are the only source |
-| `qa-browser-data-collector` | live app exploration through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | a live app must be explored before cases are written |
+| `qa-test-writer` | Python test code in two modes (pytest unit/integration; Playwright E2E with POM and optional live record), plus visual regression mode (Playwright screenshots, Percy, BackstopJS, baseline management) and test-data mode (fixtures, factory patterns, faker seeds) | Python test code or browser E2E automation is wanted; layout-drift coverage is wanted; test data must be produced or refreshed |
+| `qa-nfr-analyst` | NFR criteria per ISO/IEC 25010 with measurable criteria (Mode A), plus security tests (OWASP Top 10, WSTG, ZAP) and accessibility tests (WCAG 2.2, axe-core, Pa11y, Lighthouse) from those criteria (Mode B) | non-functional characteristics need testable criteria, or security or accessibility coverage is wanted |
+| `qa-manual-test-designer` | manual cases and exploratory charters (specification-based techniques, risk-based prioritization, personas; cases from screenshots, mockups and Figma exports); live-app collection mode through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | manual cases or charters are wanted, UI artifacts are the only source, or a live app must be explored before cases are written |
 
 ### Utilities
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-data-factory` | fixtures, factory patterns and faker seeds — consistent, reproducible test data | test data must be produced or refreshed |
-| `qa-diagram-generator` | Mermaid diagrams of 14 types, standalone or embedded for the other skills | a diagram is wanted |
-| `qa-flaky-detector` | flaky tests from CI history — the four pattern classes, suggested fixes | instability is suspected, or the quarantine share grows |
-| `qa-test-healer` | broken tests → headed/debug diagnosis → targeted fix, or `test.fixme()` with an explanation | tests broke after a code or UI change |
-| `qa-plan-creator` | QA plans of ten types — test, sprint, regression, release, UAT, performance, migration, onboarding, introduction, custom | a plan document is wanted |
-| `qa-environment-checker` | environment readiness: services, databases, accounts, configuration, dependencies, tools | before a run on a new or long-idle environment |
-| `qa-changelog-analyzer` | git diff and history → which tests to add, update or run | a change needs a regression scope |
+| `qa-test-healer` | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
 | `qa-api-contract-curator` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
-| `qa-nfr-analyst` | NFR analysis per ISO/IEC 25010 with measurable criteria | non-functional characteristics need testable criteria |
 
 ## The shared skills
 

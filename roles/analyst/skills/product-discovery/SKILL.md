@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: Turn a business goal, metric, constraint, or open question into up to seven ranked product initiatives with one-pagers, and maintain docs/product/roadmap.md. Use when the user asks what the product should do next, whether an idea is worth doing, where to grow, or what we consciously do not do. Not for feature specs or acceptance criteria.
+description: Turn a business goal, metric, constraint, or open question into up to seven ranked product initiatives with one-pagers, maintain docs/product/roadmap.md, and scan the observable product for improvement candidates (duplicated functionality, manual operations, inconsistent contracts, abandoned features, docs describing missing code) into an evidence-backed hypothesis report for owner confirmation. Use when the user asks what the product should do next, whether an idea is worth doing, where to grow, what we consciously do not do, what can be improved, or where duplication lives. Not for feature specs or acceptance criteria.
 ---
 
 # product-discovery — from a business goal to ranked initiatives
@@ -95,6 +95,19 @@ node "<skill-dir>/scripts/roadmap-check.mjs" "<product-root>/docs/product"
 Exit 0 — clean; exit 1 — the list of violations (an orphan initiative, a
 roadmap row without a link, a not-doing row without a reason, a missing
 executive summary).
+
+## Opportunity scan mode
+
+When asked what can be improved, where duplication lives, or to find opportunities,
+scan only what is observable in the repositories and their documentation — federated
+through `product-index` for a multi-repository product, `kb-index` plus the codemap
+for a single repository, an honest refusal with zero findings when there is nothing
+to observe — and write `<product-root>/docs/product/YYYY-MM-DD-opportunity-scan.md`.
+The protocol lives in `references/opportunity-scan.md`; mechanical duplication
+candidates come from `scripts/opportunity-scan.mjs`. Every candidate is a hypothesis
+marked `requires confirmation from owner`, with evidence and no invented business
+numbers — the business side stays unknown to the scan. The owner confirms the pain
+and the value; confirmed candidates enter this skill as initiative candidates.
 
 ## Rules
 

@@ -19,17 +19,17 @@ closed.
 | discover | `product-discovery` | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
 | specify | `brainstorm` | raw task (with the chosen initiative) → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
-| visualize | `process-map` | process + code/specs → evidence-backed map and derived offline HTML |
+| visualize (process-map mode) | `system-analysis` | process + code/specs → evidence-backed map and derived offline HTML |
 | synthesize | `research-synthesis` | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
 | ready | `readiness-check` | a brief, initiative or spec → readiness gate with named gaps (read-only) |
 | decide | `decision-log` | choices and assumptions → `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` |
 | glossary | `product-glossary` | domain terms → `docs/product/glossary.md`, one meaning per term |
-| scan | `opportunity-scan` | observable product → improvement candidates (hypotheses with evidence) |
+| scan (opportunity-scan mode) | `product-discovery` | observable product → improvement candidates (hypotheses with evidence) |
 | review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
-| portfolio | `portfolio-review` | portfolio and evidence → `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and the measurement calendar |
+| portfolio (portfolio-review mode) | `value-review` | portfolio and evidence → `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and the measurement calendar |
 | launch | `launch-plan` | spec §6 + delivery report → `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` |
 | money | `business-case` | user-supplied benefit and cost series with sources → `docs/product/business-cases/...-business-case.md` (payback, NPV, ROI, ±20%) |
-| accept | `business-signoff` | spec §4 + owner verdicts → the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` |
+| accept (business-signoff mode) | `readiness-check` | spec §4 + owner verdicts → the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` |
 | update | `stakeholder-update` | status and evidence → `docs/product/updates/YYYY-MM-DD-status.md` |
 | navigate | `kb-index` | find the way in the project's documentation corpus |
 | federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |

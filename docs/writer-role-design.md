@@ -1,12 +1,12 @@
 ---
 digest:
-  - "Three partial owners, no owner: change-impact audits one edit, qa-changelog-analyzer only tests, tech-writer only verdicts and manual — the delivery record had no home; the composable bar failed to kill it. [§The gap the role closes]"
+  - "Three partial owners, no owner: change-impact audits one edit, code-review only tests, tech-writer only verdicts and manual — the delivery record had no home; the composable bar failed to kill it. [§The gap the role closes]"
   - "Role id writer sits between dev and qa: the record is written after making and qa audits it — the writer never accepts its own work (spec-review §4). [§Decisions]"
   - "Relocations, not duplicates: tech-writer, docs-sanity, trace-audit move unchanged from analyst; analyst becomes pure; kb-index stays analysis-side. [§Decisions]"
-  - "delivery-report owns the narrative (Report class, DELIVERY-<NNN> in docs/audits/, change-impact axes); tc-from-code files rows under test-design's registry, format, and check script — no second format. [§Decisions]"
+  - "delivery-report owns the narrative (Report class, DELIVERY-<NNN> in docs/audits/, change-impact axes) and its as-built cases mode files rows under test-design's registry, format, and check script — no second format. [§Decisions]"
   - "QA gets a capability, not a skill: report-vs-specs is spec-review §4 with the standard gap classes; a separate qa-side skill rejected by the §6 dedup bar. [§Decisions]"
-  - "A/B results: delivery-report 6/6 vs base 1/6; tc-from-code discriminates on B3 (missed criterion routed, base files silently); spec-review §4 delta on C2/C3 (class + claim verification) — no skill-hurts anywhere. [§The A/B record]"
-digest-of: 0ae3e8722def237d0ba5df5873607dbbf7fec8c7
+  - "A/B results: delivery-report 6/6 vs base 1/6; its as-built cases mode discriminates on B3 (missed criterion routed, base files silently); spec-review §4 delta on C2/C3 (class + claim verification) — no skill-hurts. [§The A/B record]"
+digest-of: c29f39f7f58307ee81c2dda9aa950c705c2313bb
 ---
 # The writer role — design notes and the A/B record
 
@@ -18,7 +18,7 @@ rationale of the split and the clean-room A/B record (CODESTYLE §6).
 
 Before the split the "what did this delivery actually add" question had three partial
 owners and no owner: `change-impact` audits one edit's blast radius (assessment only,
-per-edit), `qa-changelog-analyzer` turns a diff into a regression-test scope (tests
+per-edit), `code-review` turns a diff into a regression-test scope (tests
 only), `tech-writer` audits code ↔ specs drift (verdicts, not narrative) and the user
 manual (specs in, not facts of a range). Nobody produced the factual feature-by-feature
 record of a delivery — what each feature added with evidence, the impact axes it
@@ -38,7 +38,7 @@ negative space; the record itself had no home.
   analysis-side).
 - **Two new skills, both delegating their contracts**: `delivery-report` owns the
   narrative (Report class, `DELIVERY-<NNN>` in `docs/audits/`), reuses change-impact's
-  axes and before-lists, and routes escalations; `tc-from-code` owns the as-built case
+  axes and before-lists, and routes escalations; `delivery-report` owns the as-built case
   derivation but files rows under `test-design`'s registry, format, and check script —
   no second format, no second registry.
 - **QA gets a capability, not a skill**: the report-vs-specs comparison is
@@ -63,7 +63,7 @@ discriminating asserts declared before the runs.
   elicits it. No skill-hurts: the with-run re-verified against the repo and surfaced
   honest findings on top (an "endpoint" whose route layer does not exist; in-memory
   rate-limit buckets).
-- **tc-from-code** (fixture: `parseAmount` implemented with branches the criteria do
+- **delivery-report (as-built cases mode)** (fixture: `parseAmount` implemented with branches the criteria do
   not name — comma decimals; an existing 3-row cases artifact): asserts — IDs continue
   the sequence append-only; expected values are independent literals; the unnamed
   behavior routed to `test-analysis` instead of a silent row; no second format; grader

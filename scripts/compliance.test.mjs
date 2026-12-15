@@ -291,14 +291,14 @@ test("mirrorFindings: the real mirrors hold — EARS and every report-contract m
 
 test("reportCoreFindings: a Report-class skill without the marker is named; the marker passes; non-report skills are free", () => {
   const files = (skillText, extra = []) => [
-    { rel: "skills/qa-test-reviewer/SKILL.md", text: skillText, skill: true },
-    { rel: "skills/qa-data-factory/SKILL.md", text: "no marker needed", skill: true },
-    { rel: "skills/qa-test-reviewer/references/x.md", text: REPORT_CORE_MARKER, skill: false },
+    { rel: "skills/stand-acceptance/SKILL.md", text: skillText, skill: true },
+    { rel: "skills/brainstorm/SKILL.md", text: "no marker needed", skill: true },
+    { rel: "skills/stand-acceptance/references/x.md", text: REPORT_CORE_MARKER, skill: false },
     ...extra,
   ];
   const missing = reportCoreFindings(files("# Test Review Report\n\nno core here\n"));
   assert.equal(missing.length, 1);
-  assert.match(missing[0], /skills\/qa-test-reviewer\/SKILL\.md: no report-core marker/);
+  assert.match(missing[0], /skills\/stand-acceptance\/SKILL\.md: no report-core marker/);
   assert.deepEqual(
     reportCoreFindings(files(`## Verdict\n\n${REPORT_CORE_MARKER}\n`)),
     [],
@@ -481,7 +481,7 @@ test("corpus skill names: a fabricated family-prefixed token in a SKILL.md is fl
   const findings = corpusSkillNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Delegate to `qa-nonexistent-skill` for the second pass.\n", skill: true },
     { rel: "skills/alpha/references/notes.md", text: "a reference may name `qa-nonexistent-skill` — not this gate's surface\n", skill: false },
-  ], ["qa-fail-cluster", "role-qa"]);
+  ], ["qa-test-writer", "role-qa"]);
   assert.equal(findings.length, 1);
   assert.match(findings[0], /skills\/alpha\/SKILL\.md:1/);
   assert.match(findings[0], /`qa-nonexistent-skill`/);
@@ -492,7 +492,7 @@ test("corpus skill names: real family names resolve; pytest, wip, docs are not f
   const findings = corpusSkillNameFindings([
     {
       rel: "skills/alpha/SKILL.md",
-      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-fail-cluster` " +
+      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-test-writer` " +
         `(entries: ${roleNames().map((r) => `\`role-${r}\``).join(", ")}).\n`,
       skill: true,
     },
