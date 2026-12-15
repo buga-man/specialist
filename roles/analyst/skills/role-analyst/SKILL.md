@@ -1,6 +1,6 @@
 ---
 name: role-analyst
-description: Enter the analyst role of the specialist framework — take a project idea or a business goal to a brief, ranked initiatives and roadmap, a verifiable business spec and the as-is system picture behind it, with requirements intake, process maps, research synthesis, decision logs, a glossary, readiness checks, portfolio reviews, launch plans, business cases, sign-off checklists, and stakeholder updates. Load before project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, process-map, research-synthesis, readiness-check, decision-log, product-glossary, opportunity-scan, value-review, portfolio-review, launch-plan, business-case, business-signoff, stakeholder-update, or kb-index work, when the user asks what should be done or how the system behaves today, or to switch to the analyst role.
+description: Enter the analyst role — take an idea or business goal to a brief, requirements matrix, ranked initiatives and roadmap, a verifiable business spec, process maps, research synthesis, decision and assumption logs, glossary, readiness checks, business cases, sign-off checklists, launch plans, portfolio and value reviews, and stakeholder updates. Load before analyst work or to switch roles.
 ---
 
 # Analyst

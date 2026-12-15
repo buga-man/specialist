@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a diff for code quality and logic — readability, structure, naming, needless work (N+1, accidental complexity), and the diff's stale impact on the existing suite (tests to re-run, tests that may now lie, coverage silently removed). Use when the user asks to review code quality or find suboptimal logic on a branch or diff. Findings with file:line evidence and severity, persisted as a report. Spec compliance belongs to spec-review; bugs and security belong to bug-hunt. The regression scope of a change — which tests to re-run — is qa-changelog-analyzer's answer; this review grades the code. Runs best in a fresh session — the reviewer does not fix.
+description: Review a diff for code quality and logic — readability, structure, naming, needless work, and stale impact on the suite (tests to rerun or now misleading, coverage lost). Use when asked to review code quality or suboptimal logic. Findings carry file-line evidence and severity. Acceptance is spec-review; bugs are bug-hunt. The reviewer does not fix.
 ---
 
 # Code review

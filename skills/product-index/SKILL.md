@@ -1,6 +1,6 @@
 ---
 name: product-index
-description: Initialize and query the product layer — the federated catalog over the repositories of one product folder. Load for product init (analyze the product root, propose the manifest, run bootstrap or refresh in every member by subagent waves of two, then build the catalog and the root-documents index), or when a task spans several repositories of the product and document or code search must cross repo boundaries — product search fans out over every member's kb-index and codemap and returns hits stamped with the member commit and fresh-or-stale freshness. Also for product scan, product status and product build.
+description: Initialize and query the product layer over one product folder — the federated catalog across member repositories. Use for product init (analyze the root, propose the manifest, bootstrap or refresh members, build the catalog) or when a task spans repositories and search must cross repo boundaries with commit-stamped fresh or stale hits. Also product scan, status, build.
 ---
 
 # product-index — the product layer over one product folder

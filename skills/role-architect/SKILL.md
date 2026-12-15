@@ -1,6 +1,6 @@
 ---
 name: role-architect
-description: Enter the architect role of the specialist framework — turn a business spec into system truth (implementation spec, per-repository specs, decision records), prototype the forks analysis cannot settle, and review plans and branches for design conformance. Load before system-thinking, arch-prototyping, decompositor, adr, or arch-review work, when the user asks how to build it, which repositories change, or to switch to the architect role.
+description: Enter the architect role — turn a business spec into system truth (system spec, per-repo specs, decision records), prototype unsettled forks, and review plans and branches for design conformance. Load before system-thinking, arch-prototyping, decompositor, adr, or arch-review work, when asked how to build it, or to switch to the architect role.
 ---
 
 # Architect

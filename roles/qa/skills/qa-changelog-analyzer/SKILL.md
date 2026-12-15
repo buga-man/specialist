@@ -1,6 +1,6 @@
 ---
 name: qa-changelog-analyzer
-description: Analyze the git diff and the commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation; the pre-change blast radius belongs to change-impact, and routing the follow-ups into the triage is qa-test-run-triage. The quality and the logic of the diff belong to code-review — this skill answers the regression scope, not the code.
+description: Analyze git diff and commit history to recommend which tests to add, update, or run for a change. Use when a change needs a regression-scope recommendation; pre-change blast radius belongs to change-impact, routing follow-ups to qa-analyze-test-run placement, and code quality to code-review.
 ---
 
 # Changelog analyzer
@@ -23,7 +23,7 @@ Analyze code changes (git diff, commit history, branch comparisons) to determine
 
 | Change Type | Action | Recommendation |
 |-------------|--------|-----------------|
-| **New files** | Need new tests | Add unit/integration tests; flag for the triage (qa-test-run-triage) |
+| **New files** | Need new tests | Add unit/integration tests; flag for the triage (`qa-analyze-test-run`) |
 | **Modified files** | Check existing coverage | Run existing tests; update if assertions/source diverged |
 | **Deleted files** | Remove/update related tests | Remove obsolete tests; update imports in remaining tests |
 | **Renamed/moved files** | Update imports in tests | Fix import paths; run affected tests |
@@ -83,7 +83,7 @@ before merge (e.g., "N must-run tests across [modules]; merge waits on them").]
 
 | Need | Skill | Usage |
 |------|-------|-------|
-| File the follow-ups | qa-test-run-triage | Route the suggestions into the triage |
+| File the follow-ups | `qa-analyze-test-run` | Route the suggestions into placement |
 | Coverage data for mapping | the project's coverage report | Which tests cover changed files |
 | Risk prioritization | change-impact | Combine with the impact graph for regression order |
 | Git diff patterns | — | `references/git-analysis-patterns.md` |

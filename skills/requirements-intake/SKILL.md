@@ -1,6 +1,6 @@
 ---
 name: requirements-intake
-description: Turn an external requirements document — a statement of work, tender, regulation, customer list, or exported requirements — into a traceable requirements matrix with source quotes, interpretation, priority, status, links to initiatives or specs, and open questions. Use when the user brings requirements from outside the product, asks for a compliance matrix, or asks whether an external document is covered. Not for writing a feature spec — brainstorm owns that.
+description: Turn an external requirements document (statement of work, tender, regulation, ticket export) into a traceable requirements matrix with source quotes, interpretation, priority, status, links to initiatives or specs, and open questions. Use for a compliance matrix or coverage question; not for a feature spec — brainstorm owns that.
 ---
 
 # requirements-intake — external requirements become a traceable matrix

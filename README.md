@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 79 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 76 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -158,7 +158,7 @@ traceability defect — spec-review and tech-writer check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
-.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 79-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 76-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
 icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
@@ -241,7 +241,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all seventy-nine skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all seventy-six skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -351,7 +351,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 79 skills, the package icons, the skills, and
+data-dir): the native manifest with all 76 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
@@ -377,7 +377,7 @@ one role and the session carries only that role's skills:
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
 | `specialist-writer` | the as-built record after implementation — the delivery report, cases from the implemented logic, true documentation | `delivery-report`, `tc-from-code`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa`, `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`, `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-test-reviewer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-nfr-analyst`, `qa-verify-requirements`, `qa-api-contract-curator` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa`, `qa-analyze-test-run`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-python-test-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-browser-data-collector`, `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-test-reviewer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`, `qa-changelog-analyzer`, `qa-nfr-analyst`, `qa-verify-requirements`, `qa-api-contract-curator` |
 
 Every role plugin also carries the eight shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
@@ -539,8 +539,8 @@ conventions (`docs/qa/`, explicit user asks); English throughout; the de-identif
 norm is now a compliance gate. Each skill's description carries its negative space.
 Full catalog — `docs/skills.md`; the role card — `role-qa` §The merged QA toolkit.
 
-- Run triage: `qa-analyze-test-run`, `qa-test-run-triage`, `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-bug-ticket-creator`.
+- Run triage: `qa-analyze-test-run` (analysis + placement), `qa-fail-cluster`, `qa-failure-triage`, `qa-requirement-questions`, `qa-review-tc`, `qa-bug-ticket-creator`.
 - Requirement verification: `qa-verify-requirements`. Test review: `qa-test-reviewer`.
-- Writers: `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector`.
+- Writers: `qa-python-test-writer` (pytest + Playwright E2E), `qa-nfr-test-writer`, `qa-visual-regression-writer`, `qa-manual-test-designer` (specs and UI artifacts), `qa-browser-data-collector`.
 - Utilities: `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`, `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-changelog-analyzer`, `qa-api-contract-curator`, `qa-nfr-analyst`.
 - Shared models: `sh-traceability` (traceability model), `sh-tracker` (tracker and commit discipline).

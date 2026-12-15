@@ -1,6 +1,6 @@
 ---
 name: qa-browser-data-collector
-description: Explore a live web application through the Playwright MCP — collect the page structure, form fields, validation rules, API endpoints, and user flows as the input for test-case design. Use when a live app must be explored before cases can be written; requires the Playwright MCP; formalizing the captured API traffic is qa-api-contract-curator.
+description: Explore a live web app through the Playwright MCP — collect page structure, form fields, validation rules, API endpoints, and user flows as input for test-case design. Use when a live app must be explored before cases can be written; requires the Playwright MCP. Formalizing captured API traffic is qa-api-contract-curator.
 ---
 
 # Browser data collector
@@ -9,7 +9,7 @@ description: Explore a live web application through the Playwright MCP — colle
 
 Use Playwright MCP to autonomously explore live web applications and collect structured data for test generation.
 
-Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the pack's case designers (qa-testcase-from-ui, qa-manual-test-designer) and code writers (qa-playwright-py-writer).
+Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the case designer (`qa-manual-test-designer`, spec and UI-artifact modes) and the code writer (`qa-python-test-writer`).
 
 ## Data Collection Workflow
 
@@ -75,7 +75,7 @@ forms without submitting real data, record network requests, map flows,
 screenshots, the structured UI spec. Requires confirmation: URLs not explicitly
 provided; authenticated areas (credentials from the user). Will not do: modify
 any application data (read-only exploration), execute tests or assertions,
-generate test code (`qa-playwright-py-writer`). Formalizing the captured API
+generate test code (`qa-python-test-writer`). Formalizing the captured API
 traffic into a contract is `qa-api-contract-curator`.
 
 ## Quality Checklist

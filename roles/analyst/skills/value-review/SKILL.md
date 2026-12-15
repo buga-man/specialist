@@ -1,6 +1,6 @@
 ---
 name: value-review
-description: Close the value loop after release — compare an approved business spec's success metrics with the actual metric data the user brings, deliver an achieved / not achieved / unmeasurable verdict per metric, and name what the next product discovery must change. Use when the user asks whether the feature delivered its value, to review metrics after release, or to write a value review report. Never invents numbers — missing data or a missing contract field makes the metric unmeasurable.
+description: Close the value loop after release — compare an approved spec's success metrics with actual numbers the user brings, give an achieved / not achieved / unmeasurable verdict per metric, and name what product discovery must change. Use when asked whether a feature delivered its value or to write a value review. Never invents numbers; missing data means unmeasurable.
 ---
 
 # value-review — did the feature deliver its value?

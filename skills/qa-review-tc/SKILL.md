@@ -1,6 +1,6 @@
 ---
 name: qa-review-tc
-description: The test-case review in two phases — the author's read-only self-check, then an independent review from a fresh context (a new session or a subagent). Finds coverage misses against the parent AC, scenario-quality gaps, traceability desyncs, and contradictions with adjacent specs. Use when the user asks to check or review a test case ("check this TC", "review this TC"); specs belong to spec-review, product code to code-review, test code to qa-test-reviewer.
+description: The test-case review in two phases — the author's read-only self-check, then an independent fresh-context review. Finds coverage misses against the parent criterion, scenario-quality gaps, traceability desyncs, and contradictions with adjacent specs. Use when asked to check or review a test case. Specs are spec-review, product code code-review, test code qa-test-reviewer.
 ---
 
 # Test-case review

@@ -1,6 +1,6 @@
 ---
 name: portfolio-review
-description: Run a periodic product portfolio review — build the measurement calendar from spec success metrics, mark value reviews as reviewed, scheduled, due, overdue, or missing a date, surface stale initiatives, open decisions and assumptions, and prepare the agenda for the next product-discovery pass. Use when the user asks what needs attention in the portfolio, what to measure now, which value reviews are overdue, or on a regular portfolio review cadence. Never invents metric values or progress.
+description: Run a product portfolio review — build the measurement calendar from spec success metrics, mark value reviews as reviewed, scheduled, due, overdue, or missing a date, surface stale initiatives, open decisions and assumptions, and prepare the next discovery agenda. Use when asked what needs attention, what to measure now, or which value reviews are overdue. Never invents values.
 ---
 
 # portfolio-review — what needs attention across the portfolio

@@ -1,6 +1,6 @@
 ---
 name: qa-diagram-generator
-description: Generate Mermaid diagrams of 14 types — standalone or as an embedded service for the other skills, which reference this skill's pattern files and render inline. Use when a diagram is wanted.
+description: Generate Mermaid diagrams of 14 types — standalone or embedded by other skills, which reference this skill's pattern files. Use when a diagram is wanted.
 ---
 
 # Diagram generator (Mermaid)

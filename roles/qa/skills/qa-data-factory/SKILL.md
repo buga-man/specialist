@@ -1,6 +1,6 @@
 ---
 name: qa-data-factory
-description: Generate realistic test data — fixtures, factory patterns, and faker-based seeds for consistent and reproducible test environments. Use when test data must be produced or refreshed; the per-test fixture patterns inside generated test code belong to the writer skills (qa-pytest-writer, qa-playwright-py-writer).
+description: Generate realistic test data — fixtures, factory patterns, and faker-based seeds for consistent, reproducible test environments. Use when test data must be produced or refreshed; per-test fixture patterns inside generated code belong to qa-python-test-writer.
 ---
 
 # Test data factory
@@ -74,9 +74,8 @@ Can do: generate fixtures, factories, seed scripts, cleanup utilities (TS and
 Python stacks, faker-based). Requires confirmation: new dependencies; touching
 production schemas or migrations; restricted data formats. Will not do: execute
 seed scripts or modify databases directly, generate production data or real PII.
-The per-test fixture patterns inside generated test code belong to the writer
-skills (`qa-pytest-writer`, `qa-playwright-py-writer`) — this skill owns the
-data strategy and the seeded factories.
+The per-test fixture patterns inside generated test code belong to
+`qa-python-test-writer` — this skill owns the data strategy and the seeded factories.
 
 ## References
 

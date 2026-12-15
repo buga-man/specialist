@@ -1,6 +1,6 @@
 ---
 name: qa-api-contract-curator
-description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate schema completeness, detect breaking changes, and produce versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec-authoring process, and verifying a requirements package is qa-verify-requirements.
+description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate completeness, detect breaking changes, and define versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec process, and requirements verification is qa-verify-requirements.
 ---
 
 # API contract curator
@@ -75,7 +75,7 @@ See `references/breaking-changes.md` for catalog and mitigation strategies.
 ## Feeds into
 
 - **qa-nfr-test-writer** — security scenarios against the contract
-- **qa-pytest-writer** — the API/integration test layer from the contract
+- **qa-python-test-writer** — the API/integration test layer from the contract
 
 ## Scope
 

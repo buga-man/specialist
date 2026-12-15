@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: Turn a business goal, metric, constraint, or open question into ranked product initiatives with a self-contained one-pager each, and maintain the product portfolio roadmap. Use when the user asks what the product should do next, whether an idea is worth doing, where to grow, which initiatives matter, or what we consciously do not do — before brainstorm turns a chosen initiative into a business spec. Not for writing feature specs or acceptance criteria.
+description: Turn a business goal, metric, constraint, or open question into up to seven ranked product initiatives with one-pagers, and maintain docs/product/roadmap.md. Use when the user asks what the product should do next, whether an idea is worth doing, where to grow, or what we consciously do not do. Not for feature specs or acceptance criteria.
 ---
 
 # product-discovery — from a business goal to ranked initiatives

@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Record an architecture decision that must outlive the feature as an ADR in docs/decisions/ — offered only when the change is hard to reverse, surprising without context, and a real trade-off. Use when a spec decision should survive the feature, when implementation escalates a design ruling mid-build, or when the user asks to record, promote, or supersede a decision.
+description: Record an architecture decision as an ADR in docs/decisions/ — only when it is hard to reverse, surprising without context, and a real trade-off. Use when a spec decision should outlive the feature, implementation escalates a design ruling, or the user asks to record, promote, or supersede a decision.
 ---
 
 # ADR — decisions that outlive the feature

@@ -1,6 +1,6 @@
 ---
 name: launch-plan
-description: Plan the launch and measurement of a delivered initiative or feature — audience and communication, support and sales enablement, rollout and access, who measures which spec metric and when, the value-review date, and risks with rollback — as a launch plan that bridges delivery to value-review. Use when the user asks how to roll out a feature, prepare go-live communications, or schedule the post-release value review. No invented dates or owners.
+description: Plan the launch and measurement of a delivered initiative — audience and communication, support and sales enablement, rollout and access, who measures which spec metric and when, the value-review date, and risks with rollback. Use when asked how to roll out a feature, prepare go-live communications, or schedule the value review. No invented dates or owners.
 ---
 
 # launch-plan — from delivery to a measured release

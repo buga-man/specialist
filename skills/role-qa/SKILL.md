@@ -1,6 +1,6 @@
 ---
 name: role-qa
-description: Enter the QA/reviewer role of the specialist framework — accept implementations against their specs with evidence-backed verdicts, probe specs for holes, and hunt bugs and security holes adversarially. Load before spec-review, stand-acceptance, code-review, bug-hunt, test-analysis, test-design, or defect-triage work, or to switch to the QA role. The merged QA toolkit (run triage, requirement verification, test writers and reviewers, shared tracker and traceability models) extends the cycle — see The merged QA toolkit below.
+description: Enter the QA/reviewer role — accept implementations against specs with evidence-backed verdicts, probe specs for holes, design tests, and hunt bugs and security holes adversarially. Load before test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, or any qa-* toolkit work, or to switch to the QA role.
 ---
 
 # QA
@@ -34,8 +34,8 @@ skill is reached when its specific job is the task. Each skill's description car
 its negative space (what belongs to the neighboring skill).
 
 **Run triage** — a test run to placed, owned findings: `qa-analyze-test-run` (run →
-metrics, root clusters, evidence grades), `qa-test-run-triage` (the placement
-orchestrator), `qa-fail-cluster` (one cluster = one root = one decision),
+metrics, root clusters, evidence grades, and placement), `qa-fail-cluster` (one
+cluster = one root = one decision),
 `qa-failure-triage` (one failure vs requirements — the owner-question gate),
 `qa-requirement-questions` (the question lifecycle — file, answer protocol,
 close, unblock), `qa-bug-ticket-creator` (the defect matures into a ticket).
@@ -50,10 +50,11 @@ requirements package before test design; findings become questions, not edits).
 self-check, then the fresh-context reviewer), `qa-test-reviewer`
 (code review for test code, ending in the merge verdict).
 
-**Writers** — `qa-pytest-writer`, `qa-playwright-py-writer`, `qa-nfr-test-writer`
-(security + accessibility from the NFR criteria), `qa-visual-regression-writer`,
-`qa-manual-test-designer`, `qa-testcase-from-ui`, `qa-browser-data-collector` — from
-cases to code, and from live apps or UI artifacts to cases.
+**Writers** — `qa-python-test-writer` (pytest unit/integration and Playwright E2E),
+`qa-nfr-test-writer` (security + accessibility from the NFR criteria),
+`qa-visual-regression-writer`, `qa-manual-test-designer` (manual cases, charters,
+UI-artifact cases), `qa-browser-data-collector` — from cases to code, and from live
+apps or UI artifacts to cases.
 
 **Utilities** — `qa-data-factory`, `qa-diagram-generator`, `qa-flaky-detector`,
 `qa-test-healer`, `qa-plan-creator`, `qa-environment-checker`, `qa-bug-ticket-creator`,

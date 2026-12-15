@@ -1,6 +1,6 @@
 ---
 name: implementation-plan
-description: Turn a repository specification into an ordered, agent-executable implementation plan — exact files, single-action steps, runnable verification, commit points. Use when the business, system, and repository specs exist and the user asks to plan the implementation, break the repo spec into tasks, or prepare a work plan for an agent. The plan makes no new decisions — it arranges the work the specs already decided, and every task is executable by a fresh agent holding only that task and the repo spec.
+description: Turn a repository spec into an ordered, agent-executable implementation plan — exact files, single-action steps, runnable verification, commit points. Use when specs exist and the user asks to plan implementation, break a repo spec into tasks, or prepare a work plan. Makes no new decisions; each task must be executable by a fresh agent holding only it and the repo spec.
 ---
 
 # Implementation plan

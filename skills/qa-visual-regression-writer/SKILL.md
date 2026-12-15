@@ -1,6 +1,6 @@
 ---
 name: qa-visual-regression-writer
-description: Generate visual regression tests — Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout-drift detection, and baseline management. Use when screenshot/layout-drift coverage is wanted; the browser E2E layer itself belongs to qa-playwright-py-writer.
+description: Generate visual regression tests — Playwright screenshots, Percy, and BackstopJS for screenshot comparison, layout-drift detection, and baseline management. Use when screenshot or layout-drift coverage is wanted; the browser E2E layer belongs to qa-python-test-writer.
 ---
 
 # Visual regression test writer
@@ -19,7 +19,7 @@ Write visual regression tests to detect unintended UI changes. Transform test ca
 
 ## Workflow
 
-1. **Read test cases** — From qa-testcase-from-ui, qa-manual-test-designer, or manual specs
+1. **Read test cases** — From `qa-manual-test-designer` (spec or UI-artifact cases) or manual specs
 2. **Define visual checkpoints** — Identify pages/elements to capture
 3. **Set baselines** — Initial capture; store reference images
 4. **Generate visual tests** — Produce test scripts with assertions
@@ -120,7 +120,7 @@ BackstopJS), masking, viewports, thresholds, baselines. Requires confirmation:
 new Percy/BackstopJS dependencies; the Percy project token; overriding existing
 baselines. Will not do: execute tests (user runs them), modify production UI
 code, set up Percy/BrowserStack accounts. The E2E layer itself is
-`qa-playwright-py-writer`.
+`qa-python-test-writer`.
 
 ## References
 

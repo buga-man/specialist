@@ -1,6 +1,6 @@
 ---
 name: qa-nfr-analyst
-description: NFR analysis per ISO/IEC 25010 with measurable criteria — performance, security, usability, reliability, maintainability, portability. Use when non-functional quality characteristics need testable criteria; requirements authoring belongs to the analyst role, executable security and accessibility tests belong to qa-nfr-test-writer.
+description: NFR analysis per ISO/IEC 25010 with measurable criteria for performance, security, usability, reliability, maintainability, and portability, plus WCAG and OWASP baselines. Use when non-functional characteristics need testable criteria; requirement authoring belongs to the analyst role, executable tests to qa-nfr-test-writer.
 ---
 
 # NFR analyst

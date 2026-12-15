@@ -1,6 +1,6 @@
 ---
 name: system-analysis
-description: Verify a drafted business specification against how the system behaves today — the as-is picture (actors, business flows, data the business owns, integrations, constraints) written back into the spec's System context. Use when the spec bets on the present system (several subsystems, data migration, integration-heavy, NFR-sensitive) or the user asks to analyze the system behind a spec, for system analysis, or to harden the as-is picture. As-is only — repositories, contracts, and change placement belong to system-thinking.
+description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, owned data, integrations, constraints) written back into its System context. Use when the spec bets on the present system or asks to analyze the system behind it. As-is only — repos and change placement belong to system-thinking.
 ---
 
 # System analysis

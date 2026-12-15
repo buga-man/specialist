@@ -1,6 +1,6 @@
 ---
 name: process-map
-description: Reconstruct a business process as it really runs from code and specs into a canonical Markdown map with a passport, plain-language scenario, actor-lane Mermaid flowchart, sequence diagram, evidence table for every step, explicit as-is vs to-be divergences, and a derived self-contained offline HTML view with inline SVG. Use when the user asks to visualize a business process, how the process actually runs, a process diagram from code or specs, or a process map with evidence. Reconstructs from observable sources only — never draws from a free-form description.
+description: Reconstruct how a business process really runs from code and specs into a canonical Markdown map (passport, plain-language scenario, Mermaid actor-lane flowchart, sequence diagram, evidence per step, as-is vs to-be divergences) plus an offline HTML view. Use for process visualization from code or specs; observable sources only.
 ---
 
 # process-map — a business process reconstructed with evidence

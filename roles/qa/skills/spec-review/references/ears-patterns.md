@@ -1,12 +1,8 @@
 # EARS patterns — spec-review mirror
 
-
-
-Mirror of brainstorm's `references/ears-patterns.md` (the analyst role ships the original) — kept
-
-beside the reviewer so the quality bar travels with the qa role even when the analyst
-
-plugin is not installed. Recopy: this note, a `---` line, then the original verbatim.
+Generated mirror of brainstorm's `references/ears-patterns.md` — kept beside this skill
+so the text travels with it even when brainstorm is not installed. Edit the owner,
+never this file: run `node scripts/compliance.mjs --fix` to regenerate.
 
 ---
 

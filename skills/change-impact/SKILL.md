@@ -1,6 +1,6 @@
 ---
 name: change-impact
-description: Use when a nontrivial edit needs its blast radius assessed before it starts (what the change will touch) or, after it, the actual diff checked against the promised scope; full system specification is system-thinking, code quality is code-review.
+description: Assess a nontrivial edit before it starts (the blast radius — what it will touch across code, data, interfaces, tests, docs, release) or check the actual diff against promised scope after. Use before planning or to catch scope drift; full system specification is system-thinking, code quality is code-review.
 ---
 
 # Change impact

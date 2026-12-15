@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: The specialist framework's entry point — classify the task by role (analyst / architect / developer / writer / QA) before any work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, a new session, a role subagent, or stay and record). Use when a task starts and the role is unclear, when the task seems to belong to another role, or when the user asks to switch roles.
+description: The specialist framework entry point — classify a task by role (analyst, architect, developer, writer, QA) before work starts, route to the role's entry skill, and switch roles only with the user's explicit consent (switch here, new session, role subagent, or stay and record). Use when the role is unclear or the user asks to switch roles.
 ---
 
 # Dispatch — which role takes this task

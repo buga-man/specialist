@@ -213,10 +213,10 @@ enforce, and what they deliberately leave to the skill's origin.
 
 - **Two legal skill formats**: the native prose format (a flowing argument — purpose →
   method → boundaries; `skills/defect-triage`) and the pack workflow format (the
-  Purpose / Workflow / Scope / References sections; `skills/qa-pytest-writer`). The
+  Purpose / Workflow / Scope / References sections; `skills/qa-test-reviewer`). The
   canon is what both share — the boundary sentences in the description, the 220-line /
   13 KB cap (§10), the English-only surface — not a forced section shape:
-  `skills/qa-flaky-detector` (pack) and `skills/root-cause` (native) pass the same gates.
+  `skills/qa-diagram-generator` (pack) and `skills/root-cause` (native) pass the same gates.
 - **The product-layer artifacts**: `.product/` at a product root — `product.json`
   (the person-owned declaration), `members.json` (the derived catalog: commit stamps,
   exclude fingerprints), `index/` (the derived root-documents index). All three are
@@ -237,6 +237,7 @@ enforce, and what they deliberately leave to the skill's origin.
   five-slot skeleton (identity → summary → body → status → memory), and every
   Report-class artifact carries the same core — `Summary / Findings / Verdict / Next
   actions` (the report contract v2, `skills/code-review/references/report-contract.md`;
-  the pin is the compliance gate `reportCoreFindings`, the file reporters also mirror
-  the contract). The skeleton unifies sections, not verdict vocabulary: the scales
+  the pin is the compliance gate `reportCoreFindings`, the file reporters carry mirrors
+  generated from the owner by `compliance --fix`). The skeleton unifies sections, not
+  verdict vocabulary: the scales
   registry (`role-qa`) stays the owner of the words, and a `## Verdict` names its scale.

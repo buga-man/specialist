@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import {
   buildCatalog,
   mirrorFindings,
+  mirrorText,
   REAL_MIRRORS,
   dirtyWatchedFiles,
   documentedTablesFindings,
@@ -260,14 +261,22 @@ test("the vague-word contract holds in the real repo pair", () => {
   );
 });
 
-test("mirrorFindings: a consistent mirror passes; missing and drifted mirrors are named", () => {
+test("mirrorText: the generated header names the owner and the owner's text follows verbatim", () => {
+  const entry = { mirrorRel: "m/mirror.md", sourceRel: "s/source.md", label: "test" };
+  const generated = mirrorText(entry, "line A\r\nline B\n");
+  assert.match(generated, /^# test — m mirror\n/);
+  assert.match(generated, /Generated mirror of s's `references\/source\.md`/);
+  assert.ok(generated.endsWith("---\n\nline A\nline B\n"));
+});
+
+test("mirrorFindings: a generated mirror passes; missing and drifted mirrors are named", () => {
   const mirrors = [{ mirrorRel: "m/mirror.md", sourceRel: "s/source.md", label: "test" }];
-  const original = "line A\nline B";
-  const consistent = `note\n\n---\n\n${original}\n`;
+  const original = "line A\nline B\n";
+  const consistent = mirrorText(mirrors[0], original);
   assert.deepEqual(mirrorFindings(mirrors, (rel) => (rel === "m/mirror.md" ? consistent : original)), []);
-  const drifted = mirrorFindings(mirrors, (rel) => (rel === "m/mirror.md" ? "note\n\n---\n\nline A only\n" : original));
+  const drifted = mirrorFindings(mirrors, (rel) => (rel === "m/mirror.md" ? consistent.replace("line B", "line C") : original));
   assert.equal(drifted.length, 1);
-  assert.match(drifted[0], /no longer contains s\/source\.md/);
+  assert.match(drifted[0], /is stale.*node scripts\/compliance\.mjs --fix/);
   const missing = mirrorFindings(mirrors, () => {
     throw new Error("no file");
   });

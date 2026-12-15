@@ -1,6 +1,6 @@
 ---
 name: scouts
-description: The framework's subagent protocol — parallel read-only recon and verification by scout subagents under an explicit user grant. Use when a skill's stage offers fan-out (its section says "dispatch the scouts skill"), when work splits into independent read-only missions, or when the user asks to parallelize research. One question asks permission and the count; no answer or no host support means the same missions run sequentially. Scouts read — never edit.
+description: The framework's subagent protocol — parallel read-only recon and verification by scout subagents under an explicit user grant. Use when a stage offers fan-out, work splits into independent read-only missions, or the user asks to parallelize research. One question asks permission and the count; no answer or host support runs the missions sequentially. Scouts read, never edit.
 ---
 
 # Scouts — subagents under an explicit grant

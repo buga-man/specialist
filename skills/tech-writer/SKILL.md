@@ -1,6 +1,6 @@
 ---
 name: tech-writer
-description: Keep documentation in sync with code and build the end-user manual. Two modes, usually run together after a merge or before a release. Spec audit — use when the user asks to check spec consistency, sync specs with code, or find undocumented changes — compares specs against the code since the last audit and proposes amendments; the user approves, nothing is applied silently. User manual — use when the user asks to build or update a user guide — turns approved business specs into a standalone HTML + PDF with screenshots taken from the live stand. Documentation-side counterpart of spec-review — it reports and proposes; it does not fix code and does not review acceptance. A corpus-wide sweep for contradictions and noise is docs-sanity — tech-writer keeps one feature's chain truthful and builds the manual.
+description: Keep documentation true to code and build the end-user manual. Two modes — spec audit compares specs against code since the last audit and proposes amendments for user approval; user manual turns approved specs into standalone HTML and PDF with live-stand screenshots. Use for spec sync, undocumented changes, or a user guide. Corpus sweeps are docs-sanity.
 ---
 
 # Tech writer

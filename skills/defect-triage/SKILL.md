@@ -1,6 +1,6 @@
 ---
 name: defect-triage
-description: Triage incoming defects and findings — verify against the code at a named revision (an "already fixed" claim needs the fixing commit proven an ancestor), check the report's completeness against a checklist, dedupe by trigger scenario across prior reports, and assign severity × plausibility, the root-cause class, and a SHA-scoped confidence (confirmed / likely / unverified / refuted). Produces a triage report with routing (plan task / root-cause / spec amendment / wontfix — the user decides wontfix), aging and recurring classes, plus an opt-in draft reply for external reporters. Use when the user asks to triage bugs, process a findings backlog, assess an incoming bug report, or decide what a defect queue is worth.
+description: Triage incoming defects and findings — verify each against code at a named revision, check report completeness, dedupe by trigger scenario, and assign severity, plausibility, root-cause class, and SHA-scoped confidence (confirmed, likely, unverified, refuted). Produces a routed report with aging, recurring classes, and an opt-in draft reply. Use for bug backlogs or incoming reports.
 ---
 
 # Defect triage

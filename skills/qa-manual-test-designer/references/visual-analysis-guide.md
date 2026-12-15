@@ -1,6 +1,6 @@
 # Visual Analysis Guide for UI Screenshots
 
-Guide for analyzing UI screenshots to identify elements, infer semantics, and derive test scenarios. Use when processing images for qa-testcase-from-ui.
+Guide for analyzing UI screenshots to identify elements, infer semantics, and derive test scenarios. Use when processing images for qa-manual-test-designer's UI-artifact mode.
 
 ---
 
