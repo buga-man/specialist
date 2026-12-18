@@ -34,7 +34,7 @@ We will <the choice, one paragraph>.
 
 ## Links
 - Initiative: YYYY-MM-DD-<initiative>.md
-- Spec: docs/specs/YYYY-MM-DD-<topic>.md
+- Spec: docs/chains/YYYY-MM-DD-<topic>/spec.md
 ```
 
 ## Rules

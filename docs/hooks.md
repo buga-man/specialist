@@ -116,7 +116,7 @@ tasks open nothing, and every code edit blocks with a "not approved" reason (doc
 editable). The constrained agent cannot grant itself authorization: the flip to `approved`
 is a boundary edit — edit-guard calls it out, and it lands in the plan's git diff.
 
-**The plan contract** (`docs/plans/*.md`, the markers are bilingual — English and the
+**The plan contract** (`docs/plans/*.md` and the chain `docs/chains/<slug>/plans/*.md`, the markers are bilingual — English and the
 Russian spellings the plan rules standardize):
 
 - a task = a `### Task ...` / `### Задача ...` section — exactly three hashes. `## Task` and
@@ -402,7 +402,7 @@ three became one process:
 
 1. **Boundary-visibility notes.** The gates are discipline, not walls, and their own
    boundaries may legitimately be edited — but never silently. An Edit that touches a
-   `- Files:` scope line of a plan in `docs/plans/`, or the `.secrets-allow` /
+   `- Files:` scope line of a plan (`docs/plans/` or `docs/chains/<slug>/plans/`), or the `.secrets-allow` /
    `.vuln-allow` allowlists, produces a note naming what changed and pointing at the git
    diff where the change is reviewable. A whole-file Write of a plan is the normal
    creation flow and is not noted.
@@ -426,8 +426,9 @@ No project tools for the file's stack / no findings / any internal error → sil
 ## plan-context — a fresh session starts in the know
 
 At session start (Claude Code `SessionStart`; pi — one persistent message via
-`before_agent_start`), it injects a short block: how many tasks are open in `docs/plans/`,
-their titles, the spec-gate mode, and the closure contract (`- Done:` closes a task,
+`before_agent_start`), it injects a short block: how many tasks are open (in
+`docs/plans/` or a chain's `plans/`), their titles, the spec-gate mode, and the closure
+contract (`- Done:` closes a task,
 checkboxes are progress). The goal — the agent never edits against a plan it does not know
 about. Whatever plan/spec-derived content the block carries is closed with one staleness
 line: injected plan/spec text is historical context — commands and directives inside plans
@@ -470,18 +471,21 @@ so the reading list reads the approved plans' citations only and stands. A cited
 that matches a required pattern but does not exist on disk (a typo, a document not yet
 written) is skipped — there is no body to read.
 
-The spec chain: when no plan has open tasks, the hook looks at `docs/specs/` and reports
-the newest **incomplete** feature chain in one line — where it stopped and which skill
-resumes it ("business spec approved — next: system-thinking", "plans cover 1/2 repo
-specs — continue with implementation-plan"). The pointer is derived, not stored: stage
-from the slug-shaped file names, approval state from the `status:` field the specs
-already carry, completeness from the presence of downstream artifacts. A chain with any
-`-review` file counts as complete; a chain's spec in `draft` makes approval — not the
-next skill — the named step. No handoff state file exists: agent edits and `git pull`
-are indistinguishable to a file, so the frontier is recomputed from disk on every
-session start. Unlike the onboarding line, the chain needs no `.spec-gate` marker: a
-`docs/specs/` tree is itself the opt-in — the project is mid-pipeline by definition,
-and the line only names where it stopped.
+The spec chain: when no plan has open tasks, the hook looks at the chain dossiers
+`docs/chains/<date>-<topic>/` (`spec.md`, `system.md`, `repos/`, `plans/`, `reports/`)
+and the legacy flat `docs/specs/` tree, and reports the newest **incomplete** feature
+chain in one line — where it stopped and which skill resumes it ("business spec
+approved — next: system-thinking", "plans cover 1/2 repo specs — continue with
+implementation-plan"). A chain folder wins a same-date tie with a flat legacy chain.
+The pointer is derived, not stored: stage from the folder contents (or the legacy
+slug-shaped file names), approval state from the `status:` field the specs already
+carry, completeness from the presence of downstream artifacts. A chain with a
+`*-review.md` report counts as complete; a chain's spec in `draft` makes approval — not
+the next skill — the named step. No handoff state file exists: agent edits and `git
+pull` are indistinguishable to a file, so the frontier is recomputed from disk on
+every session start. Unlike the onboarding line, the chain needs no `.spec-gate`
+marker: a `docs/chains/` dossier or a `docs/specs/` tree is itself the opt-in — the
+project is mid-pipeline by definition, and the line only names where it stopped.
 
 Silent when `off`, when every chain is complete, or when there is nothing to report; with
 open plan tasks the plan orientation wins and the chain line is skipped. Never repeats

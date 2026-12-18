@@ -143,7 +143,7 @@ agent never marks work accepted on the owner's behalf.
 
 ### What it needs
 
-- The business spec (`docs/specs/YYYY-MM-DD-<topic>.md`): its §4 Acceptance
+- The business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`): its §4 Acceptance
   criteria section holds numbered criteria, mapped to `AC-1`..`AC-n` in order.
 - The implemented feature or initiative, the process map
   (`docs/product/processes/YYYY-MM-DD-<process>.md`) or launch plan when they

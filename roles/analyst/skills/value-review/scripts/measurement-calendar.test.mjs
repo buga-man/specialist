@@ -95,6 +95,27 @@ test("measurement-calendar: builds all statuses, writes the calendar, and is det
   }
 });
 
+test("measurement-calendar: chain layout — docs/chains/<slug>/spec.md feeds the same rows", () => {
+  const root = mkdtempSync(join(tmpdir(), "measurement-calendar-chain-"));
+  try {
+    mkdirSync(join(root, "docs", "chains", "2026-12-14-checkout"), { recursive: true });
+    mkdirSync(join(root, "docs", "product"), { recursive: true });
+    writeFileSync(join(root, "docs", "chains", "2026-12-14-checkout", "spec.md"), SPEC);
+    writeFileSync(
+      join(root, "docs", "product", "2026-12-14-checkout-value.md"),
+      VALUE_REVIEW.replace("docs/specs/2026-12-14-checkout.md", "docs/chains/2026-12-14-checkout/spec.md"),
+    );
+    const cal = buildCalendar(root, { today: "2026-12-14" });
+    const status = Object.fromEntries(cal.rows.map((r) => [r.metric, r.status]));
+    assert.equal(status["Checkout conversion"], "reviewed");
+    assert.equal(status["Order confirmation time"], "due");
+    assert.ok(cal.rows.every((r) => r.spec === "docs/chains/2026-12-14-checkout/spec.md"));
+    assert.ok(!cal.skipped.some((s) => /specs directory not found/.test(s.reason)));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("measurement-calendar: JSON mode and invalid --today", () => {
   const f = fixture();
   try {

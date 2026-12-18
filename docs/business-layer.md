@@ -285,7 +285,7 @@ spec that the artifact cannot answer yet?
 
 **Inputs:** one artifact file — `docs/product/brief.md`, an initiative
 (`docs/product/YYYY-MM-DD-<initiative>.md`), or a business spec
-(`docs/specs/YYYY-MM-DD-<topic>.md`); optional `--kind brief|initiative|spec` when
+(`docs/chains/YYYY-MM-DD-<topic>/spec.md`); optional `--kind brief|initiative|spec` when
 auto-detection is ambiguous. The skill is **read-only**: it reports findings, edits
 nothing, and never invents a missing value.
 
@@ -333,7 +333,7 @@ adds two ways to raise the bar before a spec is saved.
 ### Ambiguity lint (`scripts/check-ambiguity.mjs`)
 
 ```bash
-node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/specs/YYYY-MM-DD-<topic>.md"
+node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/chains/YYYY-MM-DD-<topic>/spec.md"
 ```
 
 The script scans the Acceptance criteria section (or the whole document, ignoring
@@ -370,9 +370,10 @@ roadmap need, which decisions and assumptions passed their review date, and what
 should the next `product-discovery` pass consider?
 
 **Inputs:** the product root; `docs/product/` (brief, initiatives, roadmap, value
-reviews, decisions, assumptions register, opportunity scans); `docs/specs/` for
-§6 success metrics. For a multi-repository product pass `--specs <dir>` once per
-member repository's `docs/specs` directory. The review date comes from
+reviews, decisions, assumptions register, opportunity scans); the spec chains
+`docs/chains/*/spec.md` (legacy `docs/specs/`) for §6 success metrics. For a
+multi-repository product pass `--specs <dir>` once per member repository — its
+`docs/chains/` or legacy `docs/specs/`. The review date comes from
 `--today YYYY-MM-DD` (defaults to today).
 
 ### The measurement calendar (generated)
@@ -429,7 +430,7 @@ trained to support it, when access opens, who measures which spec metric and whe
 and what happens if the rollout goes wrong?
 
 **Inputs:** the selected initiative (`docs/product/YYYY-MM-DD-<initiative>.md`) and
-the business spec (`docs/specs/YYYY-MM-DD-<topic>.md`); the delivery report or
+the business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`); the delivery report or
 as-built record under `docs/audits/` when it exists (read as data); a process map
 when one exists; user answers on dates, audiences, and owners.
 
@@ -589,7 +590,7 @@ decision is needed — with a source on every claim and no invented progress?
 
 **Inputs:** the product root; `docs/product/roadmap.md`, initiatives, value
 reviews, `docs/product/decisions/`, `docs/product/assumptions.md`,
-`docs/product/processes/`; `docs/specs/` and delivery reports or audits under
+`docs/product/processes/`; `docs/chains/*/spec.md` (legacy `docs/specs/`) and delivery reports or audits under
 `docs/audits/` when present; the reporting period and the audience.
 
 **Artifact:** `docs/product/updates/YYYY-MM-DD-status.md`:

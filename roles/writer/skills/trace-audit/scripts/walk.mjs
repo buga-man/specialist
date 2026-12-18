@@ -4,7 +4,8 @@
  * between the pipeline's artifacts that need no judgment to see:
  *
  *   - traceability: every `parent` resolves to an artifact whose `children`
- *     lists it back; every `children` entry resolves; the frontmatter `id`
+ *     lists it back; every `children` entry and every `related` entry resolves;
+ *     the frontmatter `id`
  *     appears in the file's slug; `status: draft` with children or with a plan
  *     carrying closed tasks has outgrown its status;
  *   - orphan criteria: a must criterion without a `Verify:` — the same bar
@@ -28,8 +29,8 @@
  * Silence is a finding's absence, never evidence of health: an empty or
  * missing directory is reported as "nothing to check", not as "passed".
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 
 /** Writes to stdout as UTF-8, whatever the console encoding is. */
 function out(text) {
@@ -105,18 +106,19 @@ export function specSectionNumbers(text) {
 
 /** The keys that take list values — an inline `[a, b]` flow or an indented
  *  YAML block of `- ` items. Every other recognized key is scalar-only. */
-const LIST_KEYS = new Set(["children", "depends-on"]);
+const LIST_KEYS = new Set(["children", "depends-on", "related"]);
 
 /** Minimal frontmatter: the traceability fields, inline flow lists
- *  (`children: [a, b]`, `depends-on: []`) and YAML block lists (indented
+ *  (`children: [a, b]`, `depends-on: []`, `related: []`) and YAML block lists (indented
  *  `- ` items) under the list keys, scalar `key: value` for everything else
  *  (`depends-on: <id>#<section>` — the canonical decompositor scalar form —
  *  stays a string). Block-list items attribute to the key they actually
  *  follow: every recognized key line resets the active key, so an empty
  *  `children: []` stub never swallows the items of a later `depends-on:`.
  *  An empty list value sets `[]` (the consumers here read only
- *  `id`/`parent`/`children`/`status` and treat `[]` and absent alike;
- *  `depends-on` itself is carried verbatim for downstream readers); an
+ *  `id`/`parent`/`children`/`related`/`status` and treat `[]` and absent alike;
+ *  `depends-on` and `related` themselves are carried verbatim for downstream
+ *  readers); an
  *  empty non-list key stays absent. A flow `[a, b]` completes its key —
  *  indented items after it belong to no list. */
 export function parseFrontmatter(text) {
@@ -144,7 +146,7 @@ export function parseFrontmatter(text) {
     listKey = LIST_KEYS.has(key) && value === "" ? key : null;
     if (listKey !== null) lists[listKey] = [];
     if (value !== "" && !LIST_KEYS.has(key)) out[key] = value;
-    if (value !== "" && key === "depends-on") out[key] = value; // the scalar form
+    if (value !== "" && (key === "depends-on" || key === "related")) out[key] = value; // the scalar form
   }
   Object.assign(out, lists);
   return out;
@@ -207,6 +209,15 @@ export function mustsWithoutVerify(text) {
 
 const base = (name) => name.split(/[\\/]/).pop().replace(/\.md$/, "");
 
+/** The slug context of an artifact for the id-in-slug check. Legacy flat files use
+ *  their basename; chain-folder artifacts carry an explicit slug (the chain slug,
+ *  plus the kind/repo suffix the id convention shares with the legacy layout). */
+const slugOf = (f) => f.slug ?? base(f.name);
+
+/** True for the system spec under either layout: the legacy "-implementation" name
+ *  or the chain's system.md kind tag. */
+const isSystemSpec = (f) => f.kind === "system-spec" || /-implementation/.test(base(f.name));
+
 /**
  * The walk over the artifact tree. Pure — reads nothing; the CLI owns the files.
  * @param {{specs: {name: string, text: string}[], plans: {name: string, text: string}[], tests: {name: string, text: string}[]}} docs
@@ -220,10 +231,13 @@ export function auditArtifacts(docs) {
     .map((f) => ({ ...f, fm: parseFrontmatter(f.text) }))
     .filter((f) => f.fm.id);
   const byId = new Map(chain.map((f) => [f.fm.id, f]));
+  const bySlug = new Map(chain.map((f) => [slugOf(f), f]));
+  const relatedEntries = (v) =>
+    Array.isArray(v) ? v : typeof v === "string" && v.trim() ? [v.trim()] : [];
 
   for (const file of chain) {
-    const { id, parent, children, status } = file.fm;
-    if (!base(file.name).includes(id)) {
+    const { id, parent, children, related, status } = file.fm;
+    if (!slugOf(file).includes(id)) {
       say(file.name, "traceability", `frontmatter id "${id}" is absent from the file's slug — id and file name disagree`);
     }
     if (parent) {
@@ -237,11 +251,17 @@ export function auditArtifacts(docs) {
     for (const child of children ?? []) {
       if (!byId.has(child)) say(file.name, "traceability", `children entry "${child}" resolves to no artifact — a dead link`);
     }
+    for (const entry of relatedEntries(related)) {
+      const target = String(entry).split("#")[0].trim();
+      if (target && !byId.has(target) && !bySlug.has(target)) {
+        say(file.name, "traceability", `related entry "${entry}" resolves to no artifact — a dead link`);
+      }
+    }
     if (status === "draft") {
       if ((children ?? []).length > 0) {
         say(file.name, "status honesty", `status draft with ${children.length} child artifact(s) — the artifact outgrew its status`);
       }
-      const done = docs.plans.find((p) => base(p.name).includes(id) && /^-\s*Done:/m.test(p.text));
+      const done = docs.plans.find((p) => slugOf(p).includes(id) && /^-\s*Done:/m.test(p.text));
       if (done) {
         say(file.name, "status honesty", `status draft while ${done.name} carries closed tasks — the artifact outgrew its status`);
       }
@@ -259,7 +279,7 @@ export function auditArtifacts(docs) {
   // that owns contracts — decompositor's own rule, made mechanical.
   for (const file of chain) {
     const upstream = file.fm.parent ? byId.get(file.fm.parent) : null;
-    if (!upstream || !/-implementation/.test(base(upstream.name))) continue;
+    if (!upstream || !isSystemSpec(upstream)) continue;
     const systemNames = new Set(contractNames(upstream.text).map((n) => n.toLowerCase()));
     if (!systemNames.size) continue;
     for (const name of contractNames(file.text)) {
@@ -302,7 +322,14 @@ export function auditArtifacts(docs) {
       const m = BLOCKED_BY_RE.exec(line);
       if (!m) continue;
       const [no, ref] = [Number(m[2]), m[3]];
-      const spec = docs.specs.find((s) => [base(s.name), s.name].includes(ref.replace(/\.md$/, "")));
+      const refSlug = ref.replace(/\.md$/, "");
+      const refBase = base(ref);
+      const spec = docs.specs.find((s) => {
+        if ([base(s.name), s.name].includes(refSlug)) return true;
+        if (base(s.name) === refBase) return true;
+        if (!s.slug) return false;
+        return s.slug === refSlug || s.slug === refBase || s.slug + ".md" === ref || base(s.slug) === refBase;
+      });
       if (!spec) {
         say(plan.name, "stale blocking", `"${line.trim()}" names a spec the tree does not carry — a dead link`);
         continue;
@@ -340,9 +367,64 @@ function main(argv) {
   const root = argv[0] ?? "docs";
   const load = (sub) => collect(join(root, sub))
     .map((path) => ({ name: path.split(/[\\/]/).slice(-2).join("/"), text: readFileSync(path, "utf8") }));
+  // The chain-folder layout — docs/chains/<slug>/{spec.md, system.md, repos/,
+  // plans/, tests/} — is folded into the same three lists as the legacy flat dirs.
+  // Chain artifacts carry a slug so ids keep matching their names as before.
+  const loadChains = () => {
+    const out = { specs: [], plans: [], tests: [] };
+    const chainsDir = join(root, "chains");
+    let folders = [];
+    try {
+      folders = readdirSync(chainsDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name)
+        .sort();
+    } catch {
+      return out;
+    }
+    const mdFiles = (dir) => {
+      try {
+        return readdirSync(dir)
+          .filter((f) => f.toLowerCase().endsWith(".md") && f.toLowerCase() !== "readme.md")
+          .sort();
+      } catch {
+        return [];
+      }
+    };
+    const relName = (path) => relative(root, path).replace(/\\/g, "/");
+    for (const folder of folders) {
+      const dir = join(chainsDir, folder);
+      const add = (list, path, extra = {}) => {
+        try {
+          if (!statSync(path).isFile()) return;
+        } catch {
+          return;
+        }
+        out[list].push({ name: relName(path), text: readFileSync(path, "utf8"), ...extra });
+      };
+      const specPath = join(dir, "spec.md");
+      if (existsSync(specPath)) add("specs", specPath, { slug: folder, kind: "business-spec" });
+      const systemPath = join(dir, "system.md");
+      if (existsSync(systemPath)) add("specs", systemPath, { slug: folder + "-implementation", kind: "system-spec" });
+      for (const f of mdFiles(join(dir, "repos"))) {
+        add("specs", join(dir, "repos", f), { slug: folder + "-" + f.replace(/\.md$/i, ""), kind: "repo-spec" });
+      }
+      for (const f of mdFiles(join(dir, "plans"))) {
+        add("plans", join(dir, "plans", f), { slug: folder + "-" + f.replace(/\.md$/i, ""), kind: "plan" });
+      }
+      for (const f of mdFiles(join(dir, "tests"))) add("tests", join(dir, "tests", f));
+    }
+    return out;
+  };
   let docs;
   try {
-    docs = { specs: load("specs"), plans: load("plans"), tests: load("tests") };
+    const legacy = { specs: load("specs"), plans: load("plans"), tests: load("tests") };
+    const chains = loadChains();
+    docs = {
+      specs: [...legacy.specs, ...chains.specs],
+      plans: [...legacy.plans, ...chains.plans],
+      tests: [...legacy.tests, ...chains.tests],
+    };
   } catch (error) {
     note(`walk: cannot read under ${root}: ${error && error.message ? error.message : error}\n`);
     process.exit(2);

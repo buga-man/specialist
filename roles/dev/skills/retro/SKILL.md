@@ -92,7 +92,7 @@ say-so.**
 
 ## 5. Record
 
-- Save as `docs/specs/YYYY-MM-DD-<topic>-retro.md`. The report follows the report
+- Save as `docs/chains/YYYY-MM-DD-<topic>/reports/retro.md`. The report follows the report
   contract v2 (`references/report-contract.md`) — the core sections in order, domain
   sections in the two zones only:
   - **Summary** — the BLUF plus the count of what got wired.

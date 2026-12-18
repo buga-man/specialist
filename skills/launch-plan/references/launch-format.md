@@ -14,7 +14,7 @@ last-updated: YYYY-MM-DD
 # <Initiative or feature> — launch plan
 
 - Initiative: [<initiative>](docs/product/YYYY-MM-DD-<initiative>.md)
-- Spec: [<spec>](docs/specs/YYYY-MM-DD-<topic>.md)
+- Spec: [<spec>](docs/chains/YYYY-MM-DD-<topic>/spec.md)
 - Launch date: YYYY-MM-DD
 - Launch owner: <name or role>
 

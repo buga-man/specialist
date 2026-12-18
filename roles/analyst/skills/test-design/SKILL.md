@@ -63,9 +63,9 @@ case without a source is a guess — cut it or find its report.
 
 ## 5. Write the artifact
 
-`docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md` — a tree of its own, deliberately not
-`docs/specs/`: a cases file is not a spec-chain link and must not feed the chain
-heuristics.
+`docs/chains/YYYY-MM-DD-<topic>/tests/cases-<repo>.md` — a tree of its own inside the
+chain dossier (legacy flat name: `docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md`).
+A cases file is not a spec-chain link and must not feed the chain heuristics.
 
 ```markdown
 # <Topic> — <repo> test cases
@@ -132,7 +132,7 @@ the interface — rewrite it at the boundary.
 ## 6. Check — the script
 
 ```bash
-node "<skill-dir>/scripts/cases.mjs" check docs/tests/<cases>.md docs/specs/<spec>.md
+node "<skill-dir>/scripts/cases.mjs" check docs/chains/<slug>/tests/cases-<repo>.md docs/chains/<slug>/spec.md
 ```
 
 `<skill-dir>` is the directory of this SKILL.md — the host reports it when the skill

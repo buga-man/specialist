@@ -30,7 +30,7 @@ fix the range → list the features → per feature — adds + impact → assemb
 ## 2. List the features
 
 - From the range's merge commits, the commit subjects, or the plan docs
-  (`docs/plans/*` with their `id`/`status` frontmatter) — whichever the project's
+  (`docs/chains/<slug>/plans/*.md` or legacy `docs/plans/*` with their `id`/`status` frontmatter) — whichever the project's
   history carries. A feature is a coherent user-visible unit; the commits of one
   feature group under it.
 - Removals and behavior changes are features too — a removed capability gets its own
@@ -106,7 +106,7 @@ After the implementation lands, the same delivered range answers a second questi
 which behaviors of the code are exercised, and how. Walk the real paths — happy path,
 branches, error paths, enforced boundaries, state transitions — derive one case row per
 path with an independent expected literal, and append it to the feature's existing
-`docs/tests/*-cases.md` under `test-design`'s registry rules (no second format, no
+`docs/chains/<slug>/tests/cases-<repo>.md` (or legacy `docs/tests/*-cases.md`) under `test-design`'s registry rules (no second format, no
 renumbering). Behavior no criterion names is a finding for `test-analysis`. The full
 protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 `scripts/cases.mjs`.

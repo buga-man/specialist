@@ -55,11 +55,12 @@ before Task 1; a **small** spec runs the contract-and-decisions rows only; a
 
 ## Findings, not verdicts
 
-The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — `<topic>` is the
-business spec's topic slug, the same slug every artifact of the feature carries, so
-the chain's one glob (`ls docs/specs/*<topic>*`) finds this report too. The `-arch`
-suffix keeps plan-context from reading it as a repo spec — the location inside
-`docs/specs/` is deliberate. qa consumes it with the diff; dev consumes the fixes.
+The report lands as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-arch.md` — the chain
+folder carries the business spec's topic slug and every artifact of the feature lives
+in it (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md`). The report
+kind is not a chain link — plan-context reads the chain folder's `spec.md`,
+`system.md`, `repos/` and `plans/` only. qa consumes it with the diff; dev consumes
+the fixes.
 
 Report core: Summary / Findings / Verdict / Next actions.
 

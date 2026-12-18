@@ -35,7 +35,7 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
 - The prioritization model is `impact × confidence ÷ effort`; the score is
   present in the estimate block.
 
-## Business spec (`docs/specs/YYYY-MM-DD-<topic>.md`)
+## Business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`)
 
 - §1 Business summary carries **Value hypothesis**, **Cost of inaction**, and
   **Alternatives** (at least two, including do nothing).

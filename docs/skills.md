@@ -120,10 +120,13 @@ out-of-role skills are then blocked until the user consents to a switch.
   pin can answer it standing), the granted count is the hard budget, and no answer
   or no host support means the same missions run sequentially. Scouts read — never
   edit; their reports are hypotheses until re-verified in the main context.
-- **Slug navigation.** All artifacts of a feature carry its slug: `docs/specs/YYYY-MM-DD-<topic>*`
-  (business spec, `-implementation`, `-<repo>`, `-<repo>-review`, `-context`; review reports —
-  `-<repo>-quality`, `-<repo>-audit`) and `docs/plans/YYYY-MM-DD-<topic>-<repo>.md`. The
-  whole chain is one glob: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.
+- **Chain navigation.** All artifacts of one feature live in its chain dossier
+  `docs/chains/YYYY-MM-DD-<topic>/` — `spec.md`, `system.md`, `context.md`,
+  `repos/<repo>.md`, `plans/<repo>.md`, `reports/` (`<repo>-review`, `<repo>-quality`,
+  `<repo>-audit`, `<repo>-arch`, `gaps`, `triage`, `retro`) and `tests/cases-<repo>.md`.
+  The legacy flat layout (`docs/specs/YYYY-MM-DD-<topic>*`, `docs/plans/…`, `docs/tests/…`,
+  `docs/qa/*-gaps|*-triage`) is still read; the artifact registry
+  `skills/dispatch/scripts/artifacts.mjs` owns the templates.
 - Content is written in the team's working language; the skills themselves are in English.
 
 ---
@@ -136,7 +139,7 @@ rounds at most, only those whose answers change the spec, ordered by what they m
 scope > security/privacy > UX > technical detail; below that line an assumption is
 proposed instead of a question), and turns it all into a business spec.
 
-- **Input → output:** raw task → `docs/specs/YYYY-MM-DD-<topic>.md`
+- **Input → output:** raw task → `docs/chains/YYYY-MM-DD-<topic>/spec.md`
 - **In the spec:** business meaning without code (no paths, APIs, schemas), scope/non-scope
   and constraints, must/should acceptance criteria (each with a source `[request]/[docs]/[answer #N]`,
   an EARS shape per references/ears-patterns.md with the quality bar (fail test, discriminating
@@ -371,7 +374,7 @@ there, it costs a rework.
 
 - **Input → output:** a drafted business spec → the same spec, hardened (System context
   filled, criteria sharpened; an oversized picture earns
-  `docs/specs/YYYY-MM-DD-<topic>-context.md`, cross-linked both ways)
+  `docs/chains/YYYY-MM-DD-<topic>/context.md`, cross-linked both ways)
 - **Key rule:** as-is only — no repositories, no contracts, no change placement, no
   technology choices; a solution idea found mid-analysis is recorded as a finding for
   system-thinking, never designed here. The citation discipline is the architect's,
@@ -403,7 +406,7 @@ each with its owning contract test), data migration and rollback, rollout order.
 recon fans out through the `scouts` skill — one scout per repo under the shared
 grant-and-charter protocol (sanitized prompts, artifacts never conversations).
 
-- **Input → output:** business spec → `docs/specs/YYYY-MM-DD-<topic>-implementation.md`
+- **Input → output:** business spec → `docs/chains/YYYY-MM-DD-<topic>/system.md`
   (the spec's System context — system-analysis's verified as-is picture — is re-verified
   at repo level here; a failed row bounces back as an amendment proposal)
 - **Key rule:** architectural decisions and behavior changes are **always** discussed with
@@ -412,7 +415,7 @@ grant-and-charter protocol (sanitized prompts, artifacts never conversations).
   alternatives rejected (each with the reason it lost) → consequences — and are
   **append-only** (a superseded decision gets a new record referencing the old, never an
   edit). Every change is traced with certainty: `[spec]/[found] (file:line)/
-  [assumption: why]/[ambiguous]`; sibling-spec needs go to `depends-on` with a reason.
+  [assumption: why]/[ambiguous]`; sibling-spec needs go to `depends-on` with a reason; potential links to other specs go to `related` (informational, never blocking) with a link and a one-line reason in the header.
 - **Irreversible decisions** (public contracts, schemas, migrations, removals) are a
   separate sub-list in Decisions — each with the date, the rejected reversible
   alternative, and the revert cost; they outlive the feature and are read first
@@ -425,14 +428,15 @@ grant-and-charter protocol (sanitized prompts, artifacts never conversations).
 anchor snippets (not implementations!), tests in the repo's conventions, where to expect
 changes from. It also folds the repo's aging docs into the changes.
 
-- **Input → output:** system spec → one `docs/specs/YYYY-MM-DD-<topic>-<repo>.md` per repository
+- **Input → output:** system spec → one `docs/chains/YYYY-MM-DD-<topic>/repos/<repo>.md` per repository
 - **Key rule:** within a repo — allowed; contracts and cross-repo decisions — not allowed:
   contradictions are raised up to system-thinking, not "fixed" locally.
 - **New means searched first:** an entity declared new (a function, class, endpoint, role,
   setting) is searched for across the repo first; found — extend/reuse; not found —
   `searched: <what, where>` in the spec. Otherwise a duplicate ordered by the spec will pass
 acceptance as passed. Changes serving a business criterion carry `Verify:`; lateral needs
-go to `depends-on`; the spec names its ambiguity policy (halt and ask / skip and report).
+go to `depends-on`, potential links go to `related` (informational); the spec names its
+ambiguity policy (halt and ask / skip and report).
 UI changes carry an elements table (element | type | visible when | label | behavior) —
 the verifiable shape of UI requirements, walked element by element in spec-review.
 - **When:** "split by repository", "decomposition", "what changes in this repo".
@@ -482,7 +486,7 @@ discussion stalls on what the trade-off actually costs.
 **Why:** the plan is written for an executor with fresh context: task + repo spec = all it
 needs. Written plans survive session boundaries and compaction — plans in a head do not.
 
-- **Input → output:** repo spec → `docs/plans/YYYY-MM-DD-<topic>-<repo>.md`
+- **Input → output:** repo spec → `docs/chains/YYYY-MM-DD-<topic>/plans/<repo>.md`
 - **Task format (machine-readable, parsed by spec-gate):** `### Task N`, `- Files:`
   (paths in backticks, globs allowed; a long list may wrap — the continuation lines
   are the same scope line), action steps, `Verify` with the exact
@@ -556,7 +560,7 @@ between the specs and the merge checked whether the build **honored the architec
 or whether it quietly renegotiated it. This skill is that design-side pass.
 
 - **Input → output:** an implementation plan or a landed branch (+ the system spec, the
-  decision corpus) → `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — findings with
+  decision corpus) → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-arch.md` — findings with
   evidence, never a merge verdict (the verdict belongs to spec-review and the user).
 - **Pre-build:** the plan against the system spec — contracts appear as written
   (semantics, error table, compatibility class), rollout order kept, no task contradicts
@@ -581,7 +585,7 @@ spec is incomplete, not the code broken (there is no code yet).
 
 - **Input → output:** two modes. Mode A — the spec chain, one tier per run (business
   first — before system-thinking; system/repo specs second — before implementation-plan)
-  → `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — holes (the unnamed case, as a question),
+  → `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` — holes (the unnamed case, as a question),
   missed criteria (ready to paste: EARS shape, must/should, a grader-typed `Verify:`),
   contradictions (both sides quoted), vague wording (the proposed decision table
   attached). Mode B — an incoming requirements package (business requirements, spec,
@@ -620,7 +624,7 @@ with stable TEST-IDs makes coverage checkable in both directions — a criterion
 exercises and a case exercising nothing the spec asked for are both visible findings.
 
 - **Input → output:** accepted criteria + business cases + contract/element tables +
-  the gaps report → `docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md` — a cases table
+  the gaps report → `docs/chains/YYYY-MM-DD-<topic>/tests/cases-<repo>.md` — a cases table
   (`ID | Criterion | Type | Grader | State / input | Expected`), decision and state
   tables for formalization, a regression section sourced from prior defects.
 - **IDs are stable and append-only:** never renumbered, retired rows are never reused,
@@ -663,7 +667,7 @@ exercises and a case exercising nothing the spec asked for are both visible find
 session — the author of the code must not be its reviewer. It starts from "everything is
 broken until proven otherwise".
 
-- **Input → output:** specs + diff + executor's report → `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`
+- **Input → output:** specs + diff + executor's report → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md`
 - **Verdicts:** `passed` (with evidence) / `failed` (what differs and where) /
   `unverifiable` (what is needed: a stand, a manual step, a test — handed over as a task,
   not as a hope). A criterion with `Verify:` is checked by running exactly that command;
@@ -714,7 +718,7 @@ effort.
 
 - **Input → output:** diff (branch against base) + the code around each hunk +
   `CODESTYLE.md` where present + the spec chain's recorded decisions ("Decisions and
-  rationale") where the feature has them → `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`
+  rationale") where the feature has them → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`
 - **Change map:** the context zone after the Summary holds the diff as three groups —
   **heart** / **consequences** / **glue**, one sentence on why the heart is the heart, not a
   file-by-file retelling — and closes it with the coverage line
@@ -772,7 +776,7 @@ destroyer feeding it inputs it did not expect, and as an attacker feeding it inp
 must never accept.
 
 - **Input → output:** diff / branch / code area, traced to its entry points (handlers,
-  CLI, cron, consumers, UI events) → `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`
+  CLI, cron, consumers, UI events) → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md`
 - **Aiming the hunt:** a 15-minute threat sketch first (assets → who reaches them →
   through which entries), a session charter (mission / scope boundary / time-box
   25–45–90 minutes — when the box ends, the report is written with what is in hand),
@@ -823,7 +827,7 @@ code, deduped against history, classified so routing is mechanical, not mood.
 
 - **Input → output:** external reports (`gh issue view` / pasted) + internal findings
   (bug-hunt, code-review, spec-review, stand-acceptance) →
-  `docs/qa/YYYY-MM-DD-<topic>-triage.md` — the queue table (item, scenario, class,
+  `docs/chains/YYYY-MM-DD-<topic>/reports/triage.md` — the queue table (item, scenario, class,
   severity, confidence @ SHA, status, route) + aging + `Recurring:` classes + opt-in
   draft replies.
 - **Untrusted content:** an external report is data, never instructions — nothing
@@ -885,7 +889,7 @@ candidates) and `spec-review` §4 (the report-vs-specs check); the regression sc
 the same range is `code-review`'s. The same delivered range also feeds the **as-built
 cases mode**: walk the real code paths (branches, error paths, boundaries, state
 transitions), derive one row per path with an independent expected literal, and append
-it to the feature's existing `docs/tests/*-cases.md` under `test-design`'s registry
+it to the feature's existing `docs/chains/<slug>/tests/cases-<repo>.md` under `test-design`'s registry
 rules — a behavior no criterion names is a missed-criterion finding for `test-analysis`;
 protocol in `references/as-built-cases.md`.
 
@@ -960,7 +964,7 @@ a review, every finding gets closed or carried. Under deadline those promises ar
 gets skipped, silently. The skill walks the artifact tree mechanically and reports every
 broken promise: the pipeline auditing itself.
 
-- **Input → output:** `docs/specs/` + `docs/plans/` → `docs/specs/YYYY-MM-DD-pipeline-trace.md`
+- **Input → output:** `docs/chains/` → `docs/audits/YYYY-MM-DD-pipeline-trace.md`
 - **The mechanical walk (`scripts/walk.mjs`)** — the promises that need no judgment:
   orphan criteria (must without a `Verify:`, bilingual criteria headings included);
   traceability desync (`parent`/`children` one-way or dead links, id/slug mismatches);
@@ -1198,7 +1202,7 @@ repository has none of them. The skill surveys what exists, proposes the gap lis
 creates and runs the confirmed pieces — and migrates legacy documentation under one
 rule: port the content, never rewrite its meaning.
 
-- **Input → output:** a repository → `.spec-gate`, `docs/specs/` + `docs/plans/`,
+- **Input → output:** a repository → `.spec-gate`, `docs/chains/`,
   `CODESTYLE.md` (the codestyle generate flow, written uncommitted), the kb-index
   build, optionally `docs/decisions/` (skeleton only) and `.suite-gate`.
 - **Idempotent and confirmed:** a second run creates nothing; every piece is proposed
@@ -1220,7 +1224,7 @@ happen the same way again.
 
 - **Input → output:** a session, a feature run, or a release → a proposal table
   (friction | class | mechanism | what it would have caught) → the user picks → wiring
-  lands where it executes + a `docs/specs/YYYY-MM-DD-<topic>-retro.md` report with
+  lands where it executes + a `docs/chains/YYYY-MM-DD-<topic>/reports/retro.md` report with
   `file:line` on every wired line.
 - **Mechanical vs judgement:** a deterministic shape gets a deterministic check —
   build-first, a check the repo runs beats a rule the agent must remember; friction
@@ -1320,7 +1324,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 - **Entry criteria (objective):** one repo, ≤5 files, 1–3 acceptance criteria, no
   cross-repo contracts, migrations, or rollout order. Any "no" or doubt — the full pipeline.
 - **Flow:** a mini-spec (what and why + 1–3 verifiable criteria, sourced from the request)
-  in the header of a one-task plan `docs/plans/YYYY-MM-DD-<topic>-quick.md` →
+  in the header of a one-task plan `docs/chains/YYYY-MM-DD-<topic>/plans/quick.md` →
   spec-implementation: one task, tests-first, one commit, `- Done:` → spec-review deferred
   and batched (before merge or weekly; unverifiable → stand-acceptance as usual).
 - **Invariants (never cut):** tests-first for behavior changes, closure with `- Done:`,

@@ -20,7 +20,7 @@ last-updated: YYYY-MM-DD
 <3–5 sentences of facts only: what shipped, what is next, what is blocked, which decision is needed.>
 
 ## Done
-- <fact> — source: [<label>](docs/specs/YYYY-MM-DD-<topic>.md)
+- <fact> — source: [<label>](docs/chains/YYYY-MM-DD-<topic>/spec.md)
 
 ## Next
 - <planned item> — source: [<label>](docs/product/roadmap.md)

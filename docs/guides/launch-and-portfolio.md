@@ -44,7 +44,7 @@ roadmap, delivery reports, value reviews, decisions → stakeholder-update → d
 ### What it needs
 
 - The selected initiative (`docs/product/YYYY-MM-DD-<initiative>.md`).
-- The business spec (`docs/specs/YYYY-MM-DD-<topic>.md`) — its §6 success metrics
+- The business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) — its §6 success metrics
   table is the authoritative measurement list. If the spec has no §6 table, fix the
   spec with `brainstorm` first; the launch plan cannot invent metrics.
 - The delivery report or as-built record under `docs/audits/` when it exists, and a
@@ -137,10 +137,10 @@ node "<skill-dir>/scripts/measurement-calendar.mjs" "<product-root>" --today YYY
 
 | Flag | Effect |
 |---|---|
-| `<product-root>` | product root holding `docs/product/` and `docs/specs/` |
+| `<product-root>` | product root holding `docs/product/` and the spec chains `docs/chains/` (legacy `docs/specs/`) |
 | `--today YYYY-MM-DD` | the review date used for `due` / `overdue`; defaults to today |
 | `--write` | writes `docs/product/measurement-calendar.md`; without it the model is only printed |
-| `--specs <dir>` | adds a member repository's `docs/specs` directory; repeat for multi-repository products |
+| `--specs <dir>` | adds a member repository's specs directory — its `docs/chains/` (chain folders) or legacy `docs/specs/`; repeat for multi-repository products |
 | `--json` | prints the same model as JSON for tooling |
 
 The calendar has one row per spec §6 metric with target, when measured, metric
@@ -228,7 +228,7 @@ and the agenda; fixes go back to the owning skills.
 | a metric is `overdue` but the feature has not released | Correct the date in the spec (with the owner) or record the schedule decision; do not fabricate a value review |
 | a value review exists but the status is not `reviewed` | Check that the file is under `docs/product/*-value.md` and names the same spec file and metric name |
 | a metric is missing from the calendar | Its spec has no §6 table; add metrics via `brainstorm` and re-run |
-| member repositories are absent | Pass `--specs <dir>` once per member `docs/specs` directory |
+| member repositories are absent | Pass `--specs <dir>` once per member repository (`docs/chains/` or legacy `docs/specs/`) |
 | the file did not change | Run with `--write`; without it the calendar is only printed |
 
 ## 3. Stakeholder update: `stakeholder-update`
@@ -244,7 +244,7 @@ read-only summary: it writes only the dated update file and edits nothing else.
 - The product root and the artifacts that already exist: `docs/product/roadmap.md`,
   initiatives, value reviews, `docs/product/decisions/`,
   `docs/product/assumptions.md`, `docs/product/processes/`.
-- Repo artifacts when present: `docs/specs/` and delivery reports or audits under
+- Repo artifacts when present: `docs/chains/*/spec.md` (legacy `docs/specs/`) and delivery reports or audits under
   `docs/audits/` (they are read as data where they exist).
 - The reporting period and the audience.
 

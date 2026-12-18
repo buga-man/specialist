@@ -16,7 +16,7 @@ them mechanically and names what to fix in the source artifact.
 
 - One artifact file: `docs/product/brief.md`, an initiative
   (`docs/product/YYYY-MM-DD-<initiative>.md`), or a business spec
-  (`docs/specs/YYYY-MM-DD-<topic>.md`).
+  (`docs/chains/YYYY-MM-DD-<topic>/spec.md`).
 - Optional `--kind brief|initiative|spec` when auto-detection is ambiguous.
 
 The skill **reports findings and changes nothing** — the artifact stays the

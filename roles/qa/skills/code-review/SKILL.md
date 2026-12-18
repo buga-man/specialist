@@ -40,7 +40,7 @@ Run in a fresh session when possible; the reviewer does not fix what it reviews.
   diff is read against it; a before-item that got neither its change nor a "not needed"
   mark is a finding.
 - The tests the diff carries: code and tests are reviewed as one judgment, not two.
-- A previous `*-quality` report for the topic (one glob: `ls docs/specs/*<topic>*`) →
+- A previous `*-quality` report for the topic (the chain dossier `docs/chains/<slug>/reports/`, or legacy `ls docs/specs/*<topic>*`) →
   open by re-verifying its findings under the report contract's rules (§5), then
   review fresh ground.
 - **A large diff gets a review order before it gets a review.** Rank the touched files
@@ -115,8 +115,8 @@ report's impact zone (§5), between the verdict and the next actions.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
-- Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`, next to the
-  specs of the feature — findings must stay navigable, not live in chat.
+- Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`, next
+  to the specs of the feature (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`) — findings must stay navigable, not live in chat.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
   `## Summary` (the BLUF and the change map) → `## Findings` (the table, one row

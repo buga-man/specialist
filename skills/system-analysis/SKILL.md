@@ -130,7 +130,7 @@ material, not conclusions.
   when downstream cannot start without it.
 - The analysis lands **in the spec it hardens** — no separate file. An oversized
   picture (a landscape, not a feature) earns its own doc —
-  `docs/specs/YYYY-MM-DD-<topic>-context.md`, cross-linked both ways; the two-edit
+  `docs/chains/YYYY-MM-DD-<topic>/context.md`, cross-linked both ways; the two-edit
   metadata rule applies (`parent` set, the id appended to the parent's `children`).
 
 ## Rules

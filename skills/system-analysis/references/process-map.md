@@ -7,7 +7,7 @@ reconstructs from **observable sources**, never draws from a free-form descripti
 
 ## Input and search
 
-A process or feature plus the product or repository; documentation (`docs/specs/`,
+A process or feature plus the product or repository; documentation (`docs/chains/`,
 `docs/product/`), code, and — when needed — answers from the process owner. Search: a
 product with `.product/` through `product-index`, a single repository through
 `kb-index` and the codemap. No indexes and no documents — an honest refusal or an
@@ -36,7 +36,7 @@ an illustration of it. Sections, in order:
    involved.
 
 One step has **one ID** in all three representations — the text, the diagram, and the
-table. Evidence forms: `[code: path:line]`, `[spec: docs/specs/… §N]`,
+table. Evidence forms: `[code: path:line]`, `[spec: docs/chains/… or docs/specs/… §N]`,
 `[answer: who/date]`, or `[assumption: why]`. A step with no source is marked a
 hypothesis, never presented as fact.
 

@@ -117,39 +117,93 @@ export function buildCalendar(rootDir, { today, specsDirs = [] } = {}) {
   if (!day) throw new Error("invalid --today date, expected YYYY-MM-DD");
   const rows = [];
   const skipped = [];
-  const dirs = specsDirs.length ? specsDirs.map((d) => resolve(d)) : [join(root, "docs", "specs")];
-  for (const dir of dirs) {
-    let ok = false;
+  const readSpecFile = (file, specName) => {
+    let text;
     try {
-      ok = existsSync(dir) && statSync(dir).isDirectory();
+      text = readFileSync(file, "utf8");
+    } catch (error) {
+      skipped.push({ spec: relPosix(root, file), reason: "cannot read: " + (error && error.message ? error.message : error) });
+      return;
+    }
+    const parsed = parseSpecMetrics(text);
+    if (!parsed.hasTable) {
+      skipped.push({ spec: relPosix(root, file), reason: "no success-metrics table" });
+      return;
+    }
+    if (!parsed.metrics.length) {
+      skipped.push({ spec: relPosix(root, file), reason: "no metrics in the success-metrics table" });
+      return;
+    }
+    for (const m of parsed.metrics) {
+      rows.push({ spec: relPosix(root, file), specName, ...m });
+    }
+  };
+  const isDir = (p) => {
+    try {
+      return existsSync(p) && statSync(p).isDirectory();
     } catch {
-      ok = false;
+      return false;
     }
-    if (!ok) {
-      skipped.push({ spec: dir, reason: "specs directory not found" });
-      continue;
+  };
+  const listMd = (dir) => readdirSync(dir).filter((f) => f.endsWith(".md") && f.toLowerCase() !== "readme.md").sort();
+  if (specsDirs.length) {
+    for (const dir of specsDirs.map((d) => resolve(d))) {
+      if (!isDir(dir)) {
+        skipped.push({ spec: dir, reason: "specs directory not found" });
+        continue;
+      }
+      for (const name of listMd(dir)) {
+        const file = join(dir, name);
+        if (statSync(file).isFile()) readSpecFile(file, name);
+      }
+      // An explicit directory may also be a chains root: <dir>/<slug>/spec.md.
+      const subdirs = readdirSync(dir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name)
+        .sort();
+      for (const folder of subdirs) {
+        const file = join(dir, folder, "spec.md");
+        let fileOk = false;
+        try {
+          fileOk = existsSync(file) && statSync(file).isFile();
+        } catch {
+          fileOk = false;
+        }
+        if (fileOk) readSpecFile(file, folder + ".md");
+      }
     }
-    for (const name of readdirSync(dir).filter((f) => f.endsWith(".md") && f.toLowerCase() !== "readme.md").sort()) {
-      const file = join(dir, name);
-      if (!statSync(file).isFile()) continue;
-      let text;
-      try {
-        text = readFileSync(file, "utf8");
-      } catch (error) {
-        skipped.push({ spec: relPosix(root, file), reason: "cannot read: " + (error && error.message ? error.message : error) });
-        continue;
+  } else {
+    // The chain-folder layout keeps the business spec at docs/chains/<slug>/spec.md;
+    // the legacy flat docs/specs/ directory stays readable so repositories migrate
+    // chain by chain. Both sources feed the same calendar.
+    const legacyDir = join(root, "docs", "specs");
+    const chainsDir = join(root, "docs", "chains");
+    const hasLegacy = isDir(legacyDir);
+    const hasChains = isDir(chainsDir);
+    if (!hasLegacy && !hasChains) {
+      skipped.push({ spec: legacyDir, reason: "specs directory not found" });
+    } else {
+      if (hasLegacy) {
+        for (const name of listMd(legacyDir)) {
+          const file = join(legacyDir, name);
+          if (statSync(file).isFile()) readSpecFile(file, name);
+        }
       }
-      const parsed = parseSpecMetrics(text);
-      if (!parsed.hasTable) {
-        skipped.push({ spec: relPosix(root, file), reason: "no success-metrics table" });
-        continue;
-      }
-      if (!parsed.metrics.length) {
-        skipped.push({ spec: relPosix(root, file), reason: "no metrics in the success-metrics table" });
-        continue;
-      }
-      for (const m of parsed.metrics) {
-        rows.push({ spec: relPosix(root, file), specName: name, ...m });
+      if (hasChains) {
+        const folders = readdirSync(chainsDir, { withFileTypes: true })
+          .filter((e) => e.isDirectory())
+          .map((e) => e.name)
+          .sort();
+        for (const folder of folders) {
+          const file = join(chainsDir, folder, "spec.md");
+          let fileOk = false;
+          try {
+            fileOk = existsSync(file) && statSync(file).isFile();
+          } catch {
+            fileOk = false;
+          }
+          if (fileOk) readSpecFile(file, folder + ".md");
+        }
       }
     }
   }
@@ -170,7 +224,8 @@ export function buildCalendar(rootDir, { today, specsDirs = [] } = {}) {
     const lower = row.specName.toLowerCase();
     const review = valueReviews.find((v) => {
       const t = v.text.toLowerCase();
-      return t.includes(lower) && t.includes(row.metric.toLowerCase());
+      // The review names the spec by its legacy basename or by its chain path.
+      return (t.includes(lower) || t.includes(row.spec.toLowerCase())) && t.includes(row.metric.toLowerCase());
     });
     if (review) {
       row.status = "reviewed";

@@ -1,6 +1,6 @@
 ---
 name: trace-audit
-description: Mechanically audit the spec pipeline's artifacts in docs/specs/ and docs/plans/ — walk.mjs catches must criteria without Verify, parent/child desync, dead links, TEST-ID reuse, stale blocking, and outgrown drafts; judgment checks add unreviewed implementations, unclosed findings, and the untriaged queue. Use for traceability audits or pipeline health. Reports only.
+description: Mechanically audit the spec pipeline's artifact tree — docs/chains/<slug>/ dossiers and the legacy docs/specs/ and docs/plans/ — walk.mjs catches must criteria without Verify, parent/child desync, dead links, TEST-ID reuse, stale blocking, and outgrown drafts; judgment checks add unreviewed implementations, unclosed findings, and the untriaged queue. Use for traceability audits or pipeline health. Reports only.
 ---
 
 # Trace audit
@@ -23,13 +23,12 @@ The auditor reports. Fixes belong to their owning roles: spec defects → amendm
 
 ## 1. Gather the artifact tree
 
-- All specs in `docs/specs/` (business, `-implementation`, `-<repo>`, reports
-  `*-quality` / `*-audit` / `*-arch` / `*-review`), all plans in `docs/plans/`, the cases
-  artifacts in `docs/tests/` and the QA reports in `docs/qa/` (`*-gaps`,
-  `*-triage`). One `ls` each; where `.kbindex/` exists, its index is a cross-check,
-  not a source.
-- An empty `docs/specs/` — say so and stop: there is nothing to audit.
-- Parse what each check needs: frontmatter (`id`, `parent`, `children`, `status`),
+- The chain dossiers `docs/chains/<slug>/` — `spec.md`, `system.md`, `repos/*.md`,
+  `plans/*.md`, `reports/*.md`, `tests/*.md` — plus the legacy flat `docs/specs/`,
+  `docs/plans/`, `docs/tests/`, `docs/qa/` reports (`*-gaps`, `*-triage`). One `ls`
+  each; where `.kbindex/` exists, its index is a cross-check, not a source.
+- Neither a chain folder nor a legacy spec tree — say so and stop: there is nothing to audit.
+- Parse what each check needs: frontmatter (`id`, `parent`, `children`, `related`, `status`),
   numbered criteria with their must/should mark and `Verify:` field (markers and label
   read bilingually, like the heading), plan tasks with
   `- Done:` / `- Blocked by:` lines, report findings tables and `Re-verified:` /
@@ -46,12 +45,12 @@ loads; resolve the path from there. The script catches the promises that need no
 judgment:
 
 - **Traceability desync** — a `parent` that resolves to no artifact or to one whose
-  `children` does not list it back; a `children` entry that resolves to nothing; a
-  frontmatter `id` absent from the file's slug.
+  `children` does not list it back; a `children` entry or a `related` entry that
+  resolves to nothing (a dead link); a frontmatter `id` absent from the file's slug.
 - **Orphan criteria** — a must criterion without a `Verify:`, in every spec at once
   (the criteria heading is read bilingually — the working language may be either).
 - **TEST-ID registry** — an ID reused across cases artifacts or twice in one: IDs are
-  stable, retired, never reused, and the registry is global across `docs/tests/`.
+  stable, retired, never reused, and the registry is global across all cases artifacts.
 - **Stale blocking** — a `- Blocked by: open question #N in <spec>` line whose spec's
   Open-questions table no longer carries #N (work waiting on nothing), or that names a
   spec the tree does not carry (a dead link).
@@ -70,7 +69,7 @@ as passed. What the script cannot see is §3's work.
 
 ## 3. The judgment checks — what the walk cannot see
 
-- **Criterion ↔ case coverage** (where `docs/tests/` holds cases artifacts): a must
+- **Criterion ↔ case coverage** (where chain `tests/` or legacy `docs/tests/` holds cases artifacts): a must
   criterion no case exercises, and a case row exercising a criterion no spec carries,
   are both findings — `test-design`'s script (`cases.mjs check`) decides them
   mechanically; this audit quotes its output.
@@ -119,9 +118,8 @@ picturesque:
 
 ## 5. Report
 
-- Persist as `docs/specs/YYYY-MM-DD-pipeline-trace.md` — a repo-level report, not a
-  feature's (the `-trace` suffix keeps it out of the `-quality`/`-audit`/`-review`
-  report family).
+- Persist as `docs/audits/YYYY-MM-DD-pipeline-trace.md` — a repo-level report, not a
+  feature's (legacy flat name: `docs/specs/YYYY-MM-DD-pipeline-trace.md`).
 - The report follows the report contract v2 (`references/report-contract.md`) — the
   core sections in order, domain sections in the two zones only:
   - **Summary** — the BLUF (what was walked, how it came out) plus the counts per

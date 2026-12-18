@@ -14,7 +14,7 @@ the product glossary is the shared source of truth they reconcile with.
 ## Input
 
 - Existing product artifacts, read through `product-index` or `kb-index` when
-  available: `docs/product/`, `docs/specs/`, process maps. Works without code
+  available: `docs/product/`, `docs/chains/` (and legacy `docs/specs/`), process maps. Works without code
   or indexes — then check only the files the user names.
 - Terms the user supplies or asks to define.
 

@@ -24,8 +24,10 @@
  * restrictions rather than false blocks.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import { isPlanPath } from "../../skills/dispatch/scripts/artifacts.mjs";
+import { planAbsPath, planFiles } from "./plan-files.mjs";
 
 /** Config file `.spec-gate` in the project root. Two formats:
  *   - legacy — one bare word, the mode: "hard" forces the pipeline even without a plan,
@@ -211,7 +213,7 @@ function writesApprovalFlip(path, content, projectDir) {
 }
 
 const STATUS_FLIP_NOTE =
-  "spec-gate: the approval status of a plan in docs/plans/ was just edited — what the " +
+  "spec-gate: the approval status of a plan was just edited — what the " +
   "gate authorizes changes with it. `status: approved` opens code edits, and only the " +
   "user's approval puts it there. If this was not the user's decision, revert the " +
   "edit; the change is visible in the plan's git diff.";
@@ -281,10 +283,10 @@ export function scopeChangeNotes(toolInput, projectDir) {
       );
       continue;
     }
-    if (/(?:^|\/)docs\/plans\/[^/]+\.md$/i.test(p)) {
+    if (isPlanPath(p)) {
       if (touchesFilesLine && toolInput.content === undefined) {
         notes.push(
-          'spec-gate: a "- Files:" scope line of a plan in docs/plans/ was just edited — the gate\'s ' +
+          'spec-gate: a "- Files:" scope line of a plan (docs/plans/ or docs/chains/<slug>/plans/) was just edited — the gate\'s ' +
             "editable scope changes with it. If this was not the user's decision, revert the edit; " +
             "the scope change is visible in the plan's git diff.",
         );
@@ -328,21 +330,17 @@ export function activePlanInfo(projectDir) {
     // fail-open, plan-context warns.
     unbalancedFence: false,
   };
-  const plansDir = join(projectDir, "docs", "plans");
-  let files = [];
-  try {
-    if (!existsSync(plansDir)) return result;
-    files = readdirSync(plansDir).filter((f) => f.toLowerCase().endsWith(".md")).sort();
-  } catch {
-    return result;
-  }
+  // Both layouts: the legacy flat docs/plans/ and the chain dossiers
+  // docs/chains/<slug>/plans/. Plan refs are repo-relative posix paths.
+  const files = planFiles(projectDir);
+  if (!files.length) return result;
   const openFiles = new Set();
   const openPlans = new Set();
   const unapprovedPlans = new Set();
   for (const f of files) {
     let text;
     try {
-      text = readFileSync(join(plansDir, f), "utf8");
+      text = readFileSync(planAbsPath(projectDir, f), "utf8");
     } catch {
       continue;
     }
@@ -499,7 +497,7 @@ export function decide({ projectDir, filePath, mode }) {
         return {
           action: "block",
           reason:
-            "spec-gate: an open task in docs/plans/ has a `- Files:` line with no backticked " +
+            "spec-gate: an open task in the plan has a `- Files:` line with no backticked " +
             "paths, so its scope cannot be determined and the gate blocks instead of guessing. " +
             'Format the line as `- Files: `path/one.ts`, `path/two.ts`` — backticks and a "- " bullet ' +
             'are required, and the line must come before any "- Done:" marker. A wrapped list is ' +
@@ -512,7 +510,8 @@ export function decide({ projectDir, filePath, mode }) {
     return {
       action: "block",
       reason:
-        `spec-gate: "${relNorm}" is not in the file list of any open task in docs/plans/. ` +
+        `spec-gate: "${relNorm}" is not in the file list of any open task (docs/plans/ or ` +
+        `docs/chains/<slug>/plans/). ` +
         "Going outside the plan is scope creep. Either this work belongs to the feature — " +
         "update the implementation plan (add the file to the proper task) and mark tasks done " +
         "with a `- Done:` line as you finish them — or stop and discuss the change with the user. " +
@@ -528,7 +527,7 @@ export function decide({ projectDir, filePath, mode }) {
     return {
       action: "block",
       reason:
-        `spec-gate: the plan ${info.unapprovedPlans.join(", ")} in docs/plans/ is not approved ` +
+        `spec-gate: the plan ${info.unapprovedPlans.join(", ")} is not approved ` +
         "yet — its frontmatter does not carry `status: approved`, and a plan authorizes code " +
         "edits only after the user approves it. Docs (docs/specs, docs/plans, *.md) stay " +
         "editable: finish the plan, get the user's approval, then set the status — the flip " +
@@ -539,7 +538,7 @@ export function decide({ projectDir, filePath, mode }) {
     return {
       action: "block",
       reason:
-        "spec-gate (hard mode): no active plan in docs/plans/. " +
+        "spec-gate (hard mode): no active plan in docs/plans/ or docs/chains/<slug>/plans/. " +
         "Code edits are blocked until the spec pipeline produces one: brainstorm → system-thinking → " +
         "decompositor → implementation-plan. Docs (docs/specs, docs/plans, *.md) stay editable. " +
         "To disable the gate, ask the user to set .spec-gate to \"soft\" (or delete the file) — " +

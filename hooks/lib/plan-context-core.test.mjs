@@ -150,7 +150,7 @@ test("spec-core.activePlanInfo exposes the new fields for plan-context", () => {
   const dir = project({ "docs/plans/2026-01-01-t.md": PLAN });
   const info = activePlanInfo(dir);
   assert.equal(info.openTaskCount, 2);
-  assert.deepEqual(info.openPlans, ["2026-01-01-t.md"]);
+  assert.deepEqual(info.openPlans, ["docs/plans/2026-01-01-t.md"]);
   assert.deepEqual(info.openTaskTitles, ["Task 2: Wire route", "Task 3: Styles"]);
 });
 
@@ -649,4 +649,53 @@ test("no product marker — nothing product-shaped in the context", () => {
   dirs.push(dir);
   const text = buildPlanContext(dir);
   assert.ok(!text || !text.includes("product fixture"));
+});
+
+test("chain layout: an open plan in docs/chains/<slug>/plans/ orients the session", () => {
+  const rel = "docs/chains/2026-12-14-checkout/plans/api.md";
+  const text = buildPlanContext(project({ [rel]: PLAN }));
+  assert.ok(text.startsWith("plan-context: 2 open task(s)"));
+  assert.ok(text.includes(rel));
+});
+
+test("chain layout: the spec-chain pointer walks docs/chains/<date>-<topic>/", () => {
+  const dir = project({
+    "docs/chains/2026-12-14-checkout/spec.md": "---\nid: 2026-12-14-checkout\nstatus: approved\n---\n# Checkout\n",
+    "docs/chains/2026-12-14-checkout/system.md":
+      "---\nid: 2026-12-14-checkout-implementation\nstatus: approved\n---\n# Checkout — implementation\n",
+    "docs/chains/2026-12-14-checkout/repos/api.md":
+      "---\nid: 2026-12-14-checkout-api\nstatus: approved\n---\n# api\n",
+  });
+  const text = buildPlanContext(dir);
+  assert.match(text, /spec-chain "checkout": 1 repo spec\(s\) ready — next: implementation-plan/);
+});
+
+test("chain layout: a review report closes the chain; drafts name approval as the next step", () => {
+  const draft = project({
+    "docs/chains/2026-12-14-checkout/spec.md": "---\nstatus: draft\n---\n# Checkout\n",
+  });
+  assert.match(buildPlanContext(draft), /spec-chain "checkout": business spec is a draft/);
+  const sysDraft = project({
+    "docs/chains/2026-12-14-checkout/spec.md": "---\nstatus: approved\n---\n# Checkout\n",
+    "docs/chains/2026-12-14-checkout/system.md": "---\nstatus: draft\n---\n# Sys\n",
+  });
+  assert.match(buildPlanContext(sysDraft), /spec-chain "checkout": system spec is a draft/);
+  const closed = project({
+    "docs/chains/2026-12-14-checkout/spec.md": "---\nstatus: approved\n---\n# Checkout\n",
+    "docs/chains/2026-12-14-checkout/system.md": "---\nstatus: approved\n---\n# Sys\n",
+    "docs/chains/2026-12-14-checkout/repos/api.md": "# repo\n",
+    "docs/chains/2026-12-14-checkout/plans/api.md": "# plan\n",
+    "docs/chains/2026-12-14-checkout/reports/api-review.md": "# review\n",
+  });
+  const text = buildPlanContext(closed);
+  assert.ok(!text || !text.includes("spec-chain"));
+});
+
+test("chain layout wins a same-date tie with the legacy flat chain", () => {
+  const dir = project({
+    "docs/specs/2026-12-14-checkout.md": "---\nstatus: draft\n---\n# Old\n",
+    "docs/chains/2026-12-14-checkout/spec.md": "---\nstatus: approved\n---\n# New\n",
+  });
+  const text = buildPlanContext(dir);
+  assert.match(text, /business spec approved — next: system-thinking/);
 });

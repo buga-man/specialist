@@ -113,7 +113,8 @@ what stops the same bug being "found" twice.
 
 ## The old report is input, never truth
 
-A previous report for the topic (one glob: `ls docs/specs/*<topic>*`) opens the
+A previous report for the topic (the chain dossier `docs/chains/<slug>/reports/`, or
+legacy `ls docs/specs/*<topic>*`) opens the
 review: re-verify its findings first, then review fresh ground. The old report is
 input, never truth: a finding marked fixed is re-proven, not believed.
 

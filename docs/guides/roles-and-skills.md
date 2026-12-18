@@ -215,7 +215,7 @@ reader who never saw the work reconstructing what happened from the artifacts al
 | Stage | Skill | Input → output |
 |---|---|---|
 | record | `delivery-report` | the delivery range → the as-built report (`docs/audits/`, `DELIVERY-<NNN>`) |
-| exercise (mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/tests/`) |
+| exercise (mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/chains/<slug>/tests/`) |
 | audit | `tech-writer` | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
 | sweep | `docs-sanity` | the documentation corpus → the sanity report (`docs/kb/`) |
 | trace | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
@@ -252,13 +252,13 @@ check whether the reviewer actually checked.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| probe | `test-analysis` | spec → gaps report (`docs/qa/*-gaps.md`) — before implementation |
-| design | `test-design` | accepted criteria → the cases artifact (`docs/tests/*-cases.md`) |
+| probe | `test-analysis` | spec → gaps report (`docs/chains/<slug>/reports/gaps.md`) — before implementation |
+| design | `test-design` | accepted criteria → the cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`) |
 | accept | `spec-review` | implementation → criterion-by-criterion verdicts with evidence |
 | on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
 | quality pass | `code-review` | diff → quality & logic report (`*-quality.md`) — on demand |
 | hunt | `bug-hunt` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
-| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/qa/*-triage.md`) |
+| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
 
 **Principles that shape the work.** A verdict without evidence is an opinion. Criterion by
 criterion — passed / failed / unverifiable-with-reason; never averaged, never "mostly
@@ -313,7 +313,7 @@ These eight ride in every role plugin and in the full bundle.
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `dispatch` | classify the task by role, route to the entry skill, govern switching and context boundaries | a task starts and the role is unclear, or the work outgrew its role |
-| `bootstrap` | repository → framework-ready in one confirmed pass: `.spec-gate`, `docs/specs/` + `docs/plans/`, `CODESTYLE.md`, the kb-index build, optional decisions corpus and `.suite-gate` | "set up", "initialize", "onboard this repository" |
+| `bootstrap` | repository → framework-ready in one confirmed pass: `.spec-gate`, `docs/chains/`, `CODESTYLE.md`, the kb-index build, optional decisions corpus and `.suite-gate` | "set up", "initialize", "onboard this repository" |
 | `scouts` | the subagent protocol behind every fan-out: parallel read-only recon and verification under an explicit grant (one question asks permission and count; `.spec-gate`'s `scouts: <N>` answers it standing) | a skill's stage offers fan-out, or work splits into independent read-only missions |
 | `retro` | recurring friction → wired checks and conventions (mechanical → a check the repo runs; judgment → a CODESTYLE convention) | work ends and "what to improve", the same friction costs a second session |
 | `sh-traceability` | the shared traceability model: requirement → spec → test case → test, the `parent` field, RTM link statuses | building or maintaining traceability links |
