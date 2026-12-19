@@ -407,7 +407,7 @@ function citationFindings(row, root) {
   }
   if (!row.evidence.length) {
     findings.push(
-      "step " + label + " has no recognizable evidence citation — use [code: path:line], [spec: docs/specs/... §N], [answer: who/date] or [assumption: why]",
+      "step " + label + " has no recognizable evidence citation — use [code: path:line], [spec: docs/chains/... or docs/specs/... §N], [answer: who/date] or [assumption: why]",
     );
     return findings;
   }

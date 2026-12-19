@@ -56,7 +56,7 @@ out-of-role part as an artifact.
 
 **The repository has to be framework-ready.** `bootstrap` surveys what exists, proposes the
 gap list and — after the user confirms — creates and runs the pieces: `.spec-gate`
-(the gate modes), `docs/specs/` and `docs/plans/`, `CODESTYLE.md` (written
+(the gate modes), `docs/chains/`, `CODESTYLE.md` (written
 uncommitted), the kb-index build, optionally `docs/decisions/` and `.suite-gate`. It is
 idempotent and never commits. Legacy documentation migrates under one rule — port the
 content, never rewrite its meaning.
@@ -108,7 +108,7 @@ and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
 **`value-review`** writes the review and measurement calendar, and
 **`stakeholder-update`** writes dated updates.
 
-**`brainstorm`** turns a raw task into a business spec (`docs/specs/YYYY-MM-DD-<topic>.md`).
+**`brainstorm`** turns a raw task into a business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`).
 The spec contains no code — business meaning, rationale and verifiable criteria. The
 interview is a frontier: every askable question in one batch, at most 10 per round, two
 rounds at most, ordered by what they move (scope → security/privacy → UX → technical
@@ -133,11 +133,11 @@ The user approves the spec. Nothing downstream starts before that.
 (undefined behavior, missing error paths, contradictions), missed criteria mined from
 contract error rows, UI tables, data invariants and NFRs, corner-case axes (boundaries,
 state transitions, dual modes, permissions, concurrency), vague wording formalized into
-decision tables. The output is a gaps report (`docs/qa/<date>-<topic>-gaps.md`) with
+decision tables. The output is a gaps report (`docs/chains/<slug>/reports/gaps.md`) with
 ready-to-paste proposed amendments — the user approves them into the spec.
 
 **`test-design`** turns the accepted criteria into the cases artifact
-(`docs/tests/<topic>-cases.md`): TEST-ID'd rows (stable, append-only, retired ids never
+(`docs/chains/<slug>/tests/cases-<repo>.md`): TEST-ID'd rows (stable, append-only, retired ids never
 reused), a scenario matrix per business case, boundary rows per data element, a regression
 section sourced from prior defects, and a grader on every case (command by default).
 Expected values are independent literals — never derived by the code under test. One
@@ -147,7 +147,7 @@ mines it for red tests, `stand-acceptance` runs its stand rows.
 ### 3. Architect — system truth
 
 **`system-thinking`** turns the business spec into the implementation spec
-(`docs/specs/<topic>-implementation.md`): which repositories change, which contracts
+(`docs/chains/<slug>/system.md`): which repositories change, which contracts
 connect them, what breaks, the rollout order, numbered MUST/NEVER invariants, and the
 **Review focus** — the failure modes the specs imply that no task tests yet. Architecture
 and behavior changes are always explicit decisions, discussed with the user and compared
@@ -164,7 +164,7 @@ before building. The verdict lands in the spec's decisions or `docs/decisions/`;
 prototype's numbers are the evidence; the prototype never merges.
 
 **`decompositor`** turns the system spec into per-repository specs
-(`docs/specs/<topic>-<repo>.md`): exact modules, file paths to add or change, repo
+(`docs/chains/<slug>/repos/<repo>.md`): exact modules, file paths to add or change, repo
 conventions to follow, repo-side contracts and tests. Unlike the upstream skills, this one
 may carry file paths and short illustrative snippets — but no finished implementation.
 
@@ -173,7 +173,7 @@ Handoff: system and repo specs (plus the decision corpus) → dev; the Review fo
 ### 4. Developer — plan, then code
 
 **`implementation-plan`** arranges the work the specs already decided into a plan
-(`docs/plans/<topic>-<repo>.md`): vertical slices demoable on their own, single-action
+(`docs/chains/<slug>/plans/<repo>.md`): vertical slices demoable on their own, single-action
 steps, exact files, a runnable `Verify:` (`command → expected result`) per task, one task
 = one commit, `- Blocked by:` edges worked as a frontier. A wide refactor is sequenced
 expand–contract — green batches, the contract last. The plan makes no new decisions.
@@ -308,10 +308,9 @@ contract is [docs/hooks.md](../hooks.md).
 
 | Path | What lives there | Written by |
 |---|---|---|
-| `docs/specs/` | business / system / repo specs and the findings reports (`-review`, `-quality`, `-audit`, `-arch`, `-retro`, `-trace`) | the spec and review skills |
-| `docs/plans/` | implementation plans under the spec-gate | `implementation-plan`, `refactor` |
-| `docs/qa/` | dated QA reports (`*-gaps.md`, `*-triage.md`); run analyses in `runs/` | `test-analysis`, `defect-triage`, the `qa-*` triage family |
-| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `delivery-report` |
+| `docs/chains/<slug>/` | the feature dossier: `spec.md`, `system.md`, `context.md`, `repos/<repo>.md`, `plans/<repo>.md`, `reports/` (`<repo>-review`, `<repo>-quality`, `<repo>-audit`, `<repo>-arch`, `gaps`, `triage`, `retro`), `tests/cases-<repo>.md` | the spec, plan, QA and review skills |
+| legacy `docs/specs/`, `docs/plans/`, `docs/tests/`, `docs/qa/` reports | the flat layout still read by hooks and scripts — new work writes the chain folder | repositories before migration |
+| `docs/qa/` | cross-feature QA streams: run analyses in `runs/`, cluster cards in `clusters/`, questions in `questions/` | the `qa-*` triage family |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-sanity` |
@@ -320,7 +319,7 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 
-The whole chain of one feature is one glob away: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.
+The whole chain of one feature is one folder away: `docs/chains/<slug>/` (legacy flat trees: `ls docs/specs/*<topic>* docs/plans/*<topic>*`).
 
 ## When something changes mid-flow
 
@@ -347,12 +346,13 @@ must be able to stand alone.
 
 A request arrives: "carriers under 3.5 t should pass the checkpoint without a manual
 check". `dispatch` names the analyst. `brainstorm` interviews, writes
-`docs/specs/2026-12-20-pass-through.md` — P1 slice, criteria with `Verify:` lines — and
-the user approves it. `test-analysis` finds the missing error path for an unreadable plate
-and proposes an amendment; the user accepts. `system-thinking` names two repositories and
-one contract, records the invariant, and writes the Review focus; `decompositor` produces
-`2026-12-20-pass-through-gate.md` and `2026-12-20-pass-through-core.md`. The developer
-plans `docs/plans/2026-12-20-pass-through-gate.md`, the user flips it to approved, and
+`docs/chains/2026-12-20-pass-through/spec.md` — P1 slice, criteria with `Verify:` lines —
+and the user approves it. `test-analysis` finds the missing error path for an unreadable
+plate and proposes an amendment; the user accepts. `system-thinking` names two
+repositories and one contract, records the invariant, and writes the Review focus into
+`system.md`; `decompositor` produces `repos/gate.md` and `repos/core.md` in the same
+chain folder. The developer plans `docs/chains/2026-12-20-pass-through/plans/gate.md`,
+the user flips it to approved, and
 `spec-implementation` lands one commit per task with red-then-green tests. In a fresh
 session `spec-review` walks the criteria and the cases artifact; one criterion reads
 unverifiable locally, so `stand-acceptance` checks it on the docker stand and returns

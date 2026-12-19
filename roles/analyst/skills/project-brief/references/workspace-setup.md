@@ -22,8 +22,8 @@ keeps the brief, initiatives, and roadmap in history and in search.
    Follow the configuration documented by `kb-index` for the fields the
    installed version accepts; add nothing that is not needed for a docs-only
    corpus.
-3. Do **not** create `CODESTYLE.md`, `.spec-gate` code gates, `docs/specs/`, or
-   `docs/plans/` unless the user asks — there is no code to gate yet.
+3. Do **not** create `CODESTYLE.md`, `.spec-gate` code gates, `docs/chains/`, or the
+   legacy `docs/specs/` and `docs/plans/` unless the user asks — there is no code to gate yet.
 4. Offer `git init` **only with the user's explicit consent**, and do not make
    a commit — the files land in the working tree, exactly like `bootstrap`.
 

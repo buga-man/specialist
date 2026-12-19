@@ -43,7 +43,7 @@ status, the next step, and open questions live in the plan, never in conversatio
 
 ## 4. Write the plan
 
-- Save as `docs/plans/YYYY-MM-DD-<topic>-<repo>.md` next to the specs; cross-link all three.
+- Save as `docs/chains/YYYY-MM-DD-<topic>/plans/<repo>.md` in the chain folder; cross-link all three.
 - Work lands on a feature branch: the plan names it on the `- Branch:` line (the repo's
   own convention when it has one, else `feat/<topic>-<repo>`); the executor creates the
   branch from the base **before Task 1** and every task commit lands on it. One branch

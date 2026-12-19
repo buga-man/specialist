@@ -45,7 +45,7 @@ with a recommendation; unknowns are written as `TBD — needs validation via
    alternatives (including do nothing), the estimate marked as an estimate, and
    what the business must decide or provide. Then you pick one initiative.
 3. **`brainstorm`** — the chosen initiative becomes a business spec in
-   `docs/specs/`. This is the first artifact with acceptance criteria; the
+   `docs/chains/<slug>/spec.md`. This is the first artifact with acceptance criteria; the
    initiative itself never contains criteria, file paths, or an API.
 4. **Delivery** (if there is a development team) — the spec goes through the
    architect, developer, and QA roles as usual.
@@ -104,7 +104,7 @@ evidence and an offline HTML view under `docs/product/processes/`.
 | Business case | `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` |
 | Business sign-off | `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` |
 | Stakeholder update | `docs/product/updates/YYYY-MM-DD-status.md` |
-| Business spec (feature level) | `docs/specs/YYYY-MM-DD-<topic>.md` |
+| Business spec (feature level) | `docs/chains/YYYY-MM-DD-<topic>/spec.md` |
 
 All product artifacts live in `docs/product/` at the product root: the folder
 holding `.product/product.json`, or the single repository root, or the docs-only

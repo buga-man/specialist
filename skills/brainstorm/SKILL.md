@@ -131,7 +131,7 @@ question.
     looking for a problem — go back and name the pain.
   - **No gold-plating** — every criterion traces to the stated value; a criterion beyond
     what the value needs is cost without a customer — cut it or split it into its own feature.
-- Save as `docs/specs/YYYY-MM-DD-<topic>.md` in the main repository of the task; if the location is unclear, ask once.
+- Save as `docs/chains/YYYY-MM-DD-<topic>/spec.md` in the main repository of the task; if the location is unclear, ask once.
 - After the user approves the spec, this skill is done. Planning and implementation are separate work.
 
 ## Spec format
@@ -147,6 +147,10 @@ lives in `references/spec-format.md`; read it at write time.
 - **Nothing silently assumed**: anything unresolved is visible in Open questions.
 - **Frontmatter is part of the spec**: copy the sibling docs' field set — two edits:
   set `parent`, append the id to the parent's `children`.
+- **Potential connections are links, not obligations**: when another spec touches the
+  same domain or business object, record its id in `related` (informational — it
+  never blocks planning or implementation) and name the link with a one-line reason
+  in the header's Related specs line.
 - **Every acceptance criterion is verifiable** by a business person — a must criterion
   names its `Verify:` and follows an EARS pattern (references/ears-patterns.md).
 

@@ -18,7 +18,7 @@ maps. Every claim links its source; nothing is estimated.
 - Product artifacts: `docs/product/roadmap.md`, initiative files, value
   reviews, `docs/product/decisions/`, `docs/product/assumptions.md`,
   `docs/product/processes/`.
-- Repo artifacts when present: `docs/specs/` business specs; delivery reports
+- Repo artifacts when present: business specs in `docs/chains/*/spec.md` (legacy `docs/specs/*.md`); delivery reports
   and audits under `docs/audits/` (written by the writer role — read them as
   data when they exist; do not require that role's skills). In a
   multi-repository product use `product-index` or `kb-index` to find them.

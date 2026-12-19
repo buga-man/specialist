@@ -12,14 +12,14 @@ the code comes from the test. When they disagree, the priority is **spec > test 
 
 - The implementation plan — primary: tasks, files, Verify commands, commit messages.
 - The repo spec (authority on behavior), the system spec (contracts), the business spec (intent).
-- The cases artifact (`docs/tests/*-cases.md`, the `test-design` skill) when the feature
+- The cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`, legacy `docs/tests/*-cases.md`; the `test-design` skill) when the feature
   has one — every `command`-graded case is a red-test candidate: the task's
   `Verify (red)` comes from the artifact, and the suite grows under the same TEST-IDs.
 - `CODESTYLE.md` in the repo root, when present — the conventions to mimic; it shapes style, never behavior: the spec stays the oracle.
 - No plan and no spec → run the upstream skills — unless the task is small: one repo, ≤5
   files, 1–3 verifiable criteria, no contracts or migrations. Then write the fast-lane
   artifact yourself — a mini-spec (what and why, the criteria with sources) in the header
-  of a one-task plan `docs/plans/YYYY-MM-DD-<topic>-quick.md` — and execute it as one task;
+  of a one-task plan `docs/chains/YYYY-MM-DD-<topic>/plans/quick.md` — and execute it as one task;
   that file is the change's documentation. Bigger → upstream skills.
 - A single small change with a written spec is executed as one task.
 

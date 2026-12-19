@@ -38,7 +38,7 @@ evidence says so.
   manual observation) — the verdict cites the run, not an impression. A must
   criterion without a runnable `Verify:` is unverifiable by default; flag it as a spec
   defect (proposed amendment), not a code failure.
-- A cases artifact for the feature (`docs/tests/*-cases.md`, the `test-design` skill)
+- A cases artifact for the feature (`docs/chains/<slug>/tests/cases-<repo>.md` or legacy `docs/tests/*-cases.md`; the `test-design` skill)
   is the verification walk's spine: run it TEST-ID by TEST-ID, each case producing its
   own evidence-backed result, and the per-criterion table cites the cases that decided
   it. A criterion with cases but no case result is a gap in this review, not in the
@@ -141,7 +141,7 @@ not the rows).
 
 Report core: Summary / Findings / Verdict / Next actions.
 
-- Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`, next to the
+- Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`), next to the
   spec it reviews — verdicts, proposed amendments, and open items must stay navigable,
   not live in chat.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):

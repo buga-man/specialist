@@ -40,7 +40,7 @@ never reviews acceptance (spec-review owns that).
 
 ### 3. Verify against the specs
 
-The feature chain is one glob: `ls docs/specs/*<topic>*`. Verdicts per candidate:
+The feature chain is one dossier: `docs/chains/<slug>/` (legacy flat trees: `ls docs/specs/*<topic>*`). Verdicts per candidate:
 
 - **undocumented** — code behavior with no spec behind it;
 - **stale claim** — the spec asserts something the code no longer does (a named endpoint,

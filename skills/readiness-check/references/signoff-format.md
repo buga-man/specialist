@@ -13,7 +13,7 @@ last-updated: YYYY-MM-DD
 
 # <Feature> — business sign-off
 
-- Spec: [<spec>](docs/specs/YYYY-MM-DD-<topic>.md)
+- Spec: [<spec>](docs/chains/YYYY-MM-DD-<topic>/spec.md)
 - Process map: [<map>](docs/product/processes/YYYY-MM-DD-<process>.md) or —
 - Prepared by: <name or role>
 - Sign-off owner: <name or role>

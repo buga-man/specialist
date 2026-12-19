@@ -21,7 +21,7 @@ last-updated: YYYY-MM-DD
 ## Requirements
 | ID | Source quote | Interpretation | Priority | Status | Handled by | Reason / next step |
 |---|---|---|---|---|---|---|
-| R-1 | "<verbatim quote>" [source §1.2, p. 4] | <our reading in team language> | must | in-scope | docs/specs/YYYY-MM-DD-<topic>.md | — |
+| R-1 | "<verbatim quote>" [source §1.2, p. 4] | <our reading in team language> | must | in-scope | docs/chains/YYYY-MM-DD-<topic>/spec.md | — |
 | R-2 | "<verbatim quote>" [source §2] | <our reading> | should | out-of-scope | — | <why it is out of scope> |
 | R-3 | "<verbatim quote>" [source §3] | <our reading> | must | needs-clarification | — | <owner / what must be clarified> |
 | R-4 | "<verbatim quote>" [source §4] | same as R-1 | could | duplicate | R-1 | — |

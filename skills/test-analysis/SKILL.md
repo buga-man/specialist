@@ -37,13 +37,13 @@ Flow: 1 read the chain → 2 probe (script) → 3 holes → 4 mine missed criter
 - The rest of the chain is context and the formal pass's check surface: contradictions
   between documents, an error row no criterion covers, a term used but never defined in
   the glossary.
-- A `docs/tests/*-cases.md` artifact for this topic, when one exists, joins the
+- A cases artifact for this topic (`docs/chains/<slug>/tests/cases-<repo>.md` or legacy `docs/tests/*-cases.md`), when one exists, joins the
   surface — the gaps report and the cases artifact must not disagree about coverage.
 
 ### 2. The mechanical probe — the script
 
 ```bash
-node "<skill-dir>/scripts/probe.mjs" docs/specs/<spec>.md
+node "<skill-dir>/scripts/probe.mjs" docs/chains/<slug>/spec.md
 ```
 
 `<skill-dir>` is the directory of this SKILL.md — the host reports it when the skill
@@ -128,8 +128,8 @@ A vague criterion does not get deleted — it gets a table:
 
 ### 7. The gaps report
 
-- Save as `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — a QA report, not a spec-chain link
-  (it never closes a chain, so it stays out of docs/specs/).
+- Save as `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` — a report inside the
+  chain dossier, not a spec-chain link (a report never closes a chain).
 - The report follows the report contract v2 (`references/report-contract.md`) — the
   core sections in order, domain sections in the two zones only:
   - **Summary** — the BLUF (what was probed, how it came out) plus the axis coverage
@@ -190,7 +190,7 @@ Both modes follow the report contract v2 (`references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
-Mode A saves `docs/qa/YYYY-MM-DD-<topic>-gaps.md` (classed findings, axis coverage,
+Mode A saves `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` (classed findings, axis coverage,
 grader-typed amendments); Mode B reports against the requirements package (defect
 table with citations, two-list verdict, next actions to questions or `test-design`).
 

@@ -11,7 +11,7 @@ accepted on their behalf.
 
 - The product root: walk up for `.product/product.json`, else the git repository root,
   else the docs-only workspace folder from `project-brief`.
-- The business spec (`docs/specs/YYYY-MM-DD-<topic>.md`) — its section 4 Acceptance
+- The business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) — its section 4 Acceptance
   criteria is the authoritative criterion list.
 - The implemented feature or initiative, the process map
   (`docs/product/processes/YYYY-MM-DD-<process>.md`) or launch plan when they exist,

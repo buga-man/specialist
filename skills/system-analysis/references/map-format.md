@@ -33,14 +33,14 @@ last-updated: YYYY-MM-DD
 
 ## 3. Main scenario
 1. **S1** — <actor action in business language>. [code: path/to/file:12]
-2. **S2** — <next action>. [spec: docs/specs/2026-12-14-topic.md §2]
+2. **S2** — <next action>. [spec: docs/chains/2026-12-14-topic/spec.md §2]
 
 ## 4. Branches, exceptions and errors
 - If <condition> — <what happens>, see S2. [code: path/to/file:30]
 - <error path or "None found — <why>">
 
 ## 5. As-is vs to-be divergences
-- **D1** — <code behavior> contradicts <spec promise>. [code: path/to/file:40] [spec: docs/specs/2026-12-14-topic.md §2]
+- **D1** — <code behavior> contradicts <spec promise>. [code: path/to/file:40] [spec: docs/chains/2026-12-14-topic/spec.md §2]
 - <or "None found — code and spec agree on the observed path">
 
 ## 6. Diagrams
@@ -72,7 +72,7 @@ sequenceDiagram
 | Step | Diagram node | Actor | Action | Result | Evidence |
 |---|---|---|---|---|---|
 | S1 | S1 | Customer | Places an order | Order created | [code: path/to/file:12] |
-| S2 | S2 | Warehouse | Reserves stock | Stock reserved | [spec: docs/specs/2026-12-14-topic.md §2] |
+| S2 | S2 | Warehouse | Reserves stock | Stock reserved | [spec: docs/chains/2026-12-14-topic/spec.md §2] |
 
 ## 8. Developer notes
 <Where this lives in code, services and contracts involved.>
@@ -83,7 +83,7 @@ sequenceDiagram
 - **One ID, three places:** the step ID in Main scenario equals the Mermaid
   flowchart node ID and the Step table Step / Diagram node columns.
 - **Evidence on every step:** `[code: path:line]` (relative to the project
-  root), `[spec: docs/specs/… §N]`, `[answer: who/date]`, or
+  root), `[spec: docs/chains/… or docs/specs/… §N]`, `[answer: who/date]`, or
   `[assumption: why]`. A step backed only by an assumption is shown as a
   hypothesis, not a fact. Any selected evidence citation is opened and verified.
 - **Diagram lanes are actors:** each node sits inside the `subgraph` of its

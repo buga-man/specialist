@@ -16,7 +16,7 @@ number without a source is a finding, not a footnote.
 - The product root: walk up for `.product/product.json`, else the git
   repository root, else the docs-only workspace folder from `project-brief`.
 - The initiative (`docs/product/YYYY-MM-DD-<initiative>.md`), the business
-  spec (`docs/specs/YYYY-MM-DD-<topic>.md`), and any delivery estimate or
+  spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`), and any delivery estimate or
   value review that exists — read them as data for the title and framing.
 - **From the user, never invented:** the benefit series, the cost series, the
   period unit (year, quarter, month), the currency, the discount rate, and a

@@ -12,9 +12,10 @@ reads evidence and changes only its own two outputs.
   else the docs-only workspace folder from `project-brief`.
 - `docs/product/` — brief, initiatives, roadmap, value reviews, decisions, assumptions
   register, opportunity scans.
-- `docs/specs/` — the business specs whose §6 success metrics feed the calendar. For a
-  multi-repository product pass `--specs <dir>` once per member repository's
-  `docs/specs` directory.
+- `docs/chains/<slug>/spec.md` — the business specs whose §6 success metrics feed the
+  calendar (legacy `docs/specs/*.md` still feeds it). For a multi-repository product
+  pass `--specs <dir>` once per member repository — its `docs/chains/` directory (or
+  legacy `docs/specs/`); both layouts are read.
 - The review date (`--today YYYY-MM-DD`; defaults to today).
 
 ## Flow

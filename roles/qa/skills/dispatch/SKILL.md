@@ -98,7 +98,7 @@ a session, a subagent, a human — starts from it.
 
 | Transition | The artifact |
 |---|---|
-| analyst → architect | the business spec (`docs/specs/YYYY-MM-DD-<topic>.md`): intent, acceptance criteria, open questions |
+| analyst → architect | the business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`): intent, acceptance criteria, open questions |
 | analyst → qa | the approved business spec — `test-analysis` probes it before planning |
 | analyst → writer | the approved business spec (plus system/repo specs where they exist) — the as-built record against them |
 | project-brief → product-discovery | the brief (`docs/product/brief.md`) — problem, audience, goals and metrics, stakeholders, constraints, open questions |
@@ -109,40 +109,23 @@ a session, a subagent, a human — starts from it.
 | value-review (portfolio-review mode) / launch-plan → value-review | the portfolio review (`docs/product/reviews/`), the measurement calendar (`docs/product/measurement-calendar.md`), the launch plan (`docs/product/launches/`) |
 | business-case / readiness-check (business-signoff mode) / stakeholder-update → user | the business case (`docs/product/business-cases/`), the sign-off checklist (`docs/product/signoff/`), the stakeholder update (`docs/product/updates/`) |
 | analyst → user | the process map (`docs/product/processes/YYYY-MM-DD-<process>.md`) plus its offline `.html` view — evidence per step, divergences |
-| architect → dev | the system and repository specs (`...-implementation.md`, `...-<repo>.md`) plus the decision corpus (`docs/decisions/`) when one exists |
+| architect → dev | the system and repository specs (`system.md`, `repos/<repo>.md` in the chain folder) plus the decision corpus (`docs/decisions/`) when one exists |
 | architect → qa | the Review focus: failure modes the specs imply but no task tests; the system and repo specs — `test-analysis`'s second pass runs before planning |
 | architect → analyst | amendment proposals — business-spec claims the present system contradicts (a failed System-context row, a satisfied criterion) |
 | dev → architect | ruling candidates — `decision — why — what it costs if wrong` for the forks the specs did not decide |
 | dev → writer | the delivered range (merge-base..HEAD or tag) plus the executor's report — the delivery report aggregates them |
 | writer → qa | the delivery report (`docs/audits/`, `DELIVERY-<NNN>`) — `spec-review` §4 audits its claims against the specs; divergences come back as findings |
 | qa → architect | contract violations and drift findings, inside the same report |
-| qa → dev | the findings report (`*-review` / `-quality` / `-audit` / `*-arch`): each finding with a trigger scenario; the cases artifact (`docs/tests/*-cases.md`) — command-graded cases are red-test candidates |
+| qa → dev | the findings report (`reports/<repo>-review` / `-quality` / `-audit` / `-arch`, legacy flat `docs/specs/*`): each finding with a trigger scenario; the cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`) — command-graded cases are red-test candidates |
 | qa → analyst | proposed amendments (spec gaps) inside the same report — the user approves them |
 | any → user | decisions only a human makes: changed intent, risk, scope |
 
 ## Where artifacts live
 
-The relay has a fixed geography — artifacts above land here; every role reads the same
-map:
-
-| Path | What lives there | Written by |
-|---|---|---|
-| `docs/specs/` | business / system / repo specs (`YYYY-MM-DD-<topic>.md`; repo specs `-implementation.md`) plus findings reports (`-quality`, `-audit`, `-arch`, `-review`, `-retro`, `-trace`) | `brainstorm`, `system-analysis`, `system-thinking`, `spec-implementation`, the review family |
-| `docs/plans/` | implementation plans under the spec-gate (id/status, `- Files:` task scopes) | `implementation-plan`, `refactor` (hard mode), the spec-gate hook |
-| `docs/qa/` | dated QA reports flat (`*-gaps.md`, `*-triage.md`) | `test-analysis`, `defect-triage` |
-| `docs/qa/runs/` | run analyses — junit beside the report; `clusters/`, `questions/`, `questions/answers/` | the `qa-*` triage family |
-| `docs/tests/` | the cases artifacts (TEST-ID'd) | `test-design`, `delivery-report` (as-built rows) |
-| `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
-| `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer` (audit mode), `delivery-report` |
-| `docs/kb/` | docs-sanity findings (outside the digest requirement) | `docs-sanity` |
-| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
-| `docs/product/` | analyst loop: brief, initiatives, roadmap, value/scan reviews; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
-| `docs/product/processes/` | canonical process maps (`YYYY-MM-DD-<process>.md`) and derived offline HTML views | `system-analysis` |
-| `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
-
-Split rule from `role-qa`: run analyses in `runs/`, other dated QA reports flat under
-`docs/qa/`. Layout overrides are asked once and recorded in the session report
-(CODESTYLE §13).
+The artifact geography table — every path, what lives there, and its writing skill —
+plus the QA split rule live in `references/geography.md`. The single source for the
+path templates is `skills/dispatch/scripts/artifacts.mjs`; the legacy flat layout
+stays readable until a repository migrates chain by chain.
 
 ## Context boundaries — decide in order, at the boundary
 

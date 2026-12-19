@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/specs, docs/plans, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs migrate by porting content. Use when asked to set up, initialize, or onboard a repository.
+description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs migrate by porting content. Use when asked to set up, initialize, or onboard a repository.
 ---
 
 # Bootstrap
@@ -25,8 +25,9 @@ Read-only pass; report findings as facts:
 - git repository, current branch, clean/dirty tree;
 - `.spec-gate` (present? mode? role pin? guards?), `.suite-gate`, `.secrets-allow`,
   `.vuln-guard`/`.vuln-allow`, `CODESTYLE.md`, `.kbindex/`;
-- `docs/` structure: `docs/specs/`, `docs/plans/`, `docs/decisions/`, existing specs
-  and reports (the slug convention `YYYY-MM-DD-<topic>*`), other documentation trees;
+- `docs/` structure: `docs/chains/<slug>/` dossiers, legacy `docs/specs/` and
+  `docs/plans/`, `docs/decisions/`, existing specs and reports (the slug convention
+  `YYYY-MM-DD-<topic>*`), other documentation trees;
 - the project's test command (package.json scripts, Makefile, CI config) — the
   candidate for `.suite-gate`.
 
@@ -37,7 +38,7 @@ class before anything is written or run:
 
 | Missing | Proposal |
 |---|---|
-| `docs/specs/`, `docs/plans/` | create empty (with a one-line README naming the conventions — slugs, `- Files:` lines) |
+| `docs/chains/` | create empty with a one-line README naming the conventions: one `YYYY-MM-DD-<topic>/` folder per feature (`spec.md`, `system.md`, `repos/`, `plans/`, `reports/`, `tests/`) and `- Files:` task scopes. Legacy `docs/specs/`, `docs/plans/` are read, never created for new work |
 | `.spec-gate` | `mode: soft` unless the user picks otherwise (`hard` for greenfield discipline, `fast` for a small-task repo); guards stay off until asked |
 | `CODESTYLE.md` | run the codestyle generate flow in step 3 — evidence-backed rules over the whole corpus; the document lands uncommitted, committing is the user's command |
 | `.suite-gate` | propose the detected test command; the user owns the final line |
@@ -77,7 +78,9 @@ When the repository already carries specs or design docs outside the structure:
   invented — an agent "improving" legacy docs while moving them destroys information.
 - Empty or missing sections become `Requires filling in` — never prose.
 - **Pilot first**: one document migrates, the user reviews it, and only then the rest
-  run under the same rules. A migration the user has not seen is a rewrite wearing
+  run under the same rules. A migrated feature lands as `docs/chains/<slug>/` (spec.md,
+  system.md, repos/, plans/, reports/, tests/); legacy flat files stay readable while
+  their chain is not yet moved. A migration the user has not seen is a rewrite wearing
   a badge.
 - Frontmatter (`id`, `parent`, `children`, `status`) is added around the ported
   content, linking the family together — metadata is scaffolding, not content.

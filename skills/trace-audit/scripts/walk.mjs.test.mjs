@@ -334,3 +334,92 @@ test("contractNames: bilingual heading, backticks and emphasis stripped, cut at 
   assert.deepEqual(contractNames(text), ["POST /заказы", "Лента"]);
   assert.deepEqual(contractNames("# no contracts\n"), []);
 });
+
+test("chain layout: CLI walks docs/chains/<slug>/ with synthetic slugs and finds the same defects", () => {
+  const root = mkdtempSync(join(tmpdir(), "walk-chain-"));
+  dirs.push(root);
+  const write = (rel, text) => {
+    const abs = join(root, ...rel.split("/"));
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, text);
+  };
+  write(
+    "docs/chains/2026-12-14-checkout/spec.md",
+    ["---", "id: 2026-12-14-checkout", "children: [2026-12-14-checkout-api]", "status: approved", "---", "# Checkout", "", "## 3. Acceptance criteria", "1. When a user pays, the system shall record it. (must) — no verify line here"].join("\n"),
+  );
+  write(
+    "docs/chains/2026-12-14-checkout/repos/api.md",
+    ["---", "id: 2026-12-14-checkout-api", "parent: 2026-12-14-checkout", "status: approved", "---", "# api"].join("\n"),
+  );
+  const res = spawnSync(process.execPath, [WALK, join(root, "docs")], { encoding: "utf8" });
+  assert.equal(res.status, 1, res.stdout + res.stderr);
+  assert.match(res.stdout, /chains\/2026-12-14-checkout\/spec\.md \| orphan criteria: criterion 1 \(must\) has no Verify/);
+  assert.doesNotMatch(res.stdout, /absent from the file's slug/);
+});
+
+test("chain layout: contract divergence compares system.md (kind-tagged) as the upstream", () => {
+  const docs = {
+    specs: [
+      {
+        name: "chains/2026-12-14-checkout/spec.md",
+        slug: "2026-12-14-checkout",
+        kind: "business-spec",
+        text: "---\nid: 2026-12-14-checkout\nchildren: [2026-12-14-checkout-api]\nstatus: approved\n---\n# Checkout",
+      },
+      {
+        name: "chains/2026-12-14-checkout/system.md",
+        slug: "2026-12-14-checkout-implementation",
+        kind: "system-spec",
+        text: "---\nid: 2026-12-14-checkout-implementation\nparent: 2026-12-14-checkout\nchildren: [2026-12-14-checkout-api]\nstatus: approved\n---\n# System\n\n## 3. Contracts\n- POST /pay: parties",
+      },
+      {
+        name: "chains/2026-12-14-checkout/repos/api.md",
+        slug: "2026-12-14-checkout-api",
+        kind: "repo-spec",
+        text: "---\nid: 2026-12-14-checkout-api\nparent: 2026-12-14-checkout-implementation\nstatus: approved\n---\n# API\n\n## 3. Contracts\n- POST /refund: invented below the system spec",
+      },
+    ],
+    plans: [],
+    tests: [],
+  };
+  const findings = auditArtifacts(docs).findings;
+
+  const div = findings.filter((f) => f.check === "contract divergence");
+  assert.equal(div.length, 1);
+  assert.match(div[0].finding, /POST \/refund/);
+});
+
+test("related: flow and block lists parse, a scalar stays a string", () => {
+  const flow = parseFrontmatter(["---", "id: x", "related: [payments, billing]", "status: draft", "---"].join("\n"));
+  assert.deepEqual(flow.related, ["payments", "billing"]);
+  const block = parseFrontmatter(["---", "id: y", "related:", "  - 2026-11-01-payments", "status: draft", "---"].join("\n"));
+  assert.deepEqual(block.related, ["2026-11-01-payments"]);
+  const scalar = parseFrontmatter("---\nid: z\nrelated: payments\n---\n");
+  assert.equal(scalar.related, "payments");
+});
+
+test("related: live links walk clean, a dead related entry is a dead link", () => {
+  const spec = (slug, extra) => ({
+    name: `chains/${slug}/spec.md`,
+    slug,
+    kind: "business-spec",
+    text: ["---", `id: ${slug}`, ...extra, "status: approved", "---", "# Spec"].join("\n"),
+  });
+  const clean = auditArtifacts({
+    specs: [
+      spec("2026-12-14-checkout", ["related: [2026-12-14-billing]"]),
+      spec("2026-12-14-billing", ["related:", "  - 2026-12-14-checkout"]),
+    ],
+    plans: [],
+    tests: [],
+  });
+  assert.deepEqual(clean.findings, []);
+  const dead = auditArtifacts({
+    specs: [spec("2026-12-14-checkout", ["related: [ghost-spec]"])],
+    plans: [],
+    tests: [],
+  });
+  assert.equal(dead.findings.length, 1);
+  assert.equal(dead.findings[0].check, "traceability");
+  assert.match(dead.findings[0].finding, /related entry "ghost-spec" resolves to no artifact/);
+});

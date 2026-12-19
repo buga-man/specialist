@@ -16,7 +16,7 @@ before the value review is due.
 - The product root: walk up for `.product/product.json`, else the git
   repository root, else the docs-only workspace folder from `project-brief`.
 - The selected initiative (`docs/product/YYYY-MM-DD-<initiative>.md`) and the
-  business spec (`docs/specs/YYYY-MM-DD-<topic>.md`) — the spec's §6 success
+  business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) — the spec's §6 success
   metrics are the authoritative measurement list.
 - The delivery report or as-built record when it exists (under `docs/audits/`,
   written by the writer role — read it as data); a process map when one

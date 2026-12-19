@@ -74,7 +74,7 @@ test("gate: a draft plan is a proposal — it authorizes no code edits", () => {
   assert.match(edit("src/a.ts").reason, /status: approved/);
   assert.equal(edit("docs/specs/x.md").action, "allow"); // docs stay editable
   const info = activePlanInfo(dir);
-  assert.deepEqual(info.unapprovedPlans, ["p.md"]);
+  assert.deepEqual(info.unapprovedPlans, ["docs/plans/p.md"]);
   assert.equal(info.hasOpenTasks, false);
 });
 
@@ -494,7 +494,7 @@ test("scopeChangeNotes: an edit to a plan's - Files: line, and to an allowlist, 
   });
   assert.equal(planNote.length, 1);
   assert.match(planNote[0], /- Files:/);
-  assert.match(planNote[0], /docs\/plans/);
+  assert.match(planNote[0], /scope line of a plan/);
 
   // A MultiEdit payload reads the delta from its edits array.
   const multi = scopeChangeNotes({
@@ -612,7 +612,7 @@ test("bilingual plan markers: an edit of a Russian plan's - Файлы: scope li
     new_string: "- Файлы: `src/a.ts`, `src/b.ts`",
   });
   assert.equal(note.length, 1);
-  assert.match(note[0], /docs\/plans/);
+  assert.match(note[0], /scope line of a plan/);
 });
 test("regression: a decorated - Files: marker is the scope marker (was: the gate fell open)", () => {
   // Markdown emphasis around the marker must not hide it: a decorated "- **Files:**"
@@ -769,4 +769,51 @@ test("docs/** follows the filesystem's case rule", () => {
   assert.equal(isAlwaysAllowed("docs/notes.txt"), true);
   assert.equal(isAlwaysAllowed("Docs/notes.txt"), caseInsensitive);
   assert.equal(isAlwaysAllowed("src/Docs.ts"), false);
+});
+
+test("chain layout: a plan in docs/chains/<slug>/plans/ opens the same gate as docs/plans/", () => {
+  const REL = "docs/chains/2026-12-14-checkout/plans/api.md";
+  const dir = project({
+    [REL]: APP + "### Task 1: X\n- Files: `src/a.ts`\n",
+  });
+  const info = activePlanInfo(dir);
+  assert.equal(info.hasOpenTasks, true);
+  assert.deepEqual(info.openPlans, [REL]);
+  assert.deepEqual(info.openFiles, ["src/a.ts"]);
+  assert.equal(decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action, "allow");
+  assert.equal(decide({ projectDir: dir, filePath: "src/b.ts", mode: "soft" }).action, "block");
+
+  // The scope-line edit note covers the chain plan too.
+  const notes = scopeChangeNotes({
+    file_path: REL,
+    old_string: "- Files: `src/a.ts`",
+    new_string: "- Files: `src/a.ts`, `src/b.ts`",
+  });
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /scope line of a plan/);
+});
+
+test("chain layout: a draft plan in a chain blocks code edits as unapproved", () => {
+  const REL = "docs/chains/2026-12-14-checkout/plans/api.md";
+  const dir = project({ [REL]: "---\nstatus: draft\n---\n### Task 1: X\n- Files: `src/a.ts`\n" });
+  const info = activePlanInfo(dir);
+  assert.equal(info.hasOpenTasks, false);
+  assert.deepEqual(info.unapprovedPlans, [REL]);
+  assert.equal(decide({ projectDir: dir, filePath: "src/a.ts", mode: "soft" }).action, "block");
+});
+
+test("both layouts are read together: a legacy plan and a chain plan share the open scope", () => {
+  const dir = project({
+    "docs/plans/2026-01-01-legacy-api.md": APP + "### Task 1: legacy\n- Files: `src/legacy.ts`\n",
+    "docs/chains/2026-12-14-checkout/plans/api.md": APP + "### Task 1: chain\n- Files: `src/chain.ts`\n",
+  });
+  const info = activePlanInfo(dir);
+  assert.equal(info.openTaskCount, 2);
+  assert.deepEqual(info.openPlans.sort(), [
+    "docs/chains/2026-12-14-checkout/plans/api.md",
+    "docs/plans/2026-01-01-legacy-api.md",
+  ]);
+  assert.equal(decide({ projectDir: dir, filePath: "src/chain.ts", mode: "soft" }).action, "allow");
+  assert.equal(decide({ projectDir: dir, filePath: "src/legacy.ts", mode: "soft" }).action, "allow");
+  assert.equal(decide({ projectDir: dir, filePath: "src/other.ts", mode: "soft" }).action, "block");
 });

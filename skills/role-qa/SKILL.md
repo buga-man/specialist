@@ -13,13 +13,13 @@ is a review after which nobody has to check whether you actually checked.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| probe | `test-analysis` | draft spec chain or incoming requirements package → gaps or verification report (`docs/qa/*`): holes, missed criteria, corner-case axes, ambiguity, untestable criteria — before implementation and test design |
-| design | `test-design` | accepted criteria → the cases artifact (`docs/tests/*-cases.md`): TEST-ID'd, grader-typed, executable |
+| probe | `test-analysis` | draft spec chain or incoming requirements package → gaps or verification report (`docs/chains/<slug>/reports/gaps.md`, legacy `docs/qa/*`): holes, missed criteria, corner-case axes, ambiguity, untestable criteria — before implementation and test design |
+| design | `test-design` | accepted criteria → the cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`): TEST-ID'd, grader-typed, executable |
 | accept | `spec-review` | implementation → criterion-by-criterion verdicts with evidence |
 | on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
 | quality pass | `code-review` | diff → quality & logic report (`*-quality.md`) — on demand |
 | hunt | `bug-hunt` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
-| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/qa/*-triage.md`) |
+| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
 
 Best in a fresh session: a reviewer who wrote the code shares its blind spots. The handoff
 artifacts back are failed criteria and findings with trigger scenarios — the fixes are the
@@ -37,8 +37,9 @@ its negative space (what belongs to the neighboring skill).
 metrics, root clusters, evidence grades, placement, cluster cards, and bug tickets),
 `qa-failure-triage` (one failure vs requirements — the owner-question gate and the
 question lifecycle: file, answer protocol, close, unblock).
-Artifact home: `docs/qa/` — run analyses in `runs/`; the other dated QA reports
-(gaps, triage) flat under `docs/qa/`; cards in `clusters/`, questions in
+Artifact home: chain-scoped QA reports live in `docs/chains/<slug>/reports/` (gaps,
+triage); the cross-feature streams stay under `docs/qa/` — run analyses in `runs/`,
+cards in `clusters/`, questions in
 `questions/`.
 
 **Requirement verification** — Mode B of `test-analysis` (the static pass over an
@@ -85,7 +86,7 @@ Verdict / Next actions`), and its `## Verdict` section names which scale it spea
 Terms: **canon** — the requirement's behavior as the source of truth; **prototype** — a
 temporary implementation, never canon; **cluster card** — one cluster = one root = one
 decision; **run report** — the dated run analysis under `docs/qa/runs/`; **cases
-artifact** — the TEST-ID'd `docs/tests/*-cases.md`; **TC/AC** — test case / acceptance
+artifact** — the TEST-ID'd `docs/chains/<slug>/tests/cases-<repo>.md` (legacy `docs/tests/*-cases.md`); **TC/AC** — test case / acceptance
 criterion; **quarantine** — a test parked out of the run by the thresholds, not a pass;
 **TEST-ID** — the stable id joining case, test, and registry; **instance profile** —
 the ask-once project specifics, recorded in the session report (CODESTYLE §13).

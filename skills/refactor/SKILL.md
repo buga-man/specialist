@@ -52,7 +52,7 @@ Reading is always safe; start here whatever the harness looks like.
 - The harness: the test command, which contracts have a test, where coverage is thin.
 - `CODESTYLE.md` where present — the skill mimics the repo's conventions, never reforms
   them.
-- The spec chain's recorded decisions (`docs/specs/`, `docs/decisions/`): a candidate
+- The spec chain's recorded decisions (`docs/chains/` or legacy `docs/specs/`, `docs/decisions/`): a candidate
   that would undo one is not a candidate — it is an amendment proposal.
 
 ## 2. Analysis — candidates, each with a proof of pain
@@ -121,7 +121,7 @@ the declined candidates, what was not verified.
 |---|---|---|
 | a closed plan or none, mode not `hard` | silent | the conversation; the report rides with the branch |
 | open tasks in an approved plan | blocks edits outside their `- Files:` | tasks of that plan |
-| `hard` with no open tasks, or a plan awaiting approval | blocks every code edit | `docs/plans/YYYY-MM-DD-<topic>-refactor.md` — one `### Task` per move, `- Files:` the move's scope |
+| `hard` with no open tasks, or a plan awaiting approval | blocks every code edit | `docs/chains/YYYY-MM-DD-<topic>/plans/refactor.md` — one `### Task` per move, `- Files:` the move's scope |
 
 In the third row the plan's `status: approved` is set only after the user answers the
 questions — the question gate is the plan approval. Above five moves the plan file is

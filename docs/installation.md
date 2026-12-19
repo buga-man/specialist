@@ -138,7 +138,7 @@ base:
   a mid-session role switch.
 - **Rule** — `rules/specialist-plan-discipline.md` (omp loads `rules/` and `prompts/`
   conventionally; no other host scans those names): the plan protocol injected when
-  docs/specs or docs/plans are edited — markers are classes, tasks close with an
+  docs/chains, docs/specs or docs/plans are edited — markers are classes, tasks close with an
   explicit `- Done:` evidence line, edits stay inside the open task's Files scope,
   a `.spec-gate` role pin holds until the user switches.
 - **Prompt templates** — `prompts/`, via the `/prompts:` menu: `vibe-plan` (slice the
@@ -275,7 +275,7 @@ while a plan is open) — the modes are changed by a human.
 
 1. Skills: ask the agent to "gather requirements" — `brainstorm` should pick it up.
 2. Hooks: the `git add .env` command from the example above → a block with an explanation.
-3. plan-context: create a plan `docs/plans/test.md` with a task (`### Task 1`, `- Files:`),
+3. plan-context: create a plan `docs/chains/2026-01-01-test/plans/app.md` (or legacy `docs/plans/test.md`) with a task (`### Task 1`, `- Files:`),
    start a new session — a `plan-context: 1 open task(s)...` block appears in the context.
 4. The plugin's full test suite: `npm test` at the repository root (tests of all hook cores
    and the manual builder; no external dependencies).

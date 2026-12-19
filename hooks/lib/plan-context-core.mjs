@@ -172,7 +172,7 @@ function specStatus(path) {
  * Private: the production entry point is buildPlanContext (it decides when the chain
  * line speaks — open plan tasks win over the chain). The tests follow that path.
  */
-function specChainBlock(projectDir) {
+function legacySpecChainEntry(projectDir) {
   const specsDir = join(projectDir, "docs", "specs");
   const specs = listDated(specsDir);
   if (!specs.length) return null;
@@ -243,7 +243,85 @@ function specChainBlock(projectDir) {
     const entry = { date: b.date, line: `spec-chain "${T}": ${line}.` };
     if (!newest || entry.date > newest.date) newest = entry;
   }
-  return newest ? newest.line : null;
+  return newest;
+}
+
+/** The chain-folder layout: docs/chains/<date>-<topic>/ is one feature dossier —
+ *  spec.md (business spec), system.md (the legacy "-implementation"), repos/*.md,
+ *  plans/*.md, reports/*.md (a *-review.md closes the chain), tests/*.md. Returns
+ *  the newest incomplete chain entry { date, line } or null. */
+function chainFoldersEntry(projectDir) {
+  const chainsDir = join(projectDir, "docs", "chains");
+  const DATE_DIR = /^(\d{4}-\d{2}-\d{2})-(.+)$/;
+  let folders = [];
+  try {
+    folders = readdirSync(chainsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  } catch {
+    return null;
+  }
+  const mdFiles = (dir) => {
+    try {
+      return readdirSync(dir).filter(
+        (f) => f.toLowerCase().endsWith(".md") && f.toLowerCase() !== "readme.md",
+      );
+    } catch {
+      return [];
+    }
+  };
+  let newest = null;
+  for (const folder of folders.sort()) {
+    const m = DATE_DIR.exec(folder);
+    if (!m) continue;
+    const date = m[1];
+    const topic = m[2];
+    const dir = join(chainsDir, folder);
+    const specPath = join(dir, "spec.md");
+    if (!existsSync(specPath)) continue; // plan-only chains (quick, refactor) are not spec chains
+    const reports = mdFiles(join(dir, "reports"));
+    const reviewed = reports.some((f) => /(?:^|-)review\.md$/i.test(f));
+    if (reviewed) continue; // reviewed — the chain is done
+    const systemPath = join(dir, "system.md");
+    const repos = mdFiles(join(dir, "repos"));
+    const plans = mdFiles(join(dir, "plans")).filter((f) => !/^(?:quick|refactor)\.md$/i.test(f));
+    let line;
+    if (!existsSync(systemPath)) {
+      const status = specStatus(specPath);
+      line =
+        status === "draft"
+          ? 'business spec is a draft — finish it and get the user\'s approval, then system-thinking'
+          : "business spec approved — next: system-thinking (the implementation spec)";
+    } else if (!repos.length) {
+      const status = specStatus(systemPath);
+      line =
+        status === "draft"
+          ? "system spec is a draft — get approval, then decompositor"
+          : "system spec ready — next: decompositor (per-repo specs)";
+    } else if (!plans.length) {
+      line = `${repos.length} repo spec(s) ready — next: implementation-plan (task plans)`;
+    } else if (plans.length < repos.length) {
+      line = `plans cover ${plans.length}/${repos.length} repo spec(s) — continue with implementation-plan`;
+    } else {
+      const arch = reports.some((f) => /(?:^|-)arch\.md$/i.test(f));
+      line = arch
+        ? "plan(s) executed — next: spec-review (acceptance)"
+        : "plan(s) executed — next: spec-review (acceptance); a standard or cross-repo spec also gets arch-review's design pass";
+    }
+    const entry = { date, line: `spec-chain "${topic}": ${line}.` };
+    if (!newest || entry.date > newest.date) newest = entry;
+  }
+  return newest;
+}
+
+/** The spec-chain resume pointer across both layouts: the chain folder is the
+ *  current layout and wins a same-date tie; the flat legacy tree stays readable. */
+function specChainBlock(projectDir) {
+  const legacy = legacySpecChainEntry(projectDir);
+  const chains = chainFoldersEntry(projectDir);
+  let best = legacy;
+  if (chains && (!best || chains.date >= best.date)) best = chains;
+  return best ? best.line : null;
 }
 
 /** At most three names in the digest-citation line — the tail reads "+N more". */
@@ -270,7 +348,7 @@ function digestCitationBlock(projectDir, openPlans) {
   for (const name of openPlans) {
     let text;
     try {
-      text = readFileSync(join(projectDir, "docs", "plans", name), "utf8");
+      text = readFileSync(join(projectDir, ...String(name).split("/")), "utf8");
     } catch {
       continue;
     }
@@ -409,7 +487,7 @@ export function buildPlanContext(projectDir) {
     const n = info.openTaskCount || info.openTaskTitles.length || 1;
     const titles = info.openTaskTitles.slice(0, MAX_TITLES).map(clip);
     const more = info.openTaskTitles.length > MAX_TITLES ? "; …" : "";
-    const plans = info.openPlans.length ? ` (${info.openPlans.join(", ")})` : "";
+    const plans = info.openPlans.length ? ` (${info.openPlans.join(", ")})` : ""; // repo-relative plan paths
 
     const gate =
       mode === "hard"
@@ -425,7 +503,7 @@ export function buildPlanContext(projectDir) {
         "unparsable, so code edits block until the line names its files.\n"
       : "";
     const unbalanced = info.unbalancedFence
-      ? "spec-gate: a plan in docs/plans/ ends inside a code fence (an unbalanced ``` marker) — " +
+      ? "spec-gate: a plan (docs/plans/ or docs/chains/<slug>/plans/) ends inside a code fence (an unbalanced ``` marker) — " +
         "every task after it is invisible to the gate, and edits of its files block as out of " +
         "scope. Close the fence.\n"
       : "";
@@ -443,7 +521,7 @@ export function buildPlanContext(projectDir) {
       unparsed +
       unbalanced +
       (digestLine ? `${digestLine}\n` : "") +
-      `plan-context: ${n} open task(s) in docs/plans/${plans}:${titles.length ? `\n  - ${titles.join("\n  - ")}${more}` : ""}\n` +
+      `plan-context: ${n} open task(s) in ${info.openPlans.join(", ") || "docs/plans/"}:${titles.length ? `\n  - ${titles.join("\n  - ")}${more}` : ""}\n` +
       `${gate}\n` +
       'Close a task with an explicit "- Done: <commit>" line in the plan — "- [x]" checkboxes are progress, not closure.';
 

@@ -41,7 +41,7 @@ locate the delivered unit → walk the real paths → derive the cases (independ
 
 ## 3. File the rows
 
-- Into the feature's existing artifact `docs/tests/*-cases.md`. Creating a cases
+- Into the feature's existing artifact `docs/chains/<slug>/tests/cases-<repo>.md` (legacy `docs/tests/*-cases.md`). Creating a cases
   artifact from scratch is `test-design`'s move — a feature with none at all is a gap
   to report, not a license for a parallel format.
 - IDs continue the registry's sequence — append-only, no renumbering, no reuse of
@@ -49,7 +49,7 @@ locate the delivered unit → walk the real paths → derive the cases (independ
 - Validate the artifact the way `test-design` documents:
 
 ```bash
-node "<test-design-skill-dir>/scripts/cases.mjs" check docs/tests/<cases>.md docs/specs/<spec>.md
+node "<test-design-skill-dir>/scripts/cases.mjs" check docs/chains/<slug>/tests/cases-<repo>.md docs/chains/<slug>/spec.md
 ```
 
 `<test-design-skill-dir>` is the test-design skill's directory in the installed

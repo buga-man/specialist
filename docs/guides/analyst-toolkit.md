@@ -51,7 +51,7 @@ One row per atomic requirement in `docs/product/requirements/YYYY-MM-DD-<source>
 ```markdown
 | ID | Source quote | Interpretation | Priority | Status | Handled by | Reason / next step |
 |---|---|---|---|---|---|---|
-| R-1 | "Checkout must show the total before payment." [SOW §2.1, p. 4] | The order total is visible on the payment step. | must | in-scope | docs/specs/2026-12-14-checkout.md | — |
+| R-1 | "Checkout must show the total before payment." [SOW §2.1, p. 4] | The order total is visible on the payment step. | must | in-scope | docs/chains/2026-12-14-checkout/spec.md | — |
 | R-2 | "Reports must be available offline." [SOW §3] | Offline reporting is requested; unclear whether it covers every report. | should | needs-clarification | — | Product owner — confirm which reports |
 | R-3 | "The portal must support SSO." [SOW §4] | Single sign-on is required. | must | out-of-scope | — | handled by the platform programme, 2026-Q1 |
 | R-4 | "Login must accept email." [SOW §5] | Email login is required. | must | duplicate | R-1 | — |
@@ -259,7 +259,7 @@ Without `--kind`, the script detects the kind from the path and content.
 | All | every `TBD` carries its validation path; the Open questions section exists and every row has a working assumption |
 | Brief (`docs/product/brief.md`) | required sections are present and non-empty (problem or opportunity, for whom, goals and metrics, stakeholders, constraints, sources, open questions, handoff); every metric row names a metric owner and a data source |
 | Initiative (`docs/product/YYYY-MM-DD-<initiative>.md`) | one-pager blocks present (problem and whose it is, value hypothesis, cost of inaction, at least two alternatives including do nothing, estimate marked as an estimate with its source, what we ask from the business); required sections present with the `impact × confidence ÷ effort` score; no acceptance criteria inside an initiative |
-| Spec (`docs/specs/YYYY-MM-DD-<topic>.md`) | §1 carries value hypothesis, cost of inaction, and alternatives (at least two, including do nothing); scope names in-scope and out-of-scope; criteria are numbered; §6 metrics name a metric owner and a data source on every row; §8 open questions exist and carry working assumptions |
+| Spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) | §1 carries value hypothesis, cost of inaction, and alternatives (at least two, including do nothing); scope names in-scope and out-of-scope; criteria are numbered; §6 metrics name a metric owner and a data source on every row; §8 open questions exist and carry working assumptions |
 
 ### How to use it
 
@@ -282,7 +282,7 @@ vague wording. The script scans the Acceptance criteria section (or the whole
 document when no such heading exists, ignoring frontmatter and code blocks):
 
 ```bash
-node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/specs/YYYY-MM-DD-<topic>.md"
+node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/chains/YYYY-MM-DD-<topic>/spec.md"
 ```
 
 It flags wording a business verifier cannot check without guessing, in English and
@@ -334,7 +334,7 @@ saving the spec and fix what they name.
 | glossary | `node "<skill-dir>/scripts/glossary-check.mjs" "docs/product/glossary.md"` | columns, duplicates, synonyms, owners, bare TBD |
 | decisions / assumptions | `node "<skill-dir>/scripts/decision-check.mjs" "<product-root>/docs/product"` | frontmatter, required fields, options, superseded links, assumption rows |
 | readiness gate | `node "<skill-dir>/scripts/readiness-check.mjs" "<artifact.md>" [--kind ...]` | sections, one-pager blocks, metrics owners/sources, open questions |
-| ambiguity lint | `node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/specs/YYYY-MM-DD-<topic>.md"` | vague wording and bare TBD in acceptance criteria |
+| ambiguity lint | `node "<skill-dir>/scripts/check-ambiguity.mjs" "docs/chains/YYYY-MM-DD-<topic>/spec.md"` | vague wording and bare TBD in acceptance criteria |
 
 | Finding / symptom | What to do |
 |---|---|

@@ -12,7 +12,7 @@ last-updated: YYYY-MM-DD
 
 # <Topic> — value review
 
-- Spec: docs/specs/YYYY-MM-DD-<topic>.md
+- Spec: docs/chains/YYYY-MM-DD-<topic>/spec.md
 - Delivered range: <merge-base..HEAD or release tag>
 - Delivery report: <path>
 - Reviewed: YYYY-MM-DD
