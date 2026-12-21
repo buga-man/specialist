@@ -83,7 +83,7 @@ line so the user sees what the framework will read.
   adr skill.
 - No commits — files land in the working tree; committing is the user's command.
 - For confirmed OMP subagent profiles, install the selected canonical definitions from
-  `omp/agents/` with `scripts/install-omp-agents.sh`; never move them to the plugin's root
+  `omp/agents/` with `bash scripts/install-omp-agents.sh`; never move them to the plugin's root
   `agents/`, which other hosts would discover. Re-run the installer to refresh changed
   profiles and verify one minimal spawn.
 

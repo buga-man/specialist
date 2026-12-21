@@ -14,7 +14,7 @@ user does not use.
 - Keep host configuration in OMP's native configuration layers and agent definitions.
   Agent frontmatter can narrow `model`, `tools`, `mcp`, `skills` and `memory`. Canonical
   plugin profiles live in `omp/agents/` and are installed with
-  `scripts/install-omp-agents.sh`; a root-level `agents/` directory would leak them to
+  `bash scripts/install-omp-agents.sh`; a root-level `agents/` directory would leak them to
   Claude Code/ZCode.
 - Subagents exclude `AGENTS.md`, but inherit the parent's rules and, unless narrowed, skills
   and MCP. Set `skills: []`, `mcp: none` and `memory: false` for narrow artifact-driven work;
