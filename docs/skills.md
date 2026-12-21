@@ -934,15 +934,25 @@ permission and the count, and `.spec-gate`'s `scouts: <N>` pin can answer it sta
 
 **Why:** the framework reads config files and writes to known directories; a fresh
 repository has none of them. The skill surveys what exists, proposes the gap list,
-creates and runs the confirmed pieces — and migrates legacy documentation under one
-rule: port the content, never rewrite its meaning.
+creates and runs the confirmed pieces — and reconciles legacy documentation and agent
+rules/skills before migrating them under one rule: port the content, never rewrite its
+meaning or create a second autoloaded owner.
 
 - **Input → output:** a repository → `.spec-gate`, `docs/specs/` + `docs/plans/`,
   `CODESTYLE.md` (the codestyle generate flow, written uncommitted), the kb-index
-  build, optionally `docs/decisions/` (skeleton only) and `.suite-gate`.
+  build, optionally `docs/decisions/` (skeleton only) and `.suite-gate`; an existing
+  harness also gets a source → canonical-owner reconciliation map and loading cutover.
 - **Idempotent and confirmed:** a second run creates nothing; every piece is proposed
   with a one-line why and created only after the user confirms; existing files are
   echoed, never overwritten; no commits — files land in the working tree.
+- **Harness reconciliation:** ask which harness to optimize, recommending the current one;
+  OMP and pi use separate native branches, other hosts remain explicit TODOs. Name equality
+  is only a hint; existing equivalents include merged, renamed and intentionally dropped
+  skills. Generic behavior is reused, project values stay in profiles/routed rules,
+  references do not become new skills, and source revisions are recorded so later edits
+  appear as drift instead of auto-overwriting the canonical skill. Duplicate links are
+  disconnected without deleting the source pack. OMP agent profiles narrow model, tools,
+  MCP, skills and memory by mission; a real minimal spawn proves the profile.
 - **Migration rule:** the source is primary until the migration is accepted — content
   moves verbatim (no rephrasing, no invented gaps filled), missing sections become
   `Requires filling in`, one pilot document is reviewed by the user before the batch

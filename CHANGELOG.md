@@ -2,6 +2,15 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The last six releases are detailed; every older release is condensed to one line.
 
+## [0.63.0]
+
+- OMP agent definitions add narrow `test-runner` and `test-writer` missions and scope the bundled `scout`, `sonic`, `reviewer` and `task` profiles through the host's `@smol`/`@slow`/`@task` roles. Narrow agents inherit no skill catalog, MCP or memory; tools are allowlisted per mission.
+- Bootstrap asks which harness to optimize and separates verified OMP/pi branches from explicit TODOs for other hosts. Its inventory now covers OMP subagent scopes and a reviewed `AGENTS.md` unification/legacy-context cutover.
+
+## [0.62.1]
+
+- `bootstrap` now inventories existing context files, rules, skills, links and methodology sources before migration. The reconciliation map recognizes existing, merged/renamed, project-owned and intentionally dropped behavior; project values stay in profiles/routed rules, sources remain intact, and a reviewed pilot plus the host's real skill listing gates the cutover.
+
 ## [0.62.0]
 
 - The product layer (0.62 skeleton): a product = one folder, the store is `.product/` at its root — one person-owned manifest declares the member repositories, one derived catalog stamps each member's commit (heads and content hashes, never mtime), and one federated `product search` fans out over every member's kb-index and derived codemap (a file contract — no change-impact import; bundles stay pure) plus the root-documents index, every hit stamped `[name@head · fresh|STALE]`. Three exclude layers (built-in defaults, manifest globs, the member's `.kbindex.json`) union into a fingerprint that joins the comparable state; worktrees (.git as a file) and junctions are structural skips; the absorbed report prints what was hidden — nothing absorbs silently. `product scan` proposes (junk name-patterns are candidates, never auto-exclusions), `product status --why` answers which rule hides a path, `product build` builds missing member indexes in-process (the report shows gist coverage) and the catalog atomically. Search never auto-builds.
