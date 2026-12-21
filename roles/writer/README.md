@@ -1,6 +1,6 @@
 # specialist-writer
 
-The writer role of the specialist framework — after the implementation lands: the as-built delivery report (what each feature added, the impact it carries), test cases derived from the implemented logic, the docs audit and the end-user manual, corpus hygiene sweeps, and the traceability audit. The delivery report feeds the spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the full specialist bundle.
+The writer role of the specialist framework — after the implementation lands: the as-built delivery report (what each feature added, the impact it carries) with test cases derived from the implemented logic, the docs audit and the end-user manual, corpus hygiene sweeps, and the traceability audit. The delivery report feeds the spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
@@ -8,7 +8,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `delivery-report`
-- `tc-from-code`
 - `tech-writer`
 - `docs-sanity`
 - `trace-audit`
@@ -19,6 +18,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `retro`
 - `sh-traceability`
 - `sh-tracker`
+- `kb-index`
+- `test-design`
 
 ## Install
 

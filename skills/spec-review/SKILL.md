@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs — criterion by criterion, with verdicts and evidence. Use when work done via the spec pipeline needs acceptance (a branch or diff is ready) and the user asks to review, check, or accept the implementation. Reads the specs, the plan, the diff, and the executor's report; produces per-criterion verdicts passed / failed / unverifiable plus a deviations list. Design conformance is arch-review's pass; bugs belong to root-cause and bug-hunt. Runs best in a fresh session — the author of the code should not be its reviewer.
+description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list. Use when a branch or diff is ready for acceptance. Design conformance is arch-review; bugs are root-cause and bug-hunt. Best in a fresh session — the author should not review.
 ---
 
 # Spec review
@@ -38,7 +38,7 @@ evidence says so.
   manual observation) — the verdict cites the run, not an impression. A must
   criterion without a runnable `Verify:` is unverifiable by default; flag it as a spec
   defect (proposed amendment), not a code failure.
-- A cases artifact for the feature (`docs/tests/*-cases.md`, the `test-design` skill)
+- A cases artifact for the feature (`docs/chains/<slug>/tests/cases-<repo>.md` or legacy `docs/tests/*-cases.md`; the `test-design` skill)
   is the verification walk's spine: run it TEST-ID by TEST-ID, each case producing its
   own evidence-backed result, and the per-criterion table cites the cases that decided
   it. A criterion with cases but no case result is a gap in this review, not in the
@@ -141,46 +141,20 @@ not the rows).
 
 Report core: Summary / Findings / Verdict / Next actions.
 
-- Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`, next to the
+- Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`), next to the
   spec it reviews — verdicts, proposed amendments, and open items must stay navigable,
   not live in chat.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
-  - `## Summary` — the BLUF: what was reviewed and the outcome in the overall
-    verdict's words, then the cycle line `Cycle: plan YYYY-MM-DD → accepted
-    YYYY-MM-DD (N days)` — the dates ride the file-name slugs, so no state is
-    stored; aggregated across features it is tech-writer's cycle-times table.
-  - `## Findings` — the per-criterion table (item, verdict, evidence), then the
-    deviations, each with its gap class (§2). On a re-review after fixes — failed
-    rows re-verified, fresh ground walked — the section opens with the
-    `Re-verified:` line and the verdict deltas: previously-passed criteria that now
-    fail are regressions named first (`12/16 → 15/16 items passing`),
-    previously-unverifiable ones that gained evidence are progress.
-  - `## Verdict` — the overall verdict: **accepted** / **accepted with notes** /
-    **changes required**. The loop's terminal marker lands here: a pass with zero
-    failed criteria and zero actionable deviations is terminal —
-    `Converged: pass N`; write nothing new to look busy (a re-review that invents
-    filler findings has stopped reviewing). Until then every report names what is
-    still open.
-  - **Impact zone — the proposed spec amendments**, each with an explicit status —
-    `proposed` when written; the user's decision updates it to
-    `accepted YYYY-MM-DD` or `rejected YYYY-MM-DD (<reason in one line>)`. The
-    reviewer records the decision, never makes it. An amendment left `proposed`
-    stays open across reports: the next review re-verifies the gap and carries the
-    amendment forward with its age — a proposal nobody decided on is a debt the
-    pipeline owes. An accepted clarification appends to the
-    spec's session-dated journal (`- Q: <question> → A: <answer>`) and the touched
-    section is edited atomically — no obsolete text survives next to the answer.
-    An amendment that changes an existing contract or public interface
-    carries its blast-radius class — breaking / additive, the owning spec's
-    contract rules — so the user decides on the blast radius, not just the wording.
-  - `## Next actions` — the changes-required items back into the plan as tasks; a
-    plain bug (not a spec deviation) to root-cause (a known failing case — the dev
-    role, if installed) or bug-hunt (a wider adversarial sweep); the questions for
-    the user (§4) and what remains unverifiable — "check on a live environment" is
-    a legitimate verdict, hand it over as a task, not a hope. Empty is written
-    `Next actions: none`, never omitted.
-  - `## Set aside` (optional) — findings considered and dropped, one line each with
-    the reason.
+- The sections, in the report contract's fixed order (`references/report-contract.md`):
+  `## Summary` (the BLUF and the cycle line) → `## Findings` (the per-criterion
+  table, then the deviations with their gap class) → `## Verdict` (accepted /
+  accepted with notes / changes required, and the convergence marker) → the
+  **impact zone** (the proposed spec amendments and their statuses) →
+  `## Next actions` (the changes-required items back into the plan as tasks) →
+  `## Set aside` (optional, one line each).
+- What each section carries — the amendment lifecycle, the re-review delta lines,
+  the routing of the next actions — is
+  [references/report-sections.md](references/report-sections.md).
 
 ## Rules
 

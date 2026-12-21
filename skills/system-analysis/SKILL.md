@@ -1,6 +1,6 @@
 ---
 name: system-analysis
-description: Verify a drafted business specification against how the system behaves today — the as-is picture (actors, business flows, data the business owns, integrations, constraints) written back into the spec's System context. Use when the spec bets on the present system (several subsystems, data migration, integration-heavy, NFR-sensitive) or the user asks to analyze the system behind a spec, for system analysis, or to harden the as-is picture. As-is only — repositories, contracts, and change placement belong to system-thinking.
+description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, owned data, integrations, constraints) written back into its System context — and reconstruct a business process as an evidence-backed canonical Markdown map (passport, scenario, Mermaid actor-lane flowchart, sequence diagram, step table, as-is vs to-be divergences) plus an offline HTML view. Use when the spec bets on the present system, asks to analyze the system behind it, or asks for process visualization from code or specs. As-is only — repos and change placement belong to system-thinking; observable sources only.
 ---
 
 # System analysis
@@ -130,7 +130,7 @@ material, not conclusions.
   when downstream cannot start without it.
 - The analysis lands **in the spec it hardens** — no separate file. An oversized
   picture (a landscape, not a feature) earns its own doc —
-  `docs/specs/YYYY-MM-DD-<topic>-context.md`, cross-linked both ways; the two-edit
+  `docs/chains/YYYY-MM-DD-<topic>/context.md`, cross-linked both ways; the two-edit
   metadata rule applies (`parent` set, the id appended to the parent's `children`).
 
 ## Rules
@@ -144,6 +144,19 @@ material, not conclusions.
 - **Criteria stay business-verifiable.** Hardening sharpens `Verify:` and the EARS
   shape; it never turns a criterion into an implementation detail.
 - **No code in the spec** — the business spec's rule stands (brainstorm's Rules).
+
+## Process-map mode
+
+When the ask is to reconstruct how a business process really runs — from code, specs,
+and process-owner answers — assemble the canonical evidence-backed map at
+`<product-root>/docs/product/processes/YYYY-MM-DD-<process>.md` (passport,
+plain-language scenario, actor-lane Mermaid flowchart, sequence diagram, step table,
+as-is vs to-be divergences) plus its derived offline HTML view. The full protocol
+lives in `references/process-map.md`; the format in `references/map-format.md`,
+diagram patterns in `references/mermaid-patterns.md`, and the builder/checker in
+`scripts/process-map.mjs` (`--html` derives the HTML view, `check` is the mechanical
+bar). As-is still means observable sources only; unknown steps stay
+`[assumption: why]` or an open question.
 
 ## Next
 

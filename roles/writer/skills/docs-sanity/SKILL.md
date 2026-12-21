@@ -1,6 +1,6 @@
 ---
 name: docs-sanity
-description: "Corpus-wide documentation sanity. Use when the user asks to sweep a documentation corpus for inconsistencies, outdated statements or noise (\"check the docs for contradictions\", \"what is outdated here\", \"sweep the documentation\", \"find noise candidates\"), asks which documents are convention material versus true noise, or asks to re-verify the findings of a previous sweep. Narrow candidates deterministically with the kb-index audit, then judge — every finding carries a quote of at most two lines from both sides, and deletion is always the owner's act. Not for finding where something is documented (kb-index), not for one feature's spec chain (spec-review), not for the environment after the work is done (retro)."
+description: Corpus-wide documentation sanity sweep — find inconsistencies, outdated statements, and noise candidates, judge convention material versus true noise, and re-verify prior findings. Every finding quotes both sides (at most two lines each); deletion is the owner's call. Not for locating documentation (kb-index), spec chains (spec-review), or spec sync (tech-writer).
 ---
 
 # docs-sanity
@@ -22,8 +22,9 @@ every report here reads it — in `references/report-contract.md`.
 ## Stage 1 — narrow deterministically
 
 Run the audit and the graph queries before reading anything. The CLI is
-`skills/kb-index/scripts/kb.mjs`; the sweep works through the documented
-commands only — `audit --json`, `search`, `related`, `digest`.
+`node "<kb-index-skill-dir>/scripts/kb.mjs"` — `<kb-index-skill-dir>` is the
+kb-index skill's directory in the installed plugin; the sweep works through the
+documented commands only — `audit --json`, `search`, `related`, `digest`.
 
 Candidates come from these `audit --json` fields:
 

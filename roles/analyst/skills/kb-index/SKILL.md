@@ -1,6 +1,6 @@
 ---
 name: kb-index
-description: "Find documentation fast in a large corpus. Use when the user asks where something is documented (\"where is X documented\", \"find the document about …\"), asks for the documents around a topic (\"which documents relate to …\", \"what depends on …\"), or asks to refresh the documentation index (\"refresh the index\"). Also use when the user asks what a document says or knows (\"what does REQ-015 require\", \"summarize the service level of …\") — a document with a fresh digest answers from its 3 to 8 grounded facts without opening the body; and when the user asks whether the documentation's knowledge is fresh or which digests are stale (\"is the documentation up to date\", \"health check\"). Searches the index of document faces (id, title, gist, anchor) first, then the document bodies section by section (BM25), and can walk the graph of links and relations between documents. Never reads whole documents to decide whether they matter."
+description: Find documentation fast in a large corpus — search document faces, then section bodies (BM25), walk links and relations, read grounded digests (3 to 8 facts), check freshness and digest health, and refresh the index. Use for where or what a document says, related documents, or index maintenance. Never reads whole documents to decide relevance.
 ---
 
 # kb-index
@@ -43,7 +43,7 @@ The scripts live in the skill itself: the CLI is `<skill-dir>/scripts/kb.mjs`.
    `--updated-since 2026-11-01` (by the frontmatter's last-updated, else the
    file's modification day). A word with a leading `-` must not appear:
    `search gate -install` cuts the installation documents. For a machine
-   consumer — another hook — `--json` on `search`, `map`, `path` and `audit`
+   consumer — another hook — `--json` on `search`, `map`, `path`, `delta` and `audit`
    returns the same data as structured JSON, no table parsing.
 
 2. Map of a directory — when the request is wider than one document:
@@ -102,31 +102,10 @@ because the refreshed frontmatter changes the documents.
 ## How to walk the graph
 
 The index holds the links between documents: markdown links and the resolved
-relation fields (`parent`, `depends_on`, `children`, `br`, `us`,
-`supersedes`). `supersedes` is the chain edge — the new document names the old
-one, and `audit` reports an edge whose target is missing, ambiguous, or not
-marked `superseded`.
+relation fields. The neighbours of a document and the shortest chain between two
+are two commands away — the commands, their arguments and their output are in
+[references/graph.md](references/graph.md).
 
-- Neighbours of a document — what it points at and what points at it, each
-  with its gist on the line below:
-
-  ```bash
-  node "<skill-dir>/scripts/kb.mjs" related "docs/req/REQ-015.md"
-  ```
-
-  The gist decides the follow-up: most neighbours are visited only to be
-  ruled out, and now they are ruled out from the output. Arguments resolve to
-  a path, a unique `id` or a unique file slug (`related REQ-015` works too).
-  An ambiguous `id` comes back with the list of candidates — pick one, do not
-  guess.
-
-- Chain between two documents — the shortest path across the corpus:
-
-  ```bash
-  node "<skill-dir>/scripts/kb.mjs" path "REQ-015" "ADR-007"
-  ```
-
-  Use it when two documents are related but the middle of the chain is unknown.
 
 ## When the document is not in the output
 
@@ -158,6 +137,25 @@ The index is not versioned and lives in `.kbindex/` of the project. The gates ke
 in sync — Claude Code, ZCode, and Codex block the end of the turn until it is rebuilt;
 pi demands it at settle time; without a gate, run `build` by hand after editing docs.
 
+## When the branch is not a base branch
+
+A project may name its base branches (`baseBranches` in `.kbindex.json`). On any
+other branch the Stop gate and git-watch stay silent — the index is the base
+corpus's map, and rebuilding it after every edit of a branch that may never land
+is noise. Two things replace the gate:
+
+- every `search` prints `index: N changed, M added, K removed …` when the index
+  lags the files — read it before trusting the hits;
+- `kb.mjs delta` lists exactly those documents with their live faces. It is the
+  task's working set: what your branch changed, nothing else.
+
+```bash
+node "<skill-dir>/scripts/kb.mjs" delta
+```
+
+On a base branch (or without `baseBranches`) the gates behave as always: rebuild
+after an edit.
+
 ## When a document is searched by other words
 
 The face searches what the document says about itself. When the words of the
@@ -185,32 +183,6 @@ node "<skill-dir>/scripts/kb.mjs" audit        # add --json for machine output
 
 ## Configuration
 
-The project may hold a `.kbindex.json` in its root:
-
-```json
-{
-  "roots": ["docs"],
-  "include": ["*.md"],
-  "exclude": ["**/source-briefs/**"],
-  "digestRequired": ["docs/*-design.md"],
-  "conventions": ["meta/**", "templates/**"],
-  "gistMaxChars": 120,
-  "bodySearch": true
-}
-```
-
-- `roots` — only these top-level directories are indexed;
-- `include` — only the paths that match one of the patterns;
-- `exclude` — the paths indexed **without their body**: no gist, anchor, links, or
-  section terms — for customer material the plugin must not copy anywhere;
-- `digestRequired` — the namespaces held to the digest contract (the `exclude` glob
-  syntax): every document there must carry a `fresh`, grounded digest;
-- `conventions` — the convention-material globs: the audit keeps `orphans` complete
-  and names the exempt subset (`conventionOrphans`) the docs-sanity sweep reads;
-- `gistMaxChars` — how long the gist of a map row may be (120 by default);
-- `bodySearch` — `false` turns the body tier off: no section statistics, the
-  search stays face-only. On by default.
-
-The index is also read federated: when a product layer exists above this repository
-(`.product/product.json`), `product-index` searches this index alongside the other
-members' — see `docs/product-layer-design.md`.
+The project may hold a `.kbindex.json` — the roots, the include/exclude globs, the
+digest namespaces, the convention globs, the gist length, the body tier: the
+catalog of every field is in [references/config.md](references/config.md).

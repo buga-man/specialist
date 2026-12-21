@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Turn a raw task description into a business specification before any planning or implementation. Use whenever a new task, feature request, or change arrives — however briefly it is stated — and when the user asks to brainstorm it, gather requirements, or prepare a spec. Research the request and the existing system, ask the user up to 10 clarifying questions per round (two rounds at most), then produce a business spec with acceptance criteria and business cases. The spec contains no code — only business meaning, rationale, and verifiable criteria. Not for bug reports — root-cause owns those.
+description: Turn a raw task or feature request into a business specification before planning or implementation — research the request and system, ask up to 10 questions per round (two rounds at most), then write the spec with acceptance criteria and business cases. No code, only business meaning and verifiable criteria. Not for bug reports — root-cause owns those.
 ---
 
 # Business brainstorm
@@ -106,14 +106,32 @@ question.
   The mechanical part of the bar — Verify and
   Must-not presence on must, unmeasurable wording, the count band — is checked by
   `node "<skill-dir>/scripts/check-criteria.mjs" <spec-path>` before saving; fix what it names.
-- **Value-first, above the formal bar**: a formally perfect spec describing the wrong problem
+- **The business-value bar** — checked before saving by
+  `node "<skill-dir>/scripts/check-value.mjs" <spec-path>`; fix what it names:
+  - **An initiative without alternatives is not a spec** — §1 names the value
+    hypothesis, the cost of inaction, and at least two alternatives including
+    "do nothing" (references/spec-format.md).
+  - **A metric without an owner and a data source is TBD, not a metric** — §6
+    names both for every metric; an unknown is written as
+    `TBD — needs validation via <how>`, never invented.
+- **The ambiguity and coverage bar** — checked before saving by
+  `node "<skill-dir>/scripts/check-ambiguity.mjs" <spec-path>`; fix what it names:
+  - **A vague criterion is not verifiable** — "fast", "convenient", "etc." and
+    their Russian equivalents in §4 are findings; replace them with a measurable
+    threshold or move the prose out of the criterion. A bare `TBD` inside a
+    criterion is a finding too.
+  - **Walk the NFR coverage checklist** (`references/nfr-checklist.md`) before
+    the criteria are final: roles and permissions, error paths and boundaries,
+    data lifecycle, audit, performance, availability, security and privacy,
+    localization, accessibility, integrations, compliance, observability —
+    each is either a requirement in the spec or explicitly closed in Scope.- **Value-first, above the formal bar**: a formally perfect spec describing the wrong problem
   is worse than a rough spec describing the right one. Two checks before anything else passes:
   - **Problem, not solution** — strip implementation from the summary and criteria; the
     need must stand alone. If the "problem" collapses without the how, it was a solution
     looking for a problem — go back and name the pain.
   - **No gold-plating** — every criterion traces to the stated value; a criterion beyond
     what the value needs is cost without a customer — cut it or split it into its own feature.
-- Save as `docs/specs/YYYY-MM-DD-<topic>.md` in the main repository of the task; if the location is unclear, ask once.
+- Save as `docs/chains/YYYY-MM-DD-<topic>/spec.md` in the main repository of the task; if the location is unclear, ask once.
 - After the user approves the spec, this skill is done. Planning and implementation are separate work.
 
 ## Spec format
@@ -129,6 +147,10 @@ lives in `references/spec-format.md`; read it at write time.
 - **Nothing silently assumed**: anything unresolved is visible in Open questions.
 - **Frontmatter is part of the spec**: copy the sibling docs' field set — two edits:
   set `parent`, append the id to the parent's `children`.
+- **Potential connections are links, not obligations**: when another spec touches the
+  same domain or business object, record its id in `related` (informational — it
+  never blocks planning or implementation) and name the link with a one-line reason
+  in the header's Related specs line.
 - **Every acceptance criterion is verifiable** by a business person — a must criterion
   names its `Verify:` and follows an EARS pattern (references/ears-patterns.md).
 

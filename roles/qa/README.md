@@ -1,6 +1,6 @@
 # specialist-qa
 
-The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, acceptance against the specs, live-stand acceptance, quality review, adversarial bug and security hunting, defect triage. Skills-only plugin; the guards ship with the full specialist bundle.
+The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, NFR analysis, and API contract curation. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
@@ -8,7 +8,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `test-analysis`
-- `test-design`
 - `spec-review`
 - `stand-acceptance`
 - `code-review`
@@ -16,29 +15,11 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `defect-triage`
 - `role-qa`
 - `qa-analyze-test-run`
-- `qa-test-run-triage`
-- `qa-fail-cluster`
-- `qa-requirement-questions`
 - `qa-failure-triage`
-- `qa-playwright-py-writer`
-- `qa-pytest-writer`
-- `qa-data-factory`
-- `qa-diagram-generator`
-- `qa-flaky-detector`
 - `qa-test-healer`
-- `qa-test-reviewer`
-- `qa-review-tc`
-- `qa-nfr-test-writer`
-- `qa-visual-regression-writer`
+- `qa-test-writer`
 - `qa-manual-test-designer`
-- `qa-testcase-from-ui`
-- `qa-browser-data-collector`
-- `qa-changelog-analyzer`
 - `qa-nfr-analyst`
-- `qa-plan-creator`
-- `qa-environment-checker`
-- `qa-bug-ticket-creator`
-- `qa-verify-requirements`
 - `qa-api-contract-curator`
 - `dispatch`
 - `bootstrap`
@@ -46,6 +27,8 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `retro`
 - `sh-traceability`
 - `sh-tracker`
+- `kb-index`
+- `test-design`
 
 ## Install
 

@@ -7,7 +7,7 @@ digest:
   - "Search fans out over derived artifacts: `.kbindex/` via kb-core (same analyst bundle), `.codemap/` as a file contract, no change-impact import; every result carries a `fresh|STALE` stamp. [§6. Search: fan-out over derived artifacts only]"
   - "product init orchestrates: analyze, propose the manifest, one user question, question-free subagent waves of two, then product build; bootstrap stays untouched. [§8. `product init` — the orchestration (the skill's workflow)]"
   - "The product-gate Stop hook never blocks: it updates the member stamp silently and advises on manifest drift; the plan-context block tells every session the product exists and points to product search. [§9. Hooks]"
-digest-of: 580b62a8890c4796f3cd2a12e4ab7dad9fd37157
+digest-of: c70d1afd5083edd832111fa6f152f840c3110904
 ---
 
 # The product layer — a federated catalog over per-repo knowledge (0.62 skeleton)
@@ -186,7 +186,10 @@ mismatch — searched anyway, honestly labeled), `[kong · не собран]` i
 footer. Sort: tier, then member name. `--json` carries the same shape for machines.
 Latency budget: on the fixture product the fan-out stays under 200 ms; the ADR-0001
 signal (~200 ms per member search) is the trigger for an aggregate cache, not a
-redesign. The semantic tier is a reserved slot: a third candidate source behind the same
+redesign. The budget is the steady-state search: the first fan-out over a freshly
+built index also pays the V8 warm-up of the search path and the cold page cache of
+the just-written indexes — a one-off cost, not the search latency — so the
+measurement warms the path before it reads the clock. The semantic tier is a reserved slot: a third candidate source behind the same
 contract, gated on the dependency ruling (vectors need a model or an API against the
 zero-dependency policy); the earned signal is the cross-language miss rate (RU
 documentation vs EN code, "бракераж" vs "rejection list") — §13.

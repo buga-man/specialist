@@ -1,6 +1,6 @@
 ---
 name: arch-review
-description: Design-conformance review — check an implementation plan or a landed branch against the system specification and the decision corpus. Use when a plan is ready and the user asks whether it honors the architecture, when a branch lands and architectural drift is suspected, or when contracts, invariants, or decision records need checking. Verdicts are findings for qa and dev — never a merge verdict; spec acceptance belongs to spec-review, code quality to code-review.
+description: Check an implementation plan or landed branch against the system spec and decision corpus for design conformance. Use when a plan is ready, a branch lands, or contracts, invariants, or decisions need checking. Verdicts are findings for qa and dev, never a merge verdict; spec acceptance is spec-review, code quality is code-review.
 ---
 
 # Arch review — the design side of the gate
@@ -55,11 +55,12 @@ before Task 1; a **small** spec runs the contract-and-decisions rows only; a
 
 ## Findings, not verdicts
 
-The report lands as `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — `<topic>` is the
-business spec's topic slug, the same slug every artifact of the feature carries, so
-the chain's one glob (`ls docs/specs/*<topic>*`) finds this report too. The `-arch`
-suffix keeps plan-context from reading it as a repo spec — the location inside
-`docs/specs/` is deliberate. qa consumes it with the diff; dev consumes the fixes.
+The report lands as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-arch.md` — the chain
+folder carries the business spec's topic slug and every artifact of the feature lives
+in it (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md`). The report
+kind is not a chain link — plan-context reads the chain folder's `spec.md`,
+`system.md`, `repos/` and `plans/` only. qa consumes it with the diff; dev consumes
+the fixes.
 
 Report core: Summary / Findings / Verdict / Next actions.
 

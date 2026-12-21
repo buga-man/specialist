@@ -12,6 +12,7 @@
  * CLI: node scripts/roles.mjs <role> — prints the plugin's skill names, one per
  * line; no argument prints usage. Exit codes: 0 — listed, 2 — unknown role.
  */
+import { pathToFileURL } from "node:url";
 
 /** The role → skills map. A role list is also its working-cycle order (docs and
  *  the generated README show it). Every skill from skills/ must appear exactly
@@ -21,9 +22,19 @@
 export const ROLE_MAP = {
   roles: {
     analyst: [
+      "project-brief",
+      "requirements-intake",
+      "product-discovery",
       "brainstorm",
       "system-analysis",
-      "kb-index",
+      "research-synthesis",
+      "readiness-check",
+      "decision-log",
+      "product-glossary",
+      "value-review",
+      "launch-plan",
+      "business-case",
+      "stakeholder-update",
       "product-index",
       "role-analyst",
     ],
@@ -47,7 +58,6 @@ export const ROLE_MAP = {
     ],
     writer: [
       "delivery-report",
-      "tc-from-code",
       "tech-writer",
       "docs-sanity",
       "trace-audit",
@@ -55,7 +65,6 @@ export const ROLE_MAP = {
     ],
     qa: [
       "test-analysis",
-      "test-design",
       "spec-review",
       "stand-acceptance",
       "code-review",
@@ -63,46 +72,47 @@ export const ROLE_MAP = {
       "defect-triage",
       "role-qa",
       "qa-analyze-test-run",
-      "qa-test-run-triage",
-      "qa-fail-cluster",
-      "qa-requirement-questions",
       "qa-failure-triage",
-      "qa-playwright-py-writer",
-      "qa-pytest-writer",
-      "qa-data-factory",
-      "qa-diagram-generator",
-      "qa-flaky-detector",
       "qa-test-healer",
-      "qa-test-reviewer",
-      "qa-review-tc",
-      "qa-nfr-test-writer",
-      "qa-visual-regression-writer",
+      "qa-test-writer",
       "qa-manual-test-designer",
-      "qa-testcase-from-ui",
-      "qa-browser-data-collector",
-      "qa-changelog-analyzer",
       "qa-nfr-analyst",
-      "qa-plan-creator",
-      "qa-environment-checker",
-      "qa-bug-ticket-creator",
-      "qa-verify-requirements",
       "qa-api-contract-curator",
     ],
   },
-  shared: ["dispatch", "bootstrap", "scouts", "retro", "sh-traceability", "sh-tracker"],
+  // kb-index and test-design are shared: bootstrap (in every role) runs kb.mjs build,
+  // docs-sanity (writer) runs the kb-index audit, delivery-report (writer) runs cases.mjs
+  // check, and sh-traceability (shared) links the TEST-ID registry test-design owns.
+  // A CLI its role does not ship is an unrunnable step (the F-10 gate).
+  shared: [
+    "dispatch",
+    "bootstrap",
+    "scouts",
+    "retro",
+    "sh-traceability",
+    "sh-tracker",
+    "kb-index",
+    "test-design",
+  ],
 };
 
 /** The marketplace/plugin manifest description of each role plugin. Also the
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a raw task to a business spec and the " +
-    "as-is system picture behind it (system analysis), plus the knowledge index that keeps " +
-    "the project's documentation navigable. Skills-only plugin; the guards ship with the " +
-    "full specialist bundle.",
+    "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace (project-brief), " +
+    "requirements intake from documents and correspondence (requirements-intake), a business goal to ranked product " +
+    "initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and " +
+    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps " +
+    "(research-synthesis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
+    "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
+    "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
+    "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +
+    "documentation navigable. " +
+    "Skills-only plugin; the guards ship with the full specialist bundle.",
   writer:
     "The writer role of the specialist framework — after the implementation lands: the " +
-    "as-built delivery report (what each feature added, the impact it carries), test " +
+    "as-built delivery report (what each feature added, the impact it carries) with test " +
     "cases derived from the implemented logic, the docs audit and the end-user manual, " +
     "corpus hygiene sweeps, and the traceability audit. The delivery report feeds the " +
     "spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the " +
@@ -121,9 +131,13 @@ export const ROLE_DESCRIPTIONS = {
     "plugin; the guards ship with the full specialist bundle.",
   qa:
     "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, " +
-    "missed criteria, corner cases), test design, acceptance against the specs, " +
-    "live-stand acceptance, quality review, adversarial bug and security hunting, " +
-    "defect triage. Skills-only plugin; the guards ship with the full specialist bundle.",
+    "missed criteria, corner cases), test design, case review, QA plans and diagrams, " +
+    "acceptance against the specs, live-stand acceptance and environment readiness, " +
+    "quality review with test-code review and regression scope, adversarial bug and " +
+    "security hunting, defect triage, run analysis with bug tickets, failing-test " +
+    "healing, Python/Playwright test writing with visual regression and test data, " +
+    "manual test design, NFR analysis, and API contract curation. " +
+    "Skills-only plugin; the guards ship with the full specialist bundle.",
 };
 
 /** The role names, in map order. */
@@ -202,8 +216,26 @@ export function rolePluginManifests(role, version) {
   return { claude: manifest, codex: manifest };
 }
 
+/** Is this module the script the user actually invoked? The check is by identity
+ *  (the resolved URL of the entry point), not by spelling: a suffix match on the
+ *  invocation path is case-sensitive, so `node SCRIPTS/roles.mjs qa` (any other
+ *  casing of the directory) skipped the CLI block entirely — zero lines, exit 0,
+ *  a silent success. On Windows the drive letter and the path casing differ
+ *  between the two spellings, so the comparison is done on the lowercased URL
+ *  (Windows paths are case-insensitive). */
+export function isCliInvocation(argvPath, moduleUrl, platform = process.platform) {
+  if (!argvPath) return false;
+  try {
+    const invoked = pathToFileURL(argvPath).href;
+    if (invoked === moduleUrl) return true;
+    return platform === "win32" && invoked.toLowerCase() === moduleUrl.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 // The module runs both as an import and as a CLI — the listing only when executed.
-if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("scripts/roles.mjs")) {
+if (isCliInvocation(process.argv[1], import.meta.url)) {
   const role = process.argv[2];
   const skills = role ? pluginSkills(role) : null;
   if (!skills) {

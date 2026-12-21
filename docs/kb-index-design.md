@@ -2,11 +2,12 @@
 digest:
   - "The search is two-tier: by the document's face (id, title, gist, anchor, path) first, then by BM25 over body sections for the words absent from the face. [§7. Search]"
   - "The index is scanned in full in 2–3 ms, so a separate search engine is unnecessary. [§7. Search]"
-  - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; a project without an index is left alone — nothing is created there. [§8. The hook]"
+  - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; on a branch outside `baseBranches` the verdict goes silent and the search stamp reports the lag. [§8. The hook]"
+  - "The 0.64.0 scope: one divergence probe, `baseBranches` + `gateScope`, the git-watch scope, the `delta` command and the search stamp — about 50 ms per search. [§Evolution 2026-12-13 (0.64.0). The branch scope.]"
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
   - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
-digest-of: ded8be660145afcc9ce19bc7e2e8ecb82b707268
+digest-of: 39699af72b6430363602bd40e3cafcb5b56a1063
 ---
 # kb-index — a map of documentation for agents
 
@@ -242,6 +243,24 @@ Reconciling all 1796 files in Node — **114 ms** (read + sha1). That is cheaper
 **Windows.** A `bash` on a path with `&` (e.g. `r&d`) breaks unquoted commands — all calls go through `spawnSync` with an argument array. Paths are normalized: `\` → `/`, an absolute path → relative to the project root. Cyrillic is written as UTF-8 explicitly, not via `print`.
 
 **Untracked files.** The list source is `git ls-files -z --cached --others --exclude-standard '*.md'`: both tracked and new uncommitted files. Plain `git ls-files` would never see a new document — the agent created the file, the index does not contain it, the gate demands a rebuild, the rebuild still does not contain it. The document stays outside the index forever.
+
+**Branch scope (2026-12-13).** A project may name its base branches
+(`baseBranches` in `.kbindex.json`). On any other branch the hook exits before
+listing the corpus — one `git rev-parse` — and both halves of the verdict go
+silent: the index divergence and the digest contract (the digest half follows the
+same scope). The key is the branch, but only for enforcement, not for the build:
+`build` still reads the working tree, so the index stays the map of the corpus as
+it is on disk. The silence is not an advisory at Stop — an exit-0 Stop hook does
+not reach the agent on Claude Code — so the agent is told where the message lands:
+the git-watch signal and the stamp on every `search`. The scope fails safe to
+enforcement: no configuration, no git or a detached HEAD keeps the gate exactly as
+it was.
+
+Cost, measured on this repository (447 documents, five runs after a fresh build):
+the stamp puts the median of `kb.mjs search "kb-index" --project .` at 317 ms
+against the 267 ms baseline without it — about 50 ms per search, inside the
+70–150 ms the plan budgeted. On a non-base branch the gate drops from listing plus
+a stat pass to one `git rev-parse`.
 
 ## 9. The skill
 
@@ -599,3 +618,29 @@ New classes beside them: **status chains** (an `approved`/`accepted`/`active`/
 hubs keep their in-degree order and tag the mark). The messy-corpus builder
 `lib/kb-fixture.mjs` generates the acceptance corpus and prints its answer key.
 The reference for all of it: `skills/kb-index/references/audit.md`.
+
+## Evolution 2026-12-13 (0.64.0). The branch scope.
+
+The gates enforced on every branch, and the index was rebuilt after every edit of
+a branch that may never land. The scope is the branch, and only for enforcement —
+the build keeps reading the working tree.
+
+1. **One divergence probe** — `skills/kb-index/scripts/lib/kb-staleness.mjs` holds
+   the index-vs-disk comparison once (`indexDivergence`); the Stop gates,
+   git-watch, `status`, `delta` and the search stamp all read it.
+2. **`baseBranches` and `gateScope`** — the configuration field in
+   `.kbindex.json` and the scope verdict in `hooks/lib/kb-gate-core.mjs`. The
+   names match `git rev-parse --abbrev-ref HEAD` exactly — no globs; an empty
+   list means every branch; no git, a detached HEAD or a broken config falls back
+   to enforcement.
+3. **The git-watch scope** — the index signal in `hooks/lib/git-watch-host.mjs`
+   follows the same verdict and stays silent outside the base branches.
+4. **`kb.mjs delta`** — the new command lists exactly the documents the index does
+   not describe (changed, added, removed) with their live faces; read-only,
+   `--json` for machine consumers.
+5. **The search stamp** — every `search` prints `index: N changed, M added,
+   K removed …` when the index lags the files. Measured on this repository: 317 ms
+   median against the 267 ms baseline — about 50 ms per search.
+
+Without the stamp and `delta` the silence on a feature branch would be invisible,
+so the two land with the scope.

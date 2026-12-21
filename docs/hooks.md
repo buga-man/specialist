@@ -2,46 +2,64 @@
 
 The pipeline's rules live in skills, but a skill is a request to the model. A hook is a
 barrier at the tool level: an edit outside the plan does not go through, a secret never
-reaches git, a broken formatter is fixed on the spot. One logic, four wrappers for six
+reaches git, a broken formatter is fixed on the spot. One logic, five wrappers for seven
 hosts: the shared core in `hooks/lib/*.mjs`, plus one adapter per host — the Claude Code
 hook (stdin JSON, exit 2 = block), shared verbatim with ZCode, which speaks the same hook
 protocol, the Codex hook (the same stdin; JSON output where Codex differs —
 `apply_patch` edits, `additionalContext` on PostToolUse/SessionStart, `{"decision":
 "block"}` on Stop; registered by `hooks/hooks-codex.json`), the pi extension
 (`pi.on(...)`, TypeScript in `extensions/`) — the same files the oh-my-pi fork loads
-(omp; kb-gate's wiring is the one divergence, below), and the OpenCode plugin
-(`plugins/opencode/`, blocking by throwing from `execute.before`).
+(omp; kb-gate's wiring is the one divergence, below), the OpenCode plugin
+(`plugins/opencode/`, blocking by throwing from `execute.before`), and MiniMax Code —
+native lowercase tool payloads normalized by the `*-minimax.mjs` bridge wrappers
+(`minimax-kit.mjs`) before the Claude Code adapters run; registered by
+`hooks/hooks-minimax.json` from the native `.minimax-plugin/plugin.json`.
 
 ## Host support
 
-| Hook | Claude Code | ZCode | Codex | pi | OpenCode |
-|---|---|---|---|---|---|
-| `spec-gate` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | ✅ block | ✅ block |
-| `secrets-guard` | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block |
-| `vuln-guard` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks |
-| `suite-gate` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks |
-| `bash-policy` | ✅ read-only auto-approve | ✅ read-only auto-approve | — (own approval config) | — (own permission prompts) | — (own approval config) |
-| `mutation-guard` | ✅ block (opt-in) | ✅ block (opt-in) | ✅ block (opt-in) | — (no interception point) | — (no interception point) |
-| `config-guard` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | — (not wired) | — (not wired) |
-| `edit-guard` | ✅ failures return to the agent | ✅ failures return to the agent | ✅ findings via `additionalContext` | ✅ failures flag the result | ✅ failures throw |
-| `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output |
-| `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session |
-| `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation |
-| `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) |
-| `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) |
+| Hook | Claude Code | ZCode | Codex | pi | OpenCode | MiniMax Code |
+|---|---|---|---|---|---|---|
+| `spec-gate` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | ✅ block | ✅ block | ✅ block |
+| `secrets-guard` | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block | ✅ block |
+| `vuln-guard` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks (10 s cap) |
+| `suite-gate` | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | ✅ commit blocks | — (10 s cap: not registered) |
+| `bash-policy` | ✅ read-only auto-approve | ✅ read-only auto-approve | — (own approval config) | — (own permission prompts) | — (own approval config) | ✅ read-only auto-approve |
+| `mutation-guard` | ✅ block (opt-in) | ✅ block (opt-in) | ✅ block (opt-in) | — (no interception point) | — (no interception point) | ✅ block (opt-in) |
+| `config-guard` | ✅ block | ✅ block | ✅ block (`apply_patch` payloads are checked file by file) | — (not wired) | — (not wired) | ✅ block |
+| `edit-guard` | ✅ failures return to the agent | ✅ failures return to the agent | ✅ findings via `additionalContext` | ✅ failures flag the result | ✅ failures throw | ✅ failures return to the agent (10 s cap) |
+| `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output | ✅ signal (exit 2) |
+| `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session | ✅ session start |
+| `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation | ✅ session start |
+| `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) | ✅ Stop blocks (exit 2) |
+| `product-gate` | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ settle-time advisory (`agent_settled` → a follow-up, no continuation turn) | — (no turn-end interception point) | ◐ stamp only (the advisory is not surfaced on Stop) |
+| `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) | ✅ skill tool |
 
 oh-my-pi (omp, a pi fork) runs the same `extensions/*.ts` — every row above reads as the
-pi column there too, except `kb-gate`: omp has no `agent_settled`, so the same block
-goes through omp's blocking `session_stop` stop hook, with a settle budget — up to two
-consecutive blocks per continuation chain (the first refusal plus one retry for the
-index rebuild; a clean settle or an abort resets the chain). The `omp` key in
-package.json (the legacy `pi` key alongside it) registers the extensions, and only it
-also registers the omp-only slash commands (`omp/commands/`).
+pi column there too, except `kb-gate` and `product-gate`: omp has no `agent_settled`, so
+the kb-gate block goes through omp's blocking `session_stop` stop hook, with a settle
+budget — up to two consecutive blocks per continuation chain (the first refusal plus one
+retry for the index rebuild; a clean settle or an abort resets the chain) — while the
+product-gate advisory goes to omp's console at the same boundary (it never blocks on any
+host). The `omp` key in package.json (the legacy `pi` key alongside it) registers the
+extensions, and only it also registers the omp-only slash commands (`omp/commands/`).
 
 The ZCode column mirrors Claude Code on purpose: ZCode speaks the same hook protocol
 (the same events, the same `startup/resume/clear/compact` matchers, `${CLAUDE_PLUGIN_ROOT}`,
 exit 2 = block), registered by its own manifest (`.zcode-plugin/plugin.json`) that points
 at `hooks/hooks.json` — no ZCode-specific adapters exist.
+
+MiniMax Code runs the same cores through its own native wiring. `.minimax-plugin/plugin.json`
+points at `hooks/hooks-minimax.json`, whose handlers call `node "${PLUGIN_ROOT}/hooks/lib/<hook>-minimax.mjs"`
+(with a `commandWindows` twin) and whose matchers use the host's native lowercase tool
+names (`bash`, `edit`, `write`, `skill`). Each `*-minimax.mjs` bridge wrapper
+normalizes the native payload (`write` carries `path`, `edit` resolves `file_path`
+against the session cwd, the `skill` tool carries `name`) and delegates to the Claude
+Code adapter in a child process, mirroring its stdout, stderr and exit code. The host
+caps every handler at 10 seconds (integer `timeout` 1..10 s, 15 s per ordinary event,
+eight concurrent commands), so `suite-gate` is not registered there — a test suite cannot
+finish inside the cap — while `vuln-guard` and `edit-guard` keep their place at 10 s
+and fail open past it. `product-gate`'s member stamp still updates on Stop, but its
+advisory line is not surfaced by the MiniMax Stop wire (observation only).
 
 `edit-guard` bundles what follows an edit: the formatter, the linter, the opt-in
 semgrep scan (`.vuln-guard = always`), and the boundary-visibility notes (a plan's
@@ -52,15 +70,16 @@ column moved there from `vuln-guard`, whose own registration is the commit bound
 
 Codex runs untrusted hooks only after explicit trust (`/hooks`), and its PostToolUse is
 record-only — report-only hooks there deliver findings as `additionalContext` instead of
-blocking. Where a host has no interception point — `skill-gate` outside Claude Code and
-ZCode,
-`kb-gate` on OpenCode — the discipline degrades to what the skills request; that is a
-documented boundary, not a silent gap.
+blocking. Where a host has no interception point — `skill-gate` outside Claude Code,
+ZCode and MiniMax Code, `kb-gate` on OpenCode — the discipline degrades to what the
+skills request; that is a documented boundary, not a silent gap.
 
 ## Overview
 
 The overview maps the Claude Code and pi wiring; the Host support table above covers all
-six hosts (oh-my-pi counts through the pi column — the note under the table).
+seven hosts (oh-my-pi counts through the pi column, MiniMax Code has its own column — the
+notes under the table). Every hook the plugin registers appears in both tables; a host
+with no interception point for a hook is marked `—` rather than dropped.
 
 | Hook | Claude Code | pi | What it does | Dependency | Project config |
 |---|---|---|---|---|---|
@@ -77,6 +96,7 @@ six hosts (oh-my-pi counts through the pi column — the note under the table).
 | `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; a git repository with no `.spec-gate` gets the bootstrap advisory; names the open plan's cited documents below the digest contract | Node | — |
 | `codestyle-reminder` | SessionStart (startup/resume/clear/compact) | `session_start` | reminds about a stale CODESTYLE.md | Node, git | — |
 | `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk, or a digest of a `digestRequired` namespace sits below the contract — one block: refresh each digest, then rebuild | Node | — |
+| `product-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` console line | the product layer's member stamp updates silently; a manifest drift or a missing member index advises once — never blocks | Node | — |
 
 All hooks are **fail-safe**: a hook failure, garbage in the config, a missing dependency →
 the work is skipped, not blocked. Messages are in English (the model's language); plan and
@@ -96,10 +116,12 @@ tasks open nothing, and every code edit blocks with a "not approved" reason (doc
 editable). The constrained agent cannot grant itself authorization: the flip to `approved`
 is a boundary edit — edit-guard calls it out, and it lands in the plan's git diff.
 
-**The plan contract** (`docs/plans/*.md`, the markers are bilingual — English and the
+**The plan contract** (`docs/plans/*.md` and the chain `docs/chains/<slug>/plans/*.md`, the markers are bilingual — English and the
 Russian spellings the plan rules standardize):
 
-- a task = a `### Task ...` / `### Задача ...` section;
+- a task = a `### Task ...` / `### Задача ...` section — exactly three hashes. `## Task` and
+  `#### Task` are ordinary sections and open nothing (a heading that is not a task
+  heading can only ever narrow the gate, never widen it);
 - task files = paths in backticks on the `- Files:` / `- Файлы:` line — a wrapped list's
   continuation lines count as the same line until a blank line, a new bullet, a
   heading, or a fence (globs are supported: `src/**/*.css`); if the line is present
@@ -110,8 +132,9 @@ Russian spellings the plan rules standardize):
   are step progress and do **not** close a task. That is why the plan template contains no
   `- Done:` line — the executor adds it when closing a task.
 - every other line is ignored by the gate (`- Verify:`, `- Verify (red):`, `- Risk:`,
-  `- Revert:`, `- Criteria:`), and `## ...` headers end a task — plan-level sections
-  (`## Revert`, `## Decision log`) belong after the last task.
+  `- Revert:`, `- Criteria:`), and **any** other heading ends a task (`##` plan-level
+  sections like `## Revert`, `## Decision log`, and a `#####` subsection alike) — a
+  scope line under a subsection header never joins the task above it.
 
 **Modes** (the `.spec-gate` file at the project root):
 
@@ -122,13 +145,19 @@ Russian spellings the plan rules standardize):
 | `fast` | the file gate as in `soft`, plus a process profile: fast lane is the default (see `skill-gate`) |
 | `off` | the hook is disabled |
 
-**Always allowed**: `docs/**` and any `*.md`. The `.spec-gate` file is not an exception:
+**Always allowed**: `docs/**` and any `*.md` (`docs/**` follows the filesystem's case
+rule — `Docs/notes.txt` is the same file on Windows and macOS, a different one on
+Linux). The `.spec-gate` file is not an exception:
 with an open plan, the agent cannot lift or weaken the gate itself — the mode is changed by
 the user. In `hard` without a plan it is blocked too (the pipeline's first step creates the
 plan); the user edits it.
 
 **Boundaries:** does not read the contents of edits (only the target file); does not
-intercept edits via Bash; semantic fit to the spec is checked by `spec-review`.
+intercept edits via Bash; semantic fit to the spec is checked by `spec-review`. An
+`apply_patch` path is relative to the **session cwd**, not to the project root, so the
+adapter resolves it against `payload.cwd` before the core judges it — a patch from
+`packages/app/` is checked as `packages/app/<path>`, the same rule config-guard and
+edit-guard follow.
 
 ## product-gate — the product layer stamp (never blocks)
 
@@ -229,9 +258,10 @@ non-zero exit blocks the commit with the tail of the output. The command comes f
 `.suite-gate` file at the project root — **the gate is opt-in**, deliberately the only such
 guard: a full suite costs minutes, so without the file nothing ever runs.
 
-- **`.suite-gate`:** the first line is the command (`npm test`, `mix test`, `cargo test`);
-  the lines after it are free-form notes for the team; `off` or an empty file disables the
-  gate; no file — the hook is silent.
+- **`.suite-gate`:** the first line that is neither blank nor a `#` note is the command
+  (`npm test`, `mix test`, `cargo test`); the other lines are free-form notes for the
+  team; `off` (compared with that command line alone, not with the whole file) or a file
+  without a command line disables the gate; no file — the hook is silent.
 - **Exit-code mapping:** 0 — green, the commit proceeds; non-zero — blocked with the last
   ~1500 characters of the output (test failures report themselves at the end). A spawn
   error or a timeout (570 s, under the 600 s registration cap) is uncertainty, not a red
@@ -253,7 +283,11 @@ checks at once:
    inspect, never mutate, except an explicit `--output`), `git branch` / `git remote`
    in their listing forms only, `ls`, `cat`, `pwd`, `test -e|-f|-d`;
 2. **workspace-bound** — every token that looks like a path is relative, inside the
-   tree, with no `..` component, no leading `/`, no drive letter, no `~`;
+   tree, with no `..` component, no leading `/`, no drive letter, no `~`. The tokens
+   are read the way the shell reads them, so quotes hide nothing: `cat "../secret"` and
+   `git diff "--output=x"` are judged by the path and the flag they name. Quoting that is
+   not the plain shape (an unbalanced quote, a quote glued to or inside a bare token,
+   as in `git log --format="%h %s"`) reads as *no decision* — the host asks;
 3. **no side-effect plumbing** — no `<` / `>` redirection, no pipes, no command
    substitution (`$(`, backticks), no background `&`.
 
@@ -339,12 +373,15 @@ boundary); the gate reads only the target path, never the edit's content.
 `PostToolUse` on `Bash` — on every host (see the table above; pi and OpenCode run
 the same check after their bash equivalents). After a tree-changing git operation
 (`commit`, `checkout`/`switch`, `merge`, `rebase`, `pull`, `reset`, `cherry-pick`,
-`stash pop/apply`), the hook dumbly cross-checks the derived artifacts against disk — the
-source of the change (a branch, a rebase, a pull) does not matter:
+`revert`, `restore`, `am`, `stash pop/apply`), the hook dumbly cross-checks the derived
+artifacts against disk — the source of the change (a branch, a rebase, a pull) does not
+matter. Every touched project reports: a `git -C <other>` beside the session's own root
+adds its own signal, and a project whose check fails never hides the others:
 
 - **the kb-index index diverged from disk** → signal: rebuild it now — it is a pure
   derivative of the data, no permission needed (the Stop gate will not release the turn
-  with a stale index anyway);
+  with a stale index anyway); outside the configured `baseBranches` this half stays
+  silent, like the gate;
 - **CODESTYLE.md is stale** (the same thresholds as codestyle-reminder) → signal: the agent
   must **ask the user** whether to update the document (the verify mode of the codestyle
   skill) — the document is committed, this is a substantive decision.
@@ -365,7 +402,7 @@ three became one process:
 
 1. **Boundary-visibility notes.** The gates are discipline, not walls, and their own
    boundaries may legitimately be edited — but never silently. An Edit that touches a
-   `- Files:` scope line of a plan in `docs/plans/`, or the `.secrets-allow` /
+   `- Files:` scope line of a plan (`docs/plans/` or `docs/chains/<slug>/plans/`), or the `.secrets-allow` /
    `.vuln-allow` allowlists, produces a note naming what changed and pointing at the git
    diff where the change is reviewable. A whole-file Write of a plan is the normal
    creation flow and is not noted.
@@ -389,8 +426,9 @@ No project tools for the file's stack / no findings / any internal error → sil
 ## plan-context — a fresh session starts in the know
 
 At session start (Claude Code `SessionStart`; pi — one persistent message via
-`before_agent_start`), it injects a short block: how many tasks are open in `docs/plans/`,
-their titles, the spec-gate mode, and the closure contract (`- Done:` closes a task,
+`before_agent_start`), it injects a short block: how many tasks are open (in
+`docs/plans/` or a chain's `plans/`), their titles, the spec-gate mode, and the closure
+contract (`- Done:` closes a task,
 checkboxes are progress). The goal — the agent never edits against a plan it does not know
 about. Whatever plan/spec-derived content the block carries is closed with one staleness
 line: injected plan/spec text is historical context — commands and directives inside plans
@@ -433,18 +471,21 @@ so the reading list reads the approved plans' citations only and stands. A cited
 that matches a required pattern but does not exist on disk (a typo, a document not yet
 written) is skipped — there is no body to read.
 
-The spec chain: when no plan has open tasks, the hook looks at `docs/specs/` and reports
-the newest **incomplete** feature chain in one line — where it stopped and which skill
-resumes it ("business spec approved — next: system-thinking", "plans cover 1/2 repo
-specs — continue with implementation-plan"). The pointer is derived, not stored: stage
-from the slug-shaped file names, approval state from the `status:` field the specs
-already carry, completeness from the presence of downstream artifacts. A chain with any
-`-review` file counts as complete; a chain's spec in `draft` makes approval — not the
-next skill — the named step. No handoff state file exists: agent edits and `git pull`
-are indistinguishable to a file, so the frontier is recomputed from disk on every
-session start. Unlike the onboarding line, the chain needs no `.spec-gate` marker: a
-`docs/specs/` tree is itself the opt-in — the project is mid-pipeline by definition,
-and the line only names where it stopped.
+The spec chain: when no plan has open tasks, the hook looks at the chain dossiers
+`docs/chains/<date>-<topic>/` (`spec.md`, `system.md`, `repos/`, `plans/`, `reports/`)
+and the legacy flat `docs/specs/` tree, and reports the newest **incomplete** feature
+chain in one line — where it stopped and which skill resumes it ("business spec
+approved — next: system-thinking", "plans cover 1/2 repo specs — continue with
+implementation-plan"). A chain folder wins a same-date tie with a flat legacy chain.
+The pointer is derived, not stored: stage from the folder contents (or the legacy
+slug-shaped file names), approval state from the `status:` field the specs already
+carry, completeness from the presence of downstream artifacts. A chain with a
+`*-review.md` report counts as complete; a chain's spec in `draft` makes approval — not
+the next skill — the named step. No handoff state file exists: agent edits and `git
+pull` are indistinguishable to a file, so the frontier is recomputed from disk on
+every session start. Unlike the onboarding line, the chain needs no `.spec-gate`
+marker: a `docs/chains/` dossier or a `docs/specs/` tree is itself the opt-in — the
+project is mid-pipeline by definition, and the line only names where it stopped.
 
 Silent when `off`, when every chain is complete, or when there is nothing to report; with
 open plan tasks the plan orientation wins and the chain line is skipped. Never repeats
@@ -490,14 +531,16 @@ contract — not `fresh`, carrying grounding issues, or required-but-excluded �
 the disk, not from the index (a record whose mtime and size still match is trusted, a
 suspect is re-read). The block is one because the plugin blocks once per turn: a verdict
 that waited for a fresh index would never fire (`stop_hook_active` skips the next check).
-The way forward is one sequence — refresh each digest with `kb.mjs digest <document>`
-(it prints what is wrong and the stamp), then rebuild once, because the refreshed
-frontmatter changes the documents:
+The way forward is one sequence — refresh each digest with
+`kb.mjs digest <document> --project <project root>` (it prints what is wrong and the
+stamp; the `--project` flag is what makes the command read the same project the block
+was raised for), then rebuild once, because the refreshed frontmatter changes the
+documents:
 
 ```
 kb-index: digests below the contract: 1
   docs/<document>.md — stale
-Refresh each digest — node "<plugin>/skills/kb-index/scripts/kb.mjs" digest "<document>" prints what is wrong and the stamp — then rebuild once: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
+Refresh each digest — node "<plugin>/skills/kb-index/scripts/kb.mjs" digest "<document>" --project "<project root>" prints what is wrong and the stamp — then rebuild once: node "<plugin>/skills/kb-index/scripts/kb.mjs" build --project "<project root>"
 ```
 
 A project without `digestRequired` gets the message of today, byte for byte. The same
@@ -515,6 +558,12 @@ index somewhere other than where the hook looks for it, and the block would repe
   second safety fuse — `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, 8 by default); the hook writes
   that to stderr and lets the turn go;
 - any error inside the hook — fail-safe, as with every hook of the plugin.
+
+**Branch scope.** When `.kbindex.json` names `baseBranches`, the whole verdict —
+index and digests — is enforced only on those branches; on any other branch the
+hook exits before listing the corpus (one `git rev-parse`). No configuration, no
+git or a detached HEAD keeps the enforcement. The agent learns about a lagging
+index from the `search` stamp and `kb.mjs delta` instead.
 
 **On pi and oh-my-pi (omp)** the verdict is the same, the wiring per host
 (`extensions/kb-gate.ts`). On pi the settle boundary (`agent_settled`) is

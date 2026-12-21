@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact — a scenario matrix (main / alternate / exception / regression), boundary values per data element, decision and state tables for formalization, and a grader type on every case (command / stand / manual / model). The artifact is the one contract three skills consume — spec-review walks it case by case, spec-implementation mines it for red tests, stand-acceptance runs its stand cases; root-cause's regression tests join the same registry. Use when the user asks to design test cases, write a test suite from a spec, prepare acceptance material, or extend coverage after new criteria were accepted; a QA plan document is qa-plan-creator.
+description: The test-design spine — turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact (scenario matrix, boundary values, decision and state tables, a grader type per case), review test cases in two phases (author self-check, then fresh-context reviewer), generate QA plan documents of ten types (test, sprint, regression, release, UAT, performance, migration, onboarding, introduction, custom), and produce Mermaid diagrams of 14 types. Use when test cases, a test-case review, a QA plan, or a diagram is wanted. Acceptance verdicts are spec-review; test code is qa-test-writer.
 ---
 
 # Test design (the cases artifact)
@@ -63,9 +63,9 @@ case without a source is a guess — cut it or find its report.
 
 ## 5. Write the artifact
 
-`docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md` — a tree of its own, deliberately not
-`docs/specs/`: a cases file is not a spec-chain link and must not feed the chain
-heuristics.
+`docs/chains/YYYY-MM-DD-<topic>/tests/cases-<repo>.md` — a tree of its own inside the
+chain dossier (legacy flat name: `docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md`).
+A cases file is not a spec-chain link and must not feed the chain heuristics.
 
 ```markdown
 # <Topic> — <repo> test cases
@@ -132,7 +132,7 @@ the interface — rewrite it at the boundary.
 ## 6. Check — the script
 
 ```bash
-node "<skill-dir>/scripts/cases.mjs" check docs/tests/<cases>.md docs/specs/<spec>.md
+node "<skill-dir>/scripts/cases.mjs" check docs/chains/<slug>/tests/cases-<repo>.md docs/chains/<slug>/spec.md
 ```
 
 `<skill-dir>` is the directory of this SKILL.md — the host reports it when the skill
@@ -157,6 +157,28 @@ file downstream.
 - **root-cause** — a fixed defect's regression test joins the registry under its
   TEST-ID (the plan task names it), so the artifact and the suite never drift apart.
 - **trace-audit** — criterion ↔ case coverage in both directions, mechanically.
+
+## Test-case review mode
+
+When asked to check or review a test case, apply `references/case-review.md` — the
+author's read-only self-check first, then the independent fresh-context review; finds
+coverage misses against the parent criterion, scenario-quality gaps, traceability
+desyncs, and contradictions with adjacent specs. Specs are `spec-review`, product code
+is `code-review`, test code is `code-review` test-code mode.
+
+## QA plan mode
+
+When a plan document is wanted, apply `references/plan-creation.md` — ten plan types
+with Scope, Objectives, Strategy, Schedule (Gantt), Resources, Risks, Deliverables,
+and measurable Approval criteria; templates live in `templates/` and per-type deltas in
+`references/plan-types.md`.
+
+## Diagram mode
+
+When a Mermaid diagram is wanted — standalone or embedded in a plan/report — apply
+`references/diagram-generation.md` with `references/diagram-syntax.md`,
+`references/diagram-recipes.md`, and `references/from-screenshot.md`. `system-analysis`
+keeps its own deterministic renderer and does not depend on this mode.
 
 ## Rules
 

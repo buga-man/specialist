@@ -1,6 +1,6 @@
 ---
 name: role-analyst
-description: Enter the analyst role of the specialist framework — take a raw task to a verifiable business spec and the as-is system picture behind it. Load before brainstorm, system-analysis, or kb-index work, when the user asks what should be built or how the system behaves today, or to switch to the analyst role.
+description: Enter the analyst role — take an idea or business goal to a brief, requirements matrix, ranked initiatives and roadmap, a verifiable business spec, process maps, research synthesis, decision and assumption logs, glossary, readiness checks, business cases, sign-off checklists, launch plans, portfolio and value reviews, and stakeholder updates. Load before analyst work or to switch roles.
 ---
 
 # Analyst
@@ -14,8 +14,23 @@ closed.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| specify | `brainstorm` | raw task → business spec |
+| brief | `project-brief` | idea / project description → `docs/product/brief.md` and a docs-only workspace when there is no repository |
+| intake | `requirements-intake` | incoming documents, correspondence, tickets → a requirement matrix with source, owner and status (`docs/product/requirements/YYYY-MM-DD-<source>.md`) |
+| discover | `product-discovery` | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
+| specify | `brainstorm` | raw task (with the chosen initiative) → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
+| visualize (process-map mode) | `system-analysis` | process + code/specs → evidence-backed map and derived offline HTML |
+| synthesize | `research-synthesis` | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
+| ready | `readiness-check` | a brief, initiative or spec → readiness gate with named gaps (read-only) |
+| decide | `decision-log` | choices and assumptions → `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` |
+| glossary | `product-glossary` | domain terms → `docs/product/glossary.md`, one meaning per term |
+| scan (opportunity-scan mode) | `product-discovery` | observable product → improvement candidates (hypotheses with evidence) |
+| review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
+| portfolio (portfolio-review mode) | `value-review` | portfolio and evidence → `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and the measurement calendar |
+| launch | `launch-plan` | spec §6 + delivery report → `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` |
+| money | `business-case` | user-supplied benefit and cost series with sources → `docs/product/business-cases/...-business-case.md` (payback, NPV, ROI, ±20%) |
+| accept (business-signoff mode) | `readiness-check` | spec §4 + owner verdicts → the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` |
+| update | `stakeholder-update` | status and evidence → `docs/product/updates/YYYY-MM-DD-status.md` |
 | navigate | `kb-index` | find the way in the project's documentation corpus |
 | federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |
 
@@ -39,14 +54,25 @@ mini-spec). Everything downstream reads that file — its quality is this role's
   and shaped as an EARS pattern with an explicit `Verify:`.
 - A criterion a wrong implementation could still pass is a trap — sharpen it (the
   shape-checks lesson from brainstorm's quality bar).
+- Readiness gates, portfolio reviews, and sign-off checklists are read-only: the agent
+  names gaps and prepares checklists; acceptance verdicts stay with the owner.
 - Artifacts this role writes are written in the team's working language, which may
   differ from the framework's English.
+- Business numbers are honest: no invented metrics, no estimates without a marked
+  source (`[answer #N]` / `[assumption: why]`); an unknown is `TBD — needs
+  validation via <how>`, and an unmeasurable metric is a finding about the spec.
+- An initiative is not a spec and a brief is not an initiative — each skill hands
+  its artifact file to the next stage, never chat memory.
 
 ## This role's tasks — and the rest
 
-In role: understand and specify a feature; the business spec; the as-is system picture
-behind it (System context); acceptance criteria and
-business cases; the documentation corpus navigation (`kb-index`); the product-layer federation over the repositories of one product folder (`product-index`).
+In role: understand and specify a feature; requirements intake from incoming documents
+and correspondence; the business spec; the as-is system picture behind it (System
+context); acceptance criteria and business cases; research synthesis and journey maps;
+readiness checks; decision and assumption logs; the product glossary; portfolio reviews
+and the measurement calendar; launch plans; business cases; business sign-off checklists;
+stakeholder updates; the documentation corpus navigation (`kb-index`); the product-layer
+federation over the repositories of one product folder (`product-index`).
 
 Out of role: system specs, decomposition, and decision records (architect); writing or
 fixing code; implementation test plans; verdicts on implemented work; bug hunting. Those

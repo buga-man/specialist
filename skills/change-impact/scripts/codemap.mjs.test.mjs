@@ -13,6 +13,24 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const CLI = join(here, "codemap.mjs");
 
+/** The temp dirs this file created, cleaned once when the process exits. One registry
+ *  and ONE exit listener — a listener per project() call would pile up (the file
+ *  creates one per test) and trip node's MaxListeners warning, which is noise the
+ *  reader has to learn to ignore. */
+const tempDirs = [];
+process.on("exit", () => {
+  for (const dir of tempDirs) {
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+});
+
+/** A temp project dir, registered for the cleanup above. */
+function tempProject(prefix) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
 function run(args, opts = {}) {
   return spawnSync(process.execPath, [CLI, ...args], {
     encoding: "utf8",
@@ -22,14 +40,11 @@ function run(args, opts = {}) {
 }
 
 function project() {
-  const dir = mkdtempSync(join(tmpdir(), "codemap-cli-"));
+  const dir = tempProject("codemap-cli-");
   mkdirSync(join(dir, "lib"), { recursive: true });
   writeFileSync(join(dir, "lib", "util.mjs"), "export function helper(x) { return x; }\nexport const arrow = () => 1;\n");
   writeFileSync(join(dir, "app.mjs"), 'import { helper } from "./lib/util.mjs";\nfunction run() {\n  return helper(1);\n}\nrun();\n');
   writeFileSync(join(dir, "orphan.mjs"), "export const lonely = 1;\n");
-  process.on("exit", () => {
-    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
-  });
   return dir;
 }
 
@@ -129,16 +144,13 @@ test("--project works from another working directory", () => {
 });
 
 function polyglotProject() {
-  const dir = mkdtempSync(join(tmpdir(), "codemap-cli-py-rs-"));
+  const dir = tempProject("codemap-cli-py-rs-");
   mkdirSync(join(dir, "pkg"), { recursive: true });
   mkdirSync(join(dir, "rs_src"), { recursive: true });
   writeFileSync(join(dir, "pkg", "core.py"), "def ядро(x):\n    return x\n");
   writeFileSync(join(dir, "pkg", "app.py"), "from .core import ядро\n\ndef run():\n    return ядро(1)\n");
   writeFileSync(join(dir, "rs_src", "lib.rs"), "mod util;\npub fn boot() -> u32 { 0 }\n");
   writeFileSync(join(dir, "rs_src", "util.rs"), "use crate::boot;\npub fn util_fn() -> u32 { boot() }\n");
-  process.on("exit", () => {
-    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
-  });
   return dir;
 }
 
@@ -174,11 +186,8 @@ test("an unmapped extension is a runtime error with the mapped list", () => {
 });
 
 test("a tree with no mapped files reports nothing to map", () => {
-  const dir = mkdtempSync(join(tmpdir(), "codemap-cli-empty-"));
+  const dir = tempProject("codemap-cli-empty-");
   writeFileSync(join(dir, "notes.txt"), "hello\n");
-  process.on("exit", () => {
-    try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
-  });
   const res = run(["build"], { cwd: dir });
   assert.equal(res.status, 0);
   assert.match(res.stdout, /no mapped files found/);

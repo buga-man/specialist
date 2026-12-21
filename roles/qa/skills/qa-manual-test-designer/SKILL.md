@@ -1,137 +1,124 @@
 ---
 name: qa-manual-test-designer
-description: Design manual test cases and exploratory testing charters — specification-based techniques, risk-based prioritization, and persona-based approaches. Use when manual cases or charters are wanted; the automated cases artifact belongs to test-design, and the test code belongs to the qa-*-writer skills.
+description: Design manual test cases and exploratory charters from specs (decision tables, state transitions, scenarios, risk prioritization, personas), derive UI cases from screenshots, mockups, or Figma exports via vision analysis, and explore a live web app through the Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows as input for cases. Use when manual cases, charters, UI-artifact cases, or live-app exploration are wanted; executable automated case design is test-design; test code is qa-test-writer.
 ---
 
-# Manual test designer
+# Manual and UI test-case designer
 
-## Purpose
+Design manual test cases and exploratory testing charters from a written specification,
+or derive UI test cases from screenshots, mockups, and Figma exports. Automated test
+code belongs to `qa-test-writer`, `qa-nfr-analyst`, and
+`qa-test-writer`; the TEST-ID'd automated cases artifact belongs to
+`test-design`; exploring a live app belongs to `qa-manual-test-designer`.
 
-Design manual test cases and exploratory testing charters for human testers. Combines specification-based test models, risk-based prioritization, and persona-based testing to produce structured test case sets, exploratory session charters, and session report templates.
+## Source modes
 
-## Specification-Based Test Models
+| Source | When | Method |
+|---|---|---|
+| Written spec, requirements, feature description | the usual manual design | Mode A — specification-based models |
+| UI artifacts — screenshots (PNG, JPG, WebP), Figma exports (PNG, SVG, PDF), mockups, wireframes | UI artifacts are the only source | Mode B — vision analysis |
 
-Use these models to derive structured manual test cases per ISO/IEC/IEEE 29119-4:
+## Mode A — manual cases from a spec
 
-| Model | When to Use | Output |
-| ----- | ----------- | ------ |
-| **Decision tables** | Multiple conditions affecting outcome (validation, business rules) | One test case per rule column |
-| **State transitions** | Workflows, lifecycle states, session management | Test cases for valid/invalid transitions |
-| **Scenario models** | User journeys, use case flows | Main flow, alternate flows, exception flows |
-| **Classification trees** | Complex input spaces (user type × action × data state) | Pairwise or coverage-based combinations |
+Use these models to derive structured manual cases per ISO/IEC/IEEE 29119-4:
 
-See `references/test-design-techniques.md` for technique details.
+| Model | When to use | Output |
+|---|---|---|
+| Decision tables | multiple conditions affect the outcome (validation, business rules) | one case per rule column |
+| State transitions | workflows, lifecycle states, session management | cases for valid and invalid transitions |
+| Scenario models | user journeys, use-case flows | main, alternate, and exception flows |
+| Classification trees | complex input spaces (user type × action × data state) | pairwise or coverage-based combinations |
 
-## Exploratory Testing Session Charters
+Technique details — `references/test-design-techniques.md`.
 
-Exploratory charters guide time-boxed sessions without scripting every step. Each charter includes:
+**Risk-based prioritization** when time is limited — rank by business impact, change
+frequency, complexity, and user exposure; output a P1/P2/P3 list with rationale and run
+P1 first.
 
-| Element | Description |
-| ------- | ----------- |
-| **Mission statement** | Clear, focused goal (e.g., "Explore checkout flow for guest users") |
-| **Test areas** | Scope: what to explore, what to skip |
-| **Time-box** | 25 / 45 / 90 min — choose based on scope and focus |
-| **Notes template** | Structured placeholders for observations, bugs, ideas |
-| **Debrief structure** | Post-session: what worked, what didn't, risks, follow-ups |
+**Persona-based scenarios** — novice, power user, attacker, admin, mobile user; use
+`references/personas.md` for concrete behaviors and goals.
 
-See `references/exploratory-charters.md` for templates by scenario (new feature, regression, security, usability).
+**Exploratory charters** — mission statement, test areas, time-box (25/45/90 min),
+notes template, debrief structure (what worked, what did not, risks, follow-ups);
+templates by scenario in `references/exploratory-charters.md`.
 
-## Risk-Based Test Prioritization for Manual Testing
+Workflow: input → choose models → derive cases with preconditions, steps, expected
+results → prioritize → optional charters and persona scenarios → output the case set,
+charters, and session report template.
 
-Prioritize manual test cases by risk when time is limited:
+## Mode B — UI cases from visual artifacts
 
-| Factor | High Risk | Medium Risk | Low Risk |
-| ------ | --------- | ----------- | -------- |
-| **Business impact** | Revenue, compliance, safety | Core workflows | Nice-to-have |
-| **Change frequency** | Recently changed, new code | Moderate changes | Stable |
-| **Complexity** | Multi-step, integrations | Moderate logic | Simple |
-| **User exposure** | High-traffic paths | Common paths | Rare paths |
+1. **Accept image paths** — the user provides explicit paths; never invent missing
+   behavior.
+2. **Identify UI elements** — fields, buttons, tables, modals, forms, navigation,
+   links, icons.
+3. **Semantic mapping** — infer possible user actions from labels, layout, and
+   conventions; flag ambiguous elements for review.
+4. **Generate scenarios** — cover form interactions, navigation flows, modal/dialog
+   interactions, table/list operations, responsive layout, error states, loading
+   states, accessibility (focus order, labels, contrast).
 
-**Output:** Prioritized test case list (P1/P2/P3) with rationale. Run P1 first when time-boxed.
+Patterns — `references/ui-element-patterns.md`; heuristics —
+`references/visual-analysis-guide.md`.
 
-## Persona-Based Testing
+The test cases are Record-class documents in the report contract v2
+(`code-review`, `references/report-contract.md`): identity (the meta block) →
+Summary (the case title line) → body (steps, expected) → status. Include visual
+references for traceability:
 
-Test from different user perspectives to uncover diverse defects:
+```markdown
+## TC-UI-001: Login form submission
+**Visual ref:** Login form, center of screen (~50%, 40%)
+**Elements:** Email input, Password input, "Sign In" button
 
-| Persona | Focus | Typical Behaviors |
-| ------- | ----- | ----------------- |
-| **Novice User** | First-time, confused | Clicks randomly, ignores hints, gets lost |
-| **Power User** | Efficiency, edge cases | Keyboard shortcuts, bulk actions, advanced features |
-| **Attacker** | Malicious input, bypass | SQL injection, XSS, auth bypass, privilege escalation |
-| **Admin** | Configuration, permissions | Role setup, access control, audit logs |
-| **Mobile User** | Touch, small screen | Thumb reach, orientation, slow network |
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Enter valid email in Email field | Value accepted |
+| 2 | Enter valid password | Value masked |
+| 3 | Click "Sign In" | Redirect to dashboard |
+```
 
-See `references/personas.md` for detailed behaviors, goals, and test scenarios per persona.
+Rules: prefer semantic element descriptions over coordinates; make no assumptions about
+backend or dynamic behavior that the image does not show; note a design-vs-implementation
+gap as design intent; do not modify source images; use the live app collector
+(`qa-manual-test-designer`) when the running app must be explored.
 
 ## Outputs
 
-The test-case set, the charter, and the session report are Record-class
-documents in the report contract v2 (`references/report-contract.md`):
-identity → Summary → body → status/result.
+| Output | Format | Use |
+|---|---|---|
+| Manual test case set | ID, title, steps, expected results, priority | structured execution |
+| Exploratory charter | mission, areas, time-box, notes template | session planning |
+| Session report | findings, bugs, risks, follow-ups | post-session debrief |
+| UI test case set | meta block, title, steps, expected, visual refs | cases from UI artifacts |
 
-| Output Type | Format | Use Case |
-| ----------- | ------ | -------- |
-| **Manual test case set** | ID, Title, Steps, Expected Results, Priority | Structured execution |
-| **Exploratory charter** | Mission, areas, time-box, notes template | Session planning |
-| **Session report** | Findings, bugs, risks, follow-ups | Post-session debrief |
+## Live-app collection mode
 
-## Workflow
+When a live app must be explored before cases can be written, apply
+`references/live-app-collection.md` through the Playwright MCP: collect structure,
+fields, validation rules, endpoints, and flows into a UI spec feeding the case designers
+and writers. Data-collection checklist — `references/data-collection-checklist.md`;
+MCP patterns — `references/playwright-mcp-patterns.md`. Formalizing captured API
+traffic is `qa-api-contract-curator`; running tests or mutating data is out of scope.
 
-1. **Input:** Spec, requirements, or feature description
-2. **Model selection:** Choose test models (decision table, state, scenario, classification tree)
-3. **Derive test cases:** Generate manual test cases with steps and expected results
-4. **Prioritize:** Apply risk-based prioritization (P1/P2/P3)
-5. **Charters (optional):** Create exploratory charters for areas needing exploration
-6. **Personas (optional):** Add persona-based scenarios for coverage diversity
-7. **Output:** Manual test case set + charters + session report template
+## Boundaries
 
-## Scope
+Can do autonomously: design cases from specs or UI artifacts, create charters, apply
+risk prioritization, derive persona scenarios, produce session report templates.
 
-**Can do (autonomous):**
-- Design manual test cases from specs/requirements using decision tables, state transitions, scenario models, classification trees
-- Create exploratory testing charters with mission, areas, time-box, notes template, debrief structure
-- Apply risk-based prioritization to manual test cases
-- Generate persona-based test scenarios (Novice, Power User, Attacker, Admin, Mobile User)
-- Produce session report templates for exploratory debriefs
-- Reference qa-diagram-generator for state/flow diagrams when needed
+Requires confirmation: changing scope or priority set by stakeholders, overriding
+organizational test policy or risk thresholds, assigning testers or scheduling sessions.
 
-**Cannot do (requires confirmation):**
-- Change scope or priority set by stakeholders
-- Override organizational test policy or risk thresholds
-- Assign testers or schedule sessions without approval
-
-**Will not do (out of scope):**
-- Write test automation code
-- Execute tests or run exploratory sessions
-- Modify production code or environments
-- Approve releases or sign-offs
-
-## Quality Checklist
-
-- [ ] Manual test cases have clear steps and measurable expected results
-- [ ] Preconditions and postconditions specified where relevant
-- [ ] Risk-based prioritization applied with documented rationale
-- [ ] Exploratory charters include mission, areas, time-box, notes template, debrief structure
-- [ ] Persona-based scenarios cover at least 2–3 personas when diversity is needed
-- [ ] Session report template includes findings, bugs, risks, follow-ups
-- [ ] No duplicate test cases for same scenario
-- [ ] Traceability to requirements/specs where applicable
-
-## Troubleshooting
-
-| Symptom | Likely Cause | Fix |
-| ------- | ------------ | --- |
-| Vague test steps | The spec lacks detail | Flag the AC as vague to the requirement owner (qa-failure-triage); add Given/When/Then once clarified |
-| Too many test cases | Exhaustive combination | Apply risk prioritization; focus on P1/P2 |
-| Charters too broad | Mission not focused | Narrow mission to single area or flow |
-| Persona scenarios generic | Persona not specific enough | Use `references/personas.md` for concrete behaviors |
-| Session reports incomplete | Missing debrief structure | Include: what worked, what didn't, risks, follow-ups |
-| Low coverage diversity | Only happy path | Add persona-based and negative scenarios |
+Will not do: write test automation code, execute tests or run exploratory sessions,
+modify production code or environments, approve releases or sign-offs.
 
 ## References
 
 | Topic | File |
-| ----- | ---- |
-| Exploratory charter templates | `references/exploratory-charters.md` |
-| Persona details & scenarios | `references/personas.md` |
+|---|---|
 | Test design techniques | `references/test-design-techniques.md` |
+| Exploratory charter templates | `references/exploratory-charters.md` |
+| Persona details and scenarios | `references/personas.md` |
+| UI element patterns | `references/ui-element-patterns.md` |
+| Visual analysis guide | `references/visual-analysis-guide.md` |
+| Case and charter templates | `templates/test-case-template.md`, `templates/exploratory-charter-template.md` |

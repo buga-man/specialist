@@ -74,16 +74,19 @@ test("resolveProjectDir: the session's own git root wins, then CLAUDE_PROJECT_DI
     process.env.CLAUDE_PROJECT_DIR = "/host/said/so";
     // The git root, not the subdirectory (realpath: git resolves macOS /var → /private/var;
     // realpath on both sides: the git flavor decides the slashes — MSYS emits "C:/…",
-    // realpathSync(repo) is native "C:\…").
-    assert.equal(realpathSync(resolveProjectDir({ cwd: nested })), realpathSync(repo));
+    // realpathSync.native(repo) is native "C:\…").
+    // realpathSync.native on both sides: the Windows CI temp dir sits under the 8.3
+    // short name (C:\Users\RUNNER~1\…), while git reports the long name — only the
+    // native variant expands a short name back into its long form.
+    assert.equal(realpathSync.native(resolveProjectDir({ cwd: nested })), realpathSync.native(repo));
     delete process.env.CLAUDE_PROJECT_DIR;
-    assert.equal(realpathSync(resolveProjectDir({ cwd: nested })), realpathSync(repo));
+    assert.equal(realpathSync.native(resolveProjectDir({ cwd: nested })), realpathSync.native(repo));
     // Non-git session: the host-pinned env is the fallback for the project lookups…
     process.env.CLAUDE_PROJECT_DIR = "/host/said/so";
     assert.equal(resolveProjectDir({ cwd: plain }), "/host/said/so");
     delete process.env.CLAUDE_PROJECT_DIR;
     // …and the cwd is the last resort.
-    assert.equal(realpathSync(resolveProjectDir({ cwd: plain })), realpathSync(plain));
+    assert.equal(realpathSync.native(resolveProjectDir({ cwd: plain })), realpathSync.native(plain));
   } finally {
     if (saved === undefined) delete process.env.CLAUDE_PROJECT_DIR;
     else process.env.CLAUDE_PROJECT_DIR = saved;

@@ -1,6 +1,6 @@
 ---
 name: sh-tracker
-description: The shared tracker discipline — read freely while the MCP/API is alive, write (create, update, comment, transition) only on an explicit user command. Use whenever the session touches a project tracker such as Jira, Linear, Azure DevOps, or a customer system. Commits and pushes follow the same explicit-command rule.
+description: Shared tracker discipline — read freely while the MCP or API is alive, write (create, update, comment, transition) only on an explicit user command. Use whenever the session touches a project tracker such as Jira, Linear, Azure DevOps, or a customer system. Commits and pushes follow the same explicit-command rule.
 ---
 
 ## The tracker profile — the mandatory first step
@@ -58,4 +58,4 @@ own. A green test run, a finished triage, or a passed gate is not a commit comma
 ## Related
 
 - `sh-traceability` — the traceability model whose DoR gate reads the tracker.
-- `qa-bug-ticket-creator` — the bug-ticket file before any tracker write.
+- `qa-analyze-test-run` — the bug-ticket file before any tracker write.

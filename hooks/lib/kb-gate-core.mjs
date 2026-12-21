@@ -12,17 +12,18 @@
  * Fail-safe: a missing or broken index reads as "no verdict" (null); the callers
  * decide what silence means for their host protocol.
  */
-import { statSync } from "node:fs";
-import { join } from "node:path";
-import { comparableState, compareIndex, isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import {
-  computeHash,
+  currentBranch,
   digestVerdict,
   listMarkdownFiles,
   readConfig,
-  readDoc,
   readIndex,
 } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
+
+// The divergence probe lives with the skill (hooks import from skills, never the
+// reverse); it keeps its old name here so no adapter changes its import.
+export { indexDivergence as indexStaleness } from "../../skills/kb-index/scripts/lib/kb-staleness.mjs";
 
 /**
  * The Stop-payload check, shared by the two kb-gate twins — the one place that knows
@@ -43,40 +44,22 @@ export function isStopPayload(payload, { eventRequired = false } = {}) {
 }
 
 /**
- * The staleness verdict, or null when there is no index or it matches the disk.
- * Returns the diverging paths in full (changed/added/missing) — the callers show
- * counts and the top few names.
+ * Whether the Stop gate enforces its verdict in this project right now.
+ *
+ * Enforce unless the project names its base branches and the checked-out branch
+ * is not one of them. No configuration, no git, a detached HEAD: enforce — the
+ * gate's standing fail-safe is that silence must never be the answer to a
+ * question we could not ask.
  *
  * @param {string} projectDir
- * @param {string[]} [paths] — the corpus paths, when the caller has already
- *   listed them (the Stop hook lists once for both verdicts).
+ * @returns {{ enforce: boolean, branch: string | null, baseBranches: string[] }}
  */
-export function indexStaleness(projectDir, paths) {
-  const index = readIndex(projectDir);
-  if (!index) return null;
-  const config = readConfig(projectDir);
-  // Both comparison sides hide the excluded paths (build keeps their stub
-  // records, the adapters' ready `paths` list keeps the excluded files) — an
-  // excluded edit never blocks, a stub never reads as missing.
-  const { index: compared, corpus } = comparableState(
-    index,
-    paths || selectPaths(listMarkdownFiles(projectDir), config),
-    config,
-  );
-
-  const byPath = new Map(compared.map((record) => [record.path, record]));
-  const disk = corpus.map((path) => {
-    const record = byPath.get(path);
-    if (record && !unchanged(projectDir, path, record)) {
-      // mtime+size drifted (or the record predates them) — re-hash to be sure.
-      return { path, hash: computeHash(readDoc(projectDir, path)) };
-    }
-    return { path, hash: record ? record.hash : computeHash(readDoc(projectDir, path)) };
-  });
-
-  const { changed, added, missing } = compareIndex(compared, disk);
-  if (!changed.length && !added.length && !missing.length) return null;
-  return { changed, added, missing };
+export function gateScope(projectDir) {
+  const baseBranches = readConfig(projectDir).baseBranches || [];
+  const branch = currentBranch(projectDir);
+  const enforce =
+    !baseBranches.length || branch === null || branch === "HEAD" || baseBranches.includes(branch);
+  return { enforce, branch, baseBranches };
 }
 
 /**
@@ -143,24 +126,11 @@ export function gateMessage({ staleness, digests }, cliPath, projectDir) {
     lines.push(`kb-index: digests below the contract: ${digests.length}`);
     for (const entry of digests.slice(0, 20)) lines.push(`  ${entry.path} — ${entry.state}`);
     lines.push(
-      `Refresh each digest — node "${cliPath}" digest "<document>" prints what is wrong and the stamp — ` +
+      `Refresh each digest — node "${cliPath}" digest "<document>" --project "${projectDir}" prints what is wrong and the stamp — ` +
         `then rebuild once: node "${cliPath}" build --project "${projectDir}"`,
     );
   }
   return lines.join("\n");
-}
-
-/** True when the file on disk still has the mtime and size the index recorded —
- *  then its content hash is trusted from the index without re-reading the file. */
-function unchanged(projectDir, path, record) {
-  const { bytes, mtime } = record;
-  if (!Number.isFinite(bytes) || !Number.isFinite(mtime) || mtime <= 0) return false;
-  try {
-    const stats = statSync(join(projectDir, ...String(path).split("/")));
-    return stats.size === bytes && stats.mtimeMs === mtime;
-  } catch {
-    return false; // unreadable/missing — treat as changed; compareIndex will sort it out
-  }
 }
 
 /** The human list of the worst offenders: "3 changed (docs/a.md, docs/b.md, +1 more)". */

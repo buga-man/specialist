@@ -1,80 +1,136 @@
 ---
 name: qa-test-healer
-description: Heal broken tests — run the failing test in headed or debug mode, diagnose the failure (selector, assertion, timeout, missing element, network change), apply the targeted fix, and mark unfixable cases as test.fixme() with an explanation. Use when tests broke after a code or UI change; classifying run-wide flakiness belongs to qa-flaky-detector, and intentional behavior changes go through the requirements triage (qa-failure-triage), not a silent fix.
+description: Keep test automation stable — heal broken tests after a code or UI change (reproduce in headed or debug mode, fix selector, assertion, timeout, missing element, or network causes, or mark unfixable cases test.fixme with an explanation) and detect flaky tests from CI history and execution data (race conditions, shared state, time dependence, external dependencies) with a prioritized fix list. Use when tests broke or instability is suspected. Intentional behavior changes go through qa-failure-triage; run-wide analysis is qa-analyze-test-run.
 ---
 
-# Test healer
+# Test stability — heal broken automation, detect flaky tests
 
-## Purpose
+Two modes of keeping automation trustworthy. **Mode A** restores tests broken by a
+code or UI change; **Mode B** identifies intermittent failures across runs and
+produces a prioritized fix list. One failing run is not flakiness evidence —
+route a single failure through `qa-failure-triage` / `qa-analyze-test-run` first.
 
-Automatically fix broken tests after code changes. The skill runs failing tests in headed/debug mode, analyzes failures, applies targeted fixes, and either restores passing tests or marks unfixable cases as `test.fixme()` with a clear explanation.
+## Mode A — heal broken automation
 
-## Healing Workflow
+Restore broken tests after a code or UI change: reproduce the failure, diagnose its
+cause, apply a targeted fix, or mark an unfixable case as `test.fixme()` with a clear
+reason.
 
-1. **Receive failing test(s)** — User provides failing test path(s), error output, or CI failure logs
-2. **Run test in headed mode / with debug output** — Execute the test with visible browser and verbose logging to capture failure context
-3. **Analyze failure** — Determine root cause: selector broken? assertion changed? timeout? missing element? network change?
-4. **Apply fix strategy** — Use the appropriate strategy from `references/fix-strategies.md`
-5. **Re-run to verify fix** — Execute the test again; confirm it passes
-6. **If unfixable** — Mark as `test.fixme('explanation')` with a clear reason for manual review
+### Healing workflow
 
-## Fix Strategies
+1. **Receive failing tests** — test paths, error output, or CI failure logs.
+2. **Reproduce** — run the test in headed or debug mode with verbose output.
+3. **Diagnose** — selector, assertion, timeout, missing element, or network change.
+4. **Apply the matching strategy** from the table and `references/fix-strategies.md`.
+5. **Re-run to verify** — confirm the test passes.
+6. **If unfixable** — mark it `test.fixme('explanation')` for manual review.
 
-| Failure Type | Strategy | Action |
-|--------------|----------|--------|
-| **Broken selectors** | Find new locator | Use accessibility snapshot (Playwright MCP) to inspect DOM; update POM/test with stable locator (getByRole, getByTestId preferred) |
-| **Changed assertions** | Compare expected vs actual | If intentional product change, update expected values; otherwise flag for review |
-| **Timeout issues** | Add explicit waits | Increase timeout thresholds, add `expect` with timeout, or use `waitFor` for async content |
-| **Missing elements** | Check feature status | Determine if feature was removed/redesigned; flag for manual review or mark fixme |
-| **Network changes** | Update mocks/routes | Update intercepted routes, mocks, or add retry logic for flaky endpoints |
+### Fix strategies
 
-See `references/fix-strategies.md` for detailed before/after examples.
+| Failure type | Strategy |
+|---|---|
+| Broken selector | Inspect the DOM via accessibility snapshot; use a stable locator (role, test id) |
+| Changed assertion | Intentional product change → update expected values; otherwise flag for review |
+| Timeout | Explicit waits, expect timeout, or waitFor for async content |
+| Missing element | Check whether the feature was removed or redesigned; flag or fixme |
+| Network change | Update mocks, routes, or retry handling for flaky endpoints |
 
-## Diagnosis Patterns
+Detailed before/after examples — `references/fix-strategies.md`. Error parsing, DOM
+comparison, and network analysis — `references/diagnosis-patterns.md`.
 
-Use `references/diagnosis-patterns.md` for:
+### MCP integration
 
-- **Error message parsing** — Extract selector, assertion, timeout from stack traces and failure output
-- **DOM comparison** — Use browser snapshot to compare expected vs actual structure
-- **Network analysis** — Inspect requests/responses when API or mock changes cause failures
+Playwright MCP: run tests, navigate to the failure state, take accessibility
+snapshots, inspect the DOM, verify fixes. Lock the browser before interactions and
+unlock when done. Without the MCP, run from the terminal and analyze the output.
 
-## MCP Integration
+### Boundaries
 
-- **Playwright MCP** — Run tests, navigate to failure state, take accessibility snapshots, inspect DOM, verify fixes
-- **Lock/unlock workflow** — Lock browser before interactions; unlock when done
+Can do: fix selectors, assertions, waits, mocks, and routes; mark unfixable tests
+`test.fixme()`; verify by re-run. Requires confirmation: rewriting test logic or
+changing test intent, adding cases, significant structure changes. Will not do:
+modify production code, execute tests in CI without a request, approve or merge
+changes.
 
-## Scope
+An intentional product change behind a broken assertion is not healed silently — it
+goes through `qa-failure-triage`. If a fix works once and then fails again, suspect a
+race or shared state and use Mode B rather than retries.
 
-Can do: fix broken selectors, assertions, waits, mocks and routes; mark
-unfixable tests as `test.fixme()` with an explanation; verify by re-run.
-Requires confirmation: rewriting test logic or changing test intent; new test
-cases; significant structure changes. Will not do: modify production or
-application code, execute tests in CI without the user's request, approve or
-merge changes. An intentional product change behind a "broken" assertion is not
-healed silently — it goes through the requirements triage (`qa-failure-triage`).
+## Mode B — detect flaky tests
+
+Identify intermittent failures from CI history and execution data, classify each root
+cause into four patterns, and suggest targeted fixes.
+
+### Four-pattern classification
+
+| Pattern | Typical causes | Suggested fixes |
+|---|---|---|
+| Race conditions | async timing, DOM not ready, response order, missing awaits | explicit waits, await chains, waitFor |
+| Shared state | test order dependency, global state, leftover DB or cache | isolation, beforeEach cleanup, rollback |
+| Time dependence | timezone, date or time mocking, daylight saving | fake timers, fixed dates |
+| External dependencies | live HTTP, third-party services, filesystem | mocks and stubs, fixtures, deterministic paths |
+
+Detailed patterns with code examples — `references/flaky-patterns.md`.
+
+### Detection methods
+
+1. **CI history** — compare JUnit XML, Allure, or CI logs over N runs; a per-test
+   pass share under 100% across 10+ runs flags a candidate
+   (`references/ci-analysis.md`).
+2. **Statistics** — pass share is passes divided by passes plus failures; more runs
+   mean higher confidence; 10+ runs minimum.
+3. **Code scan** — look for known flaky signatures: no await on async work, uncleaned
+   timers, unmocked dates, direct HTTP or file I/O, shared globals, missing cleanup.
+
+### Workflow
+
+1. **Input** — CI artifacts, execution history, or test file paths.
+2. **Collect** — parse N runs into a pass/fail matrix per test.
+3. **Detect** — flag tests with a pass share under 100%.
+4. **Classify** — map each flagged test to one or more patterns.
+5. **Suggest** — prioritized fixes per pattern.
+6. **Output** — the chat report and the prioritized fix list.
+
+### The report
+
+Chat report, the report core (report contract v2 — `code-review`,
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+- **Summary** — runs analyzed, tests checked, flaky count.
+- **Findings** — one row per flaky test: file-line, failure rate, runs, pattern,
+  priority.
+- **Verdict** — the top-priority offender and totals by priority (High, Medium, Low);
+  the priority scale is stated here.
+- **Next actions** — the prioritized fix list routed to Mode A; nothing flaky —
+  `Next actions: none`.
+
+### Handoffs
+
+| Need | Skill |
+|---|---|
+| Fix flagged selectors, waits, or assertions | Mode A of this skill |
+| Cluster cards for flaky roots | `qa-analyze-test-run` |
+| Quarantine thresholds and marking | `qa-analyze-test-run` |
+| Requirements verdict on one failure | `qa-failure-triage` |
+
+### Boundaries
+
+Can do: parse results, compute pass shares, classify patterns, scan code, produce the
+report and fix list. Requires confirmation: modifying test code directly (suggest
+only). Will not do: execute tests or CI, guarantee fix effectiveness, touch production.
+CI credentials come from the user or environment — never hardcoded.
+
+Pitfalls: flakiness is measured across runs, never from one run; a pass share of 0% is
+a broken test, not flakiness — route it to triage; too few runs give false negatives;
+wrong classification — review the code manually.
 
 ## References
 
 | Topic | File |
-|-------|------|
-| Detailed fix strategies with before/after examples | `references/fix-strategies.md` |
+|---|---|
+| Fix strategies with before/after examples | `references/fix-strategies.md` |
 | Error parsing, DOM comparison, network analysis | `references/diagnosis-patterns.md` |
-
-## Quality Checklist
-
-- [ ] Root cause correctly identified before applying fix
-- [ ] Fix strategy matches failure type per `references/fix-strategies.md`
-- [ ] Test passes after fix (re-run verified)
-- [ ] Unfixable tests marked with `test.fixme('clear explanation')`
-- [ ] POM updated if selector changed in shared locator
-
-## Troubleshooting
-
-| Symptom | Likely Cause | Fix |
-|---------|--------------|-----|
-| Can't reproduce failure locally | Environment difference, flaky test | Run with `--retries=0`; check CI env vars; use same baseURL |
-| Snapshot shows different structure | Dynamic content, A/B test | Wait for stable state; use more resilient locators |
-| Fix works once then fails | Race condition, shared state | Add proper wait; ensure test isolation |
-| Multiple failures in one file | Cascading failure, setup issue | Fix setup/fixture first; run tests individually |
-| test.fixme() not recognized | Framework difference | Use `test.skip()` or equivalent for Cypress/pytest |
-| MCP browser not available | Playwright MCP not configured | Use terminal to run tests; analyze error output only |
+| CI history formats, per-test pass share, output shape | `references/ci-analysis.md` |
+| Four flaky patterns with code examples | `references/flaky-patterns.md` |

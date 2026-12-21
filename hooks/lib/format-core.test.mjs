@@ -141,3 +141,18 @@ test("unfixable formatter errors are surfaced for the agent", async () => {
   assert.equal(res.ok, false);
   assert.match(res.output, /SyntaxError/);
 });
+
+test("prettier: a spawn error / timeout (code null) is no verdict, not a failure", async () => {
+  const dir = project(
+    { name: "x", devDependencies: { prettier: "^3.0.0" } },
+    { "node_modules/prettier/bin/prettier.cjs": "" },
+  );
+  for (const code of [null, undefined]) {
+    const res = await formatFile({
+      projectDir: dir,
+      filePath: join(dir, "a.ts"),
+      run: async () => ({ code, stdout: "", stderr: "" }),
+    });
+    assert.equal(res, null, `code ${code} — fail-safe`);
+  }
+});

@@ -28,6 +28,26 @@ symptom → cause → rule).
   in the manifest is never done through a `node -e` one-liner — bash mangles the quotes
   and escaping; a temporary `.js` script file makes the edit and is deleted after.
 
+## MiniMax Code: manifest priority, the 10-second hook cap, the 64-skill agent-plugin cap
+
+- **Symptom:** a package dropped into `<data-dir>/plugins/<name>/` loads only skills, or
+  its hooks silently never run.
+- **Cause:** MiniMax Code recognizes several manifests in one local package and picks
+  the first valid one: root `plugin.json` (Agent Plugins V1) wins over everything, and
+  its reader caps skills at 64 and returns no hooks; otherwise `.minimax-plugin/plugin.json`
+  (native MiniMax), then `.claude-plugin/plugin.json` (Claude-compatible, adapted),
+  then `.codex-plugin/plugin.json`. The hook parser accepts **every** host's handlers
+  only with an integer `timeout` from 1 to 10 seconds — a larger `timeout` (Claude
+  Code's 30/120/600) makes the parser drop the handler as `HOOK_SCHEMA_INVALID`, and
+  the runtime caps output at 64 KiB with a 15-second budget per ordinary event.
+- **Rule:** the MiniMax package is assembled clean — no root `plugin.json`, no
+  `.claude-plugin` — by `scripts/install-minimax.mjs` into `~/.minimax/plugins/specialist/`;
+  its native manifest lists every skill path explicitly and registers hooks through
+  `hooks/hooks-minimax.json` with timeouts ≤10 s. The native payload speaks lowercase
+  tool names (`bash`, `write` with `path`, `edit`, `skill` with `name`) — the
+  `*-minimax.mjs` bridge wrappers normalize it before the Claude adapters run.
+  `suite-gate` cannot fit the cap and is documented as absent there.
+
 ## File names in hooks/: node --test is watching
 
 - **Symptom:** a new hook file lands in `hooks/lib/`, and `npm test` goes red on a file

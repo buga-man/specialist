@@ -1,6 +1,6 @@
 ---
 name: system-thinking
-description: Turn an approved business specification into an implementation specification — which repositories change, which contracts connect them, what breaks. Use when a spec or requirements exist and the user asks how to implement them, asks for the system specification or a repo-by-repo work breakdown, or wants API contracts defined. Analysis is critical — verify the spec against docs and code, hunt for work it never mentions (frontend, migrations, compatibility), and always discuss architectural or behavior-affecting decisions with the user before writing them down. The output contains no code.
+description: Turn an approved business spec into an implementation spec — which repositories change, which contracts connect them, what breaks. Use when specs exist and the user asks how to implement them, wants a repo-by-repo breakdown, or needs API contracts defined. Verify against docs and code, hunt omitted work, and settle behavior-affecting decisions with the user. No code.
 ---
 
 # System thinking
@@ -120,7 +120,7 @@ keep the analysis (stage 4) in the main context. The specifics:
   `node "<skill-dir>/scripts/check-contracts.mjs" <spec-path>` — the contract
   checklist, breaking-without-migration, invariant sources and checking paths;
   fix what it names.
-- Save as `docs/specs/YYYY-MM-DD-<topic>-implementation.md` next to the business spec; cross-link them.
+- Save as `docs/chains/YYYY-MM-DD-<topic>/system.md` in the business spec's chain folder (legacy flat name: `<slug>-implementation.md`); cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
 - At ship time, the spec's hard-to-reverse decision records that the feature outlives
   graduate into the decision corpus (`adr`) — offer the promotion; the spec keeps the
@@ -138,6 +138,7 @@ The full template — frontmatter, the section skeleton, and the rules annotated
 - **Architecture and behavior changes are always explicit**: discussed with the user and listed in Impact, never slipped into a changes list.
 - **Traceability**: every change cites its source (`[spec]`, `[found]`, `[assumption: why]`, `[answer]`); a change with no source is a new decision — surface it as such. Certainty is part of the citation: `[found]` carries `file:line`, an inference carries its reason, an unresolved point stays `[ambiguous]` and visible.
 - **Dependencies are typed**: when this spec needs an output of a sibling spec, record it in `depends-on` (`<id>#<section>`) with a reason — a silent cross-spec need is how integration surprises happen.
+- **Potential links are not dependencies**: a spec that touches the same domain but is not needed for this one goes to `related` (ids, informational) and the header's Related specs line — never into `depends-on`, where it would block the pipeline.
 - **Metadata is two-way**: two edits — set `parent`, append the id to the parent's
   `children`; walk.mjs names the desync a traceability defect.
 - **Cross-repo order matters**: state rollout and migration dependencies explicitly.

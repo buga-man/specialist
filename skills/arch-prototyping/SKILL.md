@@ -1,6 +1,6 @@
 ---
 name: arch-prototyping
-description: Settle an architecture fork that analysis cannot — build the smallest honest prototype of each surviving approach to the same depth, measure the deciding dimension against a losing condition written before building, and record the verdict where the decision lives. Use when system-thinking stalls on two real approaches whose trade-offs no document decides, when a contract's feasibility or cost is unknown, or the user asks for a spike or proof of concept. The prototype is evidence, never product — its code does not merge, its numbers do.
+description: Settle an architecture fork analysis cannot — build the smallest honest prototype of each surviving approach to the same depth, measure the deciding dimension against a losing condition set beforehand, and record the verdict where decisions live. Use when two real approaches remain, feasibility or cost is unknown, or the user asks for a spike. The prototype never merges.
 ---
 
 # Architecture prototyping

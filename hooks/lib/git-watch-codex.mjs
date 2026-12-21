@@ -11,6 +11,7 @@
  * a silent exit 0 (fail-safe).
  */
 import { treeChangingCommands } from "./git-watch-core.mjs";
+import { collectWatchSignals } from "./git-watch-collect-core.mjs";
 import { touchedProjectDirs, watchSignal } from "./git-watch-host.mjs";
 import { codexContext, readHookPayload } from "./hook-kit.mjs";
 
@@ -22,12 +23,12 @@ try {
   if (!commands.length) process.exit(0);
 
   const cwd = String(payload?.cwd || process.cwd());
-  for (const projectDir of touchedProjectDirs(commands, cwd)) {
-    const message = watchSignal(projectDir);
-    if (message) {
-      console.log(codexContext("PostToolUse", message));
-      break;
-    }
+  // Every touched project reports, in one envelope (the Codex protocol reads one
+  // JSON line): a `git -C <other>` beside the session's own root has its own
+  // artifacts, and a broken project must not hide the others.
+  const signals = collectWatchSignals(touchedProjectDirs(commands, cwd), watchSignal);
+  if (signals.length) {
+    console.log(codexContext("PostToolUse", signals.map((s) => s.signal).join("\n")));
   }
 } catch {
   /* fail-safe: a signal must never break the workflow */

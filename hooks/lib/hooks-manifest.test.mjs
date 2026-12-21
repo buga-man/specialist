@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { roleNames } from "../../scripts/roles.mjs";
@@ -44,6 +44,67 @@ test("hook registrations: every command is a node call into hooks/lib and the fi
   }
 });
 
+test("hooks-minimax.json: every command is a node call into a *-minimax bridge adapter, the file exists, commandWindows mirrors it", () => {
+  const manifest = readJSON("hooks/hooks-minimax.json");
+  assert.ok(manifest.hooks && Object.keys(manifest.hooks).length > 0, "hooks present");
+  let count = 0;
+  for (const [, groups] of Object.entries(manifest.hooks)) {
+    for (const group of groups) {
+      for (const handler of group.hooks ?? []) {
+        assert.equal(handler.type, "command");
+        assert.match(
+          handler.command,
+          /^node "\$\{PLUGIN_ROOT\}\/hooks\/lib\/[a-z0-9-]+-minimax\.mjs"$/,
+          `unexpected command shape: ${handler.command}`,
+        );
+        assert.equal(
+          handler.commandWindows,
+          handler.command.replaceAll("/", "\\"),
+          `commandWindows must mirror the command with native separators: ${handler.command}`,
+        );
+        const adapter = handler.command
+          .replace(/^node "\$\{PLUGIN_ROOT\}\//, "")
+          .replace(/"$/, "");
+        assert.ok(existsSync(join(REPO_ROOT, adapter)), `adapter exists: ${adapter}`);
+        const bridge = readFileSync(join(REPO_ROOT, adapter), "utf8");
+        assert.match(bridge, /runMinimaxAdapter\("/, `${adapter}: delegates through minimax-kit`);
+        count++;
+      }
+    }
+  }
+  assert.ok(count > 0 && count <= 64, "handler count within the MiniMax 64-handler cap");
+});
+
+test("hooks-minimax.json: MiniMax caps every handler at 10 seconds — timeouts are integers 1..10", () => {
+  const manifest = readJSON("hooks/hooks-minimax.json");
+  const timeouts = [];
+  for (const [, groups] of Object.entries(manifest.hooks)) {
+    for (const group of groups) {
+      for (const handler of group.hooks ?? []) {
+        if (handler.type === "command") timeouts.push(handler.timeout);
+      }
+    }
+  }
+  assert.ok(timeouts.length > 0, "registrations present");
+  for (const t of timeouts) {
+    assert.ok(Number.isInteger(t) && t >= 1 && t <= 10, `timeout ${t} outside the MiniMax 1..10 s window`);
+  }
+});
+
+test("hooks-minimax.json: matchers speak the native lowercase tool names, never Claude aliases", () => {
+  const manifest = readJSON("hooks/hooks-minimax.json");
+  const pre = (manifest.hooks.PreToolUse ?? []).map((g) => g.matcher ?? "").join("|");
+  const post = (manifest.hooks.PostToolUse ?? []).map((g) => g.matcher ?? "").join("|");
+  for (const native of ["bash", "edit", "write", "skill"]) {
+    assert.ok(new RegExp(`(^|[|,])${native}($|[|,])`).test(pre), `PreToolUse matcher names ${native}`);
+  }
+  assert.match(post, /(^|\|)bash($|\|)/);
+  assert.match(post, /edit/);
+  assert.match(post, /write/);
+  assert.doesNotMatch(pre, /Bash|Edit|Write|Skill|MultiEdit|NotebookEdit/, "no Claude Code aliases in MiniMax matchers");
+  assert.doesNotMatch(post, /Bash|Edit|Write|MultiEdit|NotebookEdit/);
+});
+
 test("hooks-codex.json uses the Codex-specific adapters and never the Skill tool", () => {
   const codex = readJSON("hooks/hooks-codex.json");
   const commands = commandHandlers(codex).join("\n");
@@ -55,8 +116,8 @@ test("hooks-codex.json uses the Codex-specific adapters and never the Skill tool
   assert.doesNotMatch(commands, /skill-gate\.mjs/); // Codex has no Skill tool
 });
 
-/** The guard families (adapter basenames, the -codex suffix folded away — the twins
- *  are one guard per the house architecture) registered per event in a manifest. */
+/** The guard families (adapter basenames, the -codex / -minimax suffix folded away —
+ *  the twins are one guard per the house architecture) registered per event in a manifest. */
 function guardFamilies(file) {
   const manifest = readJSON(file);
   const byEvent = {};
@@ -66,7 +127,7 @@ function guardFamilies(file) {
       for (const handler of group.hooks ?? []) {
         if (handler.type !== "command") continue;
         const adapter = handler.command.replace(/^.*\/hooks\/lib\//, "").replace(/"$/, "").replace(/\.mjs$/, "");
-        families.add(adapter.replace(/-codex$/, ""));
+        families.add(adapter.replace(/(?:-codex|-minimax)$/, ""));
       }
     }
     byEvent[event] = [...families].sort();
@@ -115,6 +176,36 @@ test("guard-set parity: every guard family on one host is on the other — excep
   assert.ok(
     CODEX_ABSENCES.every((f) => !Object.values(codex).some((fams) => fams.includes(f))),
     "the absences are absent on Codex",
+  );
+});
+
+// MiniMax Code caps every hook handler at 10 seconds (15 s per ordinary event), so
+// suite-gate — a project's whole test suite at the commit boundary, budgeted up to
+// 600 s on the other hosts — cannot be registered there. That is the documented
+// absence; every OTHER family must be present on MiniMax Code too.
+const MINIMAX_ABSENCES = ["suite-gate"];
+
+test("guard-set parity: MiniMax Code carries every guard family except the documented 10-second absence", () => {
+  const claude = guardFamilies("hooks/hooks.json");
+  const minimax = guardFamilies("hooks/hooks-minimax.json");
+  const events = [...new Set([...Object.keys(claude), ...Object.keys(minimax)])].sort();
+  assert.ok(events.length > 0, "both manifests register hooks");
+  for (const event of events) {
+    const onClaude = new Set(claude[event] ?? []);
+    const onMinimax = new Set(minimax[event] ?? []);
+    const claudeOnly = [...onClaude].filter((f) => !onMinimax.has(f)).sort();
+    const minimaxOnly = [...onMinimax].filter((f) => !onClaude.has(f)).sort();
+    assert.deepEqual(minimaxOnly, [], `${event}: a guard registered only on MiniMax Code`);
+    assert.deepEqual(
+      claudeOnly,
+      MINIMAX_ABSENCES.filter((f) => onClaude.has(f)).sort(),
+      `${event}: the only Claude-side-only guards may be the documented MiniMax absences (${MINIMAX_ABSENCES.join(", ")})`,
+    );
+  }
+  assert.ok(MINIMAX_ABSENCES.every((f) => (claude.PreToolUse ?? []).includes(f)), "the absence exists on Claude");
+  assert.ok(
+    MINIMAX_ABSENCES.every((f) => !Object.values(minimax).some((fams) => fams.includes(f))),
+    "the absence is absent on MiniMax Code",
   );
 });
 
@@ -208,6 +299,27 @@ test("host manifests: names are aligned and referenced paths exist", () => {
   assert.equal(zcodePlugin.hooks, "./hooks/hooks.json");
   assert.ok(existsSync(join(REPO_ROOT, zcodePlugin.skills)));
   assert.ok(existsSync(join(REPO_ROOT, zcodePlugin.hooks)));
+
+  // MiniMax Code native manifest (.minimax-plugin/plugin.json): explicit skill paths,
+  // the MiniMax hook registration, icons inside the package.
+  const minimax = readJSON(".minimax-plugin/plugin.json");
+  assert.equal(minimax.schemaVersion, 1);
+  assert.equal(minimax.name, "specialist");
+  assert.equal(minimax.category, "Code");
+  assert.deepEqual(minimax.apps, []);
+  assert.deepEqual(minimax.mcpServers, []);
+  assert.ok(Array.isArray(minimax.exampleQueries) && minimax.exampleQueries.length > 0);
+  assert.deepEqual(minimax.hooks, ["hooks/hooks-minimax.json"]);
+  assert.ok(existsSync(join(REPO_ROOT, minimax.hooks[0])), "MiniMax hook manifest exists");
+  for (const iconField of ["icon", "darkIcon"]) {
+    assert.match(minimax[iconField], /\.png$/, `${iconField} is a png`);
+    assert.ok(existsSync(join(REPO_ROOT, minimax[iconField])), `${iconField} exists`);
+  }
+  const onDisk = readdirSync(join(REPO_ROOT, "skills"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(REPO_ROOT, "skills", d.name, "SKILL.md")))
+    .map((d) => `skills/${d.name}/SKILL.md`)
+    .sort();
+  assert.deepEqual(minimax.skills, onDisk, "MiniMax manifest lists exactly the skills on disk");
 });
 
 test("timeouts: every registration in both manifests sets a numeric timeout — a hung tool must never stall a turn", () => {
@@ -278,6 +390,7 @@ test("versions: every manifest field carries the same version (the version-sync 
     "plugin.json (Codex)": readJSON("plugin.json").version,
     "package.json (pi)": readJSON("package.json").version,
     "zcode-plugin/plugin.json (ZCode)": readJSON(".zcode-plugin/plugin.json").version,
+    ".minimax-plugin/plugin.json (MiniMax Code)": readJSON(".minimax-plugin/plugin.json").version,
     "marketplace.json metadata": marketplace.metadata?.version,
     "marketplace.json plugins[0]": marketplace.plugins?.[0]?.version,
     "marketplace.json root": marketplace.version,

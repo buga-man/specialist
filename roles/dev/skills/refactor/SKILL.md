@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Improve the structure of existing code without changing what it does — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when the user asks to refactor a file, module, or branch ("refactor", "clean up the structure", "split this up", "decompose the logic", "simplify"), or to act on the structural findings of a `*-quality` report. The oracle is the current behavior. Not for new behavior (`spec-implementation`), bugs (`root-cause`), performance work that needs a measurement (the plan), or reviewing structure without editing (`code-review`).
+description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings of a quality report. The current behavior is the oracle. Not for new behavior, bugs, or review.
 ---
 
 # Refactor
@@ -52,7 +52,7 @@ Reading is always safe; start here whatever the harness looks like.
 - The harness: the test command, which contracts have a test, where coverage is thin.
 - `CODESTYLE.md` where present — the skill mimics the repo's conventions, never reforms
   them.
-- The spec chain's recorded decisions (`docs/specs/`, `docs/decisions/`): a candidate
+- The spec chain's recorded decisions (`docs/chains/` or legacy `docs/specs/`, `docs/decisions/`): a candidate
   that would undo one is not a candidate — it is an amendment proposal.
 
 ## 2. Analysis — candidates, each with a proof of pain
@@ -121,7 +121,7 @@ the declined candidates, what was not verified.
 |---|---|---|
 | a closed plan or none, mode not `hard` | silent | the conversation; the report rides with the branch |
 | open tasks in an approved plan | blocks edits outside their `- Files:` | tasks of that plan |
-| `hard` with no open tasks, or a plan awaiting approval | blocks every code edit | `docs/plans/YYYY-MM-DD-<topic>-refactor.md` — one `### Task` per move, `- Files:` the move's scope |
+| `hard` with no open tasks, or a plan awaiting approval | blocks every code edit | `docs/chains/YYYY-MM-DD-<topic>/plans/refactor.md` — one `### Task` per move, `- Files:` the move's scope |
 
 In the third row the plan's `status: approved` is set only after the user answers the
 questions — the question gate is the plan approval. Above five moves the plan file is

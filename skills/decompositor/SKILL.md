@@ -1,6 +1,6 @@
 ---
 name: decompositor
-description: Turn a system (cross-repository) specification into precise per-repository implementation specs — exact modules, file paths to add or change, repo conventions to follow, repo-side contracts, and tests. Use when a business spec and its system spec exist and the user asks to decompose the work per repository, prepare a repo-level spec, or define exactly what changes in a given repository. Works on the whole spec (repo by repo) or on one named repository. Unlike the upstream skills, this one may include file paths and short illustrative code snippets — but no finished implementation.
+description: Turn a system spec into precise per-repository implementation specs — exact modules, files to add or change, repo conventions, repo-side contracts, and tests. Use when business and system specs exist and the user asks to decompose work per repository, prepare a repo-level spec, or define what changes in a named repo. Paths and short snippets allowed — no finished implementation.
 ---
 
 # Decompositor
@@ -78,7 +78,7 @@ stay hypotheses until your check in the main context.
 ## 6. Write the spec — only when everything forms one picture
 
 - If a blocking question is unanswered, say exactly what is missing and stop.
-- Save as `docs/specs/YYYY-MM-DD-<topic>-<repo-name>.md` next to the other specs of this topic; cross-link business, system, and repo specs.
+- Save as `docs/chains/YYYY-MM-DD-<topic>/repos/<repo-name>.md` in the feature's chain folder; cross-link business, system, and repo specs.
 - This skill ends with the approved repo spec. Task planning and coding are separate work.
 
 ## Spec format
@@ -93,6 +93,7 @@ in `references/spec-format.md`; read it at write time.
 - **Snippets are anchors, not implementations**: signatures, shapes, references to existing code to imitate. If you can paste in a finished function, you have gone too far.
 - **Stay inside the repo**: contracts, cross-repo behavior, and rollout belong to the system spec. Contradictions are raised, never resolved locally.
 - **Traceability**: every change cites its source (`[system spec §N]`, `[found]`, `[answer #N]`).
+- **Potential links stay informational**: a spec that shares a domain or contract without a real wait goes to `related` (ids) and the header's Related specs line, never to `depends-on` — potential connections never block the pipeline.
 - **Metadata is two-way**: two edits — set `parent` (for a multi-page system spec, the
   package README's), append the id to the parent's `children`; walk.mjs names the desync
   a traceability defect.

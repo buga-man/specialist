@@ -1,6 +1,6 @@
 ---
 name: bug-hunt
-description: Adversarial review of a diff, branch, or code area — hunt for bugs (boundaries, off-by-one, error paths, races, leaks, broken invariants, misuse personas) and security holes (injection, authn/authz, IDOR, secrets, crypto misuse) before they ship. Use when the user asks to find bugs, hunt for defects, or audit code security. Every finding carries a trigger scenario, fix criteria, and severity, persisted as a report deduplicated against prior audits. A known reproducible bug goes to `root-cause` instead; spec compliance belongs to `spec-review`. Runs best in a fresh session — the hunter does not fix.
+description: Adversarial review of a diff, branch, or code area — hunt bugs (boundaries, error paths, races, leaks, broken invariants) and security holes (injection, auth, IDOR, secrets, crypto misuse) before they ship. Use when asked to find bugs or audit security. Every finding carries a trigger scenario, fix criteria, and severity in a deduplicated report. Known bugs go to root-cause.
 ---
 
 # Bug hunt
@@ -44,7 +44,7 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
   and linters over the target — their findings are leads to verify like any other, never
   verdicts (tools propose, the hunter verifies); a lead that cannot earn a trigger
   scenario is dropped as a false positive with one line of why.
-- A previous `*-audit` report for the topic (one glob: `ls docs/specs/*<topic>*`) → the
+- A previous `*-audit` report for the topic (the chain dossier `docs/chains/<slug>/reports/`, or legacy `ls docs/specs/*<topic>*`) → the
   hunt opens by re-verifying its findings under the report contract's rules (§4), then
   hunts fresh ground.
 
@@ -92,7 +92,7 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
-- Persist the report as `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`, next to the
+- Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`), next to the
   specs of the feature.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
   - `## Summary` — the BLUF: what was hunted (the target) and the outcome in the

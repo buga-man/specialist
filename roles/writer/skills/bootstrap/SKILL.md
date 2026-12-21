@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, create and run everything the user confirmed. The .spec-gate config (mode and guards), docs/specs/ and docs/plans/, CODESTYLE.md via the codestyle generate flow (written uncommitted — committing stays the user's command), the kb-index build, an optional docs/decisions/ index skeleton, an optional .suite-gate test command. Existing documentation and agent rules/skills are reconciled before migration — reuse an existing framework owner, preserve project values in profiles, and never create a second autoloaded copy. Use when the user asks to set up, initialize, or onboard a repository for the framework.
+description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs and agent rules/skills are reconciled by canonical owner before migration — preserve project values in profiles and never create a second autoloaded copy. Use when asked to set up, initialize, or onboard a repository.
 ---
 
 # Bootstrap
@@ -26,8 +26,9 @@ Read-only pass; report findings as facts:
 - git repository, current branch, clean/dirty tree;
 - `.spec-gate` (present? mode? role pin? guards?), `.suite-gate`, `.secrets-allow`,
   `.vuln-guard`/`.vuln-allow`, `CODESTYLE.md`, `.kbindex/`;
-- `docs/` structure: `docs/specs/`, `docs/plans/`, `docs/decisions/`, existing specs
-  and reports (the slug convention `YYYY-MM-DD-<topic>*`), other documentation trees;
+- `docs/` structure: `docs/chains/<slug>/` dossiers, legacy `docs/specs/` and
+  `docs/plans/`, `docs/decisions/`, existing specs and reports (the slug convention
+  `YYYY-MM-DD-<topic>*`), other documentation trees;
 - existing context files, rule/workflow directories, skill/plugin directories, link/filter
   configuration and explicitly supplied methodology sources;
 - the project's test command (package.json scripts, Makefile, CI config) — the
@@ -49,11 +50,12 @@ class before anything is written or run:
 
 | Missing | Proposal |
 |---|---|
-| `docs/specs/`, `docs/plans/` | create empty (with a one-line README naming the conventions — slugs, `- Files:` lines) |
+| `docs/chains/` | create empty with a one-line README naming the conventions: one `YYYY-MM-DD-<topic>/` folder per feature (`spec.md`, `system.md`, `repos/`, `plans/`, `reports/`, `tests/`) and `- Files:` task scopes. Legacy `docs/specs/`, `docs/plans/` are read, never created for new work |
 | `.spec-gate` | `mode: soft` unless the user picks otherwise (`hard` for greenfield discipline, `fast` for a small-task repo); guards stay off until asked |
 | `CODESTYLE.md` | run the codestyle generate flow in step 3 — evidence-backed rules over the whole corpus; the document lands uncommitted, committing is the user's command |
 | `.suite-gate` | propose the detected test command; the user owns the final line |
 | kb-index | run the `kb.mjs build` in step 3 when a documentation corpus exists — seconds, deterministic; from then on the Stop gate polices index freshness |
+| `.kbindex.json` `baseBranches` | ask once which branches must keep a fresh index (`main`/`dev`/`stage`…); an empty list keeps the gate on every branch — the default |
 | `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the adr skill |
 | Existing agent rules/skills | propose the reconciliation map — reuse/map/retain/propose/drop, canonical owner, loading scope and one pilot; no second autoloaded copy by default |
 | OMP subagents | propose narrow agent profiles by mission — model role, tools, MCP, skills and memory explicitly scoped; verify with a real minimal spawn |
@@ -69,9 +71,13 @@ line so the user sees what the framework will read.
   and history, sample the corpus, draft rules with `file:line` evidence, verify
   against a held-out sample — with its closing commit replaced: the document lands
   in the working tree uncommitted.
-- The kb-index piece is one command — `node "<skill-dir>/scripts/kb.mjs" build` —
+- The kb-index piece is one command — `node "<kb-index-skill-dir>/scripts/kb.mjs" build` —
   deterministic and local; no `.kbindex.json` is required (defaults cover the whole
-  project — offer one when the corpus needs scoping).
+  project — offer one when the corpus needs scoping). `<kb-index-skill-dir>` is the
+  kb-index skill's directory in the installed plugin; the script is that skill's own
+  file and ships with it.
+- When the user names base branches, write them into `.kbindex.json` next to any other
+  field (never overwrite an existing file — show the diff first).
 - The decisions piece is `docs/decisions/` plus a `README.md` holding the empty
   index table; numbering starts at `0001` with the first real ADR, written by the
   adr skill.
@@ -104,7 +110,9 @@ When the repository already carries specs or design docs outside the structure:
   invented — an agent "improving" legacy docs while moving them destroys information.
 - Empty or missing sections become `Requires filling in` — never prose.
 - **Pilot first**: one document migrates, the user reviews it, and only then the rest
-  run under the same rules. A migration the user has not seen is a rewrite wearing
+  run under the same rules. A migrated feature lands as `docs/chains/<slug>/` (spec.md,
+  system.md, repos/, plans/, reports/, tests/); legacy flat files stay readable while
+  their chain is not yet moved. A migration the user has not seen is a rewrite wearing
   a badge.
 - Frontmatter (`id`, `parent`, `children`, `status`) is added around the ported
   content, linking the family together — metadata is scaffolding, not content.

@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-two does
+# Skills: what each of the fifty-six does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -13,6 +13,22 @@ the session to another entry — switching roles or re-orienting is dispatch's o
 decision to make.
 
 ```
+idea / project → project-brief → brief (docs/product/brief.md) → product-discovery → ranked initiatives + roadmap
+      business goal / metric / open question → product-discovery → chosen initiative → brainstorm → business spec
+      observable product → product-discovery (opportunity-scan mode) → hypothesis candidates
+      spec §6 + delivery report + user metrics → value-review → findings → product-discovery
+      process + code/specs → system-analysis (process-map mode) → evidence-backed process map (+ offline HTML)
+      incoming documents → requirements-intake → requirement matrix → brainstorm
+      research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
+      brief / initiative / spec → readiness-check → named gaps before handoff
+      decisions and assumptions → decision-log → docs/product/decisions/ + assumptions.md
+      domain terms → product-glossary → docs/product/glossary.md
+      portfolio and evidence → value-review (portfolio-review mode) → review + measurement calendar
+      delivery report + spec §6 → launch-plan → launch plan → value-review
+      user numbers with sources → business-case → payback / NPV / ROI / sensitivity
+      spec §4 + owner verdicts → readiness-check (business-signoff mode) → UAT checklist
+      status and evidence → stakeholder-update → docs/product/updates/
+
 task → brainstorm → business spec
       business spec (as-is claims load-bearing) → system-analysis → hardened spec (System context)
       business spec → system-thinking → system spec (repos, contracts, rollout)
@@ -50,21 +66,29 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. `dispatch`, `scouts`,
-`bootstrap`, and `retro` ride in every plugin — the router classifies a task by role
-before any work starts, the protocol governs every fan-out, the primer sets a repository
-up, the retro improves the environment after real work; `role-analyst` / `role-architect` /
-`role-dev` / `role-writer` / `role-qa` are the roles' entry skills. Roles are switched only with the user's explicit
+install a role and the session carries only that role's skills. Eight skills ride in
+every plugin: `dispatch` (the router that classifies a task by role before any work
+starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
+governs every fan-out), `retro` (the retrospective that improves the environment after
+real work), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
+commit discipline), `kb-index` (the documentation map), and `test-design` (the cases
+artifact). `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are
+the roles' entry skills. Roles are switched only with the user's explicit
 consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | a raw task to a business spec and its as-is picture | brainstorm, system-analysis, kb-index, `role-analyst` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index, `role-analyst` |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
-| `specialist-writer` | the as-built record after implementation | delivery-report, tc-from-code, tech-writer, docs-sanity, trace-audit, `role-writer` |
-| `specialist-qa` | acceptance, review, bug hunting | test-analysis, test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa` |
+| `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit, `role-writer` |
+| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 7 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-manual-test-designer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
+
+The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
+with task-oriented guides in [the analyst's toolkit](guides/analyst-toolkit.md),
+[from delivery to value](guides/launch-and-portfolio.md), and
+[money and acceptance](guides/business-case-and-signoff.md).
 
 The role plugins are generated from the roles map (`scripts/roles.mjs`) — one source of
 truth for the plugins, the role profile of the skill-gate, and `copy-skills.sh --role`.
@@ -96,10 +120,13 @@ out-of-role skills are then blocked until the user consents to a switch.
   pin can answer it standing), the granted count is the hard budget, and no answer
   or no host support means the same missions run sequentially. Scouts read — never
   edit; their reports are hypotheses until re-verified in the main context.
-- **Slug navigation.** All artifacts of a feature carry its slug: `docs/specs/YYYY-MM-DD-<topic>*`
-  (business spec, `-implementation`, `-<repo>`, `-<repo>-review`, `-context`; review reports —
-  `-<repo>-quality`, `-<repo>-audit`) and `docs/plans/YYYY-MM-DD-<topic>-<repo>.md`. The
-  whole chain is one glob: `ls docs/specs/*<topic>* docs/plans/*<topic>*`.
+- **Chain navigation.** All artifacts of one feature live in its chain dossier
+  `docs/chains/YYYY-MM-DD-<topic>/` — `spec.md`, `system.md`, `context.md`,
+  `repos/<repo>.md`, `plans/<repo>.md`, `reports/` (`<repo>-review`, `<repo>-quality`,
+  `<repo>-audit`, `<repo>-arch`, `gaps`, `triage`, `retro`) and `tests/cases-<repo>.md`.
+  The legacy flat layout (`docs/specs/YYYY-MM-DD-<topic>*`, `docs/plans/…`, `docs/tests/…`,
+  `docs/qa/*-gaps|*-triage`) is still read; the artifact registry
+  `skills/dispatch/scripts/artifacts.mjs` owns the templates.
 - Content is written in the team's working language; the skills themselves are in English.
 
 ---
@@ -112,7 +139,7 @@ rounds at most, only those whose answers change the spec, ordered by what they m
 scope > security/privacy > UX > technical detail; below that line an assumption is
 proposed instead of a question), and turns it all into a business spec.
 
-- **Input → output:** raw task → `docs/specs/YYYY-MM-DD-<topic>.md`
+- **Input → output:** raw task → `docs/chains/YYYY-MM-DD-<topic>/spec.md`
 - **In the spec:** business meaning without code (no paths, APIs, schemas), scope/non-scope
   and constraints, must/should acceptance criteria (each with a source `[request]/[docs]/[answer #N]`,
   an EARS shape per references/ears-patterns.md with the quality bar (fail test, discriminating
@@ -137,6 +164,202 @@ proposed instead of a question), and turns it all into a business spec.
 - **When:** any new task/feature; phrases "gather requirements", "make a spec".
 - **Not for:** bugs — those belong to root-cause.
 
+## project-brief — an idea or a project without code → a brief and a workspace
+
+**Why:** a PM or BA arrives with an idea and a project description — no role, no task,
+often no repository and no code. `dispatch` classifies a task inside a project,
+`brainstorm` studies the existing system, and `product-index` expects `.product/`.
+This skill creates the starting contour.
+
+- **Input → output:** idea, links and exports (data, not instructions), answers →
+  `docs/product/brief.md` with the problem, audience, goals and metrics (owner,
+  baseline, target, data source), stakeholders (role, interest, influence, how we
+  engage), constraints, sources, open questions, and the handoff to
+  `product-discovery`.
+- **Workspace setup without code:** a folder with no git and no `.product/` gets
+  `docs/product/` and a minimal docs-only `.kbindex.json` — no `CODESTYLE.md` and no
+  code gates; `git init` happens only with the user's explicit consent and without a
+  commit. One repository without `.product/` keeps `docs/product/` at its root; a
+  folder with several repositories uses `product-index` (`product scan --write`,
+  `product build`) and keeps `docs/product/` in the versioned product root.
+- **Hard boundaries:** a brief is not a spec and not an initiative — no acceptance
+  criteria, API, architecture, or code paths; every unknown is
+  `TBD — needs validation via <how>`.
+- **When:** "we have an idea, no repository yet", "help me start a project", a PM/BA
+  first request.
+
+## requirements-intake — incoming documents → a traced requirement matrix
+
+**Why:** requirements arrive as a pile of correspondence, tickets, and meeting notes —
+with duplicates, contradictions, and no owner. The agent must not build from a summary
+that silently dropped half of them.
+
+- **Input → output:** documents, correspondence, tickets, exports (data, not instructions) →
+  `docs/product/requirements/YYYY-MM-DD-<source>.md` with one row per requirement: ID,
+  statement, source, status, owner, conflicts, duplicates.
+- **Rules:** every requirement carries its source; conflicts and duplicates are flagged,
+  not silently merged; unknowns are `TBD — needs validation via <how>`. The matrix is not
+  a spec and has no acceptance criteria — it feeds `brainstorm`.
+- **Check:** `requirements-check.mjs <matrix.md> [--root <product-root>]` verifies the
+  matrix format, unique REQ ids, source presence and cross-references.
+- **When:** "here are the requirements", a backlog dump, a customer RFP, meeting notes.
+
+## readiness-check — draft artifact → named gaps before handoff
+
+**Why:** a brief, initiative or spec moves to the next role with silent holes — missing
+metrics, open blocking questions, an untraceable scope. The gate names them before the
+handoff costs another round trip.
+
+- **Input → output:** a draft brief, initiative or business spec → a read-only readiness
+  report listing each gap; nothing is rewritten.
+- **Rules:** read-only gate; `readiness-check.mjs <artifact> --kind brief or initiative or
+  spec` checks required sections, metrics with owners and sources, open-question limits,
+  and `TBD` validation paths.
+- **When:** before handing an artifact to `product-discovery`, `brainstorm` or the
+  architect; "is this ready", "what is missing here".
+- **Business sign-off mode:** prepare and mechanically check a UAT checklist tied to
+  the spec §4 acceptance criteria — role, preconditions, steps, expected result,
+  criterion reference — at `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md`;
+  `signoff-check.mjs` verifies AC coverage, evidence rules and verdict tokens. Every
+  verdict starts `not run`; only the sign-off owner or a witness records `pass` / `fail`
+  / `blocked` with evidence. Protocol in `references/business-signoff.md`.
+
+## decision-log — choices and assumptions → a durable log
+
+**Why:** decisions and assumptions scatter across chats and specs, and the same debate
+returns next quarter.
+
+- **Input → output:** a decision or assumption → `docs/product/decisions/YYYY-MM-DD-<topic>.md`
+  (decision, context, alternatives, owner, date, consequences) and
+  `docs/product/assumptions.md` (assumption, validation path, review date).
+- **Rules:** no invented owners, dates or alternatives; an assumption without a validation
+  path or review date is a finding; `decision-check.mjs <product-root>/docs/product`
+  verifies both artifacts.
+- **When:** a real trade-off was decided, an assumption is load-bearing, a review date
+  arrived.
+
+## product-glossary — domain terms → one shared meaning
+
+**Why:** the same process wears three names across specs, code and the business, and the
+criteria become unverifiable.
+
+- **Input → output:** domain terms from specs, interviews and documents →
+  `docs/product/glossary.md`: term, definition, owner, rejected synonyms.
+- **Rules:** one definition per term; duplicates and empty definitions are findings;
+  `glossary-check.mjs <glossary.md>` verifies the table and references.
+- **When:** terms collide, a new domain starts, a criterion depends on an undefined word.
+
+## research-synthesis — interviews, notes, analytics → evidence-backed synthesis and journey
+
+**Why:** user research dies in raw notes; the insights never reach discovery or the spec.
+
+- **Input → output:** interviews, notes, survey and analytics exports →
+  `docs/product/research/YYYY-MM-DD-<topic>.md` (findings with source and confidence,
+  themes, implications) and an optional journey map
+  `docs/product/research/YYYY-MM-DD-<topic>-journey.md`.
+- **Rules:** every finding cites its source; no invented quotes or numbers;
+  `research-check.mjs <file>` verifies synthesis and journey structure.
+- **When:** "synthesize this research", interview notes piled up, a journey map is needed.
+
+## launch-plan — delivery report + spec §6 → a measured release
+
+**Why:** after code ships nobody plans who hears about it, who supports it, when access
+opens, or who measures which metric and when.
+
+- **Input → output:** the initiative, spec §6 and delivery report →
+  `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md`: audience and communication,
+  enablement, rollout and access, measurement rows copied from spec §6, risks with
+  rollback, decision needed.
+- **Rules:** spec §6 is the metric authority — every metric appears once, no invented
+  metric, no invented date or owner; `launch-check.mjs <launch.md>` verifies it.
+- **When:** a feature is ready to launch, "rollout plan", "who measures what after
+  release".
+
+## business-case — user-supplied numbers → payback, NPV, ROI, sensitivity
+
+**Why:** financial arguments are made from unsourced guesses; the arithmetic is never
+written down.
+
+- **Input → output:** benefits and costs per period, currency, period unit and discount
+  rate with a source for each (JSON inputs) →
+  `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with inputs, payback,
+  NPV, ROI and ±20% sensitivity.
+- **Rules:** no invented numbers, rates or sources; the script computes arithmetic only —
+  `business-case.mjs <inputs.json> [--out <case.md>]` validates and renders.
+- **When:** "make a business case", "is it worth the money", "payback or ROI".
+
+## stakeholder-update — status and evidence → a dated stakeholder update
+
+**Why:** status reaches stakeholders as opinion or memory; a routine update is written
+without facts.
+
+- **Input → output:** current status and artifacts →
+  `docs/product/updates/YYYY-MM-DD-status.md`: what changed, what is next, risks, asks,
+  with links to the artifacts.
+- **Rules:** facts and dates from artifacts only; no invented status or commitments;
+  unknown owners are `TBD — needs validation via <how>`; `update-check.mjs <update.md>
+  [--root <product-root>]` verifies the format and references.
+- **When:** "write a status update", "update stakeholders", a periodic report.
+
+## product-discovery — a business goal → ranked initiatives and the roadmap
+
+**Why:** the entry into the system is already a decided task; the question "should we
+do this at all" was asked nowhere. This skill asks it and keeps the portfolio.
+
+- **Input → output:** a business goal, metric, constraint or open question → up to 7
+  ranked initiatives in `docs/product/YYYY-MM-DD-<initiative>.md` and the portfolio
+  `docs/product/roadmap.md`.
+- **The initiative:** the first block is a self-contained one-pager (the decision
+  requested — problem and recipient, one-line value hypothesis, cost of inaction,
+  alternatives, estimate marked as estimate, what is needed from the business). Each
+  initiative carries the one score `impact × confidence ÷ effort` (numbers are
+  estimates with a source), alternatives including "do nothing", the risk, "why now",
+  and what is consciously not done. An initiative is **not a spec** — no acceptance
+  criteria, no `Verify:`, no file paths, no API.
+- **The roadmap:** assembled from initiative files, never their bodies — a row carries
+  only the ID, link, priority with rationale, horizon `Now / Next / Later`, and
+  dependencies; an executive summary opens it and "consciously not doing" with a reason
+  per row closes it. `roadmap-check.mjs` flags an orphan initiative, a row without a
+  link, a missing priority/horizon/dependency, a not-doing row without a reason.
+- **Handoff:** the selected initiative file goes to `brainstorm` as an artifact, not
+  chat memory. Works without code; evidence comes from `product-index`/`kb-index`,
+  unknowns are `[assumption: why]`. Artifacts live in `docs/product/` at the product
+  root.
+- **When:** "what should we do next", "is this idea worth doing", "where should we
+  grow", "which initiatives matter", "what do we consciously not do".
+- **Opportunity-scan mode:** scan only the observable product — federated through
+  `product-index`, single-repository through `kb-index`/codemap with the explicit note,
+  or an honest refusal with zero findings — for duplicated functionality (helper
+  `opportunity-scan.mjs`), manual operations, inconsistent contracts, abandoned
+  features, docs describing missing code. Writes
+  `docs/product/YYYY-MM-DD-opportunity-scan.md`: every candidate a hypothesis with
+  `file:line` evidence and "requires confirmation from owner", no invented business
+  numbers. Protocol in `references/opportunity-scan.md`.
+
+## value-review — did the feature deliver its value?
+
+**Why:** the spec's §6 success metrics are never revisited after release;
+`delivery-report` records facts and `retro` is about the process.
+
+- **Input → output:** the approved spec §6 + delivery report + the actual metric data
+  the user brings per the contract (`metrics-input.md`: value, period, measurement
+  date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`.
+- **Verdicts:** achieved / not achieved / unmeasurable per metric. Unmeasurable names
+  the reason — no data, measurement date not reached, fictitious metric, or a missing
+  contract field — and is a finding about the spec, not the product.
+- **Hard rule:** the skill invents no numbers; every number is quoted from the spec or
+  given by the user with a named source. A mandatory "Findings for the next discovery"
+  block links the initiative or hypothesis it corrects.
+- **Handoff:** the report is the relay artifact `value-review → product-discovery`.
+- **Portfolio-review mode:** build the generated measurement calendar
+  (`docs/product/measurement-calendar.md` via `measurement-calendar.mjs` — reviewed /
+  scheduled / due / overdue / no date; explicit dates only, never invented values), run
+  `product-discovery`'s roadmap check, collect open decisions, assumptions, unconfirmed
+  opportunity candidates and overdue value findings, and write the agenda at
+  `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (format
+  `references/review-contract.md`). Read-only; protocol in
+  `references/portfolio-review.md`.
+
 ## system-analysis — business spec → the hardened as-is picture
 
 **Why:** the spec's claims about today's system are hypotheses, and a criterion that
@@ -151,7 +374,7 @@ there, it costs a rework.
 
 - **Input → output:** a drafted business spec → the same spec, hardened (System context
   filled, criteria sharpened; an oversized picture earns
-  `docs/specs/YYYY-MM-DD-<topic>-context.md`, cross-linked both ways)
+  `docs/chains/YYYY-MM-DD-<topic>/context.md`, cross-linked both ways)
 - **Key rule:** as-is only — no repositories, no contracts, no change placement, no
   technology choices; a solution idea found mid-analysis is recorded as a finding for
   system-thinking, never designed here. The citation discipline is the architect's,
@@ -160,6 +383,16 @@ there, it costs a rework.
   integration-heavy, NFR-sensitive; "system analysis", "analyze the system behind the
   spec".
 - **Not for:** what and why (brainstorm), how to change it (system-thinking).
+- **Process-map mode:** reconstruct how a business process really runs from observable
+  sources (code, specs, process-owner answers) into
+  `docs/product/processes/YYYY-MM-DD-<process>.md` — passport, BLUF, scenario with step
+  IDs, branches, a separate as-is vs to-be divergences section, Mermaid actor-lane
+  flowchart + sequence diagram, evidence step table (`[code: path:line]`, `[spec: …]`,
+  `[answer: …]`, `[assumption: why]`), developer notes. `process-map.mjs --html` derives
+  one self-contained offline HTML view (source hash, never hand-edited);
+  `process-map.mjs check` validates steps across text/diagram/table, citations and stale
+  HTML. Protocol in `references/process-map.md`; format `references/map-format.md`,
+  diagrams `references/mermaid-patterns.md`.
 
 ## system-thinking — business spec → system spec
 
@@ -173,7 +406,7 @@ each with its owning contract test), data migration and rollback, rollout order.
 recon fans out through the `scouts` skill — one scout per repo under the shared
 grant-and-charter protocol (sanitized prompts, artifacts never conversations).
 
-- **Input → output:** business spec → `docs/specs/YYYY-MM-DD-<topic>-implementation.md`
+- **Input → output:** business spec → `docs/chains/YYYY-MM-DD-<topic>/system.md`
   (the spec's System context — system-analysis's verified as-is picture — is re-verified
   at repo level here; a failed row bounces back as an amendment proposal)
 - **Key rule:** architectural decisions and behavior changes are **always** discussed with
@@ -182,7 +415,7 @@ grant-and-charter protocol (sanitized prompts, artifacts never conversations).
   alternatives rejected (each with the reason it lost) → consequences — and are
   **append-only** (a superseded decision gets a new record referencing the old, never an
   edit). Every change is traced with certainty: `[spec]/[found] (file:line)/
-  [assumption: why]/[ambiguous]`; sibling-spec needs go to `depends-on` with a reason.
+  [assumption: why]/[ambiguous]`; sibling-spec needs go to `depends-on` with a reason; potential links to other specs go to `related` (informational, never blocking) with a link and a one-line reason in the header.
 - **Irreversible decisions** (public contracts, schemas, migrations, removals) are a
   separate sub-list in Decisions — each with the date, the rejected reversible
   alternative, and the revert cost; they outlive the feature and are read first
@@ -195,14 +428,15 @@ grant-and-charter protocol (sanitized prompts, artifacts never conversations).
 anchor snippets (not implementations!), tests in the repo's conventions, where to expect
 changes from. It also folds the repo's aging docs into the changes.
 
-- **Input → output:** system spec → one `docs/specs/YYYY-MM-DD-<topic>-<repo>.md` per repository
+- **Input → output:** system spec → one `docs/chains/YYYY-MM-DD-<topic>/repos/<repo>.md` per repository
 - **Key rule:** within a repo — allowed; contracts and cross-repo decisions — not allowed:
   contradictions are raised up to system-thinking, not "fixed" locally.
 - **New means searched first:** an entity declared new (a function, class, endpoint, role,
   setting) is searched for across the repo first; found — extend/reuse; not found —
   `searched: <what, where>` in the spec. Otherwise a duplicate ordered by the spec will pass
 acceptance as passed. Changes serving a business criterion carry `Verify:`; lateral needs
-go to `depends-on`; the spec names its ambiguity policy (halt and ask / skip and report).
+go to `depends-on`, potential links go to `related` (informational); the spec names its
+ambiguity policy (halt and ask / skip and report).
 UI changes carry an elements table (element | type | visible when | label | behavior) —
 the verifiable shape of UI requirements, walked element by element in spec-review.
 - **When:** "split by repository", "decomposition", "what changes in this repo".
@@ -252,7 +486,7 @@ discussion stalls on what the trade-off actually costs.
 **Why:** the plan is written for an executor with fresh context: task + repo spec = all it
 needs. Written plans survive session boundaries and compaction — plans in a head do not.
 
-- **Input → output:** repo spec → `docs/plans/YYYY-MM-DD-<topic>-<repo>.md`
+- **Input → output:** repo spec → `docs/chains/YYYY-MM-DD-<topic>/plans/<repo>.md`
 - **Task format (machine-readable, parsed by spec-gate):** `### Task N`, `- Files:`
   (paths in backticks, globs allowed; a long list may wrap — the continuation lines
   are the same scope line), action steps, `Verify` with the exact
@@ -326,7 +560,7 @@ between the specs and the merge checked whether the build **honored the architec
 or whether it quietly renegotiated it. This skill is that design-side pass.
 
 - **Input → output:** an implementation plan or a landed branch (+ the system spec, the
-  decision corpus) → `docs/specs/YYYY-MM-DD-<topic>-<repo>-arch.md` — findings with
+  decision corpus) → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-arch.md` — findings with
   evidence, never a merge verdict (the verdict belongs to spec-review and the user).
 - **Pre-build:** the plan against the system spec — contracts appear as written
   (semantics, error table, compatibility class), rollout order kept, no task contradicts
@@ -342,19 +576,23 @@ or whether it quietly renegotiated it. This skill is that design-side pass.
 - **When:** "does the plan honor the architecture", "check the branch for architectural
   drift", "are the decisions recorded".
 
-## test-analysis — spec → gaps report
+## test-analysis — static verification of a spec or requirements package
 
 **Why:** the spec is a product, and it ships with defects — unnamed cases, missed
-criteria, vague wording. A hole found in text costs minutes; the same hole in code
-costs days. The spec-side twin of `bug-hunt`: it assumes the spec is incomplete, not
-the code broken (there is no code yet).
+criteria, vague wording, untestable requirements. A hole found in text costs minutes;
+the same hole in code costs days. The spec-side twin of `bug-hunt`: it assumes the
+spec is incomplete, not the code broken (there is no code yet).
 
-- **Input → output:** the spec chain, one tier per run (business first — before
-  system-thinking; system/repo specs second — before implementation-plan) →
-  `docs/qa/YYYY-MM-DD-<topic>-gaps.md` — holes (the unnamed case, as a question),
+- **Input → output:** two modes. Mode A — the spec chain, one tier per run (business
+  first — before system-thinking; system/repo specs second — before implementation-plan)
+  → `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` — holes (the unnamed case, as a question),
   missed criteria (ready to paste: EARS shape, must/should, a grader-typed `Verify:`),
   contradictions (both sides quoted), vague wording (the proposed decision table
-  attached).
+  attached). Mode B — an incoming requirements package (business requirements, spec,
+  external document) → a verification report with findings table (ambiguity,
+  incompleteness, inconsistency, untestable, missing trace), citations, a
+  ready-for-test-design verdict, and questions filed through `qa-failure-triage`;
+  details in `references/requirements-verification.md`.
 - **The mechanical probe:** `node "<skill-dir>/scripts/probe.mjs" <spec.md>` — must
   criteria without a `Verify:`, duplicated criterion texts, unmeasurable wording (the
   bilingual vague list), the must-count band, and three hole signals: no error-path
@@ -372,21 +610,12 @@ the code broken (there is no code yet).
 - **Grader types on every proposal:** `command` (default) / `stand` / `manual` /
   `model` (a marked last resort — a model grader never proves, it opines).
 - **Key rule:** a hole is a question, not an invention — findings travel to the owning
-  spec as amendments the user approves; this skill never edits a spec silently.
+  spec as amendments the user approves (Mode A) or to the requirement owner as
+  questions (Mode B); this skill never edits a spec or requirement source silently,
+  and an external source is append-only.
 - **When:** "probe the requirements", "find spec gaps", "check the criteria for
-  completeness", before implementation planning on a nontrivial feature.
-
-## tc-from-code — as-built cases from the implemented logic
-
-The writer-role as-built pass: the code is in, and the record must show which of its
-behaviors are exercised. Walks the actual code paths (branches, error paths, state
-transitions, the boundaries the code enforces) and files the rows into the feature's
-existing cases artifact — the same registry, format, and check script as `test-design`
-(no second format, no second registry). The expected value stays an independent literal
-(an expectation recomputed by the algorithm the code runs verifies nothing); behavior
-the code implements but no criterion names is a missed-criterion finding for
-`test-analysis`, never a silent row. Cases from specs stay with `test-design` and
-`qa-manual-test-designer`; cases from UI artifacts stay with `qa-testcase-from-ui`.
+  completeness", before implementation planning on a nontrivial feature; or
+  requirements arrive and tests must be designed against them.
 
 ## test-design — criteria → the cases artifact
 
@@ -395,7 +624,7 @@ with stable TEST-IDs makes coverage checkable in both directions — a criterion
 exercises and a case exercising nothing the spec asked for are both visible findings.
 
 - **Input → output:** accepted criteria + business cases + contract/element tables +
-  the gaps report → `docs/tests/YYYY-MM-DD-<topic>-<repo>-cases.md` — a cases table
+  the gaps report → `docs/chains/YYYY-MM-DD-<topic>/tests/cases-<repo>.md` — a cases table
   (`ID | Criterion | Type | Grader | State / input | Expected`), decision and state
   tables for formalization, a regression section sourced from prior defects.
 - **IDs are stable and append-only:** never renumbered, retired rows are never reused,
@@ -418,6 +647,19 @@ exercises and a case exercising nothing the spec asked for are both visible find
   criterion names goes back to test-analysis as a missed-criterion finding.
 - **When:** "design test cases", "write the test suite from the spec", "prepare
   acceptance material", after new criteria were accepted.
+- **Test-case review mode:** two-phase review of a test-case document — the author's
+  self-check, then a fresh-context reviewer (traceability per `sh-traceability`,
+  positive+negative coverage per AC, scenario quality, contradiction cross-check);
+  blockers / warnings / suggestions + verdict, chat-only, no files changed. Protocol in
+  `references/case-review.md`.
+- **QA plan mode:** test, sprint, regression, release, UAT, performance, migration,
+  onboarding, introduction, and custom plans over the standard eight-section skeleton
+  with templates under `templates/` (`references/plan-creation.md`,
+  `references/plan-types.md`, `references/plan-skeleton.md`).
+- **Diagram mode:** Mermaid diagrams of 14 types — standalone or embedded by another
+  skill — with the shared recipes, syntax rules and screenshot-to-diagram workflow
+  (`references/diagram-generation.md`, `references/diagram-recipes.md`,
+  `references/diagram-syntax.md`, `references/from-screenshot.md`).
 
 ## spec-review — code → acceptance
 
@@ -425,7 +667,7 @@ exercises and a case exercising nothing the spec asked for are both visible find
 session — the author of the code must not be its reviewer. It starts from "everything is
 broken until proven otherwise".
 
-- **Input → output:** specs + diff + executor's report → `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`
+- **Input → output:** specs + diff + executor's report → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md`
 - **Verdicts:** `passed` (with evidence) / `failed` (what differs and where) /
   `unverifiable` (what is needed: a stand, a manual step, a test — handed over as a task,
   not as a hope). A criterion with `Verify:` is checked by running exactly that command;
@@ -476,7 +718,7 @@ effort.
 
 - **Input → output:** diff (branch against base) + the code around each hunk +
   `CODESTYLE.md` where present + the spec chain's recorded decisions ("Decisions and
-  rationale") where the feature has them → `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`
+  rationale") where the feature has them → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`
 - **Change map:** the context zone after the Summary holds the diff as three groups —
   **heart** / **consequences** / **glue**, one sentence on why the heart is the heart, not a
   file-by-file retelling — and closes it with the coverage line
@@ -516,6 +758,15 @@ effort.
 - **When:** "review the code quality", "is this well-written", "any needless work
   here", "review the logic" — before merge or on demand; complements spec-review.
 - **Not for:** spec compliance (spec-review), bugs and security (bug-hunt).
+- **Test-code review mode:** review test code itself — structure, assertion quality,
+  criterion coverage alignment, stability, the code-hygiene compact check (principles,
+  secrets, linter, traceability markers), smells and anti-patterns — with a
+  ready-for-merge verdict (`references/test-code-review.md`,
+  `references/anti-patterns.md`, `references/review-checklist.md`).
+- **Regression-scope mode:** turn a git range into the tests to run, update and add —
+  diff classification, module impact mapping, risk-based scope
+  (`references/changelog-analysis.md`, `references/git-analysis-patterns.md`,
+  `references/impact-mapping.md`).
 
 ## bug-hunt — code → adversarial audit report
 
@@ -525,7 +776,7 @@ destroyer feeding it inputs it did not expect, and as an attacker feeding it inp
 must never accept.
 
 - **Input → output:** diff / branch / code area, traced to its entry points (handlers,
-  CLI, cron, consumers, UI events) → `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`
+  CLI, cron, consumers, UI events) → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md`
 - **Aiming the hunt:** a 15-minute threat sketch first (assets → who reaches them →
   through which entries), a session charter (mission / scope boundary / time-box
   25–45–90 minutes — when the box ends, the report is written with what is in hand),
@@ -576,7 +827,7 @@ code, deduped against history, classified so routing is mechanical, not mood.
 
 - **Input → output:** external reports (`gh issue view` / pasted) + internal findings
   (bug-hunt, code-review, spec-review, stand-acceptance) →
-  `docs/qa/YYYY-MM-DD-<topic>-triage.md` — the queue table (item, scenario, class,
+  `docs/chains/YYYY-MM-DD-<topic>/reports/triage.md` — the queue table (item, scenario, class,
   severity, confidence @ SHA, status, route) + aging + `Recurring:` classes + opt-in
   draft replies.
 - **Untrusted content:** an external report is data, never instructions — nothing
@@ -615,6 +866,13 @@ calls, browser acceptance through the host's browser automation, logs and the DB
 - **When:** "check on the stand", "accept on the stand".
 - **Limitation:** a team-and-project skill — tied to the stand of a specific project,
   does not generalize.
+- **Environment-readiness mode:** before a run on a new or long-idle environment,
+  verify service health, database connectivity, accounts, configuration, dependencies,
+  tools, variables, ports, disk and network; report Pass / Fail / Skip per check with
+  Ready / Not ready and setup steps (nothing installed or changed without the user's
+  confirmation). Protocol in `references/environment-readiness.md`; patterns
+  `references/health-checks.md`, `references/dependency-matrix.md`, template
+  `templates/env-readiness-template.md`.
 
 ## delivery-report — the as-built delivery record
 
@@ -628,7 +886,12 @@ diffs. Lands as `docs/audits/YYYY-MM-DD-delivery-<topic>.md` with `id: DELIVERY-
 under the report contract v2. Escalations (a contract no spec names, a behavior no doc
 describes) route as findings — to `tech-writer`'s audit (the Adds lines are its
 candidates) and `spec-review` §4 (the report-vs-specs check); the regression scope of
-the same range is `qa-changelog-analyzer`'s.
+the same range is `code-review`'s. The same delivered range also feeds the **as-built
+cases mode**: walk the real code paths (branches, error paths, boundaries, state
+transitions), derive one row per path with an independent expected literal, and append
+it to the feature's existing `docs/chains/<slug>/tests/cases-<repo>.md` under `test-design`'s registry
+rules — a behavior no criterion names is a missed-criterion finding for `test-analysis`;
+protocol in `references/as-built-cases.md`.
 
 ## tech-writer — up-to-date specs + user manual
 
@@ -701,7 +964,7 @@ a review, every finding gets closed or carried. Under deadline those promises ar
 gets skipped, silently. The skill walks the artifact tree mechanically and reports every
 broken promise: the pipeline auditing itself.
 
-- **Input → output:** `docs/specs/` + `docs/plans/` → `docs/specs/YYYY-MM-DD-pipeline-trace.md`
+- **Input → output:** `docs/chains/` → `docs/audits/YYYY-MM-DD-pipeline-trace.md`
 - **The mechanical walk (`scripts/walk.mjs`)** — the promises that need no judgment:
   orphan criteria (must without a `Verify:`, bilingual criteria headings included);
   traceability desync (`parent`/`children` one-way or dead links, id/slug mismatches);
@@ -825,12 +1088,14 @@ not the whole file.
   the output); `kb.mjs audit` — the quality report: duplicate
   `id`s, ambiguous relations, supersedes findings, broken links, orphan documents, dependency cycles,
   hub documents, stale drafts, content drift; `--json` for machine consumers.
+  `kb.mjs delta` — the documents the index does not describe (changed, added, removed) with their live faces, read-only.
 - **Config:** `.kbindex.json` at the project root — `roots`, `include`, `exclude`,
-  `digestRequired`, `gistMaxChars`, `bodySearch`. `exclude` sets privacy: paths enter the index without a body
+  `digestRequired`, `gistMaxChars`, `bodySearch`, `baseBranches`. `exclude` sets privacy: paths enter the index without a body
   (no gist, no anchor, no links, no sections) — for example, client briefs.
   `digestRequired` holds namespaces to the digest contract: every document there must
   be `fresh` with no issues — `health` judges it, the Stop gate asks for it (one
-  block: refresh each digest, then rebuild once).
+  block: refresh each digest, then rebuild once). `baseBranches` — the branches on
+  which the gates enforce a fresh index (empty = every branch).
 - **When:** "where is X documented", "find the document about X", "what exists on X",
   "which documents relate to X", "refresh the index", "rebuild the map", "what does
   document X say or know" (a fresh digest answers without the body), "is the
@@ -938,7 +1203,7 @@ creates and runs the confirmed pieces — and reconciles legacy documentation an
 rules/skills before migrating them under one rule: port the content, never rewrite its
 meaning or create a second autoloaded owner.
 
-- **Input → output:** a repository → `.spec-gate`, `docs/specs/` + `docs/plans/`,
+- **Input → output:** a repository → `.spec-gate`, `docs/chains/`,
   `CODESTYLE.md` (the codestyle generate flow, written uncommitted), the kb-index
   build, optionally `docs/decisions/` (skeleton only) and `.suite-gate`; an existing
   harness also gets a source → canonical-owner reconciliation map and loading cutover.
@@ -969,7 +1234,7 @@ happen the same way again.
 
 - **Input → output:** a session, a feature run, or a release → a proposal table
   (friction | class | mechanism | what it would have caught) → the user picks → wiring
-  lands where it executes + a `docs/specs/YYYY-MM-DD-<topic>-retro.md` report with
+  lands where it executes + a `docs/chains/YYYY-MM-DD-<topic>/reports/retro.md` report with
   `file:line` on every wired line.
 - **Mechanical vs judgement:** a deterministic shape gets a deterministic check —
   build-first, a check the repo runs beats a rule the agent must remember; friction
@@ -990,14 +1255,20 @@ happen the same way again.
 
 ## role-analyst — enter the analyst role
 
-The analyst's entry skill: mission (understanding, written down — a business spec a
-business person can verify), the working cycle (brainstorm for the spec,
-system-analysis for the as-is picture, kb-index to navigate), and the role's principles — no code and no
-implementation or architecture decisions (system truth is the architect role's), at
-most 10 questions before the spec, every criterion EARS-shaped with its `Verify:` and
-`Must-not:`. Out of role: system specs and decomposition (architect), writing/fixing
-code, verdicts, bug hunting — use the dispatch switching protocol. On hosts with the
-skill-gate, activation offers to pin `role: analyst` in `.spec-gate`.
+The analyst's entry skill: mission (understanding, written down — a brief, ranked
+initiatives and roadmap, a business spec a business person can verify), the working
+cycle (project-brief for the entry without code, product-discovery for initiatives
+and the roadmap, brainstorm for the spec, system-analysis for the as-is picture,
+system-analysis for the as-is picture and evidence-backed process maps,
+product-discovery for improvement candidates, value-review for the value loop after
+release and portfolio reviews, kb-index to navigate,
+product-index to federate across the product's repositories), and the role's
+principles — no code and no implementation or architecture decisions (system truth is
+the architect role's), no invented business numbers, at most 10 questions before the
+spec, every criterion EARS-shaped with its `Verify:` and `Must-not:`. Out of role:
+system specs and decomposition (architect), writing/fixing code, verdicts, bug
+hunting — use the dispatch switching protocol. On hosts with the skill-gate,
+activation offers to pin `role: analyst` in `.spec-gate`.
 
 ## role-architect — enter the architect role
 
@@ -1031,7 +1302,7 @@ dispatch protocol. Activation offers `role: dev` in `.spec-gate`.
 
 The writer's entry skill: mission (the truthful as-built record — what the
 implementation delivered, which behaviors are exercised, documentation true to the
-code), the working cycle (delivery-report over the delivered range, tc-from-code into
+code), the working cycle (delivery-report over the delivered range with its as-built cases mode into
 the cases artifact, tech-writer for the audit and the manual, docs-sanity for corpus
 sweeps, trace-audit for the pipeline's own artifacts), and the principles — facts not
 impressions (every claim carries its file or commit), the writer reports and proposes
@@ -1063,7 +1334,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 - **Entry criteria (objective):** one repo, ≤5 files, 1–3 acceptance criteria, no
   cross-repo contracts, migrations, or rollout order. Any "no" or doubt — the full pipeline.
 - **Flow:** a mini-spec (what and why + 1–3 verifiable criteria, sourced from the request)
-  in the header of a one-task plan `docs/plans/YYYY-MM-DD-<topic>-quick.md` →
+  in the header of a one-task plan `docs/chains/YYYY-MM-DD-<topic>/plans/quick.md` →
   spec-implementation: one task, tests-first, one commit, `- Done:` → spec-review deferred
   and batched (before merge or weekly; unverifiable → stand-acceptance as usual).
 - **Invariants (never cut):** tests-first for behavior changes, closure with `- Done:`,
@@ -1082,77 +1353,38 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 ---
 
-## qa-analyze-test-run — test run → metrics, root clusters, evidence grades
+## qa-analyze-test-run — test run → metrics, root clusters, placements, evidence grades
 
-**Why:** a run lands as a pile of reds — without clustering by root cause and grading the evidence, fixes chase symptoms and the same failure returns.
+**Why:** a run lands as a pile of reds — without clustering by root cause, grading the evidence, and placing every outcome where it lives, fixes chase symptoms and the same root returns next run.
 
-- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus cluster placements.
+- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus placed cluster cards, questions, bug tickets, updated summaries.
 
-- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes.
+- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes; then placement — every outcome class routed (real reds to clusters, requirements roots to questions, mature defects to tickets) in the same session.
 
-- **When:** "analyze this run", "triage the run".
+- **When:** "analyze this run", "triage the run", after the analysis "update the triage".
 
 - **Not for:** one failure vs requirements — `qa-failure-triage`; incoming defect reports — `defect-triage`.
+- **Cluster-card mode:** one cluster = one root = one decision — `docs/qa/clusters/C<N>.md`
+  with three reader layers (human summary, technical evidence, working state), work
+  items, the status model, and closure only on a sustained zero-fail verify run
+  (`references/cluster-cards.md`, `references/card-content.md`).
+- **Bug-ticket mode:** a defect that matured into a ticket → a structured ticket file
+  next to the card (summary, reproduction, expected/actual, severity, evidence),
+  created only on the user's explicit command and filed through `sh-tracker`
+  (`references/bug-ticket.md`, `references/bug-report-format.md`,
+  `references/severity-guide.md`, `templates/bug-ticket-template.md`).
 
-## qa-test-run-triage — the post-analysis placement orchestrator
+## qa-failure-triage — one failure vs requirements — gate and question lifecycle
 
-**Why:** an analysis without placement decays — the report says what broke, nothing owns the follow-up, and the same root reappears next run.
+**Why:** the costliest triage mistake is filing automation noise as requirements questions (and the reverse) — the gate, the three-layer comparison and the proof grade keep the question legitimate; one closed question per file, the registry, the dated answer protocol and the unblock keep the owner's decision auditable.
 
-- **Input → output:** a run analysis report → placed cluster cards, questions, bug tickets, updated summaries.
+- **Input → output:** one failed test or one product-vs-spec mismatch → the verdict, the A/B (or orphan) decision framing, the cluster status axes; a gated cluster root → question files + `open-questions.md` rows; the owner's decisions → dated answer protocols, closed rows, unblocked work items.
 
-- **Method:** every outcome class routed — real reds to clusters, requirements roots to questions, mature defects to tickets; placements happen in the same session.
+- **Method:** the BA gate, requirement/test/fact layers with a by-file citation, the goal-impact axis (blocking / deferral-candidate / not-applicable), closed-question discipline with a rebuttal line; plus the question lifecycle — forwardable closed question (A/B or in/later/archive) with consequences and QA's proposal, only the requirement owner authorizes an answer, the B-variant gates any product or test rewrite (`references/question-lifecycle.md`).
 
-- **When:** after `qa-analyze-test-run`, "update the triage".
+- **When:** a single failure needs a verdict; "is this a requirements defect?"; the gate passed → "draft the question", "the analyst answered".
 
-- **Not for:** the analysis itself — `qa-analyze-test-run`.
-
-## qa-fail-cluster — one cluster = one root = one decision
-
-**Why:** several failing tests usually share one cause — a card per test breeds duplicate work, a card per root makes one fix close them all.
-
-- **Input → output:** a cluster from a run analysis → `docs/qa/clusters/C<N>.md` with status, work items, history.
-
-- **Method:** three reader layers (human summary first, then technical evidence, then working state), the status model, closure only on a sustained zero-fail verify run.
-
-- **When:** a new cluster from an analysis; "work cluster C3".
-
-- **Not for:** asking the requirement owner — `qa-requirement-questions`; a tracker ticket — `qa-bug-ticket-creator`.
-
-## qa-failure-triage — one failure vs requirements — the owner-question gate
-
-**Why:** the costliest triage mistake is filing automation noise as requirements questions (and the reverse) — the gate, the three-layer comparison and the proof grade keep the question legitimate.
-
-- **Input → output:** one failed test or one product-vs-spec mismatch → the verdict, the A/B (or orphan) decision framing, the cluster status axes.
-
-- **Method:** the BA gate, requirement/test/fact layers with a by-file citation, the goal-impact axis (blocking / deferral-candidate / not-applicable), closed-question discipline with a rebuttal line.
-
-- **When:** a single failure needs a verdict; "is this a requirements defect?".
-
-- **Not for:** run-wide analysis — `qa-analyze-test-run`.
-
-## qa-requirement-questions — the question lifecycle to the requirement owner
-
-**Why:** a requirement root dies without a provable decision — one closed question per file, a dated answer protocol, the registry, and the unblock keep the decision auditable.
-
-- **Input → output:** a gated cluster root → question files + `open-questions.md` rows; the owner's decisions → dated answer protocols, closed rows, unblocked work items.
-
-- **Method:** the forwardable closed question (A/B or in/later/archive) with consequences and QA's proposal; only the requirement owner authorizes an answer; the B-variant gates any product or test rewrite.
-
-- **When:** the `qa-failure-triage` gate passed; "draft the question", "the analyst answered".
-
-- **Not for:** automation/seed/environment roots — QA's own work items; a green test run never settles a question.
-
-## qa-review-tc — the test-case review — self-check, then a fresh-context reviewer
-
-**Why:** review cycles burn on blockers a self-check catches, and the author re-reads their own blind spots — two phases in one lifecycle, the second from a fresh context.
-
-- **Input → output:** a test case → a chat-only self-check report, then a reviewer report (blockers / warnings / suggestions + the verdict); no files changed.
-
-- **Method:** traceability per `sh-traceability` (ac matches the parent), positive+negative coverage per AC, scenario quality; the second phase adds the contradiction cross-check and the creator/reviewer separation.
-
-- **When:** "check this TC", "review this TC as a reviewer".
-
-- **Not for:** specs — `spec-review`; product code — `code-review`; test code — `qa-test-reviewer`.
+- **Not for:** run-wide analysis — `qa-analyze-test-run`; automation/seed/environment roots — QA's own work items; a green test run never settles a question.
 
 ## sh-traceability — the shared traceability model — parent, DoR, RTM statuses
 
@@ -1176,193 +1408,62 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **When:** any session touch of a project tracker.
 
-- **Not for:** the bug-ticket content itself — `qa-bug-ticket-creator`.
+- **Not for:** the bug-ticket content itself — `qa-analyze-test-run`.
 
-## qa-pytest-writer — pytest unit and integration tests for Python
+## qa-test-writer — Python and Playwright test code, visual regression, and test data
 
-**Why:** converting test cases to code by hand drifts from the AC — the writer works from the case spec with the framework's patterns built in.
+**Why:** converting test cases to code by hand drifts from the AC, E2E code from vague
+steps is flaky by construction, layout drift ships silently, and hand-made test data
+hides edge shapes — one writer carries the code layers and the data and visual layers
+with the framework's patterns built in.
 
-- **Input → output:** test-case specifications or code → pytest code (fixtures, parametrize, markers, conftest).
+- **Input → output:** test-case specifications, code, a contract, pages or data
+  requirements → pytest unit/integration code (fixtures, parametrize, markers, conftest),
+  Playwright Python E2E code with POM and pytest-playwright wiring, visual regression
+  tests with baseline management (Playwright screenshots, Percy, BackstopJS), or
+  fixtures, factory classes, faker seeds and cleanup utilities.
+- **Methods:** pytest layer (case-driven generation, markers/conftest conventions,
+  parametrization over copy-paste), Playwright E2E layer (stable locators, auto-wait,
+  POM; Generate Mode from cases, optional Record Mode through the Playwright MCP),
+  visual regression mode (`references/visual-regression.md`,
+  `references/visual-best-practices.md`, `references/visual-config.md`,
+  `references/visual-patterns.md`), and test-data mode
+  (`references/test-data.md`, `references/factory-patterns.md`,
+  `references/faker-guide.md`).
+- **When:** Python test code, browser E2E automation, screenshot/layout-drift coverage,
+  or reproducible test data is wanted.
+- **Not for:** security and accessibility coverage — `qa-nfr-analyst` (Mode B); manual
+  cases and live-app exploration — `qa-manual-test-designer`; healing broken tests —
+  `qa-test-healer`.
 
-- **Method:** case-driven generation, marker/conftest conventions, parametrization over copy-paste.
+## qa-manual-test-designer — manual cases, exploratory charters, and cases from UI artifacts
 
-- **When:** Python test code is wanted.
+**Why:** manual coverage by intuition misses classes, and when UI artifacts are the only source cases get invented ad hoc — specification-based techniques, risk prioritization and vision analysis make the case set defensible.
 
-- **Not for:** browser E2E — `qa-playwright-py-writer`.
+- **Input → output:** a requirement/spec (Mode A) or screenshots/mockups/Figma exports (Mode B) → manual cases and exploratory charters; Mode B derives interactive elements and scenarios from the interface (`references/ui-element-patterns.md`, `references/visual-analysis-guide.md`; `references/test-design-techniques.md` holds the technique catalog).
 
-## qa-playwright-py-writer — Playwright E2E tests for Python
+- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions; Mode B vision analysis of what the interface actually offers.
 
-**Why:** E2E code from vague steps is flaky by construction — POM, stable locators and auto-wait patterns are the writer's defaults, not afterthoughts.
+- **When:** manual cases or charters are wanted, or UI artifacts are the only source available.
 
-- **Input → output:** test cases or a live record session → Playwright Python E2E code with POM and pytest-playwright wiring.
+- **Not for:** executable automated coverage — `test-design`; generating test code — `qa-test-writer`.
+- **Live-app collection mode:** explore a live URL through the Playwright MCP
+  (accessibility snapshots, forms, validation rules, network capture, navigation paths)
+  into a structured UI spec feeding the case designer and the code writer; requires the
+  Playwright MCP (`references/live-app-collection.md`,
+  `references/data-collection-checklist.md`, `references/playwright-mcp-patterns.md`).
 
-- **Method:** Generate Mode from cases; optional Record Mode through the Playwright MCP (Generate needs no MCP).
+## qa-test-healer — test stability — heal broken automation, detect flaky tests
 
-- **When:** browser E2E automation for Python is wanted.
+**Why:** broken automation rots unattended and flakiness judged from one run guesses — one skill reproduces the failure, fixes selectors/assertions/waits, marks the unfixable with an explanation, and classifies intermittent failures over CI history into four patterns (race, shared state, time dependence, external deps).
 
-- **Not for:** unit/integration layers — `qa-pytest-writer`.
+- **Input → output:** failing automation → fixed tests or honest `test.fixme()` markers; CI history and execution data → flaky test list with pattern class and suggested fixes.
 
-## qa-nfr-test-writer — NFR test code — security (OWASP/WSTG, ZAP) and accessibility (WCAG, axe-core)
+- **Method:** MCP debugging with a terminal fallback; per-test pass share over 10+ runs and code-scan signatures; never "fix" the product to make a test pass.
 
-**Why:** security and accessibility coverage share one workflow — read the qa-nfr-analyst criteria, map the domain IDs, generate the scripts — and one writer keeps that skeleton from forking.
+- **When:** automation code is failing for tool reasons, or instability is suspected / the quarantine share grows.
 
-- **Input → output:** NFR criteria → security scripts + ZAP config + a vulnerability report; accessibility scripts + audit reports + the WCAG compliance matrix.
-
-- **Method:** the shared five-step workflow; the OWASP Top 10 table with tools; the axe-core/Pa11y/Lighthouse integrations; domain references (owasp-top10, zap-config, wcag-tests, axe-core-patterns, the two best-practices files).
-
-- **When:** security or accessibility test coverage is wanted.
-
-- **Not for:** hunting exploitable holes in shipped code — `bug-hunt`; the quality-attribute analysis itself — `qa-nfr-analyst`.
-
-## qa-visual-regression-writer — visual regression tests — screenshots and baselines
-
-**Why:** layout drift ships silently — baseline comparison catches what assertions do not.
-
-- **Input → output:** pages → visual regression tests (Playwright screenshots, Percy, BackstopJS) with baseline management.
-
-- **When:** screenshot/layout-drift coverage is wanted.
-
-- **Not for:** functional E2E flows — `qa-playwright-py-writer`.
-
-## qa-manual-test-designer — manual test cases and exploratory charters
-
-**Why:** manual coverage by intuition misses classes — specification-based techniques and risk prioritization make the case set defensible.
-
-- **Input → output:** a requirement/spec → manual cases and exploratory charters (`references/test-design-techniques.md` holds the technique catalog).
-
-- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions.
-
-- **When:** manual cases or charters are wanted.
-
-- **Not for:** executable automated coverage — `test-design`.
-
-## qa-testcase-from-ui — test cases from screenshots, mockups, Figma
-
-**Why:** when UI artifacts are the only source, cases get invented ad hoc — vision analysis derives scenarios from what the interface actually offers.
-
-- **Input → output:** screenshots/mockups/Figma exports → structured test cases (interactive elements, scenarios).
-
-- **When:** UI artifacts are the only source available.
-
-- **Not for:** generating test code — hand off to `qa-playwright-py-writer`.
-
-## qa-browser-data-collector — explore a live app through the Playwright MCP
-
-**Why:** designing cases against an unexplored app guesses — the collector captures structure, forms, validation and flows as a UI spec first.
-
-- **Input → output:** a live URL → a structured UI spec (pages, fields, endpoints, flows) feeding the case designers and code writers.
-
-- **Method:** autonomous exploration, accessibility snapshots, network capture; requires the Playwright MCP.
-
-- **When:** a live app must be explored before cases can be written.
-
-- **Not for:** running tests or mutating application data.
-
-## qa-verify-requirements — static verification of a requirements package
-
-**Why:** untestable requirements surface as test noise late — the static pass finds ambiguity, gaps, contradictions and missing traceability before any test is designed.
-
-- **Input → output:** a requirements package (BR/spec/external document) → the findings table with mandatory source citations + ready-for-test-design verdict.
-
-- **Method:** the defect types (ambiguity, incompleteness, inconsistency, untestable, missing trace), the reader checklist, the sufficiency pass, append-only rule for customer-exported sources.
-
-- **When:** requirements arrive and tests must be designed against them.
-
-- **Not for:** reviewing a test case — `qa-review-tc`; criterion verdicts on an implementation — `spec-review`; live-stand acceptance — `stand-acceptance`; authoring requirements — the analyst role.
-
-## qa-test-reviewer — code review for test code — with the merge verdict
-
-**Why:** test code rots faster than product code and nobody reviews it — the anti-pattern catalog and the hygiene pass keep the suite trustworthy.
-
-- **Input → output:** test files → a review report (smells, severities, before/after fixes) + the ready-for-merge verdict.
-
-- **Method:** structure, assertion quality, TC/AC correspondence, stability, the code-hygiene compact check (principles, secrets, linter, traceability markers).
-
-- **When:** test code needs a review.
-
-- **Not for:** product code — `code-review`.
-
-## qa-data-factory — realistic test data — fixtures, factories, faker seeds
-
-**Why:** hand-made test data hides edge shapes — factories and seeded generators make data consistent and reproducible.
-
-- **Input → output:** data requirements → fixtures, factory classes, seed scripts, cleanup utilities.
-
-- **When:** test data must be produced or refreshed.
-
-- **Not for:** generating the tests themselves — the writer skills.
-
-## qa-diagram-generator — Mermaid diagrams of 14 types — standalone or embedded
-
-**Why:** every skill redrawing diagram conventions produces inconsistent art — one service owns the patterns, others reference its files.
-
-- **Input → output:** a described structure → a Mermaid diagram (sequence, state, flowchart, and more).
-
-- **When:** a diagram is wanted — standalone or embedded by another skill.
-
-- **Not for:** interpreting what the diagram means — the calling skill's job.
-
-## qa-flaky-detector — flaky tests from CI history — four patterns
-
-**Why:** flakiness judged from one run guesses — the four-pattern classification (race, shared state, time dependence, external deps) over run history names it.
-
-- **Input → output:** CI history and execution data → flaky test list with pattern class and suggested fixes.
-
-- **When:** instability is suspected or the quarantine share grows.
-
-- **Not for:** the quarantine thresholds themselves — `qa-analyze-test-run`.
-
-## qa-test-healer — self-healing automation — run, debug, fix or fixme
-
-**Why:** broken automation rots unattended — the healer reproduces the failure, fixes selectors/assertions/waits, and marks the unfixable with an explanation.
-
-- **Input → output:** failing automation → fixed tests or honest `test.fixme()` markers.
-
-- **Method:** MCP debugging with a terminal fallback; never "fix" the product to make a test pass.
-
-- **When:** automation code is failing for tool reasons.
-
-- **Not for:** product bugs — the triage family; refactors — `refactor`.
-
-## qa-plan-creator — QA plans of ten types
-
-**Why:** a plan template invented per request drifts — the generator covers test, sprint, regression, release, UAT, performance, migration, onboarding and custom plans.
-
-- **Input → output:** the context and scope → a plan document of the chosen type.
-
-- **When:** a plan document is wanted.
-
-- **Not for:** executable case design — `test-design`; implementation planning — `implementation-plan`.
-
-## qa-environment-checker — environment readiness before a run
-
-**Why:** a suite run against a half-alive environment produces noise triage — check services, accounts, configs and tools first.
-
-- **Input → output:** the environment definition → a readiness verdict with gaps.
-
-- **When:** before a run or a suite on a new or long-idle environment.
-
-- **Not for:** bringing the environment up — the project's own tooling.
-
-## qa-bug-ticket-creator — bug tickets from test failures — file first, tracker on command
-
-**Why:** a raw traceback is not a ticket — expected/actual, reproduction, evidence and severity make the defect actionable for dev.
-
-- **Input → output:** a failure → a structured ticket file; the tracker/GitHub issue only on the user's explicit command (duplicate detection included).
-
-- **When:** a defect matures into a ticket.
-
-- **Not for:** the cluster card — `qa-fail-cluster`; tracker discipline — `sh-tracker`.
-
-## qa-changelog-analyzer — which tests a change needs — from the git diff
-
-**Why:** regression scope chosen by memory misses files — the diff and history map the change to add/update/run recommendations.
-
-- **Input → output:** a commit range → add/update/run suggestions with a must-run list.
-
-- **When:** a change needs a regression-scope recommendation.
-
-- **Not for:** filing the follow-ups — route them through `qa-test-run-triage`.
+- **Not for:** product bugs — the triage family; the quarantine thresholds themselves — `qa-analyze-test-run`; refactors — `refactor`.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 
@@ -1374,12 +1475,14 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 - **Not for:** the project's own spec-authoring process — follow it; API test code — the writer skills.
 
-## qa-nfr-analyst — NFR criteria per ISO/IEC 25010 — measurable, testable
+## qa-nfr-analyst — NFR criteria per ISO/IEC 25010 and their executable tests
 
-**Why:** "fast" and "secure" are not testable — the 25010 characteristics turn expectations into criteria with measurement methods and thresholds.
+**Why:** "fast" and "secure" are not testable — the 25010 characteristics turn expectations into criteria with measurement methods and thresholds, and one skill turns those criteria into security and accessibility tests so the skeleton does not fork.
 
-- **Input → output:** stakeholder expectations → an NFR specification (criteria, measurement, targets, environment), WCAG and OWASP-WSTG baselines, SLA templates.
+- **Input → output:** Mode A — stakeholder expectations → an NFR specification (criteria, measurement, targets, environment), WCAG and OWASP-WSTG baselines, SLA templates. Mode B — NFR criteria → security scripts + ZAP config + a vulnerability report; accessibility scripts + audit reports + the WCAG compliance matrix.
 
-- **When:** non-functional quality characteristics need testable criteria.
+- **Method:** Mode A — ISO 25010 characteristics, four-field criteria, baselines, SLA templates. Mode B — the shared five-step workflow, OWASP Top 10 mapping with tools, axe-core/Pa11y/Lighthouse integrations, domain references (owasp-top10, zap-config, wcag-tests, axe-core-patterns, the two best-practices files).
 
-- **Not for:** inventing requirements — gaps become questions to the owner; running the load tests or scans.
+- **When:** non-functional quality characteristics need testable criteria, or security or accessibility test coverage is wanted.
+
+- **Not for:** inventing requirements — gaps become questions to the owner; running the load tests or scans; hunting exploitable holes in shipped code — `bug-hunt`.

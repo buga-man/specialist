@@ -20,12 +20,33 @@ import {
   walkUp,
 } from "../../skills/product-index/scripts/lib/product-core.mjs";
 
-const norm = (p) => p.replace(/\\/g, "/").toLowerCase();
+const slash = (p) => String(p).replace(/\\/g, "/");
+const norm = (p) => slash(p).toLowerCase();
+
+/** The member a session belongs to, or null.
+ *
+ *  The session's directories are matched exactly first: two members may differ only
+ *  by case on a case-sensitive filesystem, and the lower-cased comparison picked the
+ *  first one — the wrong member got the stamp and the advisory. The case-insensitive
+ *  pass is the fallback Windows and macOS need. The session's own cwd counts beside
+ *  the project directory: a `kind: "docs"` member inside the product's git root is a
+ *  member of its own, while the resolved project directory is the git root above it. */
+export function findMember(members, dirs) {
+  const paths = (dirs ?? []).filter(Boolean).map(slash);
+  const under = (path, base) => path === base || path.startsWith(base + "/");
+  // The most specific member wins: a `kind: "docs"` member nested in a repo member is
+  // the member the session is in, whatever order the manifest lists them in.
+  const deepest = (list) =>
+    list.reduce((best, m) => (!best || slash(m.absPath).length > slash(best.absPath).length ? m : best), null);
+  const exact = members.filter((m) => paths.some((p) => under(p, slash(m.absPath))));
+  if (exact.length) return deepest(exact);
+  return deepest(members.filter((m) => paths.some((p) => under(norm(p), norm(m.absPath)))));
+}
 
 /** The verdict: `{ lines: [...] }` — empty lines mean silence. Never throws
  *  for the states it inspects; every failure mode degrades to silence or to
  *  the advisory it was already producing. */
-export function gateVerdict(projectDir) {
+export function gateVerdict(projectDir, sessionCwd) {
   const root = walkUp(projectDir);
   if (!root) return { lines: [] };
   let manifest;
@@ -34,10 +55,7 @@ export function gateVerdict(projectDir) {
   } catch {
     return { lines: [] }; // a corrupt manifest is scan/build's business
   }
-  const here = norm(projectDir);
-  const member = resolveMembers(manifest).find(
-    (m) => here === norm(m.absPath) || here.startsWith(norm(m.absPath) + "/"),
-  );
+  const member = findMember(resolveMembers(manifest), [projectDir, sessionCwd]);
   if (!member) return { lines: [] }; // foreign members are never scanned at Stop
   const lines = [];
   if (!existsSync(join(member.absPath, ".kbindex"))) {

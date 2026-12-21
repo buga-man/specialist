@@ -1,9 +1,10 @@
 ---
 description: >-
-  Specialist plan discipline for edits to plan and spec documents (docs/specs/**,
-  docs/plans/**): plans are contracts, tasks close explicitly, roles switch only
-  with the user's consent.
+  Specialist plan discipline for edits to plan and spec documents (docs/chains/**,
+  docs/specs/**, docs/plans/**): plans are contracts, tasks close explicitly, roles
+  switch only with the user's consent.
 globs:
+  - "docs/chains/**"
   - "docs/specs/**"
   - "docs/plans/**"
 ---

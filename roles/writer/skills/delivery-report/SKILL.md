@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: The as-built record of a delivery — what each feature actually added, the impact it carries, and the report of the completed work, written from the git range after the implementation lands. Use when a release range, a merged PR set, or a finished feature run needs its factual report — before the spec audit and the release notes. The single-edit blast-radius check is change-impact; the undocumented / stale-claim verdicts against specs are tech-writer's audit mode; the regression-test scope is qa-changelog-analyzer; code quality is code-review.
+description: Write the as-built record of a delivery from the git range after implementation lands — what each feature added, the impact it carries, and the completed work — and derive as-built test cases from the implemented code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature run needs its factual report before the spec audit and release notes, or when delivered behavior needs cases after implementation. Blast radius is change-impact; docs audit tech-writer; regression scope is code-review's regression-scope mode.
 ---
 
 # Delivery report
@@ -30,7 +30,7 @@ fix the range → list the features → per feature — adds + impact → assemb
 ## 2. List the features
 
 - From the range's merge commits, the commit subjects, or the plan docs
-  (`docs/plans/*` with their `id`/`status` frontmatter) — whichever the project's
+  (`docs/chains/<slug>/plans/*.md` or legacy `docs/plans/*` with their `id`/`status` frontmatter) — whichever the project's
   history carries. A feature is a coherent user-visible unit; the commits of one
   feature group under it.
 - Removals and behavior changes are features too — a removed capability gets its own
@@ -97,8 +97,19 @@ times, commit counts) when the project wants them.
   checked against the specs (undocumented / stale claim / unowned feature).
 - `spec-review` §4 treats this report as the writer's executor report: its claims
   against the specs, divergence in the standard gap classes.
-- `qa-changelog-analyzer` works the same range's diff for the regression scope —
-  the impact rows here name the surface, that skill names the tests.
+- `code-review` (regression-scope mode) works the same range's diff for the regression
+  scope — the impact rows here name the surface, that mode names the tests.
+
+## As-built cases (a mode of this skill)
+
+After the implementation lands, the same delivered range answers a second question:
+which behaviors of the code are exercised, and how. Walk the real paths — happy path,
+branches, error paths, enforced boundaries, state transitions — derive one case row per
+path with an independent expected literal, and append it to the feature's existing
+`docs/chains/<slug>/tests/cases-<repo>.md` (or legacy `docs/tests/*-cases.md`) under `test-design`'s registry rules (no second format, no
+renumbering). Behavior no criterion names is a finding for `test-analysis`. The full
+protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
+`scripts/cases.mjs`.
 
 ## Boundaries
 

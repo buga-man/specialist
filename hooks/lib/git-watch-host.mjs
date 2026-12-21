@@ -7,7 +7,7 @@
  */
 import { resolve } from "node:path";
 import { signalMessage } from "./git-watch-core.mjs";
-import { indexStaleness } from "./kb-gate-core.mjs";
+import { gateScope, indexStaleness } from "./kb-gate-core.mjs";
 import { KB_CLI, PLUGIN_ROOT } from "./hook-kit.mjs";
 import { gitRoot } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import {
@@ -57,10 +57,14 @@ export function codestyleState(projectDir) {
   return verdict.stale ? verdict : null;
 }
 
-/** The one-line git-watch signal for the given project directory, or null. */
+/** The one-line git-watch signal for the given project directory, or null. The
+ *  index half speaks only where the Stop gate enforces (gateScope): on a feature
+ *  branch a stale index is the expected state, and the agent learns about it from
+ *  the search stamp and `kb.mjs delta`. The CODESTYLE half is unchanged. */
 export function watchSignal(projectDir) {
+  const scope = gateScope(projectDir);
   return signalMessage({
-    index: indexState(projectDir),
+    index: scope.enforce ? indexState(projectDir) : null,
     codestyle: codestyleState(projectDir),
     kbCli: KB_CLI,
     projectDir,

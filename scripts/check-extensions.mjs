@@ -14,6 +14,12 @@
  *      and comments, and nothing is left unterminated at EOF. Not a parser and
  *      deliberately not a type check (the host SDKs own the types): it catches
  *      the truncation/garbage class a diff review misses.
+ *   3. No duplication — a TypeScript file may not declare its own host probe set
+ *      nor count a settle budget inline. Both shapes split the extension layer
+ *      once: two probe sets meant two answers for the same host, and an inline
+ *      counter was a second copy of the settle transitions. They live in the
+ *      shared cores (host-core.mjs, settle-core.mjs); the copies must not come
+ *      back.
  *
  * Exit codes: 0 — clean, 1 — findings.
  * Run: node scripts/check-extensions.mjs (also part of npm test)
@@ -21,6 +27,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { OMP_ONLY_MEMBERS } from "../hooks/lib/host-core.mjs";
 
 /** The host SDKs the TypeScript files import at runtime — loaded by their hosts,
  *  absent here on purpose. Anything else bare is a finding: an unknown package
@@ -214,6 +221,64 @@ export async function importFindings(absPath) {
   return findings;
 }
 
+/** A declared probe set: a binding whose value is an array literal. The elements
+ *  are the host-API member names the array lists. */
+const ARRAY_DECL = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*\[([^\]]*)\]/g;
+
+/** The string literals inside an array literal. */
+const STRING_LITERAL = /"([^"\n]*)"|'([^'\n]*)'/g;
+
+/** A counter compared against a budget constant — the inline copy of the settle
+ *  transitions. The constant's name ends in BUDGET, LIMIT or MAX. */
+const BUDGET_COMPARISON = />=\s*[A-Za-z_$][\w$]*(?:BUDGET|LIMIT|MAX)\b/;
+
+/** Is this string an omp-only registration member — the shape of the shared probe
+ *  set's members? The set itself lives in host-core.mjs; this only recognizes
+ *  its shape (a name of the set, or any registration member). */
+function isProbeMember(name) {
+  return OMP_ONLY_MEMBERS.includes(name) || /^register[A-Z]/.test(name);
+}
+
+/**
+ * The duplication findings of one TypeScript file: the two shapes that split the
+ * extension layer before, both of which live in the shared cores now.
+ *
+ *   1. A declared probe set — an array literal listing host-API members. Two
+ *      probe sets were two answers for the same host: the gate that mis-read it
+ *      took the wrong wiring and never fired. The set and the verdict live in
+ *      host-core.mjs (isOmpHost) — one probe set, one verdict.
+ *   2. A counter compared against a budget constant inline — a second copy of
+ *      the settle transitions. They live in settle-core.mjs.
+ *
+ * The check is a source scan, not a parser: it recognizes the two shapes the
+ * duplication took, so the copies cannot come back unnoticed.
+ *
+ * @param {string} source — the file's source.
+ * @param {string} label — the file name for the finding text.
+ * @returns {string[]}
+ */
+export function duplicationFindings(source, label) {
+  const findings = [];
+  const text = String(source ?? "");
+  for (const match of text.matchAll(ARRAY_DECL)) {
+    const [, name, body] = match;
+    const elements = [...body.matchAll(STRING_LITERAL)].map((m) => m[1] ?? m[2]);
+    const members = elements.filter(isProbeMember);
+    if (members.length) {
+      findings.push(
+        `${label}: declares its own host probe set (${name}: ${members.join(", ")}) — one probe set, one verdict: import isOmpHost from hooks/lib/host-core.mjs`,
+      );
+    }
+  }
+  const budget = text.match(BUDGET_COMPARISON);
+  if (budget) {
+    findings.push(
+      `${label}: compares a counter against a budget constant inline (${budget[0].trim()}) — the settle transitions live in hooks/lib/settle-core.mjs`,
+    );
+  }
+  return findings;
+}
+
 /** The TypeScript surfaces to check: the pi/omp extensions, the omp-only command
  *  modules, and the OpenCode plugin. */
 export function tsFiles(rootDir) {
@@ -238,13 +303,16 @@ async function main() {
     const source = readFileSync(file, "utf8");
     const balance = checkBalance(source, rel);
     if (balance) findings.push(balance);
+    findings.push(...duplicationFindings(source, rel));
     findings.push(...(await importFindings(file)));
   }
   if (findings.length) {
     process.stdout.write(findings.map((f) => `- ${f}`).join("\n") + `\n${findings.length} finding(s)\n`);
     process.exit(1);
   }
-  process.stdout.write("check-extensions: syntax balance and the import contract hold\n");
+  process.stdout.write(
+    "check-extensions: syntax balance, the import contract and the no-duplication rule hold\n",
+  );
 }
 
 // The script runs both as a CLI and as an import in tests — main() only when executed.

@@ -253,11 +253,14 @@ function parseImports(masked, original, starts) {
       if (!body.startsWith("{") && !body.startsWith("*")) continue;
       const found = findFrom(masked, original, offset);
       if (!found) continue; // local export list — parseExports handles it
+      // The clause ends at the `from` — the rest of the file must not leak into
+      // this record (a later `export *` or a later import list).
+      const clause = found.clause;
       const names = [];
       let namespace = null;
-      const starMatch = body.match(NS_CLAUSE_RE);
-      if (starMatch && body.slice(starMatch.index).startsWith("*")) namespace = starMatch[1] ?? "*";
-      const listMatch = body.match(LIST_CLAUSE_RE);
+      const starMatch = clause.match(NS_CLAUSE_RE);
+      if (starMatch && clause.slice(starMatch.index).startsWith("*")) namespace = starMatch[1] ?? "*";
+      const listMatch = clause.match(LIST_CLAUSE_RE);
       if (listMatch) names.push(...parseNamedList(listMatch[0]));
       imports.push({ spec: found.spec, resolved: null, names, namespace, kind: "reexport", sideEffect: false, line });
     }
@@ -379,8 +382,11 @@ function parseExports(masked, original, starts, symbols) {
       exports.push({ name, kind, local: name, from: null, sourceName: null, line });
       continue;
     }
-    const starMatch = /^\*(?:\s*as\s+(" + ID +))?/u.exec(rest);
-    const listMatch = rest.match(LIST_CLAUSE_RE);
+    const restTrim = rest.replace(/^\s+/, "");
+    const starMatch = /^\*(?:\s*as\s+(" + ID +))?/u.exec(restTrim);
+    // The list clause belongs to THIS export — a later export's braces must
+    // not be adopted here.
+    const listMatch = restTrim.startsWith("{") ? restTrim.match(LIST_CLAUSE_RE) : null;
     const found = findFrom(masked, original, after);
     if (found) {
       // re-export — the import entries carry the edge; record the mapping

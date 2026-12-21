@@ -19,7 +19,7 @@
  * the bypass class: `git commit --no-verify` (short `-n` too, alone or inside a
  * short-flag cluster), `git push --no-verify` (the long form only — a push's `-n` is
  * --dry-run), and `git -c core.hooksPath=<any> <cmd>` among the leading global
- * options.
+ * options (behind a valueless global too — the parser decodes those).
  *
  * Fail-safe direction: this core only ever says "block"; the adapter runs it solely
  * when .spec-gate opted in (`mutation-guard: on`), and any parse doubt reads as
@@ -28,7 +28,7 @@
  *
  * Pure data and pure functions only — no I/O (the house rule for cores).
  */
-import { canonicalGitCommand, shellSegments, shellTokens, shortClusterHas, unwrapSegment } from "./git-command-core.mjs";
+import { canonicalGitCommand, parseGitSegment, shellSegments, shellTokens, shortClusterHas, unwrapSegment } from "./git-command-core.mjs";
 
 /** One segment matches an outward/history mutation → the reason line for the block.
  *  They match the canonical "git <subcommand …>" form (the wrappers and the global
@@ -92,25 +92,24 @@ function pushSkipsHooks(segment) {
 
 /** `git -c core.hooksPath=<any> <cmd>`: pointing git at a different hooks directory
  *  disables every git-boundary gate at once — the single most efficient bypass there
- *  is, so any command riding on it classifies. Only the leading global options are
- *  walked (`-C <dir>` and `-c <cfg>` may repeat and interleave); the key matches
- *  case-insensitively (git normalizes config keys), and an empty value counts too — it
- *  disables hooks outright. Other `-c` settings (user.name) are ordinary configuration,
- *  not a bypass. This one reads the wrapper-free but NOT canonicalized segment: the
- *  `-c` values it inspects live exactly in the raw tokens. */
+ *  is, so any command riding on it classifies. The leading global options are walked
+ *  by the shared parser (`parseGitSegment`), which decodes the valueless ones too
+ *  (`--no-pager`, `-p`, `--git-dir=/x`): the `-c` setting hides behind them, and a
+ *  walk that steps over the options by pairs never reaches it (2026-12-11 — the
+ *  bypass hid behind exactly one valueless global). `-C <dir>` and `-c <cfg>` may
+ *  repeat and interleave; the key matches case-insensitively (git normalizes config
+ *  keys), and an empty value counts too — it disables hooks outright. Other `-c`
+ *  settings (user.name) are ordinary configuration, not a bypass. This one reads the
+ *  wrapper-free but NOT canonicalized segment: the `-c` values it inspects live
+ *  exactly in the raw tokens. */
 function hooksPathDisplaced(segment) {
-  if (!/^git\s/.test(segment)) return null;
-  const args = shellTokens(segment);
-  for (let i = 1; i < args.length; i += 2) {
-    if (args[i] === "-C") continue;
-    if (args[i] === "-c") {
-      const cfg = String(args[i + 1] ?? "").replace(/^["']|["']$/g, "");
-      if (/^core\.hookspath\s*=/i.test(cfg)) {
-        return "displaces the hooks directory (core.hooksPath), silencing every git-boundary gate at once";
-      }
-      continue;
+  const invocation = parseGitSegment(segment);
+  if (!invocation) return null;
+  for (const { flag, value } of invocation.globals) {
+    if (flag !== "-c") continue;
+    if (/^core\.hookspath\s*=/i.test(String(value ?? ""))) {
+      return "displaces the hooks directory (core.hooksPath), silencing every git-boundary gate at once";
     }
-    break; // the subcommand — the global options are over
   }
   return null;
 }

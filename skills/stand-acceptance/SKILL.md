@@ -1,6 +1,6 @@
 ---
 name: stand-acceptance
-description: Feature acceptance on a project's local docker stand — live acceptance of what a local run cannot prove (a spec-review verdict "unverifiable — check on a live environment"), evidence-backed PASS/FAIL lines, a READY / NOT READY verdict, and exploratory charters on the stand. The concrete recipe — login, token minting, service calls, browser checks, logs/DB, rebuild — lives in references/stand-recipe.md. Use when a feature needs live acceptance, when checking how a change behaves in the running system, or when the user says "check on the stand", "accept on the stand".
+description: Live acceptance on a project's local docker stand for what a local run cannot prove (a spec-review verdict of unverifiable) — evidence-backed PASS/FAIL lines, READY / NOT READY verdict, and exploratory charters — plus environment readiness before execution (services, databases, accounts, configuration, dependencies, tools, ports) with a pass/fail readiness report and setup steps. The login, token, service, browser, log/DB, and rebuild recipe lives in references/stand-recipe.md; the readiness checks live in references/environment-readiness.md. Use when checking a change on the running stand or verifying a test environment before a run.
 ---
 
 # Acceptance on the stand (docker compose, project `<project>`)
@@ -22,8 +22,8 @@ rule; do not generalize it to other projects.
 
 ## The acceptance report
 
-Chat-only, and it runs the report core (the report contract v2,
-`references/report-contract.md`):
+Chat-only, and it runs the report core — the report contract v2
+(`code-review`, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -42,6 +42,21 @@ Report core: Summary / Findings / Verdict / Next actions.
   not debugged here — it routes to root-cause (repro → red test → minimal fix); the
   report cites the observation and leaves the fixing to that pass. An open item goes
   back into the plan — never into silence.
+
+## Environment readiness (a mode of this skill)
+
+Before a run on a new or long-idle environment, verify it is ready — service health,
+database connectivity, accounts, configuration, dependencies, tools, environment
+variables, ports, disk, and network — and produce a pass/fail report with setup steps
+for failures. The checks table, workflow, boundaries, and pitfalls live in
+`references/environment-readiness.md`; service health patterns in
+`references/health-checks.md`, requirements by test type in
+`references/dependency-matrix.md`, and the fill-in template in
+`templates/env-readiness-template.md`. The same report core applies: totals
+(Pass / Fail / Skip), per-check rows with status, details, and fix, and
+**Ready / Not ready** as the verdict. Nothing is installed or changed without the
+user's confirmation; ready-environment test code belongs to `qa-test-writer`,
+`qa-manual-test-designer`, and `qa-nfr-analyst`.
 
 ## Exploratory charters (a mode of this skill)
 

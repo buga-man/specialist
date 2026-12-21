@@ -17,14 +17,18 @@
  *     subcommand word is located.
  *
  * A segment yields at most one invocation:
- *   { gitArgs, subcommands, dir, rest, segment }
+ *   { gitArgs, subcommands, dir, rest, segment, globals }
  *     gitArgs     — everything after the `git` word, tokens joined with single
  *                   spaces, per-token quoting preserved as written;
  *     subcommands — the word(s) at the subcommand position ([] when none is
  *                   located — a bare `git`, a dangling `-C`, …);
  *     dir         — the `-C <dir>` target, unquoted, or null;
  *     rest        — the tokens after the subcommand word, joined the same way;
- *     segment     — the wrapper-free segment the invocation was parsed from.
+ *     segment     — the wrapper-free segment the invocation was parsed from;
+ *     globals     — the leading global options the parser consumed, in order:
+ *                   [{ flag, value }] — the option token as written ("-c",
+ *                   "-C", "--no-pager", "--git-dir=/tmp/x") and the value token
+ *                   that follows it, unquoted (null for a valueless option).
  *
  * Documented blind spots (the same ones every Bash core here has): the segment
  * split is quote-unaware (a `&&` inside a quoted string splits the command), the
@@ -44,9 +48,51 @@ export function shellTokens(s) {
 }
 
 /** Split a (possibly compound) shell command into its raw segments — `&&`, `||`,
- *  `;`, `|` and newlines separate; quoting is not honored (a documented limit). */
+ *  `;`, `|` and newlines separate. Quoting is honored: a separator inside a quoted
+ *  string belongs to that string, so `bash -c "git add . && git push"` stays one
+ *  segment (and its inner command line is split after the unwrap) and a commit
+ *  message `"fix; git push"` is not a second command. An unbalanced quote falls
+ *  back to the quote-unaware split — a shape no parser can trust, and a false split
+ *  only ever produces segments the guards do not recognize. */
 export function shellSegments(command) {
-  return String(command ?? "").split(/&&|\|\||;|\||\n/);
+  const s = String(command ?? "");
+  const out = [];
+  let cur = "";
+  let quote = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === "&" && s[i + 1] === "&") {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    if (ch === "|" && s[i + 1] === "|") {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    if (ch === ";" || ch === "|" || ch === "\n") {
+      out.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  if (quote) return s.split(/&&|\|\||;|\||\n/); // unbalanced — the naive split
+  out.push(cur);
+  return out;
 }
 
 /** Strips one pair of surrounding quotes ("…" or '…'); other tokens pass through. */
@@ -61,7 +107,9 @@ function takeToken(s) {
   return m ? [m[1], s.slice(m[0].length)] : null;
 }
 
-const HEAD_WORD = /^([A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)|command)(?:\s+|$)/;
+// The value of an assignment may be empty (`VAR= git push` is valid shell) — an
+// empty value still consumes the head, so the invocation behind it stays visible.
+const HEAD_WORD = /^([A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)|command)(?:\s+|$)/;
 const IS_SHELL = (token) => {
   const w = unquoteToken(token);
   return w === "bash" || w === "sh";
@@ -71,7 +119,7 @@ const IS_SHELL = (token) => {
  *  alternation (`VAR=x command git push` too), none of them consumed as git's own.
  *  The head is matched on the string, not token-wise: a quoted value with spaces
  *  (`VAR2="v y"`) would otherwise be split by the tokenizer. */
-function stripHead(segment) {
+export function stripHead(segment) {
   let s = String(segment ?? "").trim();
   for (;;) {
     const m = HEAD_WORD.exec(s);
@@ -119,11 +167,16 @@ const VALUE_LONG_GLOBALS = new Set(["--git-dir", "--work-tree", "--namespace", "
 /** Parses ONE wrapper-free segment into a git invocation, or null when the segment
  *  is not a `git`-headed command. Walks the leading global options (valueless
  *  short flags and clusters, `-C`/`-c` with their value tokens, long flags with or
- *  without `=`), then reads the subcommand word. */
+ *  without `=`), then reads the subcommand word. The globals it consumed are
+ *  exposed in `globals` (additive — the other fields are unchanged): a guard that
+ *  must read a global's value (`-c core.hooksPath=/x`) reads it here, and not by
+ *  stepping over the options by pairs — the valueless ones (`--no-pager`, `-p`)
+ *  shift such a walk off the `-c` and hide it. */
 export function parseGitSegment(segment) {
   const toks = shellTokens(segment);
   if (!toks.length || unquoteToken(toks[0]) !== "git") return null;
   let dir = null;
+  const globals = [];
   let i = 1;
   while (i < toks.length) {
     const t = toks[i];
@@ -131,15 +184,19 @@ export function parseGitSegment(segment) {
       t === "-C" || t === "-c" || (t.startsWith("--") && VALUE_LONG_GLOBALS.has(t) && !t.includes("="));
     if (takesValue) {
       if (i + 1 >= toks.length) {
-        i = toks.length; // a dangling value-taking global — no subcommand follows
+        globals.push({ flag: t, value: null }); // a dangling value-taking global — no value follows
+        i = toks.length; // no subcommand follows
         break;
       }
-      if (t === "-C") dir = unquoteToken(toks[i + 1]); // --git-dir names the .git dir, not the worktree — not a cwd
+      const value = unquoteToken(toks[i + 1]);
+      globals.push({ flag: t, value });
+      if (t === "-C") dir = value; // --git-dir names the .git dir, not the worktree — not a cwd
       i += 2;
       continue;
     }
     if (t.startsWith("-")) {
-      i += 1; // valueless short flag/cluster or long flag (`-p`, `-np`, `--no-pager`, `--git-dir=x`)
+      globals.push({ flag: t, value: null }); // valueless short flag/cluster or long flag (`-p`, `-np`, `--no-pager`, `--git-dir=x`)
+      i += 1;
       continue;
     }
     break; // the subcommand word
@@ -151,6 +208,7 @@ export function parseGitSegment(segment) {
     dir,
     rest: toks.slice(i + 1).join(" "),
     segment: String(segment).trim(),
+    globals,
   };
 }
 
@@ -161,8 +219,17 @@ export function gitInvocations(command) {
   for (const raw of shellSegments(command)) {
     const segment = raw.trim();
     if (!segment) continue;
-    const invocation = parseGitSegment(unwrapSegment(segment));
-    if (invocation) out.push(invocation);
+    // An unwrapped `bash -c "…"` string is a command line of its own: its own
+    // `&&` / `;` / `|` separators are split here and every part is parsed, so
+    // `bash -c "git status && git push"` cannot hide the push from the guards. Each
+    // part still gets its env/command heads stripped; a second shell level is not
+    // unwrapped (the documented one-level cap).
+    for (const part of shellSegments(unwrapSegment(segment))) {
+      const p = part.trim();
+      if (!p) continue;
+      const invocation = parseGitSegment(stripHead(p));
+      if (invocation) out.push(invocation);
+    }
   }
   return out;
 }

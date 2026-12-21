@@ -24,6 +24,16 @@
  */
 import { readFileSync } from "node:fs";
 
+/** Writes to stdout as UTF-8, whatever the console encoding is. */
+function out(text) {
+  process.stdout.write(Buffer.from(text, "utf8"));
+}
+
+/** Writes to stderr as UTF-8. */
+function note(text) {
+  process.stderr.write(Buffer.from(text, "utf8"));
+}
+
 const MUST_BAND_LOW = 5;
 const MUST_BAND_HIGH = 20;
 
@@ -198,28 +208,28 @@ export function checkCriteria(text) {
 function main(argv) {
   const file = argv[0];
   if (!file) {
-    console.error("check-criteria: usage: node check-criteria.mjs <spec.md>");
+    note("check-criteria: usage: node check-criteria.mjs <spec.md>\n");
     process.exit(2);
   }
   let text;
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    console.error(`check-criteria: cannot read ${file}: ${error && error.message ? error.message : error}`);
+    note(`check-criteria: cannot read ${file}: ${error && error.message ? error.message : error}\n`);
     process.exit(2);
   }
 
   const report = checkCriteria(text);
   if (!report.found) {
-    console.log(`check-criteria: no "Acceptance criteria" section in ${file} — nothing to check`);
+    out(`check-criteria: no "Acceptance criteria" section in ${file} — nothing to check\n`);
     process.exit(0);
   }
 
-  console.log(`check-criteria: ${file} — ${report.mustCount} must criteria${report.shouldCount ? `, ${report.shouldCount} should` : ""}${report.blockingOpen ? `, ${report.blockingOpen} blocking open question(s)` : ""}`);
-  for (const line of report.errors) console.log(`  error: ${line}`);
-  for (const line of report.warnings) console.log(`  warning: ${line}`);
-  for (const line of report.infos) console.log(`  info: ${line}`);
-  console.log(`Done: ${report.errors.length} error(s), ${report.warnings.length} warning(s), ${report.infos.length} info`);
+  out(`check-criteria: ${file} — ${report.mustCount} must criteria${report.shouldCount ? `, ${report.shouldCount} should` : ""}${report.blockingOpen ? `, ${report.blockingOpen} blocking open question(s)` : ""}\n`);
+  for (const line of report.errors) out(`  error: ${line}\n`);
+  for (const line of report.warnings) out(`  warning: ${line}\n`);
+  for (const line of report.infos) out(`  info: ${line}\n`);
+  out(`Done: ${report.errors.length} error(s), ${report.warnings.length} warning(s), ${report.infos.length} info\n`);
   process.exit(report.errors.length ? 1 : 0);
 }
 

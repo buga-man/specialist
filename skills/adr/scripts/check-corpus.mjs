@@ -17,8 +17,8 @@
  * trade-off comparison is real — stays with adr and arch-review.
  *
  * Usage: node check-corpus.mjs [docs/decisions] [docs/specs]
- *   second root adds docs/plans/ when present (executor reports are legal
- *   Spec-line sources).
+ *   second root adds docs/plans/ and the docs/chains/ dossiers when present
+ *   (executor reports are legal Spec-line sources).
  * Exit codes: 0 — clean or nothing to check, 1 — findings, 2 — usage/IO.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -209,6 +209,32 @@ function collect(dir) {
   return out;
 }
 
+/** Every *.md under dir, recursively, as {name: posix relative path, text}; [] when absent. */
+function collectTree(dir, prefix = "") {
+  if (!existsSync(dir)) return [];
+  const out = [];
+  let entries = [];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    const rel = prefix ? prefix + "/" + entry.name : entry.name;
+    if (entry.isDirectory()) {
+      out.push(...collectTree(full, rel));
+    } else if (entry.name.toLowerCase().endsWith(".md") && entry.name.toLowerCase() !== "readme.md") {
+      try {
+        out.push({ name: rel, text: readFileSync(full, "utf8") });
+      } catch {
+        // unreadable — ignored like collect()
+      }
+    }
+  }
+  return out;
+}
+
 const isCli = process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("check-corpus.mjs");
 if (isCli) {
   const corpusDir = process.argv[2] ?? "docs/decisions";
@@ -221,7 +247,11 @@ if (isCli) {
     index = null;
   }
   const decisions = collect(corpusDir).filter((f) => f.name !== "README.md");
-  const specs = [...collect(specsDir), ...collect(join(specsDir, "..", "plans"))];
+  const specs = [
+    ...collect(specsDir),
+    ...collect(join(specsDir, "..", "plans")),
+    ...collectTree(join(specsDir, "..", "chains"), "chains"),
+  ];
   if (!decisions.length && !index) {
     process.stdout.write(
       Buffer.from(`check-corpus: nothing to check — no corpus in ${corpusDir} (the corpus is opt-in per project)\n`, "utf8"),

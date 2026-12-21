@@ -17,6 +17,7 @@
  * Stop checks cover it (documented boundary).
  */
 import { treeChangingCommands } from "./git-watch-core.mjs";
+import { collectWatchSignals } from "./git-watch-collect-core.mjs";
 import { touchedProjectDirs, watchSignal } from "./git-watch-host.mjs";
 import { readHookPayload } from "./hook-kit.mjs";
 
@@ -29,12 +30,13 @@ try {
   if (!commands.length) process.exit(0);
 
   const cwd = String(payload?.cwd || process.cwd());
-  for (const projectDir of touchedProjectDirs(commands, cwd)) {
-    const message = watchSignal(projectDir);
-    if (message) {
-      console.error(message);
-      process.exit(2);
-    }
+  // Every touched project reports: a `git -C <other>` beside the session's own root
+  // has its own artifacts, and a broken project must not hide the others (the shared
+  // collection the pi and OpenCode adapters already use).
+  const signals = collectWatchSignals(touchedProjectDirs(commands, cwd), watchSignal);
+  if (signals.length) {
+    console.error(signals.map((s) => s.signal).join("\n"));
+    process.exit(2);
   }
 } catch {
   /* fail-safe: a signal must never break the workflow */

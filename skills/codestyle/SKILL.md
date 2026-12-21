@@ -1,6 +1,6 @@
 ---
 name: codestyle
-description: Extract the repository's real code conventions into CODESTYLE.md — evidence-based rules a fresh-context agent can mimic. Two modes generate (full rebuild from code configs → git log → sampled files → verified rules) and verify (cheap staleness pass against recent commits). Use when the user asks to write, rebuild or refresh repo conventions ("codestyle", "code style document"), or when the plugin's session-start reminder says CODESTYLE.md may be stale. Not a linter — what lint configs already catch is referenced, never re-described; not a review skill.
+description: Extract the repository's real conventions into CODESTYLE.md as evidence-based rules a fresh-context agent can mimic. Two modes — generate (configs, git log, sampled files, verified rules) and verify (cheap staleness pass). Use when asked to write, rebuild, or refresh repo conventions or a session reminder flags staleness. Not a linter and not a review skill.
 ---
 
 # Codestyle

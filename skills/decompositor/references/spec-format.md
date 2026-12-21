@@ -9,6 +9,7 @@ id: <topic>-<repo>         # unique artifact id — follow the sibling docs' con
 parent: <system-spec-id>   # for a multi-page system spec: the package README's id
 children: []               # plans — appended by implementation-plan
 depends-on: []             # sibling specs this one waits for: <id>#<section> — each with a one-line reason
+related: []                # potential links to other specs (other chains or sibling specs): <id> — informational, never a dependency
 decisions: []              # ADR ids graduated from this spec — kept in sync with docs/decisions/
 status: draft              # draft / approved
 last-updated: YYYY-MM-DD
@@ -19,6 +20,7 @@ last-updated: YYYY-MM-DD
 - Date: YYYY-MM-DD
 - Status: draft / approved
 - Business spec: <link> · System spec: <link>
+- Related specs: <link> — <why they may connect> (optional — potential connections, never dependencies)
 - Repository: <name>
 - Ambiguity policy: what the implementer does on an ambiguity the specs do not cover —
   halt and ask (the default), or skip and report; silence is not an option

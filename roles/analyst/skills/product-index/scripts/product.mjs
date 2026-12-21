@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * product.mjs — the CLI of the product layer. This file is the edges; the
- * pure surface lives in lib/product-core.mjs. Commands land with the 0.62
+ * pure surface lives in lib/product-core.mjs. Commands landed with the 0.62
  * plan: scan proposes the manifest (§5.5 — candidates, never auto-exclusion),
  * status speaks the member table and the reverse exclude question (§5.6 —
- * "what am I not seeing and why"); build and search land in the next tasks.
+ * "what am I not seeing and why"), build builds the member indexes and the
+ * catalog, and search fans out over every member's index.
  *
- * CLI: node product.mjs <scan|status> [--project <root>] [--write] [--force]
- *      [--why <path|glob>] [--json]
+ * CLI: node product.mjs <scan|status|build|search> [query] [--project <root>]
+ *      [--write] [--force] [--why <path>] [--json]
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
@@ -24,6 +25,7 @@ import {
   resolveMembers,
   searchProduct,
   saveCatalog,
+  walkUp,
   walkVisible,
   worktreeAt,
   writeProductIndex,
@@ -350,7 +352,7 @@ function cmdSearch(root, flags, query, out) {
     return '[' + s.name + (s.head ? '@' + s.head : '') + ' · ' + fresh + ']';
   };
   for (const h of res.hits.slice(0, 25)) {
-    const anchor = h.anchor ? ' ' + h.anchor : '';
+    const anchor = h.anchor && h.anchor.heading ? ` §${h.anchor.heading}:${h.anchor.line}` : '';
     out(stampOf(h) + ' ' + h.tier.padEnd(4) + ' ' + h.path + anchor);
   }
   if (!res.hits.length) out('no hits across the product');
@@ -369,11 +371,12 @@ function main(argv) {
   const args = argv.slice(2);
   let command = null;
   let project = process.cwd();
+  let explicitProject = false;
   const flags = {};
   const rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === "--project") project = args[++i];
+    if (a === "--project") { project = args[++i]; explicitProject = true; }
     else if (a === "--write") flags.write = true;
     else if (a === "--force") flags.force = true;
     else if (a === "--why") flags.why = args[++i];
@@ -382,6 +385,9 @@ function main(argv) {
   }
   const chunks = [];
   const out = (line) => chunks.push(line);
+  // No --project: the product root is found by walking up (a session may open
+  // inside a member). An explicit --project is taken as-is — it IS the root.
+  if (!explicitProject) project = walkUp(project) ?? project;
   let code;
   if (command === "scan") code = cmdScan(project, flags, out);
   else if (command === "status") code = cmdStatus(project, flags, out);
@@ -390,8 +396,10 @@ function main(argv) {
   else code = usage(out);
   const text = chunks.join("\n");
   if (text) {
-    if (code === 0) console.log(text);
-    else console.error(text);
+    // UTF-8 bytes, not the console's encoding — the console mangles non-ASCII on Windows.
+    const bytes = Buffer.from(text + "\n", "utf8");
+    if (code === 0) process.stdout.write(bytes);
+    else process.stderr.write(bytes);
   }
   process.exitCode = code;
 }

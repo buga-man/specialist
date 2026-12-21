@@ -5,11 +5,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
-import { digestStaleness, gateMessage, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -44,6 +45,14 @@ function requireIn(dir, patterns, exclude = []) {
   writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: patterns, exclude }));
 }
 
+/** A temp project that is a git repository with the given branch checked out. */
+function gitProject(files = {}, branch = "main") {
+  const p = project(files);
+  execFileSync("git", ["init", "-q"], { cwd: p.dir });
+  execFileSync("git", ["checkout", "-q", "-b", branch], { cwd: p.dir });
+  return p;
+}
+
 const DIGEST_BODY = "# Point\n\n## Scope\nVehicles under 3.5 t only.";
 const digestMd = (stamp) =>
   [
@@ -55,66 +64,9 @@ const digestMd = (stamp) =>
     DIGEST_BODY,
   ].join("\n");
 
-test("indexStaleness: in sync → null; no index → null", () => {
-  const p = project({ "docs/a.md": "# A\n" });
-  indexTo(p);
-  assert.equal(indexStaleness(p.dir), null);
-  assert.equal(indexStaleness(p.dir), null); // second call — the stat gate agrees
-  assert.equal(indexStaleness(p.dir), null); // and a third — cheap, no full re-read
-});
-
-test("indexStaleness: an edited, an added and a deleted document are named", () => {
-  const p = project({ "docs/a.md": "# A\n", "docs/b.md": "# B\n", "docs/gone.md": "# G\n" });
-  indexTo(p);
-
-  writeFileSync(join(p.dir, "docs", "a.md"), "# A changed\n");
-  const added = join(p.dir, "docs", "new.md");
-  writeFileSync(added, "# New\n");
-  unlinkSync(join(p.dir, "docs", "gone.md"));
-
-  const verdict = indexStaleness(p.dir);
-  assert.ok(verdict, "stale after edits");
-  assert.deepEqual(verdict.changed, ["docs/a.md"]);
-  assert.deepEqual(verdict.added, ["docs/new.md"]);
-  assert.deepEqual(verdict.missing, ["docs/gone.md"]);
-});
-
-test("indexStaleness: an mtime-only touch re-hashes and stays honest (content same → null)", () => {
-  const p = project({ "docs/a.md": "# A\n" });
-  indexTo(p);
-  // Same content, same size, bumped mtime — the stat gate misses, the hash catches it.
-  const next = Date.now() / 1000 + 60;
-  utimesSync(join(p.dir, "docs", "a.md"), next, next);
-  assert.equal(indexStaleness(p.dir), null);
-});
-
-test("indexStaleness: the excluded files never count — a stub may drift, appear, vanish", () => {
-  const p = project({
-    "docs/a.md": "# A\n",
-    "docs/context/source-briefs/b.md": "# B\n",
-  });
-  indexTo(p);
-  requireIn(p.dir, [], ["**/source-briefs/**"]);
-  const listed = () => [
-    "docs/a.md",
-    "docs/context/source-briefs/b.md",
-    "docs/context/source-briefs/new.md",
-  ];
-
-  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "b.md"), "# B changed\n");
-  writeFileSync(join(p.dir, "docs", "context", "source-briefs", "new.md"), "# New\n");
-  assert.equal(indexStaleness(p.dir), null, "a drifted stub is invisible (the fallback corpus)");
-  assert.equal(indexStaleness(p.dir, listed()), null, "a drifted stub is invisible (the adapters' ready list)");
-
-  unlinkSync(join(p.dir, "docs", "context", "source-briefs", "b.md"));
-  assert.equal(indexStaleness(p.dir, listed()), null, "a vanished stub is not 'removed'");
-
-  writeFileSync(join(p.dir, "docs", "a.md"), "# A changed\n");
-  const verdict = indexStaleness(p.dir, listed());
-  assert.ok(verdict, "an included change is still named");
-  assert.deepEqual(verdict.changed, ["docs/a.md"]);
-  assert.deepEqual(verdict.added, []);
-  assert.deepEqual(verdict.missing, []);
+test("kb-gate-core re-exports the skill's divergence probe under its old name", async () => {
+  const { indexDivergence } = await import("../../skills/kb-index/scripts/lib/kb-staleness.mjs");
+  assert.equal(indexStaleness, indexDivergence);
 });
 
 test("stalenessDetail: counts, names, and the tail marker", () => {
@@ -181,6 +133,31 @@ test("digestStaleness: an excluded required path counts as below the contract", 
 
 // ---- the one block ----
 
+test("gateScope: no baseBranches — enforce, whatever the branch", () => {
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  assert.equal(gateScope(p.dir).enforce, true);
+});
+
+test("gateScope: a named base branch enforces, another branch does not", () => {
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  writeFileSync(join(p.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main", "dev"] }));
+  assert.deepEqual(gateScope(p.dir), { enforce: false, branch: "feat/x", baseBranches: ["main", "dev"] });
+  execFileSync("git", ["checkout", "-q", "-b", "main"], { cwd: p.dir });
+  assert.equal(gateScope(p.dir).enforce, true);
+});
+
+test("gateScope: no git and a detached HEAD enforce (fail-safe)", () => {
+  const plain = project({ "docs/a.md": "# A\n" });
+  writeFileSync(join(plain.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  assert.equal(gateScope(plain.dir).enforce, true); // git cannot answer
+  const p = gitProject({ "docs/a.md": "# A\n" }, "feat/x");
+  writeFileSync(join(p.dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  execFileSync("git", ["add", "-A"], { cwd: p.dir });
+  execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "init"], { cwd: p.dir });
+  execFileSync("git", ["checkout", "-q", "--detach"], { cwd: p.dir });
+  assert.equal(gateScope(p.dir).enforce, true);
+});
+
 test("gateMessage: the index sentence stays byte-for-byte", () => {
   const staleness = { changed: ["docs/a.md"], added: [], missing: [] };
   const message = gateMessage({ staleness, digests: null }, "CLI", "DIR");
@@ -195,7 +172,7 @@ test("gateMessage: only digests — the message starts at the digest sentence", 
   const message = gateMessage({ staleness: null, digests }, "CLI", "DIR");
   assert.match(message, /^kb-index: digests below the contract: 1\n/);
   assert.match(message, /^ {2}docs\/b\.md — stale$/m);
-  assert.match(message, /node "CLI" digest "<document>"/);
+  assert.match(message, /node "CLI" digest "<document>" --project "DIR"/);
   assert.match(message, /then rebuild once: node "CLI" build --project "DIR"/);
   assert.doesNotMatch(message, /documentation index is stale/);
 });

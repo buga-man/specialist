@@ -8,6 +8,7 @@ time; the invariants that survive every edit live in the SKILL.md's Rules.
 id: <topic>                # unique artifact id — follow the sibling docs' convention
 parent: <id>               # upstream artifact if this spec refines one; else omit
 children: []               # downstream specs — appended by system-thinking / decompositor
+related: []                # potential links to other specs (other chains or sibling specs): <id> — informational, never a dependency
 status: draft              # draft / approved
 last-updated: YYYY-MM-DD
 ---
@@ -17,13 +18,21 @@ last-updated: YYYY-MM-DD
 - Date: YYYY-MM-DD
 - Status: draft / approved
 - Source: <link or reference to the original task>
-- Slug: <topic> — every downstream spec, review, and plan of this feature carries it
-  verbatim: YYYY-MM-DD-<topic>[-implementation|-<repo>|-review] in docs/specs/,
+- Related specs: <link> — <why they may connect> (optional — potential connections, never dependencies)
+- Slug: <topic> — every downstream artifact of this feature lives in the chain folder
+  docs/chains/YYYY-MM-DD-<topic>/ (spec.md, system.md, repos/<repo>.md,
+  plans/<repo>.md, reports/, tests/); the legacy flat layout uses
+  YYYY-MM-DD-<topic>[-implementation|-<repo>|-review] in docs/specs/ and
   YYYY-MM-DD-<topic>-<repo> in docs/plans/
 
 ## 1. Business summary
 The problem, the desired outcome, and the value, in business prose. A reader
 outside the project must understand what and why from this section alone.
+**Value hypothesis:** If <X>, then <Y>, because <Z>.
+**Cost of inaction:** what is lost if the work is not done.
+**Alternatives:** at least two, including "do nothing":
+- <alternative 1>
+- Do nothing — <what happens if we do not act>
 
 ## 2. Scope
 - In scope: ...
@@ -63,8 +72,11 @@ still be worth merging. Priorities are the plan's slicing order.
 1. ...
 
 ## 6. Success metrics
-How the outcome is measured after release: metric, baseline, target, when measured.
-What nobody plans to measure is a wish, not a feature.
+How the outcome is measured after release. Every metric names its owner and its
+data source; a metric without an owner and a data source is `TBD`, not a metric.
+| Metric | Baseline | Target | When measured | Metric owner | Data source |
+|---|---|---|---|---|---|
+| <metric> | <baseline> | <target> | <when> | <owner, or TBD — needs validation via <how>> | <source, or TBD — needs validation via <how>> |
 
 ## 7. Glossary
 Only when domain terms appear in the criteria: term → definition a reader outside the

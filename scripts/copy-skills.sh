@@ -11,6 +11,7 @@
 #   agents   ~/.agents/skills     — cross-harness directory (read by pi, oh-my-pi, and OpenCode)
 #   codex    ~/.codex/skills      — personal Codex CLI skills
 #   opencode ~/.config/opencode/skills — global OpenCode skills
+#   minimax  ~/.minimax/skills    — personal MiniMax Code skills
 #   <path>   an arbitrary directory (e.g. .claude/skills or .codex/skills inside a project)
 #
 # --role copies only the skills of that role plugin (analyst / architect / dev / writer / qa): the list
@@ -49,6 +50,7 @@ case "$TARGET_ARG" in
   agents)   DEST="$HOME/.agents/skills" ;;
   codex)    DEST="$HOME/.codex/skills" ;;
   opencode) DEST="$HOME/.config/opencode/skills" ;;
+  minimax)  DEST="$HOME/.minimax/skills" ;;
   *)        DEST="$TARGET_ARG" ;;
 esac
 
@@ -63,6 +65,14 @@ if [ -n "$ROLE" ]; then
   if ! ROLE_SKILLS="$(node "$SCRIPT_DIR/roles.mjs" "$ROLE" 2>&1)"; then
     echo "Error: unknown role \"$ROLE\"" >&2
     echo "$ROLE_SKILLS" >&2
+    exit 1
+  fi
+  # An empty list is a failure, not an empty install: the roles CLI prints nothing
+  # and exits 0 when it does not recognise its own invocation path (a different
+  # casing of scripts/), and "install only this role's skills" would then copy
+  # ZERO files and report success. Loud failure instead of a silent no-op.
+  if [ -z "$(printf '%s' "$ROLE_SKILLS" | tr -d '[:space:]')" ]; then
+    echo "Error: role \"$ROLE\" resolved to an empty skill list — node scripts/roles.mjs printed nothing" >&2
     exit 1
   fi
 fi

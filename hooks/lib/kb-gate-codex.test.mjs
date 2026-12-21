@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -102,6 +102,26 @@ test("codex hook: a stale digest under a fresh index — the block JSON carries 
   assert.match(decision.reason, /digest "<document>"/);
   assert.match(decision.reason, /then rebuild once/);
   assert.doesNotMatch(decision.reason, /documentation index is stale/);
+});
+
+test("codex hook: a non-base branch — a stale index does not block, and nothing is said", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/index.json": JSON.stringify({ schema: 1, records: [{ path: "a.md", hash: "stale" }] }) });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["checkout", "-q", "-b", "feat/x"], { cwd: dir });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+});
+
+test("codex hook: a base branch — the same stale index blocks", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/index.json": JSON.stringify({ schema: 1, records: [{ path: "a.md", hash: "stale" }] }) });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["checkout", "-q", "-b", "main"], { cwd: dir });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"] }));
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /"decision":"block"/);
 });
 
 test("codex hook: stop_hook_active — no block", () => {

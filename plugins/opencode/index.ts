@@ -19,7 +19,7 @@
  *       edit / write  → edit-guard: boundary-visibility notes, then format-guard +
  *                       lint-guard (project tools), then the vuln-guard edit scan under
  *                       `.vuln-guard = always` — one handler, one deterministic order;
- *                       failures surface as tool errors, notes join the tool output.
+ *                       findings and notes join the tool output.
  *   - `context` (V2) / `chat.message` (V1)
  *                     → plan-context: a fresh session starts oriented (open plan, open
  *                       tasks, spec-gate mode) and hears about a stale CODESTYLE.md;
@@ -41,6 +41,7 @@ import { lintFile } from "../../hooks/lib/lint-core.mjs";
 import { buildPlanContext } from "../../hooks/lib/plan-context-core.mjs";
 import { treeChangingCommands } from "../../hooks/lib/git-watch-core.mjs";
 import { codestyleState, touchedProjectDirs, watchSignal } from "../../hooks/lib/git-watch-host.mjs";
+import { collectWatchSignals } from "../../hooks/lib/git-watch-collect-core.mjs";
 import { reminderLine } from "../../skills/codestyle/scripts/lib/codestyle-core.mjs";
 import { gitRoot } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
@@ -127,9 +128,10 @@ async function guardBefore(projectDir: string, tool: string, args: EditInput | u
 
 /** After an edit-style tool call: the boundary-visibility notes, then format, lint, and
  * (opt-in) the semgrep edit scan — one semgrep invocation for the whole payload. Every
- * check runs even when the previous one failed (no short-circuit). Failures throw — the
- * agent repairs the file immediately; notes without failures are appended to the tool
- * output (the same appendSignal channel git-watch uses). */
+ * check runs even when the previous one failed (no short-circuit). Findings and notes
+ * are appended to the tool output (the same appendSignal channel git-watch uses): an
+ * `execute.after` rejection cannot fail the call on this host, so throwing would only
+ * break the after pipeline and leave the agent with a "successful" unformatted edit. */
 async function afterEdit(projectDir: string, args: EditInput | undefined, container: any): Promise<void> {
   const failure: string[] = [];
   let notes: string[] = [];
@@ -159,8 +161,11 @@ async function afterEdit(projectDir: string, args: EditInput | undefined, contai
   } catch {
     /* fail-safe: a broken formatter/linter must never break the workflow */
   }
-  if (failure.length) throw new Error([...failure, ...notes].join("\n\n"));
-  if (notes.length) appendSignal(container, notes.join("\n\n"));
+  // No throw here: an `execute.after` rejection cannot fail the call on this host —
+  // it breaks the after pipeline (the notes and the git-watch signal ride the same
+  // handler), and the agent sees a successful edit. The findings join the tool output
+  // through the channel the notes already use.
+  if (failure.length || notes.length) appendSignal(container, [...failure, ...notes].join("\n\n"));
 }
 
 /** After a bash tool call: the git-watch signal for derived artifacts (stale kb-index,
@@ -170,11 +175,10 @@ async function watchAfterBash(projectDir: string, args: EditInput | undefined, c
   const command = String(args?.command || "");
   const commands = treeChangingCommands(command);
   if (!commands.length) return;
-  for (const dir of touchedProjectDirs(commands, projectDir)) {
-    const message = watchSignal(dir);
-    if (!message) continue;
-    appendSignal(container, message);
-  }
+  // Every touched project reports — the collection is shared with the pi adapter
+  // (git-watch-collect-core.mjs), so neither host drops a stale project.
+  const signals = collectWatchSignals(touchedProjectDirs(commands, projectDir), watchSignal);
+  for (const { signal } of signals) appendSignal(container, signal);
 }
 
 function appendSignal(container: any, text: string): void {

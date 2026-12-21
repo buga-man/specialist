@@ -36,7 +36,7 @@ edit at all:
 | open tasks in an approved plan | blocks edits outside their `- Files:` | tasks of that plan |
 | `hard` with no open tasks, or a plan awaiting approval | blocks every code edit | a plan file |
 
-Third row: the plan is `docs/plans/YYYY-MM-DD-<topic>-refactor.md` — one `### Task` per
+Third row: the plan is `docs/chains/YYYY-MM-DD-<topic>/plans/refactor.md` — one `### Task` per
 move, `- Files:` the move's scope, in the `implementation-plan` format (precedents in
 the canon — the fast lane writes its own plan; `root-cause` goes through a minimal plan
 task in hard mode). `status: approved` is set only after the user's answers — the

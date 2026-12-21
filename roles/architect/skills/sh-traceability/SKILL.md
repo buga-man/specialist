@@ -1,6 +1,6 @@
 ---
 name: sh-traceability
-description: The shared traceability model for every role — requirement→spec→test case→test chains, the parent field, and the RTM link statuses. Use when building or maintaining traceability links; auditing an existing chain is trace-audit. Role skills execute the syncs against this model — never duplicate the model in a role skill.
+description: Shared traceability model for every role — requirement to spec to test case to test chains, the parent field, and RTM link statuses. Use when building or maintaining traceability links; auditing an existing chain is trace-audit. Role skills execute syncs against this model — never duplicate it in a role skill.
 ---
 
 The single source of the traceability model; duplicating the model in role skills is
@@ -40,7 +40,7 @@ refinements.
 specifications and navigation (specs are often written by us, concretizing a brief —
 hence the frequently missing step between a brief and a tech spec). If a SPEC/UC
 contradicts the source's ACs — the source wins, and that is a finding
-(`qa-verify-requirements`), not a silent divergence.
+(`test-analysis`), not a silent divergence.
 
 A SPEC may not exist for every REQ and new ones may not appear — that is normal.
 If a SPEC **exists** — trace and orient by it. If UC/US **exist** — the same for the

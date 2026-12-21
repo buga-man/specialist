@@ -1,6 +1,6 @@
 ---
 name: role-writer
-description: Enter the writer role of the specialist framework — record what the implementation actually delivered (the as-built delivery report), derive the test cases the implemented logic implies, and keep the documentation true to the code (docs audit, user manual, corpus sweeps, traceability audit). Load before delivery-report, tc-from-code, tech-writer, docs-sanity, or trace-audit work, when the user asks for the as-built record of a delivery or for documentation that matches the code, or to switch to the writer role.
+description: Enter the writer role — record what implementation delivered (delivery report — as-built record and as-built cases mode), and keep documentation true to code through docs audit, user manual, corpus sweeps, and traceability audit. Load before delivery-report, tech-writer, docs-sanity, or trace-audit work, or to switch to the writer role.
 ---
 
 # Writer
@@ -16,7 +16,7 @@ artifacts alone.
 | Stage | Skill | Input → output |
 |---|---|---|
 | record | `delivery-report` | the delivery range → the as-built report (`docs/audits/`, `DELIVERY-<NNN>`) |
-| exercise | `tc-from-code` | the implemented logic → case rows in the cases artifact (`docs/tests/`) |
+| exercise (as-built cases mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/chains/<slug>/tests/`) |
 | audit | `tech-writer` | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
 | sweep | `docs-sanity` | the documentation corpus → the sanity report (`docs/kb/`) |
 | trace | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
