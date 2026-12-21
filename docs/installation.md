@@ -146,6 +146,20 @@ base:
   `review-loop` (code-review → bug-hunt → @judge escalation), `advisor-roster` (draft a
   WATCHDOG.yml in the specialist style — continuous reviewers with reviewMode/syncBacklog
   tuned like the gates).
+- **Agent profiles** — canonical definitions in `omp/agents/`, installed by
+  `bash scripts/install-omp-agents.sh` into `~/.omp/agent/agents` (or a supplied target
+  directory):
+  narrow `scout`, `sonic`, `reviewer`, `task`, `test-runner` and `test-writer`. They use
+  the host's `@smol`, `@slow` and `@task` roles, restrict tools to the mission, and suppress
+  inherited skills, MCP and memory. `test-runner` and `reviewer` have no edit tools and
+  are limited by instruction — not by a security or filesystem sandbox — to targeted
+  test/read-only commands via `bash`; `test-writer` is bounded to test code. Re-run the
+  installer after plugin updates; already running children keep their original context.
+  The installer intentionally overrides the bundled OMP `scout`, `sonic`, `reviewer` and
+  `task` profiles globally in every project, so existing dispatches get the lean
+  Specialist profiles. OMP updates may diverge bundled/upstream behaviour from these
+  profiles; re-running the installer refreshes the Specialist profiles. Pass an optional
+  target directory to preview the installation elsewhere instead of `~/.omp/agent/agents`.
 
 Complementing the layer, the host's own knobs: the model roles (`modelRoles` in
 config.yml — `@task` for fan-out workers, `@judge` for typed verdicts, `@advisor` for

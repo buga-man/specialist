@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs migrate by porting content. Use when asked to set up, initialize, or onboard a repository.
+description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs and agent rules/skills are reconciled by canonical owner before migration — preserve project values in profiles and never create a second autoloaded copy. Use when asked to set up, initialize, or onboard a repository.
 ---
 
 # Bootstrap
@@ -14,8 +14,9 @@ nothing the second time.
 ## Flow
 
 ```
-1 survey the repository → 2 propose the gap list → 3 create and run the confirmed pieces
-→ 4 migrate existing docs (pilot first) → 5 report & next steps
+1 survey the repository and existing agent harness → 2 propose the gap list
+→ 3 create and run the confirmed pieces → 4 reconcile/migrate existing docs and skills
+(pilot first) → 5 report & next steps
 ```
 
 ## 1. Survey the repository
@@ -28,8 +29,19 @@ Read-only pass; report findings as facts:
 - `docs/` structure: `docs/chains/<slug>/` dossiers, legacy `docs/specs/` and
   `docs/plans/`, `docs/decisions/`, existing specs and reports (the slug convention
   `YYYY-MM-DD-<topic>*`), other documentation trees;
+- existing context files, rule/workflow directories, skill/plugin directories, link/filter
+  configuration and explicitly supplied methodology sources;
 - the project's test command (package.json scripts, Makefile, CI config) — the
   candidate for `.suite-gate`.
+
+For the agent-harness sources, first ask which harness to optimize, recommending the
+current host when known. Use [references/harnesses.md](references/harnesses.md): OMP and
+pi have separate supported branches; other hosts remain an explicit TODO, not inferred
+support. Then build the reconciliation table in
+[references/migration.md](references/migration.md): intent, trigger/output, existing
+framework equivalent (including merges and intentional drops), project values, loading
+scope and canonical owner. Same name alone does not prove duplication; a remaining old
+source does not prove that migration is still needed.
 
 ## 2. Propose the gap list
 
@@ -45,6 +57,8 @@ class before anything is written or run:
 | kb-index | run the `kb.mjs build` in step 3 when a documentation corpus exists — seconds, deterministic; from then on the Stop gate polices index freshness |
 | `.kbindex.json` `baseBranches` | ask once which branches must keep a fresh index (`main`/`dev`/`stage`…); an empty list keeps the gate on every branch — the default |
 | `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the adr skill |
+| Existing agent rules/skills | propose the reconciliation map — reuse/map/retain/propose/drop, canonical owner, loading scope and one pilot; no second autoloaded copy by default |
+| OMP subagents | propose narrow agent profiles by mission — model role, tools, MCP, skills and memory explicitly scoped; verify with a real minimal spawn |
 
 An existing piece is never re-created — its current content is echoed back in one
 line so the user sees what the framework will read.
@@ -68,8 +82,26 @@ line so the user sees what the framework will read.
   index table; numbering starts at `0001` with the first real ADR, written by the
   adr skill.
 - No commits — files land in the working tree; committing is the user's command.
+- For confirmed OMP subagent profiles, install the selected canonical definitions from
+  `omp/agents/` with `bash scripts/install-omp-agents.sh`; never move them to the plugin's root
+  `agents/`, which other hosts would discover. Re-run the installer to refresh changed
+  profiles and verify one minimal spawn.
 
-## 4. Migrate existing documentation — port, never rewrite
+## 4. Migrate existing documentation and agent harness — port, never rewrite
+
+For existing rules, skills and methodology documents, follow
+[references/migration.md](references/migration.md). Reuse an existing framework skill,
+map merged/renamed behavior to its current owner, and keep project-specific values in the
+project's profile or routed rules. Reference material stays a reference; a new generic skill
+needs evidence that the existing skills cannot compose it. Record intentional drops rather
+than resurrecting them.
+
+Pilot one source with an existing equivalent and one without. The user accepts the mapping
+and loading change before a batch runs. Cut over links/routers first and prove the result
+with the host's actual skill listing or rendered prompt. Keep sources and git history
+intact; source removal is a separate explicit cleanup after acceptance. Record source
+revision and canonical owner so later source edits surface as drift, never auto-overwrite
+a generalized plugin skill.
 
 When the repository already carries specs or design docs outside the structure:
 
@@ -95,7 +127,9 @@ Chat-only, and it runs the report core (the report contract v2,
 Report core: Summary / Findings / Verdict / Next actions.
 
 - **Summary** — what was created and run.
-- **Findings** — the survey findings as facts, and what was left alone and why.
+- **Findings** — the survey findings as facts, what was left alone and why, and the
+  harness reconciliation counts: reused, merged/renamed, retained as project-owned,
+  proposed and intentionally dropped.
 - **Verdict** — no scale: the terminal fact is the created pieces count (an idempotent
   re-run finds everything present and creates nothing).
 - **Next actions** — what the user still owes a decision (the mode choice, the suite
