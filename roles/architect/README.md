@@ -12,7 +12,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `decompositor`
 - `adr`
 - `arch-review`
-- `role-architect`
 - `dispatch`
 - `bootstrap`
 - `scouts`

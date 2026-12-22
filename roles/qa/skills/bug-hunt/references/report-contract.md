@@ -73,7 +73,7 @@ this order:
 - **Findings** — the class's table, `location` first, under the blocks below
   (the 50-row cap, source kind, no scenario no finding). Where re-verification
   applies, the `Re-verified:` line opens this section.
-- **Verdict** — names its scale (the scales registry lives in role-qa; the
+- **Verdict** — names its scale (the scales registry lives in sh-contracts/references/verdict-scales.md; the
   scales deliberately stay separate) and states the outcome in that scale's
   words. Where the loop applies, the terminal marker (`Converged: pass N`,
   `Converged: hunt N`, `Converged: walk N`) lands here. A report with no

@@ -21,7 +21,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `business-case`
 - `stakeholder-update`
 - `product-index`
-- `role-analyst`
 - `dispatch`
 - `bootstrap`
 - `scouts`

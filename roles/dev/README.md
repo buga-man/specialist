@@ -14,7 +14,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `lazy`
 - `root-cause`
 - `refactor`
-- `role-dev`
 - `dispatch`
 - `bootstrap`
 - `scouts`

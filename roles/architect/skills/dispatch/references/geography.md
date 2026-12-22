@@ -17,7 +17,7 @@ the legacy flat layout stays readable until a repository migrates chain by chain
 | `docs/product/processes/` | canonical process maps (`YYYY-MM-DD-<process>.md`) and derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
 
-Split rule from `role-qa`: chain-scoped QA reports (gaps, triage) live in
+Split rule from `spec-review`: chain-scoped QA reports (gaps, triage) live in
 `docs/chains/<slug>/reports/`; cross-feature QA streams stay under `docs/qa/` — runs
 in `runs/`, cards in `clusters/`, questions in `questions/`.
 Layout overrides are asked once and recorded in the session report (CODESTYLE §13).

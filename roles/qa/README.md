@@ -13,7 +13,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `code-review`
 - `bug-hunt`
 - `defect-triage`
-- `role-qa`
 - `qa-analyze-test-run`
 - `qa-failure-triage`
 - `qa-test-healer`

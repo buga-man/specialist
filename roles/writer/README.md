@@ -11,7 +11,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `tech-writer`
 - `docs-sanity`
 - `trace-audit`
-- `role-writer`
 - `dispatch`
 - `bootstrap`
 - `scouts`
