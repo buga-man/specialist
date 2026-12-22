@@ -242,6 +242,7 @@ last-updated: 2026-12-22
   3. Правило C (новый навык на диске) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `48 skills`
 - Commit: `feat(test-code): add the test-code skill`
+- Done: 81cfb8b (sources); 31e09c1 (derived)
 
 ### Task 16: удалить `qa-test-writer` и `qa-test-healer`
 - Source: уровень 2
