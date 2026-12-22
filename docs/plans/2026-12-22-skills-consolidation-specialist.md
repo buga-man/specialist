@@ -310,12 +310,13 @@ last-updated: 2026-12-22
 
 ### Task 22: удалить `tech-writer`, `docs-sanity`, `trace-audit`
 - Source: уровень 2
-- Files: `skills/tech-writer/**`, `skills/docs-sanity/**`, `skills/trace-audit/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/tech-writer/**`, `skills/docs-sanity/**`, `skills/trace-audit/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `docs/guides/task-flow.md`, `docs/guides/knowledge-indexes.md`, `docs/review-discipline.md`, `skills/delivery-report/SKILL.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `skills/dispatch/scripts/artifacts.mjs`, `skills/kb-index/references/config.md`, `skills/retro/SKILL.md`, `skills/review-code/references/hunt.md`, `skills/review-code/references/report-sections.md`, `skills/sh-contracts/references/report-contract.md`, `skills/spec-review/references/report-sections.md`, `skills/system-thinking/references/spec-format.md`, `skills/system-thinking/scripts/check-contracts.mjs`, `skills/test-design/SKILL.md`, `skills/triage/references/queue.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить три каталога. 2. Правило C; `RETIRED_SKILL_NAMES` += три имени; ссылки переписать на `docs-audit`. 3. Правила E и R.
 - Blocked by: Task 21
 - Verify: `npm test` → exit 0; строка compliance: `41 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(writer): retire the three documentation skills`
+- Done: 560a388 (sources); 4576250 (derived)
 
 ### Task 23: `intake` — требования и исследование
 - Source: уровень 2
