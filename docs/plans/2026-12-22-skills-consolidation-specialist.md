@@ -352,12 +352,13 @@ last-updated: 2026-12-22
 
 ### Task 26: удалить `project-brief` и `product-discovery`
 - Source: уровень 2
-- Files: `skills/project-brief/**`, `skills/product-discovery/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/project-brief/**`, `skills/product-discovery/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/business-layer.md`, `docs/guides/**`, `skills/**/SKILL.md`, `skills/**/references/*.md`, `skills/**/scripts/**`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `skills/dispatch/scripts/artifacts.mjs`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога. 2. Правило C; `RETIRED_SKILL_NAMES` += два имени; ссылки переписать на `discovery`. 3. Правила E и R.
 - Blocked by: Task 25
 - Verify: `npm test` → exit 0; строка compliance: `39 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(analyst): retire project-brief and product-discovery`
+- Done: 306b958 (sources); 662e5d1 (derived)
 
 ### Task 27: `decision-record` — технические и продуктовые решения
 - Source: D-3 · уровень 3
