@@ -15,6 +15,7 @@ import {
   REAL_MIRRORS,
   dirtyWatchedFiles,
   documentedTablesFindings,
+  changelogFindings,
   bootstrapProposalFindings,
   validatorPresenceFindings,
   extractCliCitations,
@@ -712,4 +713,33 @@ test("bootstrapProposalFindings: the .spec-gate row must name mutation-guard: on
   const missing = bootstrapProposalFindings("| `.suite-gate` | proposed |\n");
   assert.equal(missing.length, 1);
   assert.match(missing[0], /proposal row not found/);
+});
+
+test("changelogFindings: correct first entry passes; counts and dead names fail; lower sections are frozen", () => {
+  const skills = ["alpha-one", "beta", "gamma"];
+  const good = [
+    "# Changelog",
+    "",
+    "## [0.66.0] — 2026-12-22",
+    "- Three skills (3 total), including `alpha-one` and `beta`, mention `mutation-guard` and `suite-gate`, and single-word `unknownword` is not checked.",
+    "",
+    "## [0.65.0] — 2026-12-15",
+    "- Old release with 79 skills and `dead-old-name`.",
+    "",
+  ].join("\n");
+  assert.deepEqual(changelogFindings(good, skills), []);
+
+  const wrongCount = good.replace("(3 total)", "(4 total)").replace("Three skills", "four skills");
+  const countFindings = changelogFindings(wrongCount, skills).join("\n");
+  assert.match(countFindings, /says 4 total/);
+  assert.match(countFindings, /says 4 skills/);
+
+  const dead = good.replace("`beta`", "`dead-skill`");
+  const deadFindings = changelogFindings(dead, skills);
+  assert.equal(deadFindings.length, 1);
+  assert.match(deadFindings[0], /dead-skill/);
+
+  const missing = changelogFindings("# Changelog\n\nNo release heading.\n", skills);
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /no release section/);
 });

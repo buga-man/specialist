@@ -1355,6 +1355,66 @@ export function validatorPresenceFindings(skillNames, exemptions, hasChecker, ha
   return findings;
 }
 
+/** Hook / gate names that legitimately appear backticked in a release entry next
+ *  to skill names (the CHANGELOG first-entry gate). Single-word tokens are never
+ *  treated as skill ids. */
+export const NON_SKILL_TOKENS = new Set([
+  "mutation-guard", "bash-policy", "skill-gate", "spec-gate", "suite-gate",
+  "kb-gate", "product-gate", "config-guard", "edit-guard", "secrets-guard",
+  "vuln-guard", "git-watch", "codestyle-reminder", "plan-context", "hook-kit",
+  "minimax-kit",
+]);
+
+/** The CHANGELOG honesty gate (AC6, C4): checks ONLY the first `## [` release
+ *  section. Every stated skill count — `N skills`, `N total`, and number-word
+ *  forms — must equal `skillNames.length`; every backticked hyphenated token must
+ *  be a current skill or a member of NON_SKILL_TOKENS. Lower sections are frozen
+ *  history and are never checked. A missing first section is a finding (the gate
+ *  cannot verify what it cannot find). */
+export function changelogFindings(changelogText, skillNames) {
+  const text = String(changelogText ?? "").replace(/\r\n/g, "\n");
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => /^## \[/.test(line));
+  if (start === -1) {
+    return ["CHANGELOG.md: no release section found (expected a ## [version] heading)"];
+  }
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^## /.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const section = lines.slice(start, end).join("\n");
+  const expected = (skillNames ?? []).length;
+  const known = new Set(skillNames ?? []);
+  const findings = [];
+
+  for (const m of section.matchAll(/(\d+)\s+(skills?|total)\b/gi)) {
+    const stated = Number(m[1]);
+    if (stated !== expected) {
+      findings.push(`CHANGELOG.md: first entry says ${stated} ${m[2]} — the tree has ${expected}`);
+    }
+  }
+  const numberWords = [...Object.keys(ENGLISH_UNITS), ...Object.keys(ENGLISH_TENS), "hundred"].join("|");
+  const wordCount = new RegExp(
+    `\\b((?:${numberWords})(?:[\\s-]+(?:${numberWords}))*)\\s+(?:skills?|total)\\b`,
+    "gi",
+  );
+  for (const m of section.matchAll(wordCount)) {
+    const stated = parseEnglishCount(m[1]);
+    if (stated !== null && stated !== expected) {
+      findings.push(`CHANGELOG.md: first entry says ${stated} ${m[0].split(/\s+/).pop()} — the tree has ${expected}`);
+    }
+  }
+  for (const m of section.matchAll(/`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)) {
+    const token = m[1];
+    if (known.has(token) || NON_SKILL_TOKENS.has(token)) continue;
+    findings.push(`CHANGELOG.md: first entry names \`${token}\` — not a skill in the tree and not an allowlisted hook/gate`);
+  }
+  return [...new Set(findings)];
+}
+
 /** The role-plugin citation context (F-09, F-10): what every role plugin ships,
  *  what every skill owns, and the citations of every markdown file of every
  *  shipped skill — once per role that ships it (a role skill in its own role,
@@ -1529,6 +1589,9 @@ function main() {
       { roleSkills: ROLE_MAP.roles, shared: ROLE_MAP.shared, skillCount: names.length },
     ),
   );
+
+  // The CHANGELOG honesty gate: only the first entry is live truth (AC6).
+  findings.push(...changelogFindings(read("CHANGELOG.md"), names));
 
   // The validator-presence gate: every skill has a structural checker (with its
   // test) or a recorded exemption; stale exemptions and duplicates are findings.
