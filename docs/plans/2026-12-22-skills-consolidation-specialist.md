@@ -390,6 +390,7 @@ last-updated: 2026-12-22
   3. Правила E и R.
 - Verify: `npm test` → exit 0; строка compliance: `37 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(qa): fold stand-acceptance into spec-review`
+- Done: b3a51fb (sources); d79135c (derived)
 
 ### Task 30: `business-reports` — запуск, деньги, статус
 - Source: уровень 3
