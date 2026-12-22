@@ -60,6 +60,17 @@ test("the outward and history shapes are blocked", () => {
   blocked("git restore src/index.ts");
 });
 
+test("history-rewrite shapes are blocked", () => {
+  blocked("git filter-branch --tree-filter 'rm -f x' HEAD");
+  blocked("git update-ref -d refs/heads/topic");
+  blocked("git reflog expire --expire=now --all");
+  blocked("git gc --prune=now");
+  // must-not: ordinary maintenance stays invisible
+  allowed("git gc");
+  allowed("git reflog expire --expire=30d");
+  allowed("git gc --prune=7.days.ago");
+});
+
 test("git checkout of a path or with -f is blocked", () => {
   blocked("git checkout src/index.ts");
   blocked("git checkout index.ts");

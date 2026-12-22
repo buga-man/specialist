@@ -17,6 +17,8 @@
  * `git checkout <ref> -- <paths>`, a path-like checkout operand (`git checkout
  * src/index.ts`, `git checkout index.ts`) or a forced checkout (`-f`/`--force`),
  * `git restore <paths>` (without --staged — unstaging discards nothing), and
+ * `git filter-branch`, `git update-ref -d`, `git reflog expire --expire=now` and
+ * `git gc --prune=now` (history loss), and
  * the bypass class: `git commit --no-verify` (short `-n` too, alone or inside a
  * short-flag cluster), `git push --no-verify` (the long form only — a push's `-n` is
  * --dry-run), and `git -c core.hooksPath=<any> <cmd>` among the leading global
@@ -45,6 +47,11 @@ const MUTATION_PATTERNS = [
   // `git checkout -- <paths>` and `git checkout <ref> -- <paths>` both overwrite the
   // working tree; the optional ref (HEAD~2, a branch) makes the discard even deeper.
   { re: /^git\s+checkout\s+(?:\S+\s+)?--\s/, what: "discards working-tree changes" },
+  // History-rewrite shapes: they destroy commits or reflog state with no easy undo.
+  { re: /^git\s+filter-branch\b/, what: "rewrites history (filter-branch)" },
+  { re: /^git\s+update-ref\s+-d\b/, what: "deletes a ref (update-ref -d) — commits lose their reference" },
+  { re: /^git\s+reflog\s+expire\b.*--expire=now\b/, what: "expires the whole reflog now (reflog expire --expire=now)" },
+  { re: /^git\s+gc\b.*--prune=now\b/, what: "prunes unreachable objects now (gc --prune=now)" },
 ];
 
 /** `git commit` skipping the commit hooks: the long `--no-verify` or its short `-n`
