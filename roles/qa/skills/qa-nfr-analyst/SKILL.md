@@ -1,6 +1,6 @@
 ---
 name: qa-nfr-analyst
-description: NFR criteria and their executable tests — analyze non-functional requirements per ISO/IEC 25010 into measurable criteria (performance, security, usability, reliability, maintainability, portability, WCAG 2.2, OWASP WSTG), then generate security and accessibility test code and tool configs (OWASP Top 10, ZAP DAST, axe-core, Pa11y, Lighthouse). Use when non-functional characteristics need testable criteria or security/accessibility coverage is wanted. Hunting exploitable holes in shipped code is bug-hunt.
+description: NFR criteria and their executable tests — analyze non-functional requirements per ISO/IEC 25010 into measurable criteria (performance, security, usability, reliability, maintainability, portability, WCAG 2.2, OWASP WSTG), then generate security and accessibility test code and tool configs (OWASP Top 10, ZAP DAST, axe-core, Pa11y, Lighthouse). Use when non-functional characteristics need testable criteria or security/accessibility coverage is wanted. Hunting exploitable holes in shipped code is review-code.
 ---
 
 # NFR analyst and test writer (ISO 25010, WCAG, OWASP)

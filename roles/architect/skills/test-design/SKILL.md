@@ -65,7 +65,7 @@ silently skipped: "no alternate flows" is a claim the artifact owns.
 ## 4. The regression section
 
 Cases that exist because something once broke: each prior defect of the area becomes
-a row (source: the report that recorded it). The `code-review` stale-impact list
+a row (source: the report that recorded it). The `review-code` stale-impact list
 ("tests that may now lie") names the rows to re-verify after a change. A regression
 case without a source is a guess — cut it or find its report.
 
@@ -183,7 +183,7 @@ When asked to check or review a test case, apply `references/case-review.md` —
 author's read-only self-check first, then the independent fresh-context review; finds
 coverage misses against the parent criterion, scenario-quality gaps, traceability
 desyncs, and contradictions with adjacent specs. Specs are `spec-review`, product code
-is `code-review`, test code is `code-review` test-code mode.
+is `review-code`, test code is `review-code` test-code mode.
 
 ## QA plan mode
 

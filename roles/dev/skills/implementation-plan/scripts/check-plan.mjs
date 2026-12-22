@@ -5,7 +5,7 @@
  * Usage: node check-plan.mjs <artifact-path>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.
  */
-import { validateDocument, main } from "../../code-review/scripts/report-core.mjs";
+import { validateDocument, main } from "../../review-code/scripts/report-core.mjs";
 
 export const REQUIRED_HEADINGS = ["Constraints", "Tasks"];
 

@@ -10,7 +10,7 @@ requirement sources live and whether it keeps its own artifact layout; record th
 in the session report, not in this skill.
 
 The records this skill writes — card updates, question files, registry rows, answer
-protocols — are Record-class documents in the report contract v2 (`code-review`,
+protocols — are Record-class documents in the report contract v2 (`review-code`,
 `sh-contracts`'s `references/report-contract.md`): identity → Summary → body → status/result.
 
 The scales here and in the `queue` mode of this skill are deliberately different: this proof grade is

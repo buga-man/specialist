@@ -9,8 +9,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 - `spec-review`
 - `stand-acceptance`
-- `code-review`
-- `bug-hunt`
 - `review-code`
 - `test-code`
 - `qa-nfr-analyst`

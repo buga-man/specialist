@@ -15,7 +15,7 @@ The next step on a phase-1 ✅ is phase 2.
   structural checks.
 - The artifact is not a test case (a business requirement, a spec, a decision
   record, product code) — outside this skill; the owning role reviews it
-  (spec-review, code-review, arch-review). Test **code** is `code-review`.
+  (spec-review, review-code, arch-review). Test **code** is `review-code`.
 
 ## Phase 1 — the author's self-check
 

@@ -48,7 +48,7 @@ radius, not just the wording.
 
 The changes-required items back into the plan as tasks; a plain bug (not a spec
 deviation) to root-cause (a known failing case — the dev role, if installed) or
-bug-hunt (a wider adversarial sweep); the questions for the user (the skill's §4)
+review-code (hunt mode) (a wider adversarial sweep); the questions for the user (the skill's §4)
 and what remains unverifiable — "check on a live environment" is a legitimate
 verdict, hand it over as a task, not a hope. Empty is written `Next actions: none`,
 never omitted.

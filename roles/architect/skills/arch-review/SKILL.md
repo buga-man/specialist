@@ -1,6 +1,6 @@
 ---
 name: arch-review
-description: Check an implementation plan or landed branch against the system spec and decision corpus for design conformance. Use when a plan is ready, a branch lands, or contracts, invariants, or decisions need checking. Verdicts are findings for qa and dev, never a merge verdict; spec acceptance is spec-review, code quality is code-review.
+description: Check an implementation plan or landed branch against the system spec and decision corpus for design conformance. Use when a plan is ready, a branch lands, or contracts, invariants, or decisions need checking. Verdicts are findings for qa and dev, never a merge verdict; spec acceptance is spec-review, code quality is review-code.
 ---
 
 # Arch review — the design side of the gate

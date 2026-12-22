@@ -2,7 +2,7 @@
 
 A defect queue is full of claims; this mode turns claims into decisions. Every
 incoming item — an external report (a GitHub issue, a pasted complaint), an internal
-finding from `bug-hunt`/`code-review`/`spec-review`/`stand-acceptance` — gets the same
+finding from `review-code (hunt mode)`/`review-code`/`spec-review`/`stand-acceptance` — gets the same
 treatment: verified against the code, checked for what its report is missing, deduped
 against everything filed before it, and classified so routing is mechanical, not
 mood. The output is a triage report and a queue that can be trusted. The scope is
@@ -112,7 +112,7 @@ never re-asked.
 - **Class** — root-cause's four, decided here at queue level: product defect / wrong
   test / environment-data mismatch / spec mismatch. "Bug" without a class is a guess
   wearing a noun.
-- **Severity × plausibility** — bug-hunt's scale: critical / high / medium / low —
+- **Severity × plausibility** — review-code (hunt mode)'s scale: critical / high / medium / low —
   impact times how plausibly the scenario fires.
 - **Release-blocking?** — does it break a must criterion, a contract, or data
   integrity? Blocking items are surfaced to the user immediately, not batched.
@@ -148,7 +148,7 @@ deferral, not a rejection — it stays open with its age visible.
     confidence @ SHA | status | route`, location column first; one row per surviving
     item, merged duplicates named in the row. Where re-verification ran (the next
     triage re-proves this report's open rows — closed / not closed / fixed with
-    regression, like bug-hunt), the
+    regression, like review-code (hunt mode)), the
     `Re-verified: N closed, M not closed, K regressions` line opens the section.
   - **Verdict** — no single overall verdict, no invented scale: the terminal fact is
     the counts by route plus the aging call-out (items aging across two triages,
@@ -191,5 +191,5 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 Routed work leaves the queue: defects → the plan (dev role, `root-cause` for single
 bugs); spec mismatches → amendments (the spec-owning role); regression-worthy fixes join the cases
 artifact under a TEST-ID (`test-design`). The next triage reads this report first —
-re-verification of its open rows is where it starts, exactly like bug-hunt re-proves
+re-verification of its open rows is where it starts, exactly like review-code (hunt mode) re-proves
 its predecessors.

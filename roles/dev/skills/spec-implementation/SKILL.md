@@ -148,8 +148,8 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 ## Self-review (after the last task)
 
 The diff is about to meet a fresh-session reviewer — spend ten minutes in its shoes
-first. Walk the whole branch diff against the reviewers' checklists: bug-hunt's
-(boundaries, error paths, concurrency, resources, injection, authz) and code-review's
+first. Walk the whole branch diff against the reviewers' checklists: review-code (hunt mode)'s
+(boundaries, error paths, concurrency, resources, injection, authz) and review-code's
 (naming, duplication, needless work) — both are the qa role's skills; where they are
 not installed, the classes named here are the checklist. The classes reviewers keep
 finding are the classes authors keep missing. Fix the trivial on the spot as a fresh commit; what you
@@ -159,7 +159,7 @@ surface.
 
 ## Receiving review findings
 
-Findings arrive from spec-review, code-review, and bug-hunt — receiving them is its own
+Findings arrive from spec-review, review-code, and review-code (hunt mode) — receiving them is its own
 discipline, not a to-do dump. The protocol lives in `references/receiving-findings.md`;
 read it when the first findings arrive: verify before implementing, unclear stops all.
 

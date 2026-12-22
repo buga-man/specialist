@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature needs its factual report before the spec audit and release notes, or when delivered behavior needs cases. Blast radius is change-impact; docs audit is tech-writer; regression scope is code-review regression-scope mode.
+description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature needs its factual report before the spec audit and release notes, or when delivered behavior needs cases. Blast radius is change-impact; docs audit is tech-writer; regression scope is review-code regression-scope mode.
 ---
 
 # Delivery report
@@ -99,7 +99,7 @@ times, commit counts) when the project wants them.
   checked against the specs (undocumented / stale claim / unowned feature).
 - `spec-review` §4 treats this report as the writer's executor report: its claims
   against the specs, divergence in the standard gap classes.
-- `code-review` (regression-scope mode) works the same range's diff for the regression
+- `review-code` (regression-scope mode) works the same range's diff for the regression
   scope — the impact rows here name the surface, that mode names the tests.
 
 ## As-built cases (a mode of this skill)
@@ -119,7 +119,7 @@ protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 - **Requires confirmation / will not do** — the report proposes nothing silently:
   escalations route, edits belong to the spec-owning skills. The blast-radius audit of
   one edit is `change-impact` (this skill aggregates, never re-audits); verdicts
-  against the specs are `tech-writer`; code quality is `code-review`; the user-facing
+  against the specs are `tech-writer`; code quality is `review-code`; the user-facing
   release notes themselves are the project's call, not this skill's.
 
 ## It's working if

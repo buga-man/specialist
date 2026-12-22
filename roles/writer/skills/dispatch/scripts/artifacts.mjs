@@ -108,7 +108,7 @@ export const ARTIFACTS = [
   {
     kind: "quality-report",
     owner: "qa",
-    producer: "code-review",
+    producer: "review-code",
     scope: "chain",
     path: "reports/{repo}-quality.md",
     legacy: ["docs/specs/{slug}-{repo}-quality.md"],
@@ -116,7 +116,7 @@ export const ARTIFACTS = [
   {
     kind: "audit-report",
     owner: "qa",
-    producer: "bug-hunt",
+    producer: "review-code (hunt mode)",
     scope: "chain",
     path: "reports/{repo}-audit.md",
     legacy: ["docs/specs/{slug}-{repo}-audit.md"],

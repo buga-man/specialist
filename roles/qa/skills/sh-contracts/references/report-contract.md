@@ -1,12 +1,12 @@
 # The report contract — one skeleton for every document the corpus writes
 
-The findings reports run in a loop: a `*-quality` report (code-review), an
-`*-audit` report (bug-hunt), and an `*-arch` report (arch-review) open by
+The findings reports run in a loop: a `*-quality` report (review-code), an
+`*-audit` report (review-code (hunt mode)), and an `*-arch` report (arch-review) open by
 re-verifying their predecessors; defect-triage's queue rows carry the same
 statuses. This file is the one doctrine for the skeleton those reports share
 and for the blocks they carry verbatim; the skills keep their unique parts
-(code-review: the change map, the pre-report gate, the known false positives;
-bug-hunt: the threat sketch, the session charter, the severity scale, fix
+(review-code: the change map, the pre-report gate, the known false positives;
+review-code (hunt mode): the threat sketch, the session charter, the severity scale, fix
 criteria; arch-review: the contract-by-contract walk and the promotion walk).
 
 sh-contracts holds the canonical copy — the owner is shared, so every skill
@@ -58,8 +58,8 @@ this order:
 
 - **Summary** — the BLUF: what was examined or done, the outcome in one or two
   lines, then the coverage line in the class's vocabulary (`Not reviewed: N —
-  <files>` / `Not reviewed: none` for code-review; the session charter's scope
-  for bug-hunt; the run totals for a run analysis).
+  <files>` / `Not reviewed: none` for review-code; the session charter's scope
+  for review-code (hunt mode); the run totals for a run analysis).
 - **Findings** — the class's table, `location` first, under the blocks below
   (the 50-row cap, source kind, no scenario no finding). Where re-verification
   applies, the `Re-verified:` line opens this section.
@@ -94,8 +94,8 @@ full core, the collapse is a rendering, not a different contract.
 ## The findings table caps at 50 rows
 
 A findings table caps at **50 rows**; the rest collapse into one overflow line —
-`+N more (…)` in the report's own severity vocabulary (code-review:
-`(X blocker, Y worth fixing, Z note)`; bug-hunt: `(critical/high/medium/low)`) —
+`+N more (…)` in the report's own severity vocabulary (review-code:
+`(X blocker, Y worth fixing, Z note)`; review-code (hunt mode): `(critical/high/medium/low)`) —
 a table nobody finishes protects nothing. Overflow findings still route into the
 plan; they just do not scroll.
 

@@ -48,7 +48,7 @@ mitigations, Deliverables, and Approval criteria (entry and exit gates, sign-off
 | Day 3–5 | Documentation review | `test-design` (analysis mode) on found documents |
 | Week 2 | Test case generation, first reviews | `test-design` (manual and cases modes) |
 | Week 3 | First automation, CI setup | `test-code`, `qa-nfr-analyst` |
-| Week 4 | Independent testing, coverage analysis | `test-code` (heal mode), `code-review` |
+| Week 4 | Independent testing, coverage analysis | `test-code` (heal mode), `review-code` |
 
 ## Boundaries
 

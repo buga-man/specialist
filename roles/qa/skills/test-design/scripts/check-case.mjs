@@ -8,7 +8,7 @@
  * Usage: node check-case.mjs <case-or-charter.md>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.
  */
-import { headings, main, stripFences } from "../../code-review/scripts/report-core.mjs";
+import { headings, main, stripFences } from "../../review-code/scripts/report-core.mjs";
 
 const CASE_HEADINGS = [
   "Preconditions",

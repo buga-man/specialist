@@ -25,7 +25,7 @@ piece of work of its own. The in-task refactor path of a planned feature stays i
 
 | Entry | What arrives | The pin | The analysis |
 |---|---|---|---|
-| a branch | the diff just implemented | almost ready — the branch's tests plus `code-review`'s re-run list | self-analysis of the diff |
+| a branch | the diff just implemented | almost ready — the branch's tests plus `review-code`'s re-run list | self-analysis of the diff |
 | a file or module | a path | unknown; there may be none | full recon — callers and contracts |
 | a `*-quality` report | findings with `file:line` | per finding | done by the reviewer; a finding becomes a candidate only after re-verification — verify before implementing, unclear stops all |
 
@@ -165,5 +165,5 @@ note) live in `references/execution.md`.
 
 The report rides with the branch. Bugs and out-of-scope findings go to `root-cause` or
 the next session; declined candidates stay in the report's set-aside list — a future
-session starts from them, not from zero. `code-review`'s structural findings can come
+session starts from them, not from zero. `review-code`'s structural findings can come
 here without a plan; with a plan open, the moves join it as tasks.
