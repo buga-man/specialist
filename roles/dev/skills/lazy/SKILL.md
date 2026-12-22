@@ -60,6 +60,8 @@ The exit runs the report core (the report contract v2):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 At this size the core collapses to one or two lines — the Summary line (what you
 skipped, what you did not check) and the Next actions line (any risk the user must
 know). If you built the spec's request deliberately smaller than a straightforward

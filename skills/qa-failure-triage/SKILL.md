@@ -190,6 +190,8 @@ they are not the canon.
 A question is settled only by a recorded answer, never by a green test run and never by
 "we did it this way in the automation".
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Exit
 
 The question files, the registry, the protocol paths, and the updated card/status
