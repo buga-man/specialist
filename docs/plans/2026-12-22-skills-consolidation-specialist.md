@@ -185,6 +185,7 @@ last-updated: 2026-12-22
 - Verify: `npm test` → exit 0; `node scripts/compliance.mjs` → exit 0
 - Revert: вернуть 16 зеркал и записи `REAL_MIRRORS` одним revert-коммитом, затем `--fix`.
 - Commit: `refactor(report-contract): keep one owner in sh-contracts`
+- Done: 0501cff (sources); da4e862 (derived)
 
 ### Task 11: удалить `sh-tracker` и `sh-traceability`
 - Source: D-1 · уровень 1
