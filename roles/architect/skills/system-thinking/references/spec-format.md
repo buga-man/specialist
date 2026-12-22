@@ -88,7 +88,7 @@ with no alternative weighed: **deliberate deviations** from the obvious path (th
 stops the next reader from "fixing" the deliberate — and names the simpler alternative
 it beat and why that fails; no alternative named, not justified) and **constraints not
 visible in the code** (a license window, a residency rule).
-Hard-to-reverse records the feature outlives graduate into the decision corpus (`adr`)
+Hard-to-reverse records the feature outlives graduate into the decision corpus (`decision-record` (technical mode))
 at ship time — the record gains an ADR link in place, the corpus becomes the durable
 home.
 

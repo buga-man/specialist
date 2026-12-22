@@ -43,7 +43,7 @@ node "<skill-dir>/scripts/business-case.mjs" "<inputs.json>" --out "<product-roo
 4. **Read the sensitivity out loud.** Point out any row where payback is not
    recovered inside the horizon or where NPV goes negative. Do not soften it.
 5. **Hand off.** The case is a decision aid: the sign-off belongs to
-   `readiness-check`, the assumptions belong in `decision-log`, and the
+   `readiness-check`, the assumptions belong in `decision-record` (product mode), and the
    measured outcome later belongs to `value-review`.
 
 ## Hard boundaries
@@ -64,6 +64,6 @@ node "<skill-dir>/scripts/business-case.mjs" "<inputs.json>" --out "<product-roo
 
 `readiness-check` cites this case when the business weighs the release; the
 `value-review` later compares actual measured values with the benefits claimed
-here, and a mismatch feeds `decision-log`.
+here, and a mismatch feeds `decision-record` (product mode).
 
 References: `references/business-case-format.md`.

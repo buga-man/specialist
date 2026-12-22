@@ -74,4 +74,4 @@ flags a bare `TBD`. Exit 0 on a clean update; exit 1 with a finding list.
 
 The update is a relay from the product artifacts to stakeholders. If the user
 asks for follow-up actions or new priorities, send them to
-`discovery` (initiatives mode); if a decision is taken, record it with `decision-log`.
+`discovery` (initiatives mode); if a decision is taken, record it with `decision-record` (product mode).

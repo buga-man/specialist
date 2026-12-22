@@ -62,7 +62,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
 ## Handoff
 
 Failed scenarios feed `triage` (queue mode); launch risks and rollback live in
-`launch-plan`; the acceptance outcome and the date feed `decision-log` and
+`launch-plan`; the acceptance outcome and the date feed `decision-record` (product mode) and
 `stakeholder-update`.
 
 References: `references/signoff-format.md`.

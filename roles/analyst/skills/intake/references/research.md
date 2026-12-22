@@ -86,4 +86,4 @@ whose synthesis file or evidence ID does not exist, or a bare `TBD`.
 ## Next
 
 `discovery` (initiatives mode) uses the evidence in opportunity candidates; findings and
-open questions may seed the assumptions register via `decision-log`.
+open questions may seed the assumptions register via `decision-record` (product mode).

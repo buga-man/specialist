@@ -41,7 +41,7 @@ value.
    no spec, and every not-doing decision without a reason.
 3. **Collect what is waiting on people** — open decisions and assumptions past their
    review date from `docs/product/decisions/` and `docs/product/assumptions.md` (the
-   artifacts of `decision-log`); opportunity candidates still marked "requires
+   artifacts of `decision-record` (product mode)); opportunity candidates still marked "requires
    confirmation from owner"; findings for the next discovery from recent value reviews;
    overdue open questions from initiatives.
 4. **Write the review agenda** to
@@ -70,7 +70,7 @@ value.
 
 - **Read-only review.** The mode writes only `measurement-calendar.md` and the dated
   review agenda; fixes go back to the owning skills (`discovery` (initiatives mode),
-  `value-review`, `decision-log`).
+  `value-review`, `decision-record` (product mode)).
 - **No invented progress** — status is derived mechanically from the calendar and
   artifact links, not from a guessed percentage.
 - **Not a project manager.** It does not assign work or create task plans; it names
@@ -79,5 +79,5 @@ value.
 ## Next
 
 The agenda feeds `discovery` (initiatives mode) (new candidates and re-ranked initiatives),
-`value-review` (metrics due or overdue), and `decision-log` (review dates and open
+`value-review` (metrics due or overdue), and `decision-record` (product mode) (review dates and open
 assumptions).

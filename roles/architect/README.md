@@ -10,7 +10,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `system-thinking`
 - `arch-prototyping`
 - `decompositor`
-- `adr`
 - `arch-review`
 - `dispatch`
 - `decision-record`

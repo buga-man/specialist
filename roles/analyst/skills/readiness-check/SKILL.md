@@ -54,7 +54,7 @@ It exits 0 when the artifact is ready and 1 with a finding list when it is not.
      the artifact with the owning skill (`discovery` (brief mode),
      `discovery` (initiatives mode), or `brainstorm`).
    - an assumption that needs a home → add a row to the assumptions register
-     with `decision-log`.
+     with `decision-record` (product mode).
    - a blocking open question → do not proceed; bring it to the user, not to
      the stakeholder meeting.
 4. **Re-run** after fixes; a clean check is the handoff precondition. Report

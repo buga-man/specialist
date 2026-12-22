@@ -64,4 +64,4 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
   to the architect role.
 - Findings → fix with the owning skill (`discovery` (brief mode),
   `discovery` (initiatives mode), `brainstorm`), register assumptions via
-  `decision-log`, then re-run.
+  `decision-record` (product mode), then re-run.
