@@ -59,6 +59,10 @@ const TEST_FILE_RE = /(^|[\\/])(?:test(?:-[^\\/]*)?|[^\\/]*[.\-_](?:test|spec))\
 export function isTestFile(relPath) {
   const posix = String(relPath).replace(/\\/g, "/");
   if (posix.split("/").includes("test")) return true; // a `test/` directory: every file counts
+  // Checker CLI wrappers are `check-<artifact>.mjs`; one whose artifact name ends in
+  // `-spec` (check-repo-spec.mjs) accidentally matches node's `-spec.mjs` test-file
+  // convention. A non-`.test.mjs` checker is a tool, never a test file.
+  if (/(^|\/)check-[^/]*\.mjs$/i.test(posix) && !/\.test\.mjs$/i.test(posix)) return false;
   return TEST_FILE_RE.test(posix);
 }
 

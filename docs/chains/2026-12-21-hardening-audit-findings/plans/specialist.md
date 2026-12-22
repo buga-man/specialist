@@ -309,7 +309,9 @@ repo spec: `lazy` gets a validator like the others):
 - Criteria: AC11, AC13
 - Verify: `node scripts/compliance.mjs && node --test hooks/lib/hooks-manifest.test.mjs` → all green.
 - Commit: docs: newly blocked shapes and the 0.66.0 release entry
-- Done: : dogfood — commit this repository's `.spec-gate`
+- Done: 822fcb5
+
+### Task 22: dogfood — commit this repository's `.spec-gate`
 - Source: [repo spec §2.6]
 - Blocked by: Task 1, Task 2, Task 3, Task 4
 - Files: `.spec-gate`
@@ -318,6 +320,7 @@ repo spec: `lazy` gets a validator like the others):
 - Criteria: AC5
 - Verify: `git ls-files .spec-gate` lists the file and its content carries `mutation-guard: on`; `git status --porcelain` shows no untracked `.spec-gate`.
 - Commit: chore: gate this repository with mutation-guard on
+- Done: 0a6d234
 
 ### Task 23: full suite green
 - Source: [repo spec §5]

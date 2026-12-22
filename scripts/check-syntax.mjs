@@ -6,7 +6,7 @@
  * `runSyntaxCheck(targets, checker)` returns 0 clean / 1 parse error and prints the
  * failing files. Run: node scripts/check-syntax.mjs (part of npm test).
  */
-import { execSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -56,18 +56,17 @@ export function runSyntaxCheck(targets, checker = defaultChecker) {
 }
 
 function main() {
-  let listed;
-  try {
-    listed = execSync("git ls-files '*.mjs'", {
-      cwd: REPO_ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch (error) {
-    out(`check-syntax: cannot list tracked .mjs files: ${error && error.message ? error.message : error}\n`);
+  const listed = spawnSync("git", ["ls-files", "*.mjs"], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (listed.error || listed.status !== 0) {
+    const detail = listed.error?.message ?? listed.stderr?.trim() ?? "git ls-files failed";
+    out(`check-syntax: cannot list tracked .mjs files: ${detail}\n`);
     return 1;
   }
-  return runSyntaxCheck(syntaxTargets(listed.split(/\r?\n/)));
+  return runSyntaxCheck(syntaxTargets(listed.stdout.split(/\r?\n/)));
 }
 
 if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("check-syntax.mjs")) {

@@ -4,7 +4,11 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { syntaxTargets, runSyntaxCheck, syntaxFindings } from "./check-syntax.mjs";
+
+const SCRIPT = fileURLToPath(new URL("./check-syntax.mjs", import.meta.url));
 
 test("syntaxTargets: keeps tracked .mjs outside roles/, drops roles/ and non-.mjs", () => {
   assert.deepEqual(
@@ -46,4 +50,10 @@ test("syntaxFindings/runSyntaxCheck: a fake checker parse error exits non-zero a
   }
   assert.match(capture.join(""), /hooks\/lib\/bad\.mjs/);
   assert.match(capture.join(""), /1 syntax error/);
+});
+
+test("check-syntax CLI: lists the tracked .mjs files and checks them (never zero)", () => {
+  const r = spawnSync(process.execPath, [SCRIPT], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /check-syntax: [1-9]\d* file\(s\) OK/);
 });
