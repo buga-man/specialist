@@ -426,7 +426,7 @@ last-updated: 2026-12-22
 
 ### Task 33: описания ≤ 300 символов
 - Source: D-5 · уровень 1 (пункт про описания)
-- Files: `skills/**/SKILL.md`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/**/SKILL.md`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `CHANGELOG.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Переписать описания всех 35 навыков: «что делает + когда брать», без указателей на соседние навыки, без `: `, длина ≤ 300 символов.
   2. `MAX_DESCRIPTION` в `scripts/compliance.mjs` → 300 (если аудит уже поставил 512 — заменить на 300); тесты гейта обновить.
@@ -434,6 +434,7 @@ last-updated: 2026-12-22
 - Risk: сжатие описаний бьёт по роутингу — ловит eval; при падении top-1 не подгонять фикстуру, а доложить.
 - Verify: `npm test` → exit 0; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(skills): cap descriptions at 300 chars`
+- Done: c5667ea (sources); 27175dd (derived)
 
 ### Task 34: полный прогон eval на финальном составе
 - Source: D-12
