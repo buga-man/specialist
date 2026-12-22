@@ -77,10 +77,10 @@ explicit consent — the options live in `dispatch`.
 | Plugin | The role | Skills |
 |---|---|---|
 | `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, business-reports, product-index |
-| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, arch-review |
+| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance, API contracts | system-thinking, arch-prototyping, decompositor, arch-review, api-contracts |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, review-code, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code`, `triage`, and `review-code` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, review-code, the qa-nfr-analyst skill, plus `test-code`, `triage`, and `review-code` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -939,7 +939,7 @@ need one home a fresh session can read.
   made or overturned; assumptions need one home.
 - **Not for:** plan progress or code-review findings.
 
-## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
+## api-contracts — OpenAPI contracts — formalize, validate, breaking changes
 
 **Why:** an informal API contract breaks clients silently — the curator turns endpoints, swagger, traffic or interviews into one validated, versioned OAS.
 

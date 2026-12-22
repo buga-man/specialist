@@ -37,6 +37,7 @@ export const ROLE_MAP = {
       "arch-prototyping",
       "decompositor",
       "arch-review",
+      "api-contracts",
     ],
     dev: [
       "implementation-plan",
@@ -55,7 +56,6 @@ export const ROLE_MAP = {
       "review-code",
       "test-code",
       "qa-nfr-analyst",
-      "qa-api-contract-curator",
       "triage",
     ],
   },
@@ -101,7 +101,8 @@ export const ROLE_DESCRIPTIONS = {
     "The architect role of the specialist framework — the business spec to system truth: " +
     "implementation specs (repositories, contracts, blast radius), per-repository specs, " +
     "decision records for what outlives the feature, feasibility prototyping for the " +
-    "forks analysis cannot settle, and design-conformance review. The " +
+    "forks analysis cannot settle, design-conformance review, and API contract " +
+    "formalization into OpenAPI (api-contracts). The " +
     "business spec binds the architect; the system and repo specs bind dev; the plan is " +
     "its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
   dev:

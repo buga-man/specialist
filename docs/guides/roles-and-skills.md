@@ -302,7 +302,7 @@ the spec-owning role).
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `test-code` (heal mode) | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
-| `qa-api-contract-curator` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
+| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## The shared skills
 

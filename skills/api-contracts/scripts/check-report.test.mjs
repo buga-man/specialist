@@ -1,6 +1,6 @@
 /**
- * Tests for skills/qa-api-contract-curator/scripts/check-report.mjs — the structural validator for report.
- * Run: node --test skills/qa-api-contract-curator/scripts/check-report.test.mjs
+ * Tests for skills/api-contracts/scripts/check-report.mjs — the structural validator for report.
+ * Run: node --test skills/api-contracts/scripts/check-report.test.mjs
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { checkReport, REQUIRED_HEADINGS } from "./check-report.mjs";
 const SCRIPT = fileURLToPath(new URL("./check-report.mjs", import.meta.url));
 
 const VALID = [
-  "# qa-api-contract-curator report",
+  "# api-contracts report",
   "",
   "## Summary",
   "What was examined and how it came out.",
@@ -30,7 +30,7 @@ const VALID = [
 ].join("\n");
 
 function runCli(text) {
-  const dir = mkdtempSync(join(tmpdir(), "check-qa-api-contract-curator-"));
+  const dir = mkdtempSync(join(tmpdir(), "check-api-contracts-"));
   try {
     const file = join(dir, "artifact.md");
     writeFileSync(file, text);

@@ -764,6 +764,7 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "adr",
     "decision-log",
     "stand-acceptance",
+    "qa-api-contract-curator",
     "launch-plan",
     "business-case",
     "stakeholder-update",

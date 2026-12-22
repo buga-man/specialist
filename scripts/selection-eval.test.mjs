@@ -81,7 +81,7 @@ test("selection-eval: fixture keeps transferred prompts after role entries retir
   assert.equal(SELECTION_EVAL_FIXTURE.length, 56);
   const expects = SELECTION_EVAL_FIXTURE.map((entry) => entry.expect);
   assert.equal(new Set(expects).size, 35);
-  for (const retired of ["role-analyst", "role-architect", "role-dev", "role-qa", "role-writer", "sh-traceability", "sh-tracker", "lazy", "test-analysis", "qa-manual-test-designer", "qa-test-writer", "qa-test-healer", "defect-triage", "qa-analyze-test-run", "qa-failure-triage", "code-review", "bug-hunt", "tech-writer", "docs-sanity", "trace-audit", "requirements-intake", "research-synthesis", "project-brief", "product-discovery", "launch-plan", "business-case", "stakeholder-update"]) {
+  for (const retired of ["role-analyst", "role-architect", "role-dev", "role-qa", "role-writer", "sh-traceability", "sh-tracker", "lazy", "test-analysis", "qa-manual-test-designer", "qa-test-writer", "qa-test-healer", "defect-triage", "qa-analyze-test-run", "qa-failure-triage", "code-review", "bug-hunt", "tech-writer", "docs-sanity", "trace-audit", "requirements-intake", "research-synthesis", "project-brief", "product-discovery", "launch-plan", "business-case", "stakeholder-update", "qa-api-contract-curator"]) {
     assert.ok(!expects.includes(retired), retired);
   }
   assert.equal(expects.filter((name) => name === "dispatch").length, 6);

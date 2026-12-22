@@ -58,8 +58,8 @@ does not run someone else's formatter where the project did not choose it.
 ```
 
 After installation the following register automatically: 35 skills (autoloaded by
-description — the eight shared ones plus each role's own set: analyst 9, architect 4,
-dev 6, writer 2, QA 6), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
+description — the eight shared ones plus each role's own set: analyst 9, architect 5,
+dev 6, writer 2, QA 5), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
 SessionStart; product-gate, kb-gate on Stop).

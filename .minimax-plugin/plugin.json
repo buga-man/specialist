@@ -16,6 +16,7 @@
   "apps": [],
   "mcpServers": [],
   "skills": [
+    "skills/api-contracts/SKILL.md",
     "skills/arch-prototyping/SKILL.md",
     "skills/arch-review/SKILL.md",
     "skills/bootstrap/SKILL.md",
@@ -34,7 +35,6 @@
     "skills/kb-index/SKILL.md",
     "skills/product-glossary/SKILL.md",
     "skills/product-index/SKILL.md",
-    "skills/qa-api-contract-curator/SKILL.md",
     "skills/qa-nfr-analyst/SKILL.md",
     "skills/readiness-check/SKILL.md",
     "skills/refactor/SKILL.md",

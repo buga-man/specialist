@@ -358,10 +358,10 @@ one role and the session carries only that role's skills:
 | Plugin | The role | Skills |
 |---|---|---|
 | `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `discovery`, `intake`, `brainstorm`, `system-analysis`, `readiness-check`, `product-glossary`, `value-review`, `business-reports`, `product-index` |
-| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `arch-review` |
+| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance, API contracts | `system-thinking`, `arch-prototyping`, `decompositor`, `arch-review`, `api-contracts` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `review-code`, `qa-nfr-analyst`, `test-code`, `triage` |
 
 Every role plugin also carries the eight shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
@@ -525,5 +525,5 @@ Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 - Run triage: `triage` (queue, run, and failure modes), `test-design` (test-case review mode).
 - Requirement verification: Analysis B of `test-design` (the static pass over a requirements package). Test review: `review-code` (quality mode, test-code review).
 - Writers: `test-code` (pytest + Playwright E2E, visual regression, test data, healing), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `test-design` (manual mode: specs, UI artifacts, live-app collection).
-- Utilities: `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `spec-review` (stand mode, environment-readiness sub-mode); regression scope is `review-code` (quality mode, regression-scope).
+- Utilities: `api-contracts` (architect pack); plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `spec-review` (stand mode, environment-readiness sub-mode); regression scope is `review-code` (quality mode, regression-scope).
 - Shared models: `sh-contracts` (the traceability and tracker contracts), `decision-record` (technical ADRs and product decisions).

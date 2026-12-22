@@ -30,7 +30,7 @@ export const SELECTION_EVAL_FIXTURE = [
   { prompt: "Initialize and query the product layer", expect: "product-index" },
   { prompt: "Turn a project idea with no repository or task", expect: "discovery" },
   { prompt: "Analyze any test run", expect: "triage" },
-  { prompt: "Formalize API contracts into OpenAPI", expect: "qa-api-contract-curator" },
+  { prompt: "Formalize API contracts into OpenAPI", expect: "api-contracts" },
   { prompt: "Triage one failed test", expect: "triage" },
   { prompt: "Design manual test cases and exploratory charters", expect: "test-design" },
   { prompt: "NFR criteria and their executable tests", expect: "qa-nfr-analyst" },
