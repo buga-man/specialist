@@ -95,7 +95,7 @@ and why each fell.
   reported as failed.
 - **Scope guard.** Anything found along the way — a bug, a better name elsewhere, an
   unrelated red test — is reported, never absorbed.
-- `lazy` governs each move (the smallest diff; the reuse ladder before any extraction —
+- The lazy discipline in `spec-implementation` governs each move (the smallest diff; the reuse ladder before any extraction —
   is the form already in the repo?), not the decision to move.
 - Why-comments travel with their code. A wide mechanical change follows expand–contract
   (`implementation-plan`).

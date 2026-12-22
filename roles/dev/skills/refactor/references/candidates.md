@@ -6,7 +6,7 @@
 nesting; extract a local function; rename to intent. Proposed as one batch with one
 question; the worst outcome is that nothing improved. This is the default direction —
 the canon already grades "abstractions with one caller" and "premature optimization" as
-findings (`code-review` §3) and holds "deletion beats addition" (`lazy`).
+findings (`code-review` §3) and holds "deletion beats addition" (the lazy discipline in `spec-implementation`).
 
 **Tier B — structure.** A new abstraction, layer, or pattern; a signature change; a move
 across modules. Each move is its own question. Patterns come last: the tiering turns the

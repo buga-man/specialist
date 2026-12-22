@@ -11,7 +11,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `change-impact`
 - `spec-implementation`
 - `codestyle`
-- `lazy`
 - `root-cause`
 - `refactor`
 - `dispatch`

@@ -100,7 +100,7 @@ a guess wearing a noun.
 
 ## 5. Minimal fix
 
-- Fix the root cause and nothing else. The lazy rules apply in full: the reuse ladder,
+- Fix the root cause and nothing else. The lazy discipline in `spec-implementation` applies in full: the reuse ladder,
   no drive-by refactoring, shortest working diff.
 - Run the red test — green. Then the full suite — a fix that breaks its neighbors is not
   a fix; any failure is reported by name before moving on.
