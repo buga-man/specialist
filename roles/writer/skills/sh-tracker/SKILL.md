@@ -5,14 +5,34 @@ description: Shared tracker discipline — read freely while the MCP or API is a
 
 ## The tracker profile — the mandatory first step
 
-Every concrete value of the instance (the URL, the queue/space, the boards, the
-statuses/columns, the fields, the priority mapping, the MCP tool names) — ask the
-user on first tracker work in the project and record the answers in the session
-report. No profile answers yet — work only with the values the user gives explicitly
-and never guess queue/status/field IDs.
+Load the project tracker-profile skill (convention: `<project>-<tracker>`). It owns
+the concrete instance values: URL, queue/space, boards, statuses/columns, fields,
+priority mapping, MCP server and tool names, plus the orchestrator skills that consume
+tracker work. Without a profile, work only with values the user gives explicitly and
+never guess queue/status/field IDs.
 
 The read/write discipline below holds for any instance and is not overridden by
 project values (a project may only **narrow** it, never widen).
+
+## Delegation — generic roles, project binding
+
+`tracker-scout` performs focused read missions; `tracker-op` performs exactly commanded
+writes. Both are abstract OMP roles: their shipped frontmatter grants no MCP, and both
+preload this discipline. A project binds the same role names to its tracker MCP in
+`.omp/config.yml`, with the server itself defined only in `.omp/mcp.json`:
+
+```yaml
+task:
+  agentMcp:
+    tracker-scout: [<tracker-mcp>]
+    tracker-op: [<tracker-mcp>]
+```
+
+The dispatching orchestrator names its project profile skill and its own skill in the
+mission. The scout needs the question and scope; the operative additionally needs the
+user's explicit write command, exact object/action/content and all required fields.
+The parent keeps business judgment and local artifact edits. Do not copy a concrete
+tracker name into the generic role or create project-named role duplicates.
 
 ## When allowed
 
