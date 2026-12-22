@@ -289,12 +289,13 @@ last-updated: 2026-12-22
 
 ### Task 20: удалить `code-review` и `bug-hunt`
 - Source: уровень 2
-- Files: `skills/code-review/**`, `skills/bug-hunt/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `hooks/lib/plan-context-core.mjs`, `hooks/lib/plan-context-core.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `hooks/lib/skill-gate.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/code-review/**`, `skills/bug-hunt/**`, `skills/**/SKILL.md`, `skills/**/references/*.md`, `skills/**/scripts/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `hooks/lib/plan-context-core.mjs`, `hooks/lib/plan-context-core.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `hooks/lib/skill-gate.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/**`, `docs/business-layer.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога. 2. Правило C; `RETIRED_SKILL_NAMES` += два имени; ссылки (в т.ч. строка про ревью в `plan-context-core.mjs`) переписать на `review-code`. 3. Правила E и R.
 - Blocked by: Task 19
 - Verify: `npm test` → exit 0; строка compliance: `43 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(qa): retire code-review and bug-hunt`
+- Done: 8f72e61 (sources); a2a7afa (derived)
 
 ### Task 21: `docs-audit` — аудит документации, гигиена корпуса, трассировка
 - Source: уровень 2
