@@ -108,6 +108,7 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 
 ## Plan-level rules
 
+- **Role boundary**: implementation does not write business or system specs, and does not issue acceptance verdicts; those belong to the analyst, architect, and qa packs respectively.
 - One task at a time, in plan order; do not start a task whose prerequisites are not done.
 - **Stop and ask the user** before destructive operations, security-sensitive changes, or
   outward side effects (push, deploy, migrations on shared environments) — and when a task
