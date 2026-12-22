@@ -422,6 +422,7 @@ last-updated: 2026-12-22
 - Risk: единственная задача плана, где навык меняет пак. Проверить, что ни один навык qa-пака не остался зависимым от его CLI.
 - Verify: `npm test` → exit 0; строка compliance: `35 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(architect): move the API contract skill into the architect pack`
+- Done: 08b4e6c (sources); 4e1dbed (derived)
 
 ### Task 33: описания ≤ 300 символов
 - Source: D-5 · уровень 1 (пункт про описания)
