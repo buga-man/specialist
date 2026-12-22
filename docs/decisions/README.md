@@ -1,7 +1,7 @@
 # Decisions
 
 The decision corpus — records of decisions that outlive their feature: hard to reverse,
-surprising without context, weighed against named alternatives (the `adr` skill). The
+surprising without context, weighed against named alternatives (the `decision-record` skill, technical mode). The
 corpus is append-only: supersession adds a record and flips the old row's Status; no file
 is deleted or rewritten.
 

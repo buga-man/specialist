@@ -45,12 +45,12 @@ before Task 1; a **small** spec runs the contract-and-decisions rows only; a
    a boundary crossed that the spec did not open; an Invariant the code violates as
    written.
 3. Undocumented decisions: behavior changes that are architectural and carry no ADR —
-   each becomes a finding naming the record that must exist (the `adr` skill writes it;
+   each becomes a finding naming the record that must exist (the `decision-record` (technical mode) skill writes it;
    this skill never edits the corpus).
 4. The spec's `Verified by:` promises: each contract has the test it named, in the repo
    that owns it.
 5. The promotion walk: each hard-to-reverse decision the system spec records carries
-   its ADR link — a record with none is named for promotion (`adr` graduates it; this
+   its ADR link — a record with none is named for promotion (`decision-record` (technical mode) graduates it; this
    skill never writes the corpus).
 
 ## Findings, not verdicts
@@ -95,7 +95,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
     the report answers with its findings and the conformance risks that remain —
     the go/no-go itself is named as qa's and the user's, never claimed here.
   - `## Next actions` — findings go to dev for fixes or fold into qa's acceptance
-    run; the records the findings name go to `adr`; a plan-level finding list
+    run; the records the findings name go to `decision-record` (technical mode); a plan-level finding list
     returns to `implementation-plan` for restatement before any task executes.
     Empty is written `Next actions: none`, never omitted.
   - `## Set aside` (when something was declined) — the divergences considered and
@@ -119,5 +119,5 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 ## Next
 
 Findings go to dev for fixes or fold into qa's acceptance run; the records the findings
-name go to `adr`; a plan-level finding list returns to `implementation-plan` for
+name go to `decision-record` (technical mode); a plan-level finding list returns to `implementation-plan` for
 restatement before any task executes.

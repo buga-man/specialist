@@ -135,6 +135,8 @@ export const RETIRED_SKILL_NAMES = [
   "role-dev",
   "role-qa",
   "role-writer",
+  "adr",
+  "decision-log",
   "sh-traceability",
   "sh-tracker",
   "lazy",

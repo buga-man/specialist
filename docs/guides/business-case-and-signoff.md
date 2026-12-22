@@ -125,9 +125,9 @@ Definitions the script uses:
 - The sensitivity exposes the bad case: point out any row where payback is not
   recovered inside the horizon or NPV goes negative. Do not soften it.
 - **A case is a decision aid, not an approval.** The approval stays with the business
-  owner; record the decision and its rationale with `decision-log`, and record
+  owner; record the decision and its rationale with `decision-record` (product mode), and record
   assumptions with their validation path. Later, `value-review` compares actual
-  measured values with the benefits claimed here; a mismatch feeds `decision-log`.
+  measured values with the benefits claimed here; a mismatch feeds `decision-record` (product mode).
 
 ## 2. Business sign-off: `readiness-check`
 
@@ -227,7 +227,7 @@ must exist in spec §4.
   side's acceptance, not a test plan.
 - **After sign-off:** failed scenarios feed `triage` (queue mode); launch risks and
   rollback live in `launch-plan`; the acceptance outcome and date feed
-  `decision-log` and can be cited in `stakeholder-update`.
+  `decision-record` (product mode) and can be cited in `stakeholder-update`.
 
 ## 3. When the two meet
 
@@ -237,12 +237,12 @@ the `readiness-check` checklist shows whether every spec criterion was observed
 and accepted. Keep the responsibilities separate:
 
 - The case is evidence for the business's cost/benefit judgment; the decision that
-  results (approved, rejected, re-scoped) is recorded with `decision-log`.
+  results (approved, rejected, re-scoped) is recorded with `decision-record` (product mode).
 - The sign-off checklist records criterion verdicts with evidence; it has no
   "budget rejected" verdict token — a business decision not to release is a
   product decision, not a criterion verdict.
 - After release, `value-review` compares actual measured values with the case's
-  claimed benefits and the launch plan's targets; a mismatch feeds `decision-log`
+  claimed benefits and the launch plan's targets; a mismatch feeds `decision-record` (product mode)
   and the next `discovery` (initiatives mode) pass.
 
 ## Command summary
@@ -256,7 +256,7 @@ Both checkers exit 0 when clean, 1 on findings, and 2 on usage or unreadable inp
 
 ## Next steps
 
-- Record the decision and assumptions with `decision-log` — see
+- Record the decision and assumptions with `decision-record` (product mode) — see
   [the analyst's toolkit](analyst-toolkit.md).
 - Plan the release and the post-release measurement with
   [from delivery to value](launch-and-portfolio.md).

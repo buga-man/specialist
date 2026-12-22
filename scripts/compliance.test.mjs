@@ -761,6 +761,8 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "role-dev",
     "role-qa",
     "role-writer",
+    "adr",
+    "decision-log",
     "sh-traceability",
     "sh-tracker",
     "lazy",

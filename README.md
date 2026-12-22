@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 40 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 38 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -81,7 +81,6 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `system-analysis` | drafted business spec → the hardened spec (the as-is picture — actors, business flows, data the business owns, integrations, constraints — written back into System context, each row cited; contradictions become sharpened criteria, scope corrections, or questions; as-is only — repositories, contracts, and change placement belong to system-thinking); the process-map mode reconstructs a business process from observable sources into `docs/product/processes/YYYY-MM-DD-<process>.md` (passport, scenario with step IDs, branches, as-is vs to-be divergences, Mermaid actor-lane flowchart + sequence diagram, evidence step table) + derived offline HTML; `process-map.mjs check` validates steps across text/diagram/table, citations and stale HTML |
 | `system-thinking` | business spec → system spec (which repositories change, contracts, blast radius; architecture changes are always explicit; contracts carry a completeness checklist and breaking/additive classification) |
 | `decompositor` | system spec → repo spec (change sites, repo patterns, anchor snippets) |
-| `adr` | decisions that outlive the feature → the corpus `docs/decisions/NNNN-<slug>.md` + index (the offer rule — all three: hard to reverse, surprising without context, a real trade-off, weighed against named alternatives; the lifecycle proposed → accepted → superseded-by, append-only; two consent gates — corpus init and every record; intake: the spec records the feature outgrew and dev's implementation rulings — a ruling that dies with the merge was a decision made in secret) |
 | `arch-prototyping` | an unsettled design fork → a measured verdict (the smallest honest prototype of each approach to the same depth; the losing condition written before building; the verdict into the spec's decisions or `docs/decisions/`, the prototype's numbers as the evidence; the prototype never merges — scratch branch, discarded after the verdict) |
 | `implementation-plan` | repo spec → task plan for the agent (vertical slices demoable on their own, Verify "command → expected result", one task = one commit; `- Blocked by:` edges worked as a frontier; a wide refactor sequences expand–contract — green batches, the contract last) |
 | `change-impact` | planned change → blast radius before the edit (six questions in order — code, data, interfaces, tests, docs, release; a written before-list) · diff vs promised scope after (outside it — justify or revert; a silently dropped before-item is a finding) |
@@ -98,7 +97,6 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `value-review` | approved spec §6 + delivery report + metrics the user brings (value, period, measurement date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`: achieved / not achieved / unmeasurable per metric, a mandatory findings block for the next `discovery` (initiatives mode), no invented numbers — a missing field makes the metric unmeasurable and a finding about the spec; portfolio-review mode builds the generated `docs/product/measurement-calendar.md` (reviewed / scheduled / due / overdue / no date, explicit dates only) and the agenda `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` from open decisions, assumptions and pending items |
 | `intake` | external requirements document → traceable requirements matrix `docs/product/requirements/` (source quotes, interpretation, priority, open questions); research notes → evidence-backed synthesis `docs/product/research/` and journey map (`requirements-check.mjs`, `research-check.mjs`) | a statement of work, tender, or regulation arrived; research notes ask what customers need |
 | `readiness-check` | draft brief, initiative or business spec → a read-only readiness report with named gaps before handoff (`readiness-check.mjs <artifact> --kind brief or initiative or spec`); business sign-off mode prepares and checks the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` (`signoff-check.mjs`) tied to spec §4 criteria — the agent never fills verdicts |
-| `decision-log` | choices and assumptions → dated decision logs `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md`; `decision-check.mjs` verifies owners, dates and validation paths |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term, an owner, and rejected synonyms; `glossary-check.mjs` verifies duplicates, definitions and references |
 | `launch-plan` | spec §6 + delivery report → launch plan `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` (audience, enablement, rollout, measurement rows exactly matching spec §6, risks with rollback, value review date; `launch-check.mjs` verifies) |
 | `business-case` | user-supplied benefit and cost series, currency, discount rate with sources → `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with payback, NPV, ROI and ±20% sensitivity (`business-case.mjs` validates inputs and computes) |
@@ -230,7 +228,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all forty skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-eight skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -361,8 +359,8 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `discovery`, `intake`, `brainstorm`, `system-analysis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
-| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `discovery`, `intake`, `brainstorm`, `system-analysis`, `readiness-check`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
+| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |

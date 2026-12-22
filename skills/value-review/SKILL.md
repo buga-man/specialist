@@ -89,7 +89,7 @@ candidates, and findings from recent value reviews, and write the agenda to
 `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (format in
 `references/review-contract.md`). Read-only: it writes only the calendar and the
 agenda, never invents values or progress; the agenda feeds `discovery` (initiatives mode),
-`value-review`, and `decision-log`. The full protocol lives in
+`value-review`, and `decision-record` (product mode). The full protocol lives in
 `references/portfolio-review.md`.
 
 ## Rules

@@ -119,7 +119,7 @@ not the rows).
   schema, a migration, or a documented boundary is checked against the decision corpus
   (`docs/decisions/`, when the project keeps one) and the system spec's hard-to-reverse
   list. An architectural change with no record behind it is a finding naming the record
-  that must exist — the `adr` skill writes it, this review never edits the corpus; the
+  that must exist — the `decision-record` (technical mode) skill writes it, this review never edits the corpus; the
   design-conformance pass itself is `arch-review`'s — this line only catches the
   missing record.
 

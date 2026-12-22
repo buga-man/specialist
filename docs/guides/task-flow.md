@@ -101,7 +101,7 @@ The rest of the analyst loop hangs off the same artifacts: **`intake` (requireme
 turns incoming documents into a traced requirement matrix (`docs/product/requirements/`),
 **`intake` (research mode)** turns notes into a synthesis and journey
 (`docs/product/research/`), **`readiness-check`** names gaps before a handoff,
-**`decision-log`** and **`product-glossary`** keep `docs/product/decisions/`,
+**`decision-record` (product mode)** and **`product-glossary`** keep `docs/product/decisions/`,
 `assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
 and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
 **`readiness-check`** plan the measured release and the business UAT checklist,
@@ -153,7 +153,7 @@ connect them, what breaks, the rollout order, numbered MUST/NEVER invariants, an
 and behavior changes are always explicit decisions, discussed with the user and compared
 against at least two real approaches.
 
-**`adr`** records a decision that must outlive the feature in `docs/decisions/NNNN-<slug>.md`
+**`decision-record` (technical mode)** records a decision that must outlive the feature in `docs/decisions/NNNN-<slug>.md`
 plus the index. The offer rule needs all three: hard to reverse, surprising without context,
 a real trade-off weighed against named alternatives. The lifecycle is proposed → accepted →
 superseded-by, append-only.
@@ -311,11 +311,11 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/chains/<slug>/` | the feature dossier: `spec.md`, `system.md`, `context.md`, `repos/<repo>.md`, `plans/<repo>.md`, `reports/` (`<repo>-review`, `<repo>-quality`, `<repo>-audit`, `<repo>-arch`, `gaps`, `triage`, `retro`), `tests/cases-<repo>.md` | the spec, plan, QA and review skills |
 | legacy `docs/specs/`, `docs/plans/`, `docs/tests/`, `docs/qa/` reports | the flat layout still read by hooks and scripts — new work writes the chain folder | repositories before migration |
 | `docs/qa/` | cross-feature QA streams: run analyses in `runs/`, cluster cards in `clusters/`, questions in `questions/` | the `qa-*` triage family |
-| `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
+| `docs/decisions/` | decision records | `decision-record` (technical mode), `arch-prototyping` |
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 

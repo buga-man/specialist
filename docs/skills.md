@@ -1,4 +1,4 @@
-# Skills: what each of the forty does
+# Skills: what each of the thirty-eight does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -21,7 +21,7 @@ idea / project → discovery (brief mode) → brief (docs/product/brief.md) → 
       incoming documents → intake (requirements mode) → requirement matrix → brainstorm
       research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
       brief / initiative / spec → readiness-check → named gaps before handoff
-      decisions and assumptions → decision-log → docs/product/decisions/ + assumptions.md
+      decisions and assumptions → decision-record (product mode) → docs/product/decisions/ + assumptions.md
       domain terms → product-glossary → docs/product/glossary.md
       portfolio and evidence → value-review (portfolio-review mode) → review + measurement calendar
       delivery report + spec §6 → launch-plan → launch plan → value-review
@@ -41,7 +41,7 @@ task → brainstorm → business spec
                                     deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
 
 the design side (the architect role):
-      decisions that outlive the feature → adr → the decision corpus
+      decisions that outlive the feature → decision-record (technical mode) → the decision corpus
       a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings
 
@@ -76,8 +76,8 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
-| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
 | `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code`, `triage`, and `review-code` |
@@ -213,20 +213,6 @@ handoff costs another round trip.
   `signoff-check.mjs` verifies AC coverage, evidence rules and verdict tokens. Every
   verdict starts `not run`; only the sign-off owner or a witness records `pass` / `fail`
   / `blocked` with evidence. Protocol in `references/business-signoff.md`.
-
-## decision-log — choices and assumptions → a durable log
-
-**Why:** decisions and assumptions scatter across chats and specs, and the same debate
-returns next quarter.
-
-- **Input → output:** a decision or assumption → `docs/product/decisions/YYYY-MM-DD-<topic>.md`
-  (decision, context, alternatives, owner, date, consequences) and
-  `docs/product/assumptions.md` (assumption, validation path, review date).
-- **Rules:** no invented owners, dates or alternatives; an assumption without a validation
-  path or review date is a finding; `decision-check.mjs <product-root>/docs/product`
-  verifies both artifacts.
-- **When:** a real trade-off was decided, an assumption is load-bearing, a review date
-  arrived.
 
 ## product-glossary — domain terms → one shared meaning
 
@@ -384,24 +370,6 @@ UI changes carry an elements table (element | type | visible when | label | beha
 the verifiable shape of UI requirements, walked element by element in spec-review.
 - **When:** "split by repository", "decomposition", "what changes in this repo".
 
-## adr — decisions that outlive the feature
-
-**Why:** a decision buried in a feature spec is architecture memory lost at merge time.
-The decision corpus (`docs/decisions/NNNN-<slug>.md` + a `README.md` index) is the one
-place a fresh session, a reviewer, or arch-review reads architecture memory from.
-
-- **Input → output:** a decision (from the spec's hard-to-reverse records or a dev
-  implementation ruling — `decision — why — what it costs if wrong`) → an ADR file + an
-  index row + two-way cross-links with the spec section it graduated from.
-- **The offer rule — all three or no ADR:** hard to reverse, surprising without context,
-  a real trade-off weighed against named alternatives. Otherwise the spec's own decision
-  record is enough.
-- **Key rule:** append-only. `proposed → accepted → superseded by ADR-MMMM` — a new
-  record referencing the old one; nothing is edited away or deleted. Two consent gates:
-  initializing the corpus and writing every record are the user's decisions.
-- **When:** "record this decision", "this choice will outlive the feature", "why did we
-  pick X — is it written anywhere".
-
 ## arch-prototyping — an unsettled design fork → a measured verdict
 
 **Why:** some forks do not yield to analysis — two real approaches survive, the
@@ -512,7 +480,7 @@ or whether it quietly renegotiated it. This skill is that design-side pass.
 - **Post-build:** the branch against the decisions — drift (a contract implemented with
   other semantics, a boundary the spec did not open, a violated Invariant) and
   undocumented architectural changes, each finding naming the record that must exist
-  (`adr` writes it; this skill never edits the corpus).
+  (`decision-record` (technical mode) writes it; this skill never edits the corpus).
 - **Key rule:** findings are for qa and dev; load-bearing findings get an adversarial
   pass (a fresh scout tries to refute each critical one). The `-arch` suffix keeps the
   report out of the spec chain.

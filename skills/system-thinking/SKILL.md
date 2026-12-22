@@ -123,7 +123,7 @@ keep the analysis (stage 4) in the main context. The specifics:
 - Save as `docs/chains/YYYY-MM-DD-<topic>/system.md` in the business spec's chain folder (legacy flat name: `<slug>-implementation.md`); cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
 - At ship time, the spec's hard-to-reverse decision records that the feature outlives
-  graduate into the decision corpus (`adr`) — offer the promotion; the spec keeps the
+  graduate into the decision corpus (`decision-record` (technical mode)) — offer the promotion; the spec keeps the
   record and gains an ADR link.
 
 ## Spec format

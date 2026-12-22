@@ -27,7 +27,6 @@ export const ROLE_MAP = {
       "brainstorm",
       "system-analysis",
       "readiness-check",
-      "decision-log",
       "product-glossary",
       "value-review",
       "launch-plan",
@@ -39,7 +38,6 @@ export const ROLE_MAP = {
       "system-thinking",
       "arch-prototyping",
       "decompositor",
-      "adr",
       "arch-review",
     ],
     dev: [
@@ -89,7 +87,7 @@ export const ROLE_DESCRIPTIONS = {
     "requirements intake and research synthesis (intake), a business goal to ranked product " +
     "initiatives, the roadmap and observable-product improvement candidates, a raw task to a business spec and " +
     "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), " +
-    "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
+    "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption records (decision-record), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
     "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
     "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +

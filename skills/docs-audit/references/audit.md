@@ -83,7 +83,7 @@ is not a verdict — same bar as spec-review.
     - **Architect card** — per completed feature chain: the plan's Decision-log rulings and the
       executor report's ambiguous readings (how many decisions the specs left to dev — the
       design side's own metric), the spec Amendments applied after approval, and the
-      hard-to-reverse records vs `docs/decisions/` (quote `adr`'s `check-corpus.mjs` when the
+      hard-to-reverse records vs `docs/decisions/` (quote `decision-record` (technical mode)'s `check-corpus.mjs` when the
       project keeps a corpus). A chain that left dev guessing is the finding this card makes
       visible.
 

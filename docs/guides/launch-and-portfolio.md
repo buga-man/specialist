@@ -177,7 +177,7 @@ not by hand-editing the agenda.
 
 - Open decisions and assumptions past their review date from
   `docs/product/decisions/` and `docs/product/assumptions.md` (owned by
-  `decision-log`).
+  `decision-record` (product mode)).
 - Opportunity-scan candidates still marked "requires confirmation from owner".
 - Findings for the next discovery from recent value reviews.
 - Overdue open questions from initiatives.
@@ -206,7 +206,7 @@ calendar; nothing is recomputed, and no progress percentage is inferred.
 The review asks you only what needs a decision: re-run `discovery` (initiatives mode) for new
 candidates, schedule a `value-review` for due or overdue metrics, close or re-date
 an assumption, supersede a decision, move a stale initiative into "consciously not
-doing". Record decisions with `decision-log`. The skill writes only the calendar
+doing". Record decisions with `decision-record` (product mode). The skill writes only the calendar
 and the agenda; fixes go back to the owning skills.
 
 ### A monthly routine you can copy
@@ -216,7 +216,7 @@ and the agenda; fixes go back to the owning skills.
 3. List open decisions, assumptions, candidates, value-review findings, overdue
    open questions.
 4. Ask the agent to write the portfolio review agenda for that date.
-5. Hold the review; record each decision with `decision-log`.
+5. Hold the review; record each decision with `decision-record` (product mode).
 6. Route follow-ups: new candidates → `discovery` (initiatives mode); due metrics →
    `value-review`; assumption owners → re-date or validate.
 
@@ -310,7 +310,7 @@ node "<skill-dir>/scripts/update-check.mjs" "docs/product/updates/YYYY-MM-DD-sta
 
 If the update surfaces follow-up actions or new priorities, send them to
 `discovery` (initiatives mode). If a decision is taken in the conversation, record it with
-`decision-log` so the next update can cite it.
+`decision-record` (product mode) so the next update can cite it.
 
 ## Command summary
 

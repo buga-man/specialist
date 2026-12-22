@@ -61,7 +61,7 @@ Between these stages the analyst role has focused tools, all optional:
   evidence-backed synthesis and journey map in `docs/product/research/`.
 - **`readiness-check`** — a read-only gate that names missing fields before a
   brief, initiative, or spec moves on.
-- **`decision-log`** and **`product-glossary`** — decisions and assumptions in
+- **`decision-record` (product mode)** and **`product-glossary`** — decisions and assumptions in
   `docs/product/decisions/` and `docs/product/assumptions.md`; one meaning per
   term in `docs/product/glossary.md`.
 - **`business-case`** — from numbers you supply with sources it computes payback,

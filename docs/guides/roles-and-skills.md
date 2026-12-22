@@ -78,7 +78,7 @@ have closed.
 | visualize (mode) | `system-analysis` | process + code/specs → evidence-backed process map and derived offline HTML |
 | synthesize | `intake` (research mode) | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
 | ready | `readiness-check` | draft brief, initiative or spec → named gaps before handoff (read-only) |
-| decide | `decision-log` | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
+| decide | `decision-record` (product mode) | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
 | glossary | `product-glossary` | domain terms → `docs/product/glossary.md` |
 | scan (mode) | `discovery` (initiatives mode) | observable product → improvement candidates, hypotheses with evidence |
 | review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
@@ -114,7 +114,7 @@ verdicts and bug hunting (qa).
 | `value-review` | spec §6 + delivery report + user metrics → achieved / not achieved / unmeasurable verdicts and findings for the next discovery; portfolio-review mode: the generated measurement calendar and the review agenda; never invents numbers | after release, "did the feature deliver its value", "review the metrics"; a periodic portfolio review, "what are we measuring and when" |
 | `intake` (research mode) | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
 | `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps; business sign-off mode: spec §4 + owner verdicts → UAT checklist, the agent never fills verdicts | before a handoff, "is it ready", "what is missing here"; "prepare UAT", "business sign-off" |
-| `decision-log` | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
+| `decision-record` (product mode) | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term and rejected synonyms | terms collide, a criterion depends on an undefined word |
 | `launch-plan` | spec §6 + delivery report → launch plan with audience, enablement, rollout, measurement rows, risks and value review date | a feature is ready to launch, "rollout plan" |
 | `business-case` | user-supplied benefit and cost series with sources → payback, NPV, ROI, ±20% sensitivity | "make a business case", "is it worth the money" |
@@ -139,7 +139,7 @@ that no test covers yet.
 | design | `system-thinking` | business spec → system spec (repositories, contracts, blast radius) |
 | validate | `arch-prototyping` | a fork analysis cannot settle → a measured verdict |
 | decompose | `decompositor` | system spec → per-repository specs |
-| decide | `adr` | decisions that outlive the feature → the decision corpus |
+| decide | `decision-record` (technical mode) | decisions that outlive the feature → the decision corpus |
 | conform | `arch-review` | plan or branch vs system spec and decisions → findings |
 
 **Principles that shape the work.** The authority ladder is explicit: the business spec
@@ -160,7 +160,7 @@ conversation.
 | `system-thinking` | business spec → implementation spec: repositories, contracts, blast radius, rollout, invariants, Review focus | "how should we build this", "which repositories change", "define the contract" |
 | `arch-prototyping` | an unsettled fork → the smallest honest prototype of each approach, measured against a losing condition written before building | analysis stalls on two real approaches; feasibility or cost is unknown; a spike is wanted |
 | `decompositor` | system spec → per-repository specs: exact modules, file paths, repo conventions, repo-side contracts, tests | the system spec exists and the work must be split per repository |
-| `adr` | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
+| `decision-record` (technical mode) | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
 | `arch-review` | plan or branch vs system spec and decision corpus → design-conformance findings (`*-arch.md`) | "does the plan honor the architecture"; drift is suspected after landing |
 | `role-architect` | the role's entry skill | before architect work, or to switch into the role |
 

@@ -5,7 +5,7 @@
  * the coverage (selection-eval baseline compares hit rates).
  */
 export const SELECTION_EVAL_FIXTURE = [
-  { prompt: "Record an architecture decision as an ADR", expect: "adr" },
+  { prompt: "Record an architecture decision as an ADR", expect: "decision-record" },
   { prompt: "build the smallest honest prototype", expect: "arch-prototyping" },
   { prompt: "Check an implementation plan or landed branch", expect: "arch-review" },
   { prompt: "Set a repository up for the specialist framework", expect: "bootstrap" },
@@ -15,7 +15,7 @@ export const SELECTION_EVAL_FIXTURE = [
   { prompt: "Assess a nontrivial edit before it starts", expect: "change-impact" },
   { prompt: "Review a diff for code quality and logic", expect: "review-code" },
   { prompt: "Extract the repository's real conventions", expect: "codestyle" },
-  { prompt: "Record product decisions as dated records", expect: "decision-log" },
+  { prompt: "Record product decisions as dated records", expect: "decision-record" },
   { prompt: "Turn a system spec into precise per-repository implementation specs", expect: "decompositor" },
   { prompt: "Triage incoming defects and findings", expect: "triage" },
   { prompt: "Write the as-built record of a delivery", expect: "delivery-report" },
