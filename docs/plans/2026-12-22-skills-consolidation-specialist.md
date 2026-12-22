@@ -223,7 +223,7 @@ last-updated: 2026-12-22
 
 ### Task 14: удалить `test-analysis` и `qa-manual-test-designer`
 - Source: D-10 · уровень 2
-- Files: `skills/test-analysis/**`, `skills/qa-manual-test-designer/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/test.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/test-analysis/**`, `skills/qa-manual-test-designer/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/test.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `hooks/lib/skill-gate-core.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `hooks/lib/skill-gate.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `docs/guides/task-flow.md`, `docs/guides/business-case-and-signoff.md`, `skills/brainstorm/SKILL.md`, `skills/brainstorm/scripts/check-criteria.mjs`, `skills/system-analysis/SKILL.md`, `skills/delivery-report/SKILL.md`, `skills/delivery-report/references/as-built-cases.md`, `skills/qa-api-contract-curator/SKILL.md`, `skills/qa-test-writer/SKILL.md`, `skills/qa-test-writer/references/visual-regression.md`, `skills/stand-acceptance/SKILL.md`, `skills/stand-acceptance/references/environment-readiness.md`, `skills/sh-contracts/references/traceability.md`, `skills/readiness-check/references/business-signoff.md`, `skills/test-design/references/plan-creation.md`, `skills/test-design/references/plan-types.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `skills/dispatch/scripts/artifacts.mjs`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога.
   2. Правило C; `RETIRED_SKILL_NAMES` += два имени; ссылки в других навыках переписать на `test-design`.
@@ -231,6 +231,7 @@ last-updated: 2026-12-22
 - Blocked by: Task 13
 - Verify: `npm test` → exit 0; строка compliance: `47 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(qa): retire test-analysis and qa-manual-test-designer`
+- Done: 6c9f046 (sources); e5def23 (derived)
 
 ### Task 15: `test-code` — написание и ремонт автоматизации
 - Source: уровень 2
