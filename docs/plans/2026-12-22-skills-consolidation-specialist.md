@@ -170,6 +170,7 @@ last-updated: 2026-12-22
   3. Тесты: кейсы на ролевой вход переписать; добавить кейс «чужой навык заблокирован без согласия».
 - Verify: `npm test` → exit 0
 - Commit: `refactor(hooks): drop the role-entry allowance from the skill gate`
+- Done: 0f22050
 
 ### Task 10: report-contract получает одного владельца
 - Source: D-2 · уровень 1
