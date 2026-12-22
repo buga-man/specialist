@@ -92,6 +92,10 @@ gap as design intent; do not modify source images; use the live app collector
 | Session report | findings, bugs, risks, follow-ups | post-session debrief |
 | UI test case set | meta block, title, steps, expected, visual refs | cases from UI artifacts |
 
+Run `node scripts/check-case.mjs <case-or-charter-path>` before handoff (exit 0 clean, 1 findings naming the heading or field).
+
+Run `node scripts/check-case.mjs <case-or-charter-path>` before handoff (exit 0 clean, 1 findings naming the heading or field).
+
 ## Live-app collection mode
 
 When a live app must be explored before cases can be written, apply
