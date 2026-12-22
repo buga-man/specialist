@@ -60,6 +60,21 @@ test("the outward and history shapes are blocked", () => {
   blocked("git restore src/index.ts");
 });
 
+test("git checkout of a path or with -f is blocked", () => {
+  blocked("git checkout src/index.ts");
+  blocked("git checkout index.ts");
+  blocked("git checkout -f");
+  blocked("git checkout --force main");
+  blocked('git checkout "src/index.ts"');
+  blocked("git checkout v1.2"); // dot rule — documented tag false positive
+  blocked("git checkout feature/x"); // slash rule — documented branch false positive
+  allowed("git checkout main");
+  allowed("git checkout -b feature/x");
+  allowed("git checkout -");
+  allowed("git checkout HEAD");
+  allowed("git checkout Makefile"); // extensionless root file — documented limitation
+});
+
 test("git -C <dir> prefixes are seen through", () => {
   blocked("git -C ../other push");
   blocked("git -C src reset --hard HEAD");

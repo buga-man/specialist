@@ -13,9 +13,10 @@
  * parser's wrappers — env prefixes, `command`, one bash/sh -c level — and with the
  * git global options stripped): git push, git reset --hard, git rebase, git branch -D
  * / forced delete (-df / -fd clusters and split `-d -f` / `--force --delete` forms
- * too), git clean, `git stash drop|clear`, `git checkout [--] <paths>` and
- * `git checkout <ref> -- <paths>` (both overwrite the working tree from an index or
- * a ref), `git restore <paths>` (without --staged — unstaging discards nothing), and
+ * too), git clean, `git stash drop|clear`, `git checkout [--] <paths>`,
+ * `git checkout <ref> -- <paths>`, a path-like checkout operand (`git checkout
+ * src/index.ts`, `git checkout index.ts`) or a forced checkout (`-f`/`--force`),
+ * `git restore <paths>` (without --staged — unstaging discards nothing), and
  * the bypass class: `git commit --no-verify` (short `-n` too, alone or inside a
  * short-flag cluster), `git push --no-verify` (the long form only — a push's `-n` is
  * --dry-run), and `git -c core.hooksPath=<any> <cmd>` among the leading global
@@ -28,7 +29,7 @@
  *
  * Pure data and pure functions only — no I/O (the house rule for cores).
  */
-import { canonicalGitCommand, parseGitSegment, shellSegments, shellTokens, shortClusterHas, unwrapSegment } from "./git-command-core.mjs";
+import { canonicalGitCommand, parseGitSegment, shellSegments, shellTokens, shortClusterHas, unquoteToken, unwrapSegment } from "./git-command-core.mjs";
 
 /** One segment matches an outward/history mutation → the reason line for the block.
  *  They match the canonical "git <subcommand …>" form (the wrappers and the global
@@ -136,6 +137,36 @@ function branchForceDeletes(segment) {
   return null;
 }
 
+/** A path-like checkout operand (slash/backslash or `name.ext`) or a forced
+ *  checkout (`-f`/`--force`) discards working-tree changes; branch creation
+ *  (`-b`/`-B` without `-f`) and bare non-path-like operands (`main`, `-`, `HEAD`)
+ *  are branch/ref switches. Tokens are unquoted first — the canonical form keeps
+ *  quoting, so `git checkout "src/index.ts"` must classify like the bare form.
+ *  Documented false positives (pure core has no filesystem): `feature/x`, `v1.2`;
+ *  documented limitation: extensionless root files such as `Makefile`. */
+function pathLike(token) {
+  return /[\\/]/.test(token) || /^[^\s/\\][^/\\]*\.[^/\\]+$/.test(token);
+}
+
+function checkoutDiscards(segment) {
+  const m = segment.match(/^git\s+checkout\b(.*)$/);
+  if (!m) return null;
+  const tokens = shellTokens(m[1]).map(unquoteToken);
+  if (tokens.some((t) => t === "--force") || shortClusterHas(tokens, "f")) {
+    return "discards working-tree changes (checkout -f)";
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (/^-[A-Za-z]*[bB]$/.test(t) || t === "-b" || t === "-B") {
+      i++; // branch creation: the next token is the new branch name
+      continue;
+    }
+    if (t.startsWith("-")) continue; // flags and the `-` previous-branch switch
+    if (pathLike(t)) return "discards working-tree changes (checkout <path>)";
+  }
+  return null;
+}
+
 /** `git restore` discards uncommitted work unless it only unstages (--staged).
  *  --worktree restores the working tree even next to --staged, so it counts as
  *  a discard in every combination. Receives the canonical form. */
@@ -153,7 +184,7 @@ function restoreDiscards(segment) {
 export function decideMutation(command) {
   const mutationWhat = (seg) => {
     for (const { re, what } of MUTATION_PATTERNS) if (re.test(seg)) return what;
-    return branchForceDeletes(seg) ?? restoreDiscards(seg);
+    return branchForceDeletes(seg) ?? checkoutDiscards(seg) ?? restoreDiscards(seg);
   };
   for (const rawSegment of shellSegments(command)) {
     const raw = rawSegment.trim();
