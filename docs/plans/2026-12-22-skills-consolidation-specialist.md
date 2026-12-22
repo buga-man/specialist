@@ -306,6 +306,7 @@ last-updated: 2026-12-22
   3. Правило C и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `44 skills`
 - Commit: `feat(docs-audit): add the docs-audit skill`
+- Done: 4c63fb3 (sources); 4704bd7 (derived)
 
 ### Task 22: удалить `tech-writer`, `docs-sanity`, `trace-audit`
 - Source: уровень 2
