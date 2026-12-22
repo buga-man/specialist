@@ -369,6 +369,7 @@ last-updated: 2026-12-22
   3. Правило C (навык в shared — абзац shared в README, счётчики) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `40 skills`
 - Commit: `feat(decision-record): add the shared decision-record skill`
+- Done: 0ccec65 (sources); 28d972b (derived)
 
 ### Task 28: удалить `adr` и `decision-log`
 - Source: D-3 · уровень 3
