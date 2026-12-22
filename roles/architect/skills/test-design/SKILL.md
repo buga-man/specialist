@@ -20,7 +20,7 @@ bridge: one artifact per feature-repository pair, every case carrying a stable
 TEST-ID, a grader, and an input → expected pair concrete enough that a fresh session
 can run it without conversation. The registry of IDs is what makes coverage checkable
 in both directions — a criterion no case exercises, and a case exercising nothing the
-spec asked for, are both findings `trace-audit` can see.
+spec asked for, are both findings `docs-audit` (trace mode) can see.
 
 Runs after the criteria are accepted (brainstorm, or the `analysis` mode's accepted amendments)
 and before or during implementation — the cases are the material `spec-implementation` turns into red tests first.
@@ -164,7 +164,7 @@ file downstream.
 - **stand-acceptance** — the `stand`-graded rows are the stand script.
 - **root-cause** — a fixed defect's regression test joins the registry under its
   TEST-ID (the plan task names it), so the artifact and the suite never drift apart.
-- **trace-audit** — criterion ↔ case coverage in both directions, mechanically.
+- **docs-audit (trace mode)** — criterion ↔ case coverage in both directions, mechanically.
 
 ## Analysis and manual modes
 

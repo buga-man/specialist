@@ -9,9 +9,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 - `delivery-report`
 - `docs-audit`
-- `tech-writer`
-- `docs-sanity`
-- `trace-audit`
 - `dispatch`
 - `bootstrap`
 - `scouts`

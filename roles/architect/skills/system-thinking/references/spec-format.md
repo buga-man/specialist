@@ -79,7 +79,7 @@ default; it earns its record only when the comparison exists.
 Decisions that are hard to reverse (public contracts, schemas, migrations, removals of
 existing behavior) are listed as a separate sub-list, each with the date, the rejected
 reversible alternative, and the revert cost: these outlive the feature, and every
-downstream skill — and tech-writer's audit — reads them first.
+downstream skill — and docs-audit's audit mode — reads them first.
 Records are **append-only**: a superseded decision is never edited away — a new record
 is appended, referencing the one it replaces and naming why; the history of decisions is
 itself architecture memory. A record may be one paragraph — the value is that the

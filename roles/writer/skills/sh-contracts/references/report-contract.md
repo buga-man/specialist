@@ -127,8 +127,8 @@ gone, a new one opened — a fresh finding, severity one step up). Header line:
 
 The report ends with `Recurring: <class>[, <class>…]` — the finding classes this
 report shares with its predecessor (`Recurring: none` when empty). That line is
-the pipeline's review memory: tech-writer aggregates recurring classes into
-CODESTYLE.md anti-pattern proposals; trace-audit names a class surviving
+the pipeline's review memory: docs-audit aggregates recurring classes into
+CODESTYLE.md anti-pattern proposals; the trace mode names a class surviving
 consecutive reports as the process-level finding — the fix belongs in
 CODESTYLE.md, not another pass.
 

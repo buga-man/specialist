@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature needs its factual report before the spec audit and release notes, or when delivered behavior needs cases. Blast radius is change-impact; docs audit is tech-writer; regression scope is review-code regression-scope mode.
+description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature needs its factual report before the spec audit and release notes, or when delivered behavior needs cases. Blast radius is change-impact; docs audit is docs-audit; regression scope is review-code regression-scope mode.
 ---
 
 # Delivery report
@@ -84,7 +84,7 @@ The terminal fact, no scale: what was delivered and what was not —
 unverified" is a verdict, "mostly done" is not.
 
 ## Next actions
-- **Escalations** → their owners (the docs drift — `tech-writer`'s audit;
+- **Escalations** → their owners (the docs drift — `docs-audit`'s audit mode;
   the report-vs-specs check — `spec-review` §4)
 - **Deferred** → planned but not landed, with the reason
 Empty is written `Next actions: none`, never omitted.
@@ -95,7 +95,7 @@ times, commit counts) when the project wants them.
 
 ## 5. Route the report
 
-- `tech-writer` (audit mode) reads the Adds lines as its drift candidates — each is
+- `docs-audit` (audit mode) reads the Adds lines as its drift candidates — each is
   checked against the specs (undocumented / stale claim / unowned feature).
 - `spec-review` §4 treats this report as the writer's executor report: its claims
   against the specs, divergence in the standard gap classes.
@@ -119,7 +119,7 @@ protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 - **Requires confirmation / will not do** — the report proposes nothing silently:
   escalations route, edits belong to the spec-owning skills. The blast-radius audit of
   one edit is `change-impact` (this skill aggregates, never re-audits); verdicts
-  against the specs are `tech-writer`; code quality is `review-code`; the user-facing
+  against the specs are `docs-audit`; code quality is `review-code`; the user-facing
   release notes themselves are the project's call, not this skill's.
 
 ## It's working if
@@ -128,5 +128,5 @@ protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
   in the contract's order.
 - Every "adds" claim names its evidence; every impact axis is grounded or explicitly
   "not touched".
-- The next `tech-writer` audit opens this report first — and every candidate it takes
+- The next `docs-audit` audit opens this report first — and every candidate it takes
   from it traces back to the diff.

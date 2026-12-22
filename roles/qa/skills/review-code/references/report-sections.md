@@ -28,7 +28,7 @@ a reviewer quietly skipping files is the report's blind spot.
 One row per finding: `location | class | severity | direction` — the classes come
 from the passes (naming, structure, duplication, dead weight, error idioms, tests;
 needless work, data fit, hot path, accidental complexity, premature optimization;
-decisions — a recorded decision contradicted) — so the next pass and tech-writer's
+decisions — a recorded decision contradicted) — so the next pass and docs-audit's
 report card can count them. Each finding: location (`file:line`), what and why, a
 proposed direction — a direction, not a patch; the reviewer does not fix. When a
 previous `*-quality` report exists, the `Re-verified: N closed, M not closed, K

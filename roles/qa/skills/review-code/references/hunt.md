@@ -100,7 +100,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
   - `## Findings` — the table, one row per finding: `location | class | severity |
     scenario` — classes from the checklists above (boundaries, off-by-one, error paths,
     concurrency, resources, invariants, time, injection, authz, secrets, surface,
-    dependencies), so the next hunt and tech-writer's report card can count them.
+    dependencies), so the next hunt and docs-audit's report card can count them.
     When a previous `*-audit` report exists, the `Re-verified: N closed, M not
     closed, K regressions` line opens the section. Every finding: location
     (`file:line`), the scenario that triggers it, severity.

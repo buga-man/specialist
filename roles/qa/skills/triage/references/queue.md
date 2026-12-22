@@ -161,7 +161,7 @@ deferral, not a rejection — it stays open with its age visible.
     triages an open item has survived) and the completeness-check results for
     external reports: what was missing, the needs-info asks of §4.
 - **Recurring** — the report's last line: the defect classes this triage shares with
-  its predecessor (`Recurring: none` when empty) — tech-writer aggregates these into
+  its predecessor (`Recurring: none` when empty) — docs-audit aggregates these into
   CODESTYLE.md anti-patterns; a class that keeps returning means the fixes treat the
   symptom.
 

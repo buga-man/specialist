@@ -110,7 +110,7 @@ say-so.**
   re-raised by name before new candidates are collected.
 - The report's last line is `Recurring: <class>[, <class>…]` (`Recurring: none` when
   empty) — the friction classes this retro shares with the previous one; report-scale
-  classes still flow through tech-writer's review memory.
+  classes still flow through docs-audit's review memory.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -156,5 +156,5 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 Wired checks join the repository's own gates (docs/hooks.md holds the contract);
 CODESTYLE rules go through `codestyle`; report-scale recurring classes still flow
-through tech-writer's review memory — the retro is the session-scale complement to that
+through docs-audit's review memory — the retro is the session-scale complement to that
 report-scale loop.
