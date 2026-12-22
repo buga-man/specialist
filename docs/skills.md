@@ -1150,25 +1150,18 @@ mimicry: agent code is indistinguishable from developer code.
 - **Key rule:** the document describes how code is *written here*, not how it *should be* —
   it is a derivative of the code; the source of truth is always the code.
 
-## dispatch — which role takes this task
+## dispatch — router to packs and stage skills
 
 The framework's entry point, carried by every plugin (roles and the full bundle). One
-decision comes before any work: which role owns the task — work inside the wrong role
-produces the wrong artifacts.
+decision comes before any work: classify the task, then choose the pack and stage skill.
+The detailed pipeline and relay artifacts live in the dispatch map reference.
 
-- **Classify:** analyst (understanding, specifying, docs) / dev (making — implement, fix,
-  refactor) / qa (proving — review, acceptance, hunting) / outside the framework (ops,
-  git chores, chat — just do the work). Announce the verdict, load the role's `role-*`
-  entry skill. The role is not installed — name the plugin to install or suggest a
-  session with that role; unclear — one short question to the user, not a guess.
-- **Switching:** mid-task the work may outgrow the role. Never drift. Ask the user:
-  switch here (the behavior changes; on Claude Code/ZCode also update `.spec-gate` to
-  `role: <name>`) / a new session with the role / a role subagent (where the host
-  supports them) / stay and record the out-of-role part as an artifact for the other
-  role. No answer means stay.
-- **Enforcement:** on Claude Code and ZCode the skill-gate blocks out-of-role skill
-  calls with a pointer here; on pi, Codex CLI, and OpenCode the skill is advisory —
-  follow it honestly.
+- **Classify:** analyst (understanding, specifying, docs) / architect (system truth) /
+  dev (making) / writer (delivery records) / qa (proving) / outside the framework.
+  The map names the stage skill; unclear tasks get one short question, not a guess.
+- **Switching:** packs change only with the user's explicit consent. Otherwise stay in
+  the current pack and record the out-of-pack part as a hand-off artifact.
+- **Fan-out:** independent read-only recon uses `scouts` under its explicit-grant protocol.
 
 ## scouts — subagents under an explicit grant
 
