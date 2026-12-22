@@ -393,13 +393,14 @@ last-updated: 2026-12-22
 
 ### Task 30: `business-reports` — запуск, деньги, статус
 - Source: уровень 3
-- Files: `skills/business-reports/SKILL.md`, `skills/business-reports/references/launch.md`, `skills/business-reports/references/case.md`, `skills/business-reports/references/update.md`, `skills/business-reports/scripts/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/business-reports/SKILL.md`, `skills/business-reports/references/launch.md`, `skills/business-reports/references/case.md`, `skills/business-reports/references/update.md`, `skills/business-reports/scripts/**`, `scripts/roles.mjs`, `scripts/validator-exemptions.mjs`, `CHANGELOG.md`, `scripts/roles.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Создать навык с тремя режимами: `launch` (аудитория, коммуникации, доступ, кто измеряет какую метрику и когда, дата value-review, риски с откатом — из `launch-plan`), `case` (выгоды и затраты по периодам, валюта, ставка дисконтирования, payback/NPV/ROI и чувствительность ±20% — из `business-case`), `update` (статус и доказательства → `docs/product/updates/` — из `stakeholder-update`).
   2. Детали режимов — в references; скрипты скопировать из источников.
   3. Правило C (в т.ч. описание роли analyst) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `38 skills`
 - Commit: `feat(business-reports): add the business-reports skill`
+- Done: 34a287b (sources); dab0e51 (derived)
 
 ### Task 31: удалить `launch-plan`, `business-case`, `stakeholder-update`
 - Source: уровень 3
