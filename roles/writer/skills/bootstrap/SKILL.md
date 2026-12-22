@@ -51,7 +51,7 @@ class before anything is written or run:
 | Missing | Proposal |
 |---|---|
 | `docs/chains/` | create empty with a one-line README naming the conventions: one `YYYY-MM-DD-<topic>/` folder per feature (`spec.md`, `system.md`, `repos/`, `plans/`, `reports/`, `tests/`) and `- Files:` task scopes. Legacy `docs/specs/`, `docs/plans/` are read, never created for new work |
-| `.spec-gate` | `mode: soft` unless the user picks otherwise (`hard` for greenfield discipline, `fast` for a small-task repo); guards stay off until asked |
+| `.spec-gate` | `mode: soft` unless the user picks otherwise (`hard` for greenfield discipline, `fast` for a small-task repo) plus `mutation-guard: on` for a new project — proposed, never written before confirmation; the detected test command goes to the separate `.suite-gate` row |
 | `CODESTYLE.md` | run the codestyle generate flow in step 3 — evidence-backed rules over the whole corpus; the document lands uncommitted, committing is the user's command |
 | `.suite-gate` | propose the detected test command; the user owns the final line |
 | kb-index | run the `kb.mjs build` in step 3 when a documentation corpus exists — seconds, deterministic; from then on the Stop gate polices index freshness |

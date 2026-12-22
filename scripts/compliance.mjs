@@ -1298,6 +1298,22 @@ export function wipGuardFindings(fix, force, dirtyLines, watchPaths = WIP_WATCH_
   ];
 }
 
+/** The bootstrap proposal gate: the `.spec-gate` row of the bootstrap proposal
+ *  table must name `mutation-guard: on` for a new project (AC4). The confirmation
+ *  rule itself is not judged here. */
+export function bootstrapProposalFindings(text) {
+  const line = String(text ?? "")
+    .split(/\r?\n/)
+    .find((l) => /^\|\s*`\.spec-gate`\s*\|/.test(l));
+  if (!line) {
+    return ["skills/bootstrap/SKILL.md: .spec-gate proposal row not found"];
+  }
+  if (!line.includes("mutation-guard: on")) {
+    return ["skills/bootstrap/SKILL.md: .spec-gate proposal row does not name mutation-guard: on"];
+  }
+  return [];
+}
+
 /** The validator-presence gate: every skill carries a structural checker under
  *  `skills/<name>/scripts/check-*.mjs` with a matching `*.test.mjs`, or an explicit
  *  entry in `scripts/validator-exemptions.mjs`. An exemption is stale once a checker
@@ -1410,6 +1426,9 @@ function main() {
   for (const name of names) {
     findings.push(...freshContextFindings(name, read(join("skills", name, "SKILL.md"))));
   }
+
+  // The bootstrap proposal gate (AC4): the .spec-gate row names mutation-guard: on.
+  findings.push(...bootstrapProposalFindings(read(join("skills", "bootstrap", "SKILL.md"))));
 
   // The corpus language gate — see corpusLanguageFindings: English corpus, no
   // customer tokens, over every markdown file the plugin ships.

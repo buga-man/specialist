@@ -15,6 +15,7 @@ import {
   REAL_MIRRORS,
   dirtyWatchedFiles,
   documentedTablesFindings,
+  bootstrapProposalFindings,
   validatorPresenceFindings,
   extractCliCitations,
   extractConstStatement,
@@ -699,4 +700,16 @@ test("validatorPresenceFindings: missing checker, missing test, stale/duplicate/
   assert.ok(findings.some((f) => /unknown skill "ghost"/.test(f)));
   assert.ok(findings.some((f) => /skill "beta" checker has no matching/.test(f)));
   assert.ok(findings.some((f) => /skill "gamma" has no structural checker/.test(f)));
+});
+
+test("bootstrapProposalFindings: the .spec-gate row must name mutation-guard: on", () => {
+  const ok = "| `.spec-gate` | `mode: soft` plus `mutation-guard: on` for a new project |\n";
+  assert.deepEqual(bootstrapProposalFindings(ok), []);
+  const bad = "| `.spec-gate` | `mode: soft` unless the user picks otherwise; guards stay off |\n";
+  const findings = bootstrapProposalFindings(bad);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /does not name mutation-guard: on/);
+  const missing = bootstrapProposalFindings("| `.suite-gate` | proposed |\n");
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /proposal row not found/);
 });
