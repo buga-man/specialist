@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the seven shared skills, and what every one of the 49 skills is for and when to
+  cycles, the seven shared skills, and what every one of the 48 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -237,7 +237,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all forty-nine skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all forty-eight skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -372,7 +372,7 @@ one role and the session carries only that role's skills:
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator`, `test-code` |
 
 Every role plugin also carries the seven shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
@@ -535,6 +535,6 @@ Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 
 - Run triage: `qa-analyze-test-run` (analysis + placement, cluster-card mode, bug-ticket mode), `qa-failure-triage` (the gate + question lifecycle), `test-design` (test-case review mode).
 - Requirement verification: Analysis B of `test-design` (the static pass over a requirements package). Test review: `code-review` (test-code review mode).
-- Writers: `qa-test-writer` (pytest + Playwright E2E, visual regression mode, test-data mode), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `test-design` (manual mode: specs, UI artifacts, live-app collection).
-- Utilities: `qa-test-healer` (heal broken automation + flaky detection), `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `stand-acceptance` (environment-readiness mode); regression scope is `code-review` (regression-scope mode).
+- Writers: `test-code` (pytest + Playwright E2E, visual regression, test data, healing), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `test-design` (manual mode: specs, UI artifacts, live-app collection).
+- Utilities: `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `stand-acceptance` (environment-readiness mode); regression scope is `code-review` (regression-scope mode).
 - Shared models: `sh-contracts` (the traceability and tracker contracts).

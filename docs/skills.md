@@ -1,4 +1,4 @@
-# Skills: what each of the forty-seven does
+# Skills: what each of the forty-eight does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 6 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 6 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator), plus `test-code` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -1299,6 +1299,29 @@ with the framework's patterns built in.
 - **When:** automation code is failing for tool reasons, or instability is suspected / the quarantine share grows.
 
 - **Not for:** product bugs — the triage family; the quarantine thresholds themselves — `qa-analyze-test-run`; refactors — `refactor`.
+
+## test-code — write and heal test code
+
+**Why:** converting test cases to code by hand drifts from the AC, E2E code from vague
+steps is flaky by construction, layout drift ships silently, and broken automation
+rots unattended — one skill carries the write and heal directions with the
+framework's patterns built in.
+
+- **Input → output:** test-case specifications, code, a contract, pages or data
+  requirements → pytest unit/integration code (fixtures, parametrize, markers, conftest),
+  Playwright Python E2E code with POM and pytest-playwright wiring, visual regression
+  tests with baseline management, or fixtures, factory classes, faker seeds. Failing
+  automation → fixed tests or honest `test.fixme()` markers; CI history → a flaky
+  test list with pattern class and suggested fixes.
+- **Methods:** `write` mode — pytest layer, Playwright E2E layer, visual regression
+  mode, test-data mode (`references/write.md`); `heal` mode — reproduce, diagnose,
+  apply the matching fix strategy, or classify flakiness over 10+ runs into four
+  patterns (`references/heal.md`).
+- **When:** Python test code, browser E2E automation, screenshot/layout-drift coverage,
+  reproducible test data, or broken/flaky tests.
+- **Not for:** security and accessibility coverage — `qa-nfr-analyst`; manual cases
+  and live-app exploration — `test-design` (manual mode); an intentional behavior
+  change behind a broken assertion — `triage` (failure mode).
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 
