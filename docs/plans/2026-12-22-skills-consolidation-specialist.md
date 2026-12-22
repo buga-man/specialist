@@ -267,12 +267,13 @@ last-updated: 2026-12-22
 
 ### Task 18: удалить `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`
 - Source: уровень 2
-- Files: `skills/defect-triage/**`, `skills/qa-analyze-test-run/**`, `skills/qa-failure-triage/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/defect-triage/**`, `skills/qa-analyze-test-run/**`, `skills/qa-failure-triage/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `CODESTYLE.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/business-layer.md`, `docs/guides/roles-and-skills.md`, `docs/guides/task-flow.md`, `docs/guides/business-case-and-signoff.md`, `skills/code-review/references/changelog-analysis.md`, `skills/delivery-report/references/as-built-cases.md`, `skills/qa-nfr-analyst/SKILL.md`, `skills/readiness-check/SKILL.md`, `skills/readiness-check/references/business-signoff.md`, `skills/sh-contracts/references/traceability.md`, `skills/sh-contracts/references/tracker.md`, `skills/stand-acceptance/SKILL.md`, `skills/test-code/references/ci-analysis.md`, `skills/test-design/references/analysis.md`, `skills/test-design/references/requirements-verification.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `skills/dispatch/scripts/artifacts.mjs`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить три каталога. 2. Правило C; `RETIRED_SKILL_NAMES` += три имени; ссылки переписать на `triage`. 3. Правила E и R.
 - Blocked by: Task 17
 - Verify: `npm test` → exit 0; строка compliance: `44 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(qa): retire the three triage skills`
+- Done: 79bd740 (sources); 5e2b9bd (derived)
 
 ### Task 19: `review-code` — качество и охота за дефектами
 - Source: уровень 2
