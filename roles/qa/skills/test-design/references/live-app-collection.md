@@ -7,7 +7,7 @@
 
 Use Playwright MCP to autonomously explore live web applications and collect structured data for test generation.
 
-Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the case designer (`test-design`, manual mode) and the code writer (`qa-test-writer`).
+Requires the Playwright MCP (configured on the host); the exploration step has no fallback without it. The skill navigates URLs, captures accessibility snapshots, inspects forms, records network traffic, and maps navigation paths—producing a "UI spec" that feeds the case designer (`test-design`, manual mode) and the code writer (`test-code`).
 
 ## Data Collection Workflow
 
@@ -73,7 +73,7 @@ forms without submitting real data, record network requests, map flows,
 screenshots, the structured UI spec. Requires confirmation: URLs not explicitly
 provided; authenticated areas (credentials from the user). Will not do: modify
 any application data (read-only exploration), execute tests or assertions,
-generate test code (`qa-test-writer`). Formalizing the captured API
+generate test code (`test-code`). Formalizing the captured API
 traffic into a contract is `qa-api-contract-curator`.
 
 ## Quality Checklist

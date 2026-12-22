@@ -1,6 +1,6 @@
 ---
 name: test-code
-description: Write and heal test code — Python tests (pytest unit and integration, fixtures, parametrize, conftest, mocking), Playwright Python E2E (sync/async, POM, locators, network mocking), visual regression tests, and test data (fixtures, factories, seeds); heal broken automation and detect flaky tests from CI history. Use when Python test code, browser E2E, screenshot/layout-drift coverage, test data, or broken/flaky tests are wanted. Security and accessibility tests belong to qa-nfr-analyst.
+description: Write and maintain test code and assets — Python tests (pytest unit and integration, fixtures, parametrize, conftest, mocking), Playwright Python E2E (sync/async, POM, locators, network mocking), visual regression tests, and test data (fixtures, factories, seeds); heal broken automation and detect flaky tests from CI history. Use when Python test code, browser E2E, screenshot/layout-drift coverage, test data, or broken/flaky tests are wanted. Security and accessibility tests belong to qa-nfr-analyst.
 ---
 
 # Test code

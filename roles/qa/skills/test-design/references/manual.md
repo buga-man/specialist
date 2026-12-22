@@ -2,7 +2,7 @@
 
 Design manual test cases and exploratory testing charters from a written
 specification, or derive UI test cases from screenshots, mockups, and Figma
-exports. Automated test code belongs to `qa-test-writer` and `qa-nfr-analyst`;
+exports. Automated test code belongs to `test-code` and `qa-nfr-analyst`;
 the TEST-ID'd automated cases artifact belongs to the `cases` mode of this
 skill; exploring a live app is the live-app collection mode below.
 
