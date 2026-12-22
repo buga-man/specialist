@@ -15,9 +15,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `product-glossary`
 - `value-review`
 - `business-reports`
-- `launch-plan`
-- `business-case`
-- `stakeholder-update`
 - `product-index`
 - `dispatch`
 - `decision-record`

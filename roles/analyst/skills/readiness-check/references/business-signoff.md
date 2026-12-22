@@ -45,7 +45,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
    a bare TBD.
 5. **Ask the owner for verdicts and evidence**, then re-run the check. Record `pass`,
    `fail`, `blocked`, or `not run` exactly as the owner states; a fail goes to
-   `triage` (queue mode) or the `launch-plan` risks as the user directs.
+   `triage` (queue mode) or the `business-reports` launch mode's risks as the user directs.
 
 ## Hard boundaries
 
@@ -62,7 +62,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
 ## Handoff
 
 Failed scenarios feed `triage` (queue mode); launch risks and rollback live in
-`launch-plan`; the acceptance outcome and the date feed `decision-record` (product mode) and
-`stakeholder-update`.
+the `business-reports` launch mode; the acceptance outcome and the date feed `decision-record` (product mode) and
+`business-reports` (update mode).
 
 References: `references/signoff-format.md`.

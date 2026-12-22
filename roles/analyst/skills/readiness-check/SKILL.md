@@ -78,7 +78,7 @@ reference), write `<product-root>/docs/product/signoff/YYYY-MM-DD-<feature>-sign
 `scripts/signoff-check.mjs`. Every verdict starts `not run`; only the sign-off owner or
 a witness records `pass` / `fail` / `blocked` with evidence. The agent never accepts
 work or invents evidence; a failed scenario routes to `triage` (queue mode) or the
-`launch-plan` risks. The full protocol lives in `references/business-signoff.md`.
+the `business-reports` launch mode's risks. The full protocol lives in `references/business-signoff.md`.
 
 ## Hard boundaries
 
