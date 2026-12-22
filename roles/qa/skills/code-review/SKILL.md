@@ -115,6 +115,8 @@ report's impact zone (§5), between the verdict and the next actions.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`, next
   to the specs of the feature (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`) — findings must stay navigable, not live in chat.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
