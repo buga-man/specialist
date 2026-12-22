@@ -23,7 +23,7 @@ test("normalizeSkillName: unknown forms read as an empty name (fail-open)", () =
   assert.equal(normalizeSkillName("   "), "");
 });
 
-test("decide: fast blocks all seven stage skills, the reason is a single line with instructions", () => {
+test("decide: fast blocks all six stage skills, the reason is a single line with instructions", () => {
   for (const skill of STAGE_SKILLS) {
     const r = decide({ mode: "fast", skill });
     assert.equal(r.action, "block", skill);
@@ -61,13 +61,12 @@ test("decide: unknown skills and unknown forms — allow (fail-open)", () => {
   assert.equal(decide({}).action, "allow");
 });
 
-test("STAGE_SKILLS: exactly the seven pipeline stage skills", () => {
+test("STAGE_SKILLS: exactly the six pipeline stage skills", () => {
   assert.deepEqual([...STAGE_SKILLS], [
     "brainstorm",
     "system-analysis",
     "system-thinking",
     "decompositor",
-    "test-analysis",
     "test-design",
     "implementation-plan",
   ]);

@@ -222,7 +222,7 @@ must exist in spec §4.
   and records the owner's verdicts verbatim.
 - **Sign-off owner / witnesses:** run the scenarios, give verdicts, supply evidence,
   and make the acceptance decision.
-- **Not QA test design or bug triage.** `test-analysis` and `spec-review` cover test
+- **Not QA test design or bug triage.** `test-design` and `spec-review` cover test
   design against specs and technical acceptance; this checklist is the business
   side's acceptance, not a test plan.
 - **After sign-off:** failed scenarios feed `defect-triage`; launch risks and

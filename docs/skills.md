@@ -1,4 +1,4 @@
-# Skills: what each of the forty-nine does
+# Skills: what each of the forty-seven does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -46,7 +46,7 @@ the design side (the architect role):
       plan or branch → arch-review → design-conformance findings
 
 the spec side of QA (shift left):
-      spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
+      spec → test-design (analysis mode) → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
       the defect queue → defect-triage → verified, classified, routed rows
 
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 7 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-manual-test-designer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 6 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -113,7 +113,7 @@ out-of-role skills are then blocked until the user consents to a switch.
 - **Scouts by explicit permission.** Skills whose stages split into independent
   read-only missions — the recon quartet (brainstorm, system-analysis, system-thinking, decompositor),
   bug-hunt's parallel hunters, and the wide-pass consumers (spec-review, code-review,
-  test-analysis, defect-triage, trace-audit) — parallelize through the `scouts`
+  test-design, defect-triage, trace-audit) — parallelize through the `scouts`
   skill: one question asks permission and the count (`.spec-gate`'s `scouts: <N>`
   pin can answer it standing), the granted count is the hard budget, and no answer
   or no host support means the same missions run sequentially. Scouts read — never
@@ -574,47 +574,6 @@ or whether it quietly renegotiated it. This skill is that design-side pass.
 - **When:** "does the plan honor the architecture", "check the branch for architectural
   drift", "are the decisions recorded".
 
-## test-analysis — static verification of a spec or requirements package
-
-**Why:** the spec is a product, and it ships with defects — unnamed cases, missed
-criteria, vague wording, untestable requirements. A hole found in text costs minutes;
-the same hole in code costs days. The spec-side twin of `bug-hunt`: it assumes the
-spec is incomplete, not the code broken (there is no code yet).
-
-- **Input → output:** two modes. Mode A — the spec chain, one tier per run (business
-  first — before system-thinking; system/repo specs second — before implementation-plan)
-  → `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` — holes (the unnamed case, as a question),
-  missed criteria (ready to paste: EARS shape, must/should, a grader-typed `Verify:`),
-  contradictions (both sides quoted), vague wording (the proposed decision table
-  attached). Mode B — an incoming requirements package (business requirements, spec,
-  external document) → a verification report with findings table (ambiguity,
-  incompleteness, inconsistency, untestable, missing trace), citations, a
-  ready-for-test-design verdict, and questions filed through `qa-failure-triage`;
-  details in `references/requirements-verification.md`.
-- **The mechanical probe:** `node "<skill-dir>/scripts/probe.mjs" <spec.md>` — must
-  criteria without a `Verify:`, duplicated criterion texts, unmeasurable wording (the
-  bilingual vague list), the must-count band, and three hole signals: no error-path
-  criterion, no boundary criterion, dual-mode keywords with no both-modes criterion.
-- **Criteria mining:** contract error rows, UI element table cells, data invariants,
-  NFRs hiding in prose (four fields: criterion + method + threshold + environment),
-  business cases' failure continuations, the area's prior defects — each a criterion
-  waiting to be written; the deliverable is the diff against what the spec has.
-- **Corner-case axes, enumerated not recalled:** boundaries per data element, state
-  transitions, dual modes (sandbox/prod, flag on/off — the shared-blind-spot axis),
-  permissions (actor × action), concurrency.
-- **Scouts:** a wide spec fans the mining sources and the axes out read-only through
-  the `scouts` skill — the mined diff, its dedupe, and the gaps report stay central;
-  the probe script never fans out.
-- **Grader types on every proposal:** `command` (default) / `stand` / `manual` /
-  `model` (a marked last resort — a model grader never proves, it opines).
-- **Key rule:** a hole is a question, not an invention — findings travel to the owning
-  spec as amendments the user approves (Mode A) or to the requirement owner as
-  questions (Mode B); this skill never edits a spec or requirement source silently,
-  and an external source is append-only.
-- **When:** "probe the requirements", "find spec gaps", "check the criteria for
-  completeness", before implementation planning on a nontrivial feature; or
-  requirements arrive and tests must be designed against them.
-
 ## test-design — criteria → the cases artifact
 
 **Why:** criteria say what must hold; cases say how each is exercised. One artifact
@@ -642,7 +601,7 @@ exercises and a case exercising nothing the spec asked for are both visible find
   spec-implementation mines command-graded rows as red tests; stand-acceptance runs
   the stand-graded rows. root-cause's regression tests join the same registry.
 - **Key rule:** the artifact never invents criteria — a case exercising behavior no
-  criterion names goes back to test-analysis as a missed-criterion finding.
+  criterion names goes back to test-design (analysis mode) as a missed-criterion finding.
 - **When:** "design test cases", "write the test suite from the spec", "prepare
   acceptance material", after new criteria were accepted.
 - **Test-case review mode:** two-phase review of a test-case document — the author's
@@ -888,7 +847,7 @@ the same range is `code-review`'s. The same delivered range also feeds the **as-
 cases mode**: walk the real code paths (branches, error paths, boundaries, state
 transitions), derive one row per path with an independent expected literal, and append
 it to the feature's existing `docs/chains/<slug>/tests/cases-<repo>.md` under `test-design`'s registry
-rules — a behavior no criterion names is a missed-criterion finding for `test-analysis`;
+rules — a behavior no criterion names is a missed-criterion finding for `test-design` (analysis mode);
 protocol in `references/as-built-cases.md`.
 
 ## tech-writer — up-to-date specs + user manual
@@ -1326,25 +1285,8 @@ with the framework's patterns built in.
 - **When:** Python test code, browser E2E automation, screenshot/layout-drift coverage,
   or reproducible test data is wanted.
 - **Not for:** security and accessibility coverage — `qa-nfr-analyst` (Mode B); manual
-  cases and live-app exploration — `qa-manual-test-designer`; healing broken tests —
+  cases and live-app exploration — `test-design` (manual mode); healing broken tests —
   `qa-test-healer`.
-
-## qa-manual-test-designer — manual cases, exploratory charters, and cases from UI artifacts
-
-**Why:** manual coverage by intuition misses classes, and when UI artifacts are the only source cases get invented ad hoc — specification-based techniques, risk prioritization and vision analysis make the case set defensible.
-
-- **Input → output:** a requirement/spec (Mode A) or screenshots/mockups/Figma exports (Mode B) → manual cases and exploratory charters; Mode B derives interactive elements and scenarios from the interface (`references/ui-element-patterns.md`, `references/visual-analysis-guide.md`; `references/test-design-techniques.md` holds the technique catalog).
-
-- **Method:** equivalence/boundary/decision-table/state-transition selection by input shape, likelihood × impact ranking, persona lenses, charters as bounded missions; Mode B vision analysis of what the interface actually offers.
-
-- **When:** manual cases or charters are wanted, or UI artifacts are the only source available.
-
-- **Not for:** executable automated coverage — `test-design`; generating test code — `qa-test-writer`.
-- **Live-app collection mode:** explore a live URL through the Playwright MCP
-  (accessibility snapshots, forms, validation rules, network capture, navigation paths)
-  into a structured UI spec feeding the case designer and the code writer; requires the
-  Playwright MCP (`references/live-app-collection.md`,
-  `references/data-collection-checklist.md`, `references/playwright-mcp-patterns.md`).
 
 ## qa-test-healer — test stability — heal broken automation, detect flaky tests
 

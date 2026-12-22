@@ -71,8 +71,8 @@ The ISO document structure — see `plan-skeleton.md`; no deltas beyond it.
   | Phase | Activities | Skills |
   |---|---|---|
   | Day 1–2 | Environment setup, tools access | `stand-acceptance` |
-  | Day 3–5 | Docs review, codebase tour | `test-analysis` |
-  | Week 2 | Test cases from docs/UI, first reviews | `qa-manual-test-designer` |
+  | Day 3–5 | Docs review, codebase tour | `test-design` (analysis mode) |
+  | Week 2 | Test cases from docs/UI, first reviews | `test-design` (manual mode) |
   | Week 3 | First automation, CI/CD setup | the project's automation stack |
   | Week 4 | Independent testing, coverage analysis | the project's coverage report |
 - Deliverables: environment verified, first test cases reviewed, first

@@ -3,7 +3,7 @@
  *
  * Two .spec-gate profiles gate Skill calls here:
  *   - mode "fast" — the full-pipeline stage skills (brainstorm, system-analysis,
- *     system-thinking, decompositor, test-analysis, test-design, implementation-plan)
+ *     system-thinking, decompositor, test-design, implementation-plan)
  *     are blocked from autonomous runs: the block message says how to
  *     run the fast lane instead (the user can still invoke them explicitly);
  *   - role <analyst|architect|dev|writer|qa> — the session is pinned to one role plugin: the other
@@ -27,7 +27,6 @@ export const STAGE_SKILLS = [
   "system-analysis",
   "system-thinking",
   "decompositor",
-  "test-analysis",
   "test-design",
   "implementation-plan",
 ];

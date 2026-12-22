@@ -138,6 +138,8 @@ export const RETIRED_SKILL_NAMES = [
   "sh-traceability",
   "sh-tracker",
   "lazy",
+  "test-analysis",
+  "qa-manual-test-designer",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -656,7 +658,6 @@ export const REPORT_CORE_SKILLS = [
   "spec-review",
   "stand-acceptance",
   "tech-writer",
-  "test-analysis",
   "trace-audit",
 ];
 
@@ -1518,8 +1519,8 @@ function main() {
     ...vagueContractFindings(
       "skills/brainstorm/scripts/check-criteria.mjs",
       read(join("skills", "brainstorm", "scripts", "check-criteria.mjs")),
-      "skills/test-analysis/scripts/probe.mjs",
-      read(join("skills", "test-analysis", "scripts", "probe.mjs")),
+      "skills/test-design/scripts/probe.mjs",
+      read(join("skills", "test-design", "scripts", "probe.mjs")),
     ),
   );
 

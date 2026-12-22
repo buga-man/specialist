@@ -5,8 +5,7 @@ description: Write and maintain test code and assets — Python tests (pytest un
 
 # Python test writer
 
-Write Python test code from structured test cases (`test-design`,
-`qa-manual-test-designer`) or from code. Unit, integration, and browser E2E share
+Write Python test code from structured test cases (`test-design`) or from code. Unit, integration, and browser E2E share
 one workflow — choose the mode by what must be exercised.
 
 ## Modes

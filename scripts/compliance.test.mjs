@@ -249,8 +249,8 @@ test("the vague-word contract holds in the real repo pair", () => {
     vagueContractFindings(
       "skills/brainstorm/scripts/check-criteria.mjs",
       read("skills/brainstorm/scripts/check-criteria.mjs"),
-      "skills/test-analysis/scripts/probe.mjs",
-      read("skills/test-analysis/scripts/probe.mjs"),
+      "skills/test-design/scripts/probe.mjs",
+      read("skills/test-design/scripts/probe.mjs"),
     ),
     [],
   );
@@ -764,6 +764,8 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "sh-traceability",
     "sh-tracker",
     "lazy",
+    "test-analysis",
+    "qa-manual-test-designer",
   ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },

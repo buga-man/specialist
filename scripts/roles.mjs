@@ -59,7 +59,6 @@ export const ROLE_MAP = {
       "trace-audit",
     ],
     qa: [
-      "test-analysis",
       "spec-review",
       "stand-acceptance",
       "code-review",
@@ -69,7 +68,6 @@ export const ROLE_MAP = {
       "qa-failure-triage",
       "qa-test-healer",
       "qa-test-writer",
-      "qa-manual-test-designer",
       "qa-nfr-analyst",
       "qa-api-contract-curator",
     ],

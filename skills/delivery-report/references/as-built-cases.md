@@ -20,7 +20,7 @@ locate the delivered unit → walk the real paths → derive the cases (independ
   branch, every error path, the boundaries the code actually enforces, the state
   transitions, the permission and concurrency seams.
 - Behavior the code implements that no acceptance criterion names is a finding for
-  `test-analysis` (a missed criterion) — record it there; it never becomes a silent
+  `test-design`'s analysis mode (a missed criterion) — record it there; it never becomes a silent
   row in the artifact.
 
 ## 2. Derive the cases
@@ -62,7 +62,7 @@ command, never re-implement its checks.
   the check.
 - **Requires confirmation / will not do** — the cases artifact's format and registry
   rules belong to `test-design`; specification-based case design belongs to
-  `test-design` and `qa-manual-test-designer` (manual and UI-derived cases); running
+  `test-design` (manual and UI-derived cases); running
   the suite and placing the failures belongs to the QA role's run-triage family
   (`qa-analyze-test-run`, `qa-failure-triage`, `qa-test-healer`). This mode files rows — it
   does not own the contract they live under.
@@ -70,6 +70,6 @@ command, never re-implement its checks.
 ## It's working if
 
 - Every delivered branch and error path either has a case row or is recorded as a
-  missed-criterion finding to `test-analysis`.
+  missed-criterion finding to `test-design`'s analysis mode.
 - The check script exits 0, and the new IDs continue the registry without gaps or
   renumbering.

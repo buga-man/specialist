@@ -17,7 +17,7 @@ Write visual regression tests to detect unintended UI changes. Transform test ca
 
 ## Workflow
 
-1. **Read test cases** — From `qa-manual-test-designer` (spec or UI-artifact cases) or manual specs
+1. **Read test cases** — From `test-design` (manual mode, spec or UI-artifact cases) or manual specs
 2. **Define visual checkpoints** — Identify pages/elements to capture
 3. **Set baselines** — Initial capture; store reference images
 4. **Generate visual tests** — Produce test scripts with assertions

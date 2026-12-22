@@ -56,7 +56,7 @@ accounts or credentials, running migrations.
 Will not do: execute tests, deploy or provision infrastructure, expose secrets in
 reports. Seeding data after the DB check passes belongs to `qa-test-writer`'s test-data
 mode; health endpoint specs are `qa-api-contract-curator`; ready-environment test code
-belongs to `qa-test-writer`, `qa-manual-test-designer`, and `qa-nfr-analyst`.
+belongs to `qa-test-writer`, `test-design`'s manual mode, and `qa-nfr-analyst`.
 
 ## Pitfalls
 

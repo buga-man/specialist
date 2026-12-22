@@ -58,7 +58,7 @@ for failures. The checks table, workflow, boundaries, and pitfalls live in
 (Pass / Fail / Skip), per-check rows with status, details, and fix, and
 **Ready / Not ready** as the verdict. Nothing is installed or changed without the
 user's confirmation; ready-environment test code belongs to `qa-test-writer`,
-`qa-manual-test-designer`, and `qa-nfr-analyst`.
+`test-design`'s manual mode, and `qa-nfr-analyst`.
 
 ## Exploratory charters (a mode of this skill)
 

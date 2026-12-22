@@ -129,7 +129,7 @@ The user approves the spec. Nothing downstream starts before that.
 
 ### 2. QA, shift left — probe the spec before code exists
 
-**`test-analysis`** attacks the specification the way `bug-hunt` attacks code: holes
+**`test-design` (analysis mode)** attacks the specification the way `bug-hunt` attacks code: holes
 (undefined behavior, missing error paths, contradictions), missed criteria mined from
 contract error rows, UI tables, data invariants and NFRs, corner-case axes (boundaries,
 state transitions, dual modes, permissions, concurrency), vague wording formalized into
@@ -347,7 +347,7 @@ must be able to stand alone.
 A request arrives: "carriers under 3.5 t should pass the checkpoint without a manual
 check". `dispatch` names the analyst. `brainstorm` interviews, writes
 `docs/chains/2026-12-20-pass-through/spec.md` — P1 slice, criteria with `Verify:` lines —
-and the user approves it. `test-analysis` finds the missing error path for an unreadable
+and the user approves it. `test-design` (analysis mode) finds the missing error path for an unreadable
 plate and proposes an amendment; the user accepts. `system-thinking` names two
 repositories and one contract, records the invariant, and writes the Review focus into
 `system.md`; `decompositor` produces `repos/gate.md` and `repos/core.md` in the same

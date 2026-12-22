@@ -51,13 +51,12 @@ test("hook: no .spec-gate (soft) — brainstorm is allowed, silence", () => {
   assert.equal(r.stderr, "");
 });
 
-test("hook: fast — the seven stage skills are blocked with instructions", () => {
+test("hook: fast — the six stage skills are blocked with instructions", () => {
   for (const skill of [
     "brainstorm",
     "system-analysis",
     "system-thinking",
     "decompositor",
-    "test-analysis",
     "test-design",
     "implementation-plan",
   ]) {
