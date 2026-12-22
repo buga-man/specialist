@@ -23,7 +23,7 @@ test("normalizeSkillName: unknown forms read as an empty name (fail-open)", () =
   assert.equal(normalizeSkillName("   "), "");
 });
 
-test("decide: fast blocks all three stage skills, the reason is a single line with instructions", () => {
+test("decide: fast blocks all seven stage skills, the reason is a single line with instructions", () => {
   for (const skill of STAGE_SKILLS) {
     const r = decide({ mode: "fast", skill });
     assert.equal(r.action, "block", skill);
@@ -36,6 +36,7 @@ test("decide: fast blocks all three stage skills, the reason is a single line wi
     assert.match(r.reason, /spec-implementation/);
     assert.match(r.reason, /`soft`/);
     assert.match(r.reason, /restore `fast`/);
+    assert.equal(decide({ mode: "soft", skill }).action, "allow", `${skill} under soft`);
   }
 });
 
@@ -60,8 +61,21 @@ test("decide: unknown skills and unknown forms — allow (fail-open)", () => {
   assert.equal(decide({}).action, "allow");
 });
 
-test("STAGE_SKILLS: exactly the three pipeline stage skills", () => {
-  assert.deepEqual([...STAGE_SKILLS], ["brainstorm", "system-thinking", "decompositor"]);
+test("STAGE_SKILLS: exactly the seven pipeline stage skills", () => {
+  assert.deepEqual([...STAGE_SKILLS], [
+    "brainstorm",
+    "system-analysis",
+    "system-thinking",
+    "decompositor",
+    "test-analysis",
+    "test-design",
+    "implementation-plan",
+  ]);
+});
+
+test("decide: dispatch and shared sh-* skills stay allowed under fast", () => {
+  assert.equal(decide({ mode: "fast", skill: "dispatch" }).action, "allow");
+  assert.equal(decide({ mode: "fast", skill: "sh-tracker" }).action, "allow");
 });
 
 test("decide: a pinned role blocks another role's skill — single line, dispatch protocol in the reason", () => {

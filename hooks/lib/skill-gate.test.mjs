@@ -51,8 +51,16 @@ test("hook: no .spec-gate (soft) — brainstorm is allowed, silence", () => {
   assert.equal(r.stderr, "");
 });
 
-test("hook: fast — the three stage skills are blocked with instructions", () => {
-  for (const skill of ["brainstorm", "system-thinking", "decompositor"]) {
+test("hook: fast — the seven stage skills are blocked with instructions", () => {
+  for (const skill of [
+    "brainstorm",
+    "system-analysis",
+    "system-thinking",
+    "decompositor",
+    "test-analysis",
+    "test-design",
+    "implementation-plan",
+  ]) {
     const dir = project({ ".spec-gate": "fast\n" });
     const r = runHook({ tool_name: "Skill", tool_input: { skill }, cwd: dir }, dir);
     assert.equal(r.status, 2, skill);

@@ -2,8 +2,9 @@
  * skill-gate-core.mjs — shared logic for the skill-gate hook.
  *
  * Two .spec-gate profiles gate Skill calls here:
- *   - mode "fast" — the full-pipeline stage skills (brainstorm, system-thinking,
- *     decompositor) are blocked from autonomous runs: the block message says how to
+ *   - mode "fast" — the full-pipeline stage skills (brainstorm, system-analysis,
+ *     system-thinking, decompositor, test-analysis, test-design, implementation-plan)
+ *     are blocked from autonomous runs: the block message says how to
  *     run the fast lane instead (the user can still invoke them explicitly);
  *   - role <analyst|architect|dev|writer|qa> — the session is pinned to one role plugin: the other
  *     roles' skills are blocked until the user consents to a switch (the message
@@ -21,7 +22,15 @@
 import { roleNames, roleOf } from "../../scripts/roles.mjs";
 
 /** The full-pipeline stage skills that the "fast" SDD profile gates. */
-export const STAGE_SKILLS = ["brainstorm", "system-thinking", "decompositor"];
+export const STAGE_SKILLS = [
+  "brainstorm",
+  "system-analysis",
+  "system-thinking",
+  "decompositor",
+  "test-analysis",
+  "test-design",
+  "implementation-plan",
+];
 
 /** Normalizes a raw skill name from a tool input: trims, strips a leading "/",
  *  takes the part after the last ":" (plugin:skill), lowercases. */
