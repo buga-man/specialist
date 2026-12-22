@@ -1,4 +1,4 @@
-# Skills: what each of the forty-four does
+# Skills: what each of the forty-five does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code` and `triage` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code`, `triage`, and `review-code` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -1234,6 +1234,21 @@ mistake.
 - **When:** bug backlogs, incoming reports, run analysis, failure-cluster cards, or
   one failure vs requirements.
 - **Not for:** fixing — `root-cause` / `test-code`; acceptance verdicts — `spec-review`.
+
+## review-code — quality and adversarial hunt over one diff
+
+**Why:** two chairs over one change — how well it is written and what will break or
+be exploited — and one skill carries both so a review is routed to the right chair.
+
+- **Input → output:** diff, branch, or code area → quality report `*-quality.md` or
+  audit report `*-audit.md`: findings with file-line evidence, trigger scenarios,
+  fix criteria, severity, deduplicated.
+- **Methods:** `quality` mode (readability, structure, naming, needless work, stale
+  impact, test-code review, regression scope — `references/quality.md`); `hunt` mode
+  (boundaries, error paths, races, leaks, invariants, security — `references/hunt.md`).
+- **When:** "review the code", "find bugs", "audit security", "which tests does this
+  change need".
+- **Not for:** acceptance verdicts — `spec-review`; fixing known bugs — `root-cause`.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 

@@ -153,6 +153,6 @@ test("the map: the role lists hold the expected counts", () => {
   assert.equal(ROLE_MAP.roles.architect.length, 5);
   assert.equal(ROLE_MAP.roles.dev.length, 6);
   assert.equal(ROLE_MAP.roles.writer.length, 4);
-  assert.equal(ROLE_MAP.roles.qa.length, 8);
+  assert.equal(ROLE_MAP.roles.qa.length, 9);
   assert.equal(ROLE_MAP.shared.length, 7);
 });

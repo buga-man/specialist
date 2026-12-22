@@ -63,6 +63,7 @@ export const ROLE_MAP = {
       "stand-acceptance",
       "code-review",
       "bug-hunt",
+      "review-code",
       "test-code",
       "qa-nfr-analyst",
       "qa-api-contract-curator",
