@@ -108,6 +108,8 @@ runs the report core (the report contract v2, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 The slot mapping lives in `references/execution.md` — the moves and their commits, the
 contract inventory with `surface: unchanged` or the approved deltas, the characterization
 tests by name, the bugs and out-of-scope findings (for `root-cause` or the next session),
