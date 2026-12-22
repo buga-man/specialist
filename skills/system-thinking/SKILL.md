@@ -135,6 +135,8 @@ The full template — frontmatter, the section skeleton, and the rules annotated
 ## Rules
 
 - **No code**: contracts, boundaries, and data semantics — not implementations. Contract-level field lists are fine when they carry meaning.
+- **Authority ladder**: the business spec binds the architect; system and repository specs bind dev; the plan is its argument. Contradictions return as amendment proposals, never silent rewrites.
+- **Invariants are written**: numbered MUST/NEVER statements a reviewer can check mechanically belong in the system spec.
 - **Architecture and behavior changes are always explicit**: discussed with the user and listed in Impact, never slipped into a changes list.
 - **Traceability**: every change cites its source (`[spec]`, `[found]`, `[assumption: why]`, `[answer]`); a change with no source is a new decision — surface it as such. Certainty is part of the citation: `[found]` carries `file:line`, an inference carries its reason, an unresolved point stays `[ambiguous]` and visible.
 - **Dependencies are typed**: when this spec needs an output of a sibling spec, record it in `depends-on` (`<id>#<section>`) with a reason — a silent cross-spec need is how integration surprises happen.
