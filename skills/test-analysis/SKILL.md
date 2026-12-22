@@ -130,7 +130,7 @@ A vague criterion does not get deleted — it gets a table:
 
 - Save as `docs/chains/YYYY-MM-DD-<topic>/reports/gaps.md` — a report inside the
   chain dossier, not a spec-chain link (a report never closes a chain).
-- The report follows the report contract v2 (`references/report-contract.md`) — the
+- The report follows the report contract v2 (`sh-contracts`'s `references/report-contract.md`) — the
   core sections in order, domain sections in the two zones only:
   - **Summary** — the BLUF (what was probed, how it came out) plus the axis coverage
     line: which axes were walked, which had nothing to find — silence per axis is
@@ -186,7 +186,7 @@ A vague criterion does not get deleted — it gets a table:
 
 ## Report contract
 
-Both modes follow the report contract v2 (`references/report-contract.md`):
+Both modes follow the report contract v2 (`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

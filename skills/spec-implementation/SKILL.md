@@ -162,7 +162,7 @@ read it when the first findings arrive: verify before implementing, unclear stop
 ## Final report
 
 The report travels with the branch (chat) and runs the report core (the report
-contract v2, `references/report-contract.md`):
+contract v2, `sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

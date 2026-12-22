@@ -279,7 +279,7 @@ test("mirrorFindings: a generated mirror passes; missing and drifted mirrors are
   assert.match(missing[0], /the test mirror is missing/);
 });
 
-test("mirrorFindings: the real mirrors hold — EARS and every report-contract mirror", () => {
+test("mirrorFindings: the real mirrors hold — the EARS mirror", () => {
   // The same list the main run reads — a pair is listed once (REAL_MIRRORS).
   assert.deepEqual(mirrorFindings(REAL_MIRRORS), []);
 });
@@ -339,6 +339,13 @@ test("reportCoreStructureFindings: ordered headers and slot bullets pass; missin
   for (const name of REPORT_CORE_MICRO_REPORTERS) {
     assert.deepEqual(reportCoreStructureFindings([{ skill: name, text: "two-line collapse only\n" }]), []);
   }
+
+  // The marker line prescribes the ordered core in one line and cites the owner
+  // for the template — no own contract file or header template is required.
+  const marked = reportCoreStructureFindings([
+    { skill: "qa-x", text: "Report core: Summary / Findings / Verdict / Next actions. See `sh-contracts`'s `references/report-contract.md`.\n" },
+  ]);
+  assert.deepEqual(marked, []);
 });
 
 test("reportCoreStructureFindings: every registered Report-class skill prescribes the ordered core on its real surface", () => {

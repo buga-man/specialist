@@ -96,7 +96,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`), next to the
   specs of the feature.
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
   - `## Summary` — the BLUF: what was hunted (the target) and the outcome in the
     verdict words below, then the session charter's scope line (in / out, time-box).
   - **Context zone — the threat sketch and the session charter** (§1): the assets

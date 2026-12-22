@@ -118,7 +118,7 @@ a guess wearing a noun.
 ## 6. Report
 
 Chat-only, and it runs the report core (the report contract v2,
-`references/report-contract.md`):
+`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

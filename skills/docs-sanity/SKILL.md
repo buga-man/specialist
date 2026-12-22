@@ -17,7 +17,7 @@ are convention material), reports smells without quotes, and re-finds last
 run's findings instead of re-verifying them. This skill exists to stop exactly
 that. The method lives in `references/sweep.md`, the report shape in
 `references/report-format.md`, and the findings-report contract — verbatim, as
-every report here reads it — in `references/report-contract.md`.
+every report here reads it — in `sh-contracts`'s `references/report-contract.md`.
 
 ## Stage 1 — narrow deterministically
 
@@ -93,7 +93,7 @@ sweep opens it: re-verify each finding of the previous report (closed / not
 closed / fixed with regression), dedup by scenario, and carry a `Recurring:`
 line of finding classes. A previous report is input, never truth. The blocks,
 the caps and the re-verification duty follow the repository's findings-report
-contract (`references/report-contract.md`); the skeleton with a worked example
+contract (`sh-contracts`'s `references/report-contract.md`); the skeleton with a worked example
 is `references/report-format.md`.
 
 Report core: Summary / Findings / Verdict / Next actions.

@@ -62,7 +62,7 @@ Patterns — `references/ui-element-patterns.md`; heuristics —
 `references/visual-analysis-guide.md`.
 
 The test cases are Record-class documents in the report contract v2
-(`code-review`, `references/report-contract.md`): identity (the meta block) →
+(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`): identity (the meta block) →
 Summary (the case title line) → body (steps, expected) → status. Include visual
 references for traceability:
 

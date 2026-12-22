@@ -94,7 +94,7 @@ Detailed patterns with code examples — `references/flaky-patterns.md`.
 ### The report
 
 Chat report, the report core (report contract v2 — `code-review`,
-`references/report-contract.md`):
+`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

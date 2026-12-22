@@ -120,7 +120,7 @@ picturesque:
 
 - Persist as `docs/audits/YYYY-MM-DD-pipeline-trace.md` — a repo-level report, not a
   feature's (legacy flat name: `docs/specs/YYYY-MM-DD-pipeline-trace.md`).
-- The report follows the report contract v2 (`references/report-contract.md`) — the
+- The report follows the report contract v2 (`sh-contracts`'s `references/report-contract.md`) — the
   core sections in order, domain sections in the two zones only:
   - **Summary** — the BLUF (what was walked, how it came out) plus the counts per
     check; a check with nothing to walk counts as "nothing to check", never passed.

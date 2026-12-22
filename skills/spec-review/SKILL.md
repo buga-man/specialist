@@ -146,8 +146,8 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`), next to the
   spec it reviews — verdicts, proposed amendments, and open items must stay navigable,
   not live in chat.
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
   `## Summary` (the BLUF and the cycle line) → `## Findings` (the per-criterion
   table, then the deviations with their gap class) → `## Verdict` (accepted /
   accepted with notes / changes required, and the convergence marker) → the

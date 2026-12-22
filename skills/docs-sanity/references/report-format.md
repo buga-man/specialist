@@ -2,7 +2,7 @@
 
 The skeleton of `docs/kb/YYYY-MM-DD-corpus-sanity.md`, with one worked
 example. The blocks, the caps and the re-verification duty follow the
-repository's report contract — `report-contract.md` beside this file; this
+repository's report contract — `sh-contracts`'s `references/report-contract.md`; this
 page keeps only what is the sweep's own. The report runs the core:
 `Report core: Summary / Findings / Verdict / Next actions.` — the sweep keeps
 no severity scale, so its `## Verdict` states the terminal fact instead.

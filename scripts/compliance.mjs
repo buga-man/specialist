@@ -611,8 +611,9 @@ export function vagueContractFindings(aPath, aSource, bPath, bSource) {
 /** The real mirrors of the repository ({mirrorRel, sourceRel, label}): a skill
  *  ships a generated copy of another skill's reference so the doctrine travels
  *  with the role plugin that has no donor (spec-review carries the EARS bar
- *  without brainstorm; the report-class file reporters carry the
- *  findings-report contract without code-review). A mirror is a derived
+ *  without brainstorm). The report contract has one owner instead —
+ *  `sh-contracts` is shared, so every report-class skill cites it in the owner
+ *  form and no mirror is needed. A mirror is a derived
  *  artifact like the roles trees: mirrorText() builds it from the owner's
  *  verbatim text plus the generated header, compliance --fix rewrites it, and
  *  a hand edit is flagged as stale (compared newline-insensitively). The main
@@ -623,96 +624,16 @@ export const REAL_MIRRORS = [
     sourceRel: "skills/brainstorm/references/ears-patterns.md",
     label: "EARS",
   },
-  {
-    mirrorRel: "skills/bug-hunt/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/arch-review/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/docs-sanity/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/spec-review/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/trace-audit/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/defect-triage/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/test-analysis/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/retro/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/tech-writer/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/qa-analyze-test-run/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/delivery-report/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/bootstrap/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/scouts/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/spec-implementation/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/refactor/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/root-cause/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
 ];
 
 /** The report-class registry and the core marker (the report contract v2,
- *  `skills/code-review/references/report-contract.md`): every skill whose output
+ *  `skills/sh-contracts/references/report-contract.md`): every skill whose output
  *  is a Report-class artifact — a findings-or-verdict report, in a file or in
  *  chat — pins the unified report core in its SKILL.md with the marker line, the
  *  machine-checkable proof the skeleton did not drift back into per-skill
- *  templates. A skill that writes its report to a FILE also joins REAL_MIRRORS
- *  (chat reporters carry the core inline, no mirror). Sorted plain data; main()
- *  does the walking. */
+ *  templates. Every skill cites the one owner, `sh-contracts`'s
+ *  `references/report-contract.md`, in the owner form — no per-skill mirror.
+ *  Sorted plain data; main() does the walking. */
 export const REPORT_CORE_SKILLS = [
   "arch-review",
   "bootstrap",
@@ -777,8 +698,11 @@ export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
  *  a fenced template, or a `- **Slot**` bullet) and in the contract's order —
  *  Summary before Findings before Verdict before Next actions. A structure that
  *  drifted back into per-skill templates fails here even with the marker
- *  intact. `surfaces` — [{skill, text}] with the concatenated text; built in
- *  main() from the corpus walk. Returns findings with skill identity. */
+ *  intact. A surface carrying the marker line itself prescribes the core in
+ *  one ordered line and cites the owner (`sh-contracts`'s
+ *  `references/report-contract.md`) for the full template — no own contract
+ *  file is required. `surfaces` — [{skill, text}] with the concatenated text;
+ *  built in main() from the corpus walk. Returns findings with skill identity. */
 export function reportCoreStructureFindings(surfaces) {
   const findings = [];
   const core = ["Summary", "Findings", "Verdict", "Next actions"];
@@ -790,6 +714,7 @@ export function reportCoreStructureFindings(surfaces) {
     );
   for (const { skill, text } of surfaces) {
     if (micro.has(skill)) continue;
+    if (String(text ?? "").includes(REPORT_CORE_MARKER)) continue; // the marker prescribes the ordered core; the owner file carries the template
     const body = String(text ?? "").replace(/\r\n/g, "\n");
     const pos = core.map((t) => body.search(tokenRe(t)));
     if (pos.some((p) => p === -1)) {
@@ -809,7 +734,7 @@ export function reportCoreStructureFindings(surfaces) {
 }
 
 /** The title of a mirror's generated header, per mirror label. */
-const MIRROR_TITLES = { EARS: "EARS patterns", "report-contract": "The report contract" };
+const MIRROR_TITLES = { EARS: "EARS patterns" };
 
 /** The deterministic text of a mirror: a generated header naming the owner,
  *  a `---` separator, then the owner's text verbatim. The owner is the only

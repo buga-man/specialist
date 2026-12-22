@@ -3,7 +3,7 @@
 The section-by-section detail of the review report. The **shape** of the report —
 the fixed order of the sections, the summary and findings rules, the verdict scale,
 the 50-row cap — belongs to the report contract
-(`references/report-contract.md`); this file carries what is specific to a spec
+(`sh-contracts`'s `references/report-contract.md`); this file carries what is specific to a spec
 review: what each section holds, the amendment lifecycle, and the re-review deltas.
 
 ## Summary — the BLUF

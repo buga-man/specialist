@@ -38,7 +38,7 @@ See `references/impact-mapping.md` for mapping strategies.
 ### Change Impact Report Template
 
 The report carries the report core — the report contract v2
-(`code-review`, `references/report-contract.md`): `## Summary` (the change totals),
+(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`): `## Summary` (the change totals),
 `## Findings` (the regression scope — the Must / Should / Optional tiers stay the
 impact vocabulary), `## Verdict` (no overall scale — the terminal fact: the
 regression-scope statement, what must run before merge), `## Next actions` (the
