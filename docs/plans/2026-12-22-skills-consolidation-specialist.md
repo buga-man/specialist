@@ -212,13 +212,14 @@ last-updated: 2026-12-22
 
 ### Task 13: `test-design` получает режимы analysis и manual
 - Source: D-10 · уровень 2
-- Files: `skills/test-design/SKILL.md`, `skills/test-design/references/analysis.md`, `skills/test-design/references/manual.md`, `skills/test-design/references/**`, `skills/test-design/scripts/**`
+- Files: `skills/test-design/SKILL.md`, `skills/test-design/references/analysis.md`, `skills/test-design/references/manual.md`, `skills/test-design/references/**`, `skills/test-design/scripts/**`, `skills/test-design/templates/**`, `scripts/validator-exemptions.mjs`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. SKILL.md получает три режима с триггером и артефактом каждого: `analysis` (дыры спеки, пропущенные критерии, оси угловых случаев), `cases` (артефакт кейсов с TEST-ID — существующий режим), `manual` (ручные кейсы, исследовательские чартеры, кейсы по UI-артефактам).
   2. Написать `references/analysis.md` и `references/manual.md` из содержимого `skills/test-analysis/**` и `skills/qa-manual-test-designer/**`; скрипты и валидаторы скопировать в `skills/test-design/scripts/` (источники не трогаются до T14); импорт общего ядра — на владельца.
   3. Держать SKILL.md в бюджете: детали режимов — в references.
 - Verify: `node scripts/skill-size.mjs` → clean; `npm test` → exit 0 (состав не менялся, `49 skills`)
 - Commit: `feat(test-design): add the analysis and manual modes`
+- Done: 7abb325 (sources); 4c3cc29 (derived)
 
 ### Task 14: удалить `test-analysis` и `qa-manual-test-designer`
 - Source: D-10 · уровень 2
