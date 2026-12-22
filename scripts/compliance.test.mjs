@@ -28,6 +28,8 @@ import {
   roleReferenceFindings,
   freshContextFindings,
   parseFrontmatterStrict,
+  retiredNameFindings,
+  RETIRED_SKILL_NAMES,
   validateRouter,
   vagueContractFindings,
   validateSkill,
@@ -742,4 +744,22 @@ test("changelogFindings: correct first entry passes; counts and dead names fail;
   const missing = changelogFindings("# Changelog\n\nNo release heading.\n", skills);
   assert.equal(missing.length, 1);
   assert.match(missing[0], /no release section/);
+});
+
+test("retired names: backticked retired skills are flagged in SKILL.md and references", () => {
+  const findings = retiredNameFindings([
+    { rel: "skills/alpha/SKILL.md", text: "See `old-skill` for the old flow.\n" },
+    { rel: "skills/alpha/references/old.md", text: "`old-skill` and old-skill\n" },
+  ], ["old-skill"]);
+  assert.equal(findings.length, 2);
+  assert.ok(findings.every((finding) => finding.includes("backticked `old-skill` names a retired skill")));
+  assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/SKILL.md:")));
+  assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/references/old.md:")));
+});
+
+test("retired names: live names and unbackticked mentions pass; registry starts empty", () => {
+  assert.deepEqual(RETIRED_SKILL_NAMES, []);
+  assert.deepEqual(retiredNameFindings([
+    { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },
+  ], ["old-skill"]), []);
 });

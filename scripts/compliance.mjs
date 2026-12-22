@@ -129,6 +129,32 @@ export function parseFrontmatterStrict(text) {
   return { data, errors };
 }
 
+export const RETIRED_SKILL_NAMES = [];
+
+/** Findings for backticked names retired from the skill corpus. `texts` accepts
+ *  the corpus `{rel, text}` records (or a rel → text object for small fixtures);
+ *  unbackticked prose and live names are intentionally ignored. */
+export function retiredNameFindings(texts, retired) {
+  const retiredSet = new Set(retired);
+  const entries = Array.isArray(texts)
+    ? texts.map((entry, index) => typeof entry === "string"
+        ? { rel: `texts[${index}]`, text: entry }
+        : { rel: entry.rel ?? entry.file ?? `texts[${index}]`, text: entry.text ?? "" })
+    : typeof texts === "string"
+      ? [{ rel: "<text>", text: texts }]
+      : Object.entries(texts ?? {}).map(([rel, text]) => ({ rel, text }));
+  const findings = [];
+  for (const { rel, text } of entries) {
+    for (const match of String(text ?? "").matchAll(/`([^`]+)`/g)) {
+      const name = match[1];
+      if (retiredSet.has(name)) {
+        findings.push(rel + ": backticked `" + name + "` names a retired skill");
+      }
+    }
+  }
+  return findings;
+}
+
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
 const MAX_DESCRIPTION = 512;
@@ -1503,6 +1529,13 @@ function main() {
   // `references/<file>.md` target exists on some skill in the corpus.
   findings.push(...corpusSkillNameFindings(corpusFiles, knownSkills()));
   findings.push(...corpusReferenceTargetFindings(corpusFiles, corpusReferenceBasenames()));
+
+  // Retired names are a corpus-wide lie only on the two agent-facing surfaces:
+  // skill entry points and their Markdown references.
+  const retiredNameFiles = corpusFiles.filter(
+    ({ rel }) => /(?:^|\/)SKILL\.md$/.test(rel) || /\/references\/[^/]+\.md$/.test(rel),
+  );
+  findings.push(...retiredNameFindings(retiredNameFiles, RETIRED_SKILL_NAMES));
 
   // The role-plugin contract (F-09, F-10): inside a role plugin a skill has only
   // its own tree — a reference it does not own and a CLI its role does not ship
