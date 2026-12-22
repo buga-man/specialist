@@ -1,4 +1,4 @@
-# Skills: what each of the forty-eight does
+# Skills: what each of the forty-six does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 6 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator), plus `test-code` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 4 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-nfr-analyst, qa-api-contract-curator), plus `test-code` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -1261,44 +1261,6 @@ traceability, tracker and verdict vocabulary.
 - **Method:** the `traceability` and `tracker` modes, with mode details in `references/traceability.md` and `references/tracker.md`; verdict words live in `references/verdict-scales.md`.
 - **When:** building requirement-to-test links, touching a project tracker, or carrying a verdict across skills.
 - **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `qa-analyze-test-run`.
-
-## qa-test-writer — Python and Playwright test code, visual regression, and test data
-
-**Why:** converting test cases to code by hand drifts from the AC, E2E code from vague
-steps is flaky by construction, layout drift ships silently, and hand-made test data
-hides edge shapes — one writer carries the code layers and the data and visual layers
-with the framework's patterns built in.
-
-- **Input → output:** test-case specifications, code, a contract, pages or data
-  requirements → pytest unit/integration code (fixtures, parametrize, markers, conftest),
-  Playwright Python E2E code with POM and pytest-playwright wiring, visual regression
-  tests with baseline management (Playwright screenshots, Percy, BackstopJS), or
-  fixtures, factory classes, faker seeds and cleanup utilities.
-- **Methods:** pytest layer (case-driven generation, markers/conftest conventions,
-  parametrization over copy-paste), Playwright E2E layer (stable locators, auto-wait,
-  POM; Generate Mode from cases, optional Record Mode through the Playwright MCP),
-  visual regression mode (`references/visual-regression.md`,
-  `references/visual-best-practices.md`, `references/visual-config.md`,
-  `references/visual-patterns.md`), and test-data mode
-  (`references/test-data.md`, `references/factory-patterns.md`,
-  `references/faker-guide.md`).
-- **When:** Python test code, browser E2E automation, screenshot/layout-drift coverage,
-  or reproducible test data is wanted.
-- **Not for:** security and accessibility coverage — `qa-nfr-analyst` (Mode B); manual
-  cases and live-app exploration — `test-design` (manual mode); healing broken tests —
-  `qa-test-healer`.
-
-## qa-test-healer — test stability — heal broken automation, detect flaky tests
-
-**Why:** broken automation rots unattended and flakiness judged from one run guesses — one skill reproduces the failure, fixes selectors/assertions/waits, marks the unfixable with an explanation, and classifies intermittent failures over CI history into four patterns (race, shared state, time dependence, external deps).
-
-- **Input → output:** failing automation → fixed tests or honest `test.fixme()` markers; CI history and execution data → flaky test list with pattern class and suggested fixes.
-
-- **Method:** MCP debugging with a terminal fallback; per-test pass share over 10+ runs and code-scan signatures; never "fix" the product to make a test pass.
-
-- **When:** automation code is failing for tool reasons, or instability is suspected / the quarantine share grows.
-
-- **Not for:** product bugs — the triage family; the quarantine thresholds themselves — `qa-analyze-test-run`; refactors — `refactor`.
 
 ## test-code — write and heal test code
 

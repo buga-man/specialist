@@ -295,7 +295,7 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-test-writer` | Python test code in two modes (pytest unit/integration; Playwright E2E with POM and optional live record), plus visual regression mode (Playwright screenshots, Percy, BackstopJS, baseline management) and test-data mode (fixtures, factory patterns, faker seeds) | Python test code or browser E2E automation is wanted; layout-drift coverage is wanted; test data must be produced or refreshed |
+| `test-code` (write mode) | Python test code (pytest unit/integration; Playwright E2E with POM and optional live record), plus visual regression mode (Playwright screenshots, Percy, BackstopJS, baseline management) and test-data mode (fixtures, factory patterns, faker seeds) | Python test code or browser E2E automation is wanted; layout-drift coverage is wanted; test data must be produced or refreshed |
 | `qa-nfr-analyst` | NFR criteria per ISO/IEC 25010 with measurable criteria (Mode A), plus security tests (OWASP Top 10, WSTG, ZAP) and accessibility tests (WCAG 2.2, axe-core, Pa11y, Lighthouse) from those criteria (Mode B) | non-functional characteristics need testable criteria, or security or accessibility coverage is wanted |
 | `test-design` (manual mode) | manual cases and exploratory charters (specification-based techniques, risk-based prioritization, personas; cases from screenshots, mockups and Figma exports); live-app collection mode through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | manual cases or charters are wanted, UI artifacts are the only source, or a live app must be explored before cases are written |
 
@@ -303,7 +303,7 @@ the spec-owning role).
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-test-healer` | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
+| `test-code` (heal mode) | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
 | `qa-api-contract-curator` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## The shared skills

@@ -372,7 +372,7 @@ one role and the session carries only that role's skills:
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator`, `test-code` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code` |
 
 Every role plugin also carries the seven shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are

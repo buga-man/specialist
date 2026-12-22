@@ -483,7 +483,7 @@ test("corpus skill names: a fabricated family-prefixed token in a SKILL.md is fl
   const findings = corpusSkillNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Delegate to `qa-nonexistent-skill` for the second pass.\n", skill: true },
     { rel: "skills/alpha/references/notes.md", text: "a reference may name `qa-nonexistent-skill` — not this gate's surface\n", skill: false },
-  ], ["qa-test-writer", "sh-contracts"]);
+  ], ["test-code", "sh-contracts"]);
   assert.equal(findings.length, 1);
   assert.match(findings[0], /skills\/alpha\/SKILL\.md:1/);
   assert.match(findings[0], /`qa-nonexistent-skill`/);
@@ -494,7 +494,7 @@ test("corpus skill names: real family names resolve; pytest, wip, docs are not f
   const findings = corpusSkillNameFindings([
     {
       rel: "skills/alpha/SKILL.md",
-      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-test-writer` " +
+      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `test-code` " +
         "(entries: `sh-contracts`, `kb-index`, `test-design`).\n",
       skill: true,
     },
@@ -766,6 +766,8 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "lazy",
     "test-analysis",
     "qa-manual-test-designer",
+    "qa-test-writer",
+    "qa-test-healer",
   ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },
