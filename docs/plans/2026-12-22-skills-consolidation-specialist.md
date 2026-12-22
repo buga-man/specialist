@@ -263,6 +263,7 @@ last-updated: 2026-12-22
   3. Правило C и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `47 skills`
 - Commit: `feat(triage): add the triage skill`
+- Done: 3dec253 (sources); de874d0 (derived)
 
 ### Task 18: удалить `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`
 - Source: уровень 2
