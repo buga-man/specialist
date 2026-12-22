@@ -30,6 +30,7 @@ export const VALIDATOR_EXEMPTIONS = [
   { skill: "role-dev", reason: "role entry skill: no standalone document artifact" },
   { skill: "role-qa", reason: "role entry skill: no standalone document artifact" },
   { skill: "role-writer", reason: "role entry skill: no standalone document artifact" },
+  { skill: "sh-contracts", reason: "shared model skill: no standalone document artifact" },
   { skill: "sh-traceability", reason: "shared model skill: no standalone document artifact" },
   { skill: "sh-tracker", reason: "shared model skill: no standalone document artifact" },
   { skill: "stakeholder-update", reason: "pre-existing tool script, not a document-structure checker" },

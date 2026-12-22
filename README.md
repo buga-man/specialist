@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 56 skills is for and when to
+  cycles, the nine shared skills, and what every one of the 57 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -155,7 +155,7 @@ traceability defect — spec-review and tech-writer check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
-.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 56-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 57-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
 icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
@@ -239,7 +239,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all fifty-six skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all fifty-seven skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -349,7 +349,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 56 skills, the package icons, the skills, and
+data-dir): the native manifest with all 57 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
@@ -377,15 +377,15 @@ one role and the session carries only that role's skills:
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-manual-test-designer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator` |
 
-Every role plugin also carries the eight shared skills — `dispatch` (the entry point
+Every role plugin also carries the nine shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
 switched only with the user's explicit consent (switch here / a new session with the
 role / a role subagent / stay and record the task for the other role)), `scouts` (the
 subagent protocol behind every fan-out), `bootstrap` (the cross-cutting repository
-primer), `retro` (the environment-improving retrospective), `sh-traceability` (the shared
+primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `sh-traceability` (the shared
 traceability model), `sh-tracker` (the tracker and commit discipline), `kb-index` (the
 documentation map), and `test-design` (the cases artifact). The role rows above name
-each role's own skills; the eight shared ones ride in every plugin.
+each role's own skills; the nine shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.

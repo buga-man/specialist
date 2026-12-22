@@ -1,4 +1,4 @@
-# Skills: what each of the fifty-six does
+# Skills: what each of the fifty-seven does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -66,11 +66,11 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. Eight skills ride in
+install a role and the session carries only that role's skills. Nine skills ride in
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
-real work), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
+real work), `sh-contracts` (the shared traceability and tracker contracts), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
 commit discipline), `kb-index` (the documentation map), and `test-design` (the cases
 artifact). `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are
 the roles' entry skills. Roles are switched only with the user's explicit
@@ -1385,6 +1385,16 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 - **When:** a single failure needs a verdict; "is this a requirements defect?"; the gate passed → "draft the question", "the analyst answered".
 
 - **Not for:** run-wide analysis — `qa-analyze-test-run`; automation/seed/environment roots — QA's own work items; a green test run never settles a question.
+
+## sh-contracts — shared traceability, tracker and verdict contracts
+
+**Why:** role skills need one owner for cross-role models instead of duplicated
+traceability, tracker and verdict vocabulary.
+
+- **Input → output:** a traceability or tracker task → TEST-ID/RTM artifacts or an explicit-command tracker/commit decision.
+- **Method:** the `traceability` and `tracker` modes, with mode details in `references/traceability.md` and `references/tracker.md`; verdict words live in `references/verdict-scales.md`.
+- **When:** building requirement-to-test links, touching a project tracker, or carrying a verdict across skills.
+- **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `qa-analyze-test-run`.
 
 ## sh-traceability — the shared traceability model — parent, DoR, RTM statuses
 

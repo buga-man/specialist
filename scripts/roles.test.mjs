@@ -87,6 +87,7 @@ test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
   assert.equal(roleOf("brainstorm"), "analyst");
   assert.equal(roleOf("bug-hunt"), "qa");
   assert.equal(roleOf("dispatch"), "shared");
+  assert.equal(roleOf("sh-contracts"), "shared");
   assert.equal(roleOf("scouts"), "shared");
   assert.equal(roleOf("some-other-skill"), null);
   assert.equal(knownSkills().includes("some-other-skill"), false);
@@ -154,5 +155,5 @@ test("the map: the role lists hold the expected counts", () => {
   assert.equal(ROLE_MAP.roles.dev.length, 8);
   assert.equal(ROLE_MAP.roles.writer.length, 5);
   assert.equal(ROLE_MAP.roles.qa.length, 14);
-  assert.equal(ROLE_MAP.shared.length, 8);
+  assert.equal(ROLE_MAP.shared.length, 9);
 });
