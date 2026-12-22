@@ -15,6 +15,7 @@ import {
   REAL_MIRRORS,
   dirtyWatchedFiles,
   documentedTablesFindings,
+  validatorPresenceFindings,
   extractCliCitations,
   extractConstStatement,
   extractReferenceCitations,
@@ -673,4 +674,29 @@ test("parseCount: the docs spell the counts both ways — digits and English wor
   assert.equal(parseCount("the sixty-four does"), 64);
   assert.equal(parseEnglishCount("thirty-two"), 32);
   assert.equal(parseEnglishCount("no number here"), null);
+});
+
+test("validatorPresenceFindings: checker+test or exemption for every skill", () => {
+  const skills = ["alpha", "beta", "gamma"];
+  const exemptions = [{ skill: "gamma", reason: "generated artifact" }];
+  const hasChecker = (s) => s !== "gamma";
+  const hasTest = (s) => s !== "gamma";
+  assert.deepEqual(validatorPresenceFindings(skills, exemptions, hasChecker, hasTest), []);
+});
+
+test("validatorPresenceFindings: missing checker, missing test, stale/duplicate/unknown exemptions are findings", () => {
+  const skills = ["alpha", "beta", "gamma"];
+  const exemptions = [
+    { skill: "alpha", reason: "stale" },
+    { skill: "alpha", reason: "dup" },
+    { skill: "ghost", reason: "unknown" },
+  ];
+  const hasChecker = (s) => s === "alpha" || s === "beta";
+  const hasTest = (s) => s === "alpha";
+  const findings = validatorPresenceFindings(skills, exemptions, hasChecker, hasTest);
+  assert.ok(findings.some((f) => /stale validator exemption for "alpha"/.test(f)));
+  assert.ok(findings.some((f) => /duplicate validator exemption for "alpha"/.test(f)));
+  assert.ok(findings.some((f) => /unknown skill "ghost"/.test(f)));
+  assert.ok(findings.some((f) => /skill "beta" checker has no matching/.test(f)));
+  assert.ok(findings.some((f) => /skill "gamma" has no structural checker/.test(f)));
 });

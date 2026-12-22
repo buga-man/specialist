@@ -60,6 +60,7 @@ import {
   ROLE_MAP,
   validateRoleMap,
 } from "./roles.mjs";
+import { VALIDATOR_EXEMPTIONS } from "./validator-exemptions.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file sits in <root>/scripts/
 
@@ -1297,6 +1298,47 @@ export function wipGuardFindings(fix, force, dirtyLines, watchPaths = WIP_WATCH_
   ];
 }
 
+/** The validator-presence gate: every skill carries a structural checker under
+ *  `skills/<name>/scripts/check-*.mjs` with a matching `*.test.mjs`, or an explicit
+ *  entry in `scripts/validator-exemptions.mjs`. An exemption is stale once a checker
+ *  exists; unknown skills and duplicates are findings too. Pure over the injected
+ *  predicates so tests can use fixtures. */
+export function validatorPresenceFindings(skillNames, exemptions, hasChecker, hasTest) {
+  const findings = [];
+  const known = new Set(skillNames);
+  const seen = new Set();
+  for (const entry of exemptions ?? []) {
+    const skill = entry && entry.skill;
+    if (!skill) {
+      findings.push("validator exemption without a skill name");
+      continue;
+    }
+    if (seen.has(skill)) {
+      findings.push(`duplicate validator exemption for "${skill}"`);
+      continue;
+    }
+    seen.add(skill);
+    if (!known.has(skill)) {
+      findings.push(`validator exemption names unknown skill "${skill}"`);
+      continue;
+    }
+    if (hasChecker(skill)) {
+      findings.push(`stale validator exemption for "${skill}" — a checker exists under scripts/`);
+    }
+  }
+  for (const skill of skillNames) {
+    if (seen.has(skill)) continue;
+    if (!hasChecker(skill)) {
+      findings.push(
+        `skill "${skill}" has no structural checker (scripts/check-*.mjs) and no entry in scripts/validator-exemptions.mjs`,
+      );
+    } else if (!hasTest(skill)) {
+      findings.push(`skill "${skill}" checker has no matching *.test.mjs`);
+    }
+  }
+  return findings;
+}
+
 /** The role-plugin citation context (F-09, F-10): what every role plugin ships,
  *  what every skill owns, and the citations of every markdown file of every
  *  shipped skill — once per role that ships it (a role skill in its own role,
@@ -1466,6 +1508,26 @@ function main() {
     ...documentedTablesFindings(
       { readme, skillsDoc, installationDoc: read("docs/installation.md") },
       { roleSkills: ROLE_MAP.roles, shared: ROLE_MAP.shared, skillCount: names.length },
+    ),
+  );
+
+  // The validator-presence gate: every skill has a structural checker (with its
+  // test) or a recorded exemption; stale exemptions and duplicates are findings.
+  const checkerInfo = (skill) => {
+    const dir = join(REPO_ROOT, "skills", skill, "scripts");
+    if (!existsSync(dir)) return { checker: false, test: false };
+    const files = readdirSync(dir);
+    const checkers = files.filter((f) => /^check-.*\.mjs$/.test(f) && !f.endsWith(".test.mjs"));
+    const test = checkers.some((f) => files.includes(f.replace(/\.mjs$/, ".test.mjs")));
+    return { checker: checkers.length > 0, test };
+  };
+  const checkerMap = new Map(names.map((name) => [name, checkerInfo(name)]));
+  findings.push(
+    ...validatorPresenceFindings(
+      names,
+      VALIDATOR_EXEMPTIONS,
+      (skill) => checkerMap.get(skill)?.checker ?? false,
+      (skill) => checkerMap.get(skill)?.test ?? false,
     ),
   );
   for (const name of names) {
