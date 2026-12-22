@@ -30,7 +30,6 @@ export const VALIDATOR_EXEMPTIONS = [
   { skill: "system-analysis", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "tech-writer", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "test-analysis", reason: "pre-existing tool script, not a document-structure checker" },
-  { skill: "test-design", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "trace-audit", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "value-review", reason: "pre-existing tool script, not a document-structure checker" },
 ];
