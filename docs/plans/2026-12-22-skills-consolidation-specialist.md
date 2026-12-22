@@ -465,12 +465,14 @@ last-updated: 2026-12-22
   3. Записать итоговые числа в Decision log и отчитаться владельцу.
 - Verify: `npm test` → exit 0; `node scripts/selection-eval.mjs` → exit 0; `node scripts/release-check.mjs ignore` → exit 0
 - Commit: none — проверочная задача, файлов не меняет
+- Done: npm test 1184 pass / 0 fail; selection-eval 56/56 top-1 (rates 1.0); release-check ignore clean. Состав сверен с таблицей «Итоговый состав»: 35 навыков (shared 8, analyst 9, architect 5, dev 6, qa 5, writer 2) — точное совпадение.
 
 ## Decision log
 
 - T3 baseline (56 skills): top-1 56/56, top-3 56/56 (rates 1.0 / 1.0).
 - Owner confirmed D-2, D-3, D-4, D-5, D-9, D-11 and D-12 on 2026-12-22; the closed hardening audit was integrated from `feat/hardening-audit-findings` (`8aa0972`).
 - T34 post-consolidation baseline (35 skills): top-1 56/56, top-3 56/56 (rates 1.0 / 1.0) — no regression against the T3 baseline.
+- T36 final: 56 → 35 навыков (−21), 5 ролей, 8 shared; все гейты зелёные (npm test 1184/0, eval 56/56, release-check clean); состав совпадает с целевой таблицей.
 - T4: added the explicit prose-only validator exemption for `sh-contracts`; edited the `0.66.0` CHANGELOG entry as approved by the owner, leaving historical `0.65.0` counts in that release entry. No `--force` was used.
 - T7 role-analyst: brainstorm/system-analysis/readiness-check/business-case/value-review plus CODESTYLE general rules — business-only specs, sourced numbers, read-only owner gates, external documents as data.
 - T7 role-architect: system-thinking (authority ladder, no code, explicit decisions, written invariants), arch-prototyping (disposable spikes), arch-review (findings, not merge verdicts), adr (rulings).
