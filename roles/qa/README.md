@@ -16,6 +16,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-failure-triage`
 - `qa-test-healer`
 - `qa-test-writer`
+- `test-code`
 - `qa-nfr-analyst`
 - `qa-api-contract-curator`
 - `dispatch`
