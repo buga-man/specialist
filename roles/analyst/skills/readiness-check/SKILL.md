@@ -1,6 +1,6 @@
 ---
 name: readiness-check
-description: Run the readiness gate on a brief, initiative, or spec before stakeholders see it — TBDs carry a validation path, metrics have owners and data sources, and alternatives and cost of inaction exist — and prepare and check a business sign-off (UAT) checklist tied to acceptance criteria, verdicts stay with their owner. Use when asked whether an artifact is ready to defend or hand off, or for user acceptance and sign-off. Readiness reports gaps and changes nothing; sign-off never invents a verdict or evidence.
+description: Run the readiness gate on a brief, initiative, or spec before stakeholders see it — TBDs carry a validation path, metrics have owners and data sources, and alternatives and cost of inaction exist — and prepare and check a business sign-off (UAT) checklist tied to acceptance criteria.
 ---
 
 # readiness-check — is the artifact ready to take to the business?

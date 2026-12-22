@@ -1,6 +1,6 @@
 ---
 name: root-cause
-description: Diagnose and fix a bug — triage the failure (product defect, wrong test, environment-data mismatch, spec mismatch), reproduce it with a red command, trace the root cause, and prove the fix with a red-then-green test. Use when something crashes, returns wrong output, or regresses. Not for new features; deliberate behavior nobody wants belongs to brainstorm.
+description: Diagnose and fix a bug — triage the failure (product defect, wrong test, environment-data mismatch, spec mismatch), reproduce it with a red command, trace the root cause, and prove the fix with a red-then-green test. Use when something crashes, returns wrong output, or regresses.
 ---
 
 # Root cause

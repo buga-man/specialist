@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Improve the agent's environment after real work — a retrospective over a session, feature run, or release that turns recurring friction into wired checks and documented conventions, not resolutions. Use when work ends, the same friction costs a second session, or a Recurring finding keeps returning. The output is wired, not written. Not for fixing product code.
+description: Improve the agent's environment after real work — a retrospective over a session, feature run, or release that turns recurring friction into wired checks and documented conventions, not resolutions. Use when work ends, the same friction costs a second session, or a finding keeps returning.
 ---
 
 # Retro — the environment, not the code

@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Review a diff or branch from both chairs — code quality and logic (readability, structure, needless work, stale impact on the suite, test-code review, regression scope) and adversarial hunt (boundaries, error paths, races, leaks, broken invariants, security holes — injection, auth, IDOR, secrets, crypto misuse). Every finding carries file-line evidence, a trigger scenario, and severity. Use to review a diff, find bugs, or audit security. Acceptance is spec-review; known bugs are root-cause.
+description: Review a diff or branch from both chairs — code quality and logic (readability, structure, needless work, regression scope) and adversarial hunt (boundaries, error paths, races, leaks, broken invariants, security holes). Every finding carries file-line evidence, a trigger scenario, and severity.
 ---
 
 # Review code

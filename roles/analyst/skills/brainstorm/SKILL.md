@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Turn a raw task or feature request into a business specification before planning or implementation — research the request and system, ask up to 10 questions per round (two rounds at most), then write the spec with acceptance criteria and business cases. No code, only business meaning and verifiable criteria. Not for bug reports — root-cause owns those.
+description: Turn a raw task or feature request into a business specification before planning or implementation — research the request and system, ask up to 10 questions per round, then write the spec with acceptance criteria and business cases. No code, only business meaning and verifiable criteria.
 ---
 
 # Business brainstorm

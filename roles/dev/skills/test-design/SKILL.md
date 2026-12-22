@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: The test-design spine — static specification verification — attack draft specifications before code for holes; design manual, charter, and UI-artifact cases; turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact, two-phase test-case review, QA plans, and Mermaid diagrams. Use when a spec needs static verification, manual cases, a test-case review, a QA plan, or a diagram. Verdicts are spec-review; test code is qa-test-writer.
+description: The test-design spine — static verification of a specification before code exists, attacking draft specs for holes; design manual test cases and exploratory charters; turn approved acceptance criteria into a TEST-ID'd executable cases artifact, QA plans, and Mermaid diagrams.
 ---
 
 # Test design

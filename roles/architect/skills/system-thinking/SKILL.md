@@ -1,6 +1,6 @@
 ---
 name: system-thinking
-description: Turn an approved business spec into an implementation spec — which repositories change, which contracts connect them, what breaks. Use when specs exist and the user asks how to implement them, wants a repo-by-repo breakdown, or needs API contracts defined. Verify against docs and code, hunt omitted work, and settle behavior-affecting decisions with the user. No code.
+description: Turn an approved business spec into an implementation spec — which repositories change, which contracts connect them, what breaks. Use when specs exist and the user asks how to implement them, wants a repo-by-repo breakdown, or needs API contracts defined. Verify against docs and code. No code.
 ---
 
 # System thinking

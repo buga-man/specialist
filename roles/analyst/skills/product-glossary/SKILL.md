@@ -1,6 +1,6 @@
 ---
 name: product-glossary
-description: Maintain docs/product/glossary.md — canonical domain terms, definitions a reader outside the project can use, synonyms to avoid, and a term owner — and check product artifacts for undefined or conflicting terms. Use when asked for a glossary, to fix terminology across initiatives, specs, and process maps, or before a spec review. Not for code identifiers.
+description: Maintain docs/product/glossary.md — canonical domain terms, definitions a reader outside the project can use, synonyms to avoid, and a term owner — and check product artifacts for undefined or conflicting terms. Use when asked for a glossary or to fix terminology before a spec review.
 ---
 
 # product-glossary — one product, one shared vocabulary

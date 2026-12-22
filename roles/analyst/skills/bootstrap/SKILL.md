@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index, optional decisions index and suite-gate). Existing docs and agent rules/skills are reconciled by canonical owner before migration — preserve project values in profiles and never create a second autoloaded copy. Use when asked to set up, initialize, or onboard a repository.
+description: Set a repository up for the specialist framework in one confirmed pass — survey what exists, propose the gap list, then create and run what the user confirmed (.spec-gate, docs/chains, CODESTYLE.md, kb-index). Use when asked to set up, initialize, or onboard a repository.
 ---
 
 # Bootstrap

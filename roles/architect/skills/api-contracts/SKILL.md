@@ -1,6 +1,6 @@
 ---
 name: api-contracts
-description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate completeness, detect breaking changes, and define versioning rules. Use when an API contract must be formalized, validated, or versioned; it does not replace the project's spec process, and requirements verification is Analysis B of test-design.
+description: Formalize API contracts into OpenAPI from endpoints, swagger, traffic, or interviews — validate completeness, detect breaking changes, and define versioning rules. Use when an API contract must be formalized, validated, or versioned.
 ---
 
 # API contract curator

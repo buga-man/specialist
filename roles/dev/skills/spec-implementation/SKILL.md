@@ -1,6 +1,6 @@
 ---
 name: spec-implementation
-description: Execute an implementation plan or spec task by task — tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it, do it quickly, or make a small fix; covers the feature/fix path and the in-task refactor path. Fast lane — one repo, ≤5 files, 1–3 criteria — writes a mini-spec and one-task plan. Carries the lazy discipline for any coding task — smallest change, reuse ladder, no deliberation loops (be lazy / simplest / yagni). Not for bugs — root-cause owns those.
+description: Execute an implementation plan or spec task by task — tests first, the spec as the oracle. Carries the lazy senior developer discipline for any coding task — smallest change, reuse, no deliberation loops. Fast lane — one repo, ≤5 files — writes a mini-spec and one-task plan.
 ---
 
 # Spec implementation

@@ -1,6 +1,6 @@
 ---
 name: decision-record
-description: Record decisions where they outlive the conversation — technical mode writes an ADR in docs/decisions/ for a decision that is hard to reverse, surprising, and a real trade-off; product mode writes dated product decision records and keeps the assumptions register. Use when a spec decision should outlive the feature or assumptions need one home.
+description: Record decisions where they outlive the conversation — technical mode writes an architecture decision as an ADR in docs/decisions/ for a hard-to-reverse trade-off; product mode writes product decisions as dated records and keeps the assumptions register.
 ---
 
 # Decision record

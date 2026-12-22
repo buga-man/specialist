@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Triage defects, test runs, and single failures — verify incoming defects against code at a named revision and route the queue (severity, plausibility, SHA-scoped confidence); analyze a test run into metrics, failure clusters by root cause, and evidence grades with placement into cards, questions, and tickets; decide whether one failure is a requirements question. Use for bug backlogs, incoming reports, run analysis, failure-cluster cards, or one failure vs requirements.
+description: Triage incoming defects and findings — verify them against code and route the queue; analyze any test run into metrics, failure clusters by root cause, and evidence grades; decide whether one failed test is a requirements question. Use for bug backlogs, run analysis, or one failure vs requirements.
 ---
 
 # Triage

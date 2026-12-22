@@ -1,6 +1,6 @@
 ---
 name: value-review
-description: Close the value loop after release — compare an approved spec's metrics with the user's actual numbers, verdict per metric achieved / not achieved / unmeasurable, and name what product discovery must change — plus the portfolio review, measurement calendar, stale initiatives, open decisions, assumptions, and the next discovery agenda. Use when asked whether a feature delivered its value, to write a value review, or for a portfolio review. Never invents numbers; missing data means unmeasurable.
+description: Close the value loop after release — compare an approved spec's success metrics with actual numbers the user brings, give an achieved / not achieved / unmeasurable verdict per metric, and name what product discovery must change — plus the portfolio review and the generated measurement calendar.
 ---
 
 # value-review — did the feature deliver its value?

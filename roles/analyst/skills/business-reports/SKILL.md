@@ -1,6 +1,6 @@
 ---
 name: business-reports
-description: The business-side report skill — three modes. Launch plans the launch and measurement of a delivered initiative (audience, communications, rollout, metric owners, value-review date, risks with rollback). Case builds a business case from user-supplied numbers (payback, NPV, ROI, ±20% sensitivity). Update assembles a factual status update from existing artifacts. Use when asked how to roll out a feature, to justify an initiative financially, or for a status update or steering-committee brief.
+description: Three modes — launch plans the launch and measurement of a delivered initiative; case builds a business case from user-supplied numbers (payback, NPV, ROI); update prepares a factual product status update from artifacts. Use for a rollout plan, a financial case, or a status update.
 ---
 
 # business-reports — launch, money, status
