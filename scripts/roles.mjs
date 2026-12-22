@@ -49,7 +49,6 @@ export const ROLE_MAP = {
       "change-impact",
       "spec-implementation",
       "codestyle",
-      "lazy",
       "root-cause",
       "refactor",
     ],

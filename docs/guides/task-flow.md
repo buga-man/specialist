@@ -190,7 +190,7 @@ dropped before-item is a finding).
 
 **`spec-implementation`** executes the plan task by task: tests first, the spec as the
 oracle (`spec > test > code`), the smallest change that fully satisfies the spec
-(`lazy`), one commit per task closed by evidence — the `Verify:` command and its result
+(`spec-implementation`'s lazy discipline), one commit per task closed by evidence — the `Verify:` command and its result
 plus an explicit `- Done:` line (checkboxes are progress, not closure). Deviations never
 go in silently: a local ruling is recorded in the report, a behavior or contract change is
 a user-approved amendment, a changed intent goes back to `brainstorm`. The stage ends with

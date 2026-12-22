@@ -95,7 +95,7 @@ test("hook: fast — the name is normalized: a leading slash and a plugin prefix
 
 test("hook: fast — an unknown skill is allowed", () => {
   const dir = project({ ".spec-gate": "fast\n" });
-  const r = runHook({ tool_name: "Skill", tool_input: { skill: "lazy" }, cwd: dir }, dir);
+  const r = runHook({ tool_name: "Skill", tool_input: { skill: "some-other-skill" }, cwd: dir }, dir);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, "");
 });
@@ -161,6 +161,6 @@ test("hook: role with mode — both profiles read from one file", () => {
   const outOfRole = runHook({ tool_name: "Skill", tool_input: { skill: "code-review" }, cwd: dir }, dir);
   assert.equal(outOfRole.status, 2);
   assert.match(outOfRole.stderr, /belongs to the qa role/);
-  const inRole = runHook({ tool_name: "Skill", tool_input: { skill: "lazy" }, cwd: dir }, dir);
+  const inRole = runHook({ tool_name: "Skill", tool_input: { skill: "spec-implementation" }, cwd: dir }, dir);
   assert.equal(inRole.status, 0);
 });

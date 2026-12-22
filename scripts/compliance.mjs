@@ -137,6 +137,7 @@ export const RETIRED_SKILL_NAMES = [
   "role-writer",
   "sh-traceability",
   "sh-tracker",
+  "lazy",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -644,7 +645,6 @@ export const REPORT_CORE_SKILLS = [
   "defect-triage",
   "delivery-report",
   "docs-sanity",
-  "lazy",
   "qa-analyze-test-run",
   "qa-api-contract-curator",
   "qa-test-healer",
@@ -691,7 +691,7 @@ export function reportCoreFindings(files) {
  *  collapsed rendering — two lines, Summary + Next actions (the report contract
  *  v2's micro-report clause) — so the full four-section structure check does not
  *  apply; the marker gate still does. */
-export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
+export const REPORT_CORE_MICRO_REPORTERS = [];
 
 /** The marker proves a skill PINS the core; this gate proves the skill
  *  PRESCRIBES it: across the skill's surface (SKILL.md plus its own

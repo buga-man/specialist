@@ -24,7 +24,7 @@ export const SELECTION_EVAL_FIXTURE = [
   { prompt: "Turn a repository spec into an ordered", expect: "implementation-plan" },
   { prompt: "Find documentation fast in a large corpus", expect: "kb-index" },
   { prompt: "Plan the launch and measurement", expect: "launch-plan" },
-  { prompt: "Lazy senior developer discipline", expect: "lazy" },
+  { prompt: "Lazy senior developer discipline", expect: "spec-implementation" },
   { prompt: "Turn a business goal, metric, constraint, or open question", expect: "product-discovery" },
   { prompt: "Maintain docs/product/glossary.md", expect: "product-glossary" },
   { prompt: "Initialize and query the product layer", expect: "product-index" },

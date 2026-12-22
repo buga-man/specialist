@@ -45,11 +45,11 @@ test("validateRoleMap: names the three defect classes", () => {
     unassigned.some((f) => f === "roles map: skills/delta is not assigned — add it to scripts/roles.mjs"),
   );
   // one skill in two roles — the map is module state: mutate, assert, restore
-  ROLE_MAP.roles.qa.push("lazy");
+  ROLE_MAP.roles.qa.push("spec-implementation");
   try {
     const doubled = validateRoleMap(diskSkills());
     assert.ok(
-      doubled.some((f) => f === 'roles map: "lazy" is assigned to both dev and qa'),
+      doubled.some((f) => f === 'roles map: "spec-implementation" is assigned to both dev and qa'),
     );
   } finally {
     ROLE_MAP.roles.qa.pop();
@@ -151,7 +151,7 @@ test("the map: kb-index and test-design are shared — the CLIs the roles call",
 test("the map: the role lists hold the expected counts", () => {
   assert.equal(ROLE_MAP.roles.analyst.length, 14);
   assert.equal(ROLE_MAP.roles.architect.length, 5);
-  assert.equal(ROLE_MAP.roles.dev.length, 7);
+  assert.equal(ROLE_MAP.roles.dev.length, 6);
   assert.equal(ROLE_MAP.roles.writer.length, 4);
   assert.equal(ROLE_MAP.roles.qa.length, 13);
   assert.equal(ROLE_MAP.shared.length, 7);

@@ -1,4 +1,4 @@
-# Skills: what each of the fifty does
+# Skills: what each of the forty-nine does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -61,7 +61,7 @@ documentation map → kb-index → index + maps (search by the document's "face"
 repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistinguishable from developer code)
 ```
 
-`lazy` is not a stage but a behavioral overlay for any coding.
+The lazy discipline (smallest complete change, reuse ladder, no deliberation loops) is not a stage but an overlay every coding task carries — it lives in `spec-implementation` (`references/lazy.md`).
 
 ## Roles: how the skills ship
 
@@ -78,7 +78,7 @@ explicit consent — the options live in `dispatch`.
 |---|---|---|
 | `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
-| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor |
+| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
 | `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 7 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-manual-test-designer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
@@ -1027,18 +1027,6 @@ and `root-cause`).
   failure.
 - **When:** "refactor", "clean up the structure", "split this up", "decompose the
   logic", "simplify" — or the structural findings of a `*-quality` report.
-
-## lazy — behavioral overlay
-
-**Why:** the discipline of a lazy senior on top of any coding. The smallest complete change;
-the reuse ladder (not needed → already in the codebase → standard library → installed
-dependency → one line → minimal code); thinking once (two failures of the same approach —
-switch approaches or ask); a 1–2 line report: what was skipped and what the risk is.
-
-- **When:** any coding; phrases "keep it lazy", "simpler", "don't overcomplicate",
-  "why so much", "be lazy", "yagni" — or complaints about overcomplication.
-- **Never cuts:** validation at trust boundaries, error handling where data can be lost,
-  security, accessibility, anything explicitly requested.
 
 ## kb-index — map of the documentation
 

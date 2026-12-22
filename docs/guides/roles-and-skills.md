@@ -176,7 +176,7 @@ reviewers' checklists, and a diff a reviewer reads without surprises.
 |---|---|---|
 | plan | `implementation-plan` | repo spec → task plan (vertical slices, one task = one commit) |
 | implement | `spec-implementation` | plan → code (tests first, the spec as the oracle) |
-| discipline | `lazy` | always on — the smallest change that fully satisfies the spec |
+| discipline | `spec-implementation` (lazy discipline) | always on — the smallest change that fully satisfies the spec |
 | conventions | `codestyle` | a new or unfamiliar repo — extract CODESTYLE.md before writing |
 | debug | `root-cause` | a bug → reproduction → root cause → red test → minimal fix |
 | refactor | `refactor` | a standalone structural improvement → moves behind characterization tests |
@@ -199,7 +199,7 @@ hunting on finished work (qa).
 | `change-impact` | blast radius before the edit (code, data, interfaces, tests, docs, release) · the diff vs the promised scope after | a nontrivial edit is about to start, or has just finished |
 | `spec-implementation` | plan → code: tests first, the spec as the oracle, one task = one commit, deviations escalated; the fast lane for small tasks | "implement", "execute the plan", "implement per the spec", "a small fix" |
 | `codestyle` | the repo's real conventions → `CODESTYLE.md`, every rule with `file:line` evidence; generate and verify modes | a new or unfamiliar repo, or the session reminder says the document may be stale |
-| `lazy` | the smallest complete change, the reuse ladder, no deliberation loops | always on for coding; "be lazy", "simplest", "yagni", or a complaint about over-engineering |
+| `spec-implementation` (lazy discipline) | the smallest complete change, the reuse ladder, no deliberation loops | always on for coding; "be lazy", "simplest", "yagni", or a complaint about over-engineering |
 | `root-cause` | bug → triage → one red-capable reproduction → ranked hypotheses → red test → minimal fix → full suite | something does not work as intended — a crash, wrong output, a failing test, a regression |
 | `refactor` | standalone structural improvement behind characterization tests; behavior frozen | "refactor", "clean up the structure", "split this up" — with no plan and no spec |
 | `role-dev` | the role's entry skill | before dev work, or to switch into the role |

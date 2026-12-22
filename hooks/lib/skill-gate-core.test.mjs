@@ -53,7 +53,7 @@ test("decide: non-fast modes allow everything", () => {
 });
 
 test("decide: unknown skills and unknown forms — allow (fail-open)", () => {
-  assert.equal(decide({ mode: "fast", skill: "lazy" }).action, "allow");
+  assert.equal(decide({ mode: "fast", skill: "spec-implementation" }).action, "allow");
   assert.equal(decide({ mode: "fast", skill: "spec-implementation" }).action, "allow");
   assert.equal(decide({ mode: "fast", skill: "" }).action, "allow");
   assert.equal(decide({ mode: "fast", skill: undefined }).action, "allow");
