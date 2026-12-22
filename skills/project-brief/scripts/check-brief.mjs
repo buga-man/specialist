@@ -5,7 +5,7 @@
  * Usage: node check-brief.mjs <artifact-path>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.
  */
-import { validateDocument, main } from "../../code-review/scripts/report-core.mjs";
+import { validateDocument, main } from "../../review-code/scripts/report-core.mjs";
 
 export const REQUIRED_HEADINGS = ["Problem or opportunity", "For whom", "Goals and metrics", "Stakeholders", "Constraints", "Sources", "Open questions", "Handoff to product-discovery"];
 

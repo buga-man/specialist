@@ -104,11 +104,11 @@ Report core: Summary / Findings / Verdict / Next actions.
   not advice, proposes a Principle instead (below).
 - **CODESTYLE Principles are versioned governance**: where the project keeps a
   `## Principles` section in CODESTYLE.md (MUST/SHOULD rules the reviewers enforce —
-  code-review blocks on a violated MUST, spec-review makes it changes required),
+  review-code blocks on a violated MUST, spec-review makes it changes required),
   the writer is its scribe. A principle change is proposed with a version bump —
   MAJOR: a principle removed or redefined; MINOR: a new principle; PATCH: a
   clarification — and a sync-impact line naming what reads it (spec-review,
-  code-review, spec-implementation, the executors). Both land only after the
+  review-code, spec-implementation, the executors). Both land only after the
   user's approval, like every amendment; the version and the sync-impact line ride
   the section's header, so a reader sees what changed and whom it binds.
 - Present the findings to the user. Approved amendments go into the owning spec's

@@ -6,7 +6,7 @@ and network. Produces a readiness report with pass/fail per check and setup step
 failures.
 
 This is a mode of `stand-acceptance`: the readiness report is chat-only and runs the
-report core (report contract v2 — `code-review`'s `sh-contracts`'s `references/report-contract.md`)
+report core (report contract v2 — `review-code`'s `sh-contracts`'s `references/report-contract.md`)
 with the `stand-acceptance` report skeleton.
 
 ## Checks performed
@@ -38,7 +38,7 @@ Service health patterns — `references/health-checks.md`; requirements by test 
 
 ## Output
 
-The readiness report carries the report core (report contract v2 — `code-review`'s
+The readiness report carries the report core (report contract v2 — `review-code`'s
 `sh-contracts`'s `references/report-contract.md`): `## Summary` — the BLUF and totals
 (Pass / Fail / Skip) → `## Findings` — per-check rows with status, details, and fix →
 `## Verdict` — Ready / Not ready, with the failed-checks summary as the impact zone →

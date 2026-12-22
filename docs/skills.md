@@ -1,4 +1,4 @@
-# Skills: what each of the forty-five does
+# Skills: what each of the forty-three does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -666,116 +666,6 @@ broken until proven otherwise".
   bugs go to root-cause.
 - **When:** "review the implementation", "accept against the spec", "run acceptance".
 
-## code-review — diff → quality & logic report
-
-**Why:** spec-review proves the code does what the spec ordered; nobody yet asked how
-well it is written. The skill reviews readability and the cost of the logic: could a new
-developer maintain this code a month from now, and does it do its work without needless
-effort.
-
-- **Input → output:** diff (branch against base) + the code around each hunk +
-  `CODESTYLE.md` where present + the spec chain's recorded decisions ("Decisions and
-  rationale") where the feature has them → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`
-- **Change map:** the context zone after the Summary holds the diff as three groups —
-  **heart** / **consequences** / **glue**, one sentence on why the heart is the heart, not a
-  file-by-file retelling — and closes it with the coverage line
-  `Not reviewed: N — <files>` (`Not reviewed: none` when empty): every changed file
-  is in the map, in the findings, or named as not reviewed; a reviewer quietly
-  skipping files is the report's blind spot.
-- **Three passes:** quality — intent vs naming, structure, duplication (new symbols
-  grepped against the repo; a duplicate is a finding even when the plan ordered it),
-  dead weight, error-handling idioms, tautological tests; logic — needless work, N+1,
-  data-structure fit judged against real data sizes, hot vs cold paths, accidental
-  complexity — and premature optimization as a finding too; stale impact — what the
-  diff does to the existing suite: tests to re-run, tests that may now lie (their
-  subject changed under them), coverage silently removed, each tagged
-  Must/Should/Optional. A large diff is read in churn order (git log --follow
-  frequency, shared modules before leaves) — depth goes where change goes.
-- **Findings:** `file:line` + what and why + a proposed direction (not a patch);
-  severity blocker / worth fixing / note; only live code carries production weight —
-  a finding names its source kind (live / fixture / example / dead), and
-  production-grade demands on an example or doc snippet are a known false positive;
-  a findings table caps at 50 rows, the rest
-  collapse into one overflow line; outcome clean / worth a pass / rework required.
-  Blockers and worth-fixing go back into the plan as tasks. A violated MUST
-  principle of CODESTYLE.md's Principles section is a blocker on that alone.
-- **Re-verification and memory:** a previous `*-quality` report opens the pass —
-  carried findings get closed / not closed / fixed-with-regression statuses
-  (`Re-verified: N closed, M not closed, K regressions`); **the loop converges or
-  says so** — a re-review with zero blockers and zero worth-fixing findings is
-  terminal (`Converged: pass N`), no filler to look busy; findings live in a countable
-  table and the report ends with a `Recurring:` line — the review memory tech-writer
-  aggregates into CODESTYLE anti-patterns.
-- **Scouts:** a large diff's churn-ordered deep reads and the re-verification of
-  carried findings fan out read-only through the `scouts` skill — the duplication
-  grep and the findings table stay central.
-- **Key rules:** evidence, not impressions; not a linter — what lint configs catch is a
-  pointer, never a re-description; severity honesty — a style nit is a note, never a
-  blocker; the reviewer does not fix.
-- **When:** "review the code quality", "is this well-written", "any needless work
-  here", "review the logic" — before merge or on demand; complements spec-review.
-- **Not for:** spec compliance (spec-review), bugs and security (bug-hunt).
-- **Test-code review mode:** review test code itself — structure, assertion quality,
-  criterion coverage alignment, stability, the code-hygiene compact check (principles,
-  secrets, linter, traceability markers), smells and anti-patterns — with a
-  ready-for-merge verdict (`references/test-code-review.md`,
-  `references/anti-patterns.md`, `references/review-checklist.md`).
-- **Regression-scope mode:** turn a git range into the tests to run, update and add —
-  diff classification, module impact mapping, risk-based scope
-  (`references/changelog-analysis.md`, `references/git-analysis-patterns.md`,
-  `references/impact-mapping.md`).
-
-## bug-hunt — code → adversarial audit report
-
-**Why:** tests prove only what their author thought to check, and the author already
-believes the code works. The skill assumes the code is broken and reads twice — as a
-destroyer feeding it inputs it did not expect, and as an attacker feeding it inputs it
-must never accept.
-
-- **Input → output:** diff / branch / code area, traced to its entry points (handlers,
-  CLI, cron, consumers, UI events) → `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md`
-- **Aiming the hunt:** a 15-minute threat sketch first (assets → who reaches them →
-  through which entries), a session charter (mission / scope boundary / time-box
-  25–45–90 minutes — when the box ends, the report is written with what is in hand),
-  and the installed analyzers (semgrep, linters) as verifiable
-  leads — tools propose, the hunter verifies.
-- **Bug checklist:** boundaries (empty/null/one/many/negative/max/unicode/timezone),
-  off-by-one, error paths (partial failure midway, swallowed errors, retry without
-  idempotency), concurrency (shared state, TOCTOU, unawaited promises), resource leaks,
-  unasserted invariants, time arithmetic, misuse personas (the novice's random input,
-  the power user's shortcuts and double submits).
-- **Security checklist:** injection (SQL/command/path traversal/XSS/template/log),
-  authn/authz per endpoint (IDOR, privileges from the client), secrets (hardcoded,
-  logged, echoed), SSRF, redirects from user input, unsafe deserialization, crypto
-  misuse, new dependencies with advisories.
-- **Findings:** `file:line` + the trigger scenario (bugs — a reproduction sketch;
-  security — an exploitation sketch) + fix criteria (the observation that proves the
-  bug fixed — the dev role's acceptance check) + severity critical/high/medium/low;
-  the table caps at 50 rows, the rest collapse into one overflow line;
-  **no scenario — no finding**; **a finding names its source kind** (live code /
-  fixture / example in docs / demo / dead code — a structural finding in a non-live
-  source is a note at most; substance outranks the source — a real-format secret in
-  an example is still a finding, downgraded one step); **dedup on filing** — the same trigger scenario
-  already open in a prior audit links and carries its status, never a duplicate row.
-  Critical security findings are reported to the user
-  immediately; the report never carries live secret values. Outcome: no findings /
-  findings listed / exploitable — fix before merge; **the hunt loop converges or
-  says so** — a re-hunt with no findings is terminal (`Converged: hunt N`) within
-  the agreed budget. A two-line debrief closes the
-  report — what the charter got right or wrong, where the next hunt should aim first.
-- **Parallel hunters (by explicit permission):** a large target may run independent
-  hunters with distinct checklist foci, dispatched through the `scouts` skill — its
-  grant covers the hunters; the skill's question names the hunt→fix→hunt iterations
-  (recommended ≤3, never silently assumed); the coordinator deduplicates by scenario
-  and resolves disagreements by building the scenario. Re-verification statuses and
-  the `Recurring:` line — the same memory loop as code-review.
-- **Key rules:** the hunter does not fix — fixes go back into the plan (or root-cause
-  for a single confirmed bug); a layer, not a substitute — vuln-guard/secrets-guard
-  catch the moment of commit, this audits the code itself.
-- **When:** "find bugs", "hunt for defects", "audit the security", before a release, on
-  a risky diff.
-- **Not for:** a known reproducible bug (root-cause), spec compliance (spec-review).
-
 ## stand-acceptance — acceptance on a live stand
 
 **Why:** closes the spec-review verdict "unverifiable — check on the live system". Shell
@@ -809,7 +699,7 @@ diffs. Lands as `docs/audits/YYYY-MM-DD-delivery-<topic>.md` with `id: DELIVERY-
 under the report contract v2. Escalations (a contract no spec names, a behavior no doc
 describes) route as findings — to `tech-writer`'s audit (the Adds lines are its
 candidates) and `spec-review` §4 (the report-vs-specs check); the regression scope of
-the same range is `code-review`'s. The same delivered range also feeds the **as-built
+the same range is `review-code`'s. The same delivered range also feeds the **as-built
 cases mode**: walk the real code paths (branches, error paths, boundaries, state
 transitions), derive one row per path with an independent expected literal, and append
 it to the feature's existing `docs/chains/<slug>/tests/cases-<repo>.md` under `test-design`'s registry
@@ -1270,4 +1160,4 @@ be exploited — and one skill carries both so a review is routed to the right c
 
 - **When:** non-functional quality characteristics need testable criteria, or security or accessibility test coverage is wanted.
 
-- **Not for:** inventing requirements — gaps become questions to the owner; running the load tests or scans; hunting exploitable holes in shipped code — `bug-hunt`.
+- **Not for:** inventing requirements — gaps become questions to the owner; running the load tests or scans; hunting exploitable holes in shipped code — `review-code` (hunt mode).

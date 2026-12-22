@@ -229,7 +229,7 @@ node "<skill-dir>/scripts/codestyle.mjs" scan     # code-file count, the largest
 - **`git-watch`** signals a stale `CODESTYLE.md` after a tree-changing git operation. The
   document is committed, so the signal asks the user rather than rebuilding.
 - **The reviewers read it.** A violated CODESTYLE MUST principle is "changes required" for
-  `spec-review` and a blocker on its own for `code-review`.
+  `spec-review` and a blocker on its own for `review-code`.
 - **The writer scribes it.** `tech-writer` keeps review memory — recurring finding classes
   become anti-patterns — and maintains the versioned Principles section with a SemVer bump.
 - **`retro`** writes judgment conventions here; mechanical friction becomes a check instead.

@@ -89,7 +89,7 @@ test("decide: a pinned role blocks another role's skill without consent — sing
 });
 
 test("decide: the pinned role allows its own skills, dispatch, and unknown skills — no entry-skill bypass", () => {
-  for (const skill of ["spec-review", "stand-acceptance", "code-review", "bug-hunt"]) {
+  for (const skill of ["spec-review", "stand-acceptance", "review-code", "review-code (hunt mode)"]) {
     assert.equal(decide({ mode: "soft", role: "qa", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "qa", skill: "dispatch" }).action, "allow");

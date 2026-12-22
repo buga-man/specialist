@@ -213,7 +213,7 @@ enforce, and what they deliberately leave to the skill's origin.
 
 - **Two legal skill formats**: the native prose format (a flowing argument — purpose →
   method → boundaries; `skills/triage`) and the pack workflow format (the
-  Purpose / Workflow / Scope / References sections; `skills/code-review`). The
+  Purpose / Workflow / Scope / References sections; `skills/spec-implementation`). The
   canon is what both share — the boundary sentences in the description, the 220-line /
   13 KB cap (§10), the English-only surface — not a forced section shape:
   `skills/test-design` (pack) and `skills/root-cause` (native) pass the same gates.

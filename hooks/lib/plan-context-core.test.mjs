@@ -329,7 +329,7 @@ test("spec chain: -quality and -audit reports do not close the chain — only -r
   assert.match(
     text,
     /next: spec-review/,
-    "code-review's -quality and bug-hunt's -audit are side reports, not acceptance",
+    "review-code's -quality and review-code (hunt mode)'s -audit are side reports, not acceptance",
   );
 });
 

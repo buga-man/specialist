@@ -8,7 +8,7 @@
  * Usage: node check-openapi.mjs <openapi.yaml|.json>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.
  */
-import { main } from "../../code-review/scripts/report-core.mjs";
+import { main } from "../../review-code/scripts/report-core.mjs";
 
 function unquoteYaml(value) {
   let v = String(value ?? "").trim().replace(/\s+#.*$/, "");

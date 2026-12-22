@@ -64,7 +64,7 @@ user's confirmation; ready-environment test code belongs to `test-code`,
 
 Scripted checks (the `stand`-graded rows of the cases artifact) prove what was written
 down; a charter hunts what was not. The charter shape — mission / scope / time-box —
-is the scouts charter (bug-hunt's numbers: 25–45 minutes on the stand). Explore within
+is the scouts charter (review-code (hunt mode)'s numbers: 25–45 minutes on the stand). Explore within
 it, logging every observation as a one-line note with the command/URL that produced
 it. Findings land as PASS/FAIL + evidence lines like any other acceptance line; FAIL
 routes to `triage` (queue mode), and the debrief's two lines (what the charter got right,

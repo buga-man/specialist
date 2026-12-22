@@ -7,7 +7,7 @@ description: Improve the agent's environment after real work — a retrospective
 
 A retro looks at how the work went and changes the **environment** the next session
 works in: checks, conventions, navigation, configuration. The code itself is other
-skills' territory (root-cause, code-review); the point here is that the mistake cannot
+skills' territory (root-cause, review-code); the point here is that the mistake cannot
 happen the same way again. The output is wired, not written — a retro that ends in
 advice ("remember to…") has produced a wish list, not a retro.
 

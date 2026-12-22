@@ -19,7 +19,7 @@ task → brainstorm → business spec
                         task plan → spec-implementation → code (tests first, the spec as the oracle)
                               code → spec-review → acceptance (criterion by criterion, verdicts with evidence)
                                     unverifiable → stand-acceptance (live acceptance on the stand)
-                                    deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
+                                    deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
       decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
@@ -129,7 +129,7 @@ The user approves the spec. Nothing downstream starts before that.
 
 ### 2. QA, shift left — probe the spec before code exists
 
-**`test-design` (analysis mode)** attacks the specification the way `bug-hunt` attacks code: holes
+**`test-design` (analysis mode)** attacks the specification the way `review-code (hunt mode)` attacks code: holes
 (undefined behavior, missing error paths, contradictions), missed criteria mined from
 contract error rows, UI tables, data invariants and NFRs, corner-case axes (boundaries,
 state transitions, dual modes, permissions, concurrency), vague wording formalized into
@@ -217,8 +217,8 @@ best in a fresh session: the author of the code does not review it.
 a browser, logs/DB, rebuild — with evidence-backed PASS/FAIL lines and a READY / NOT READY
 verdict.
 
-On demand, deeper passes run over the same branch: **`code-review`** (quality and logic,
-the stale impact on the existing suite, `*-quality.md`), **`bug-hunt`** (adversarial bugs
+On demand, deeper passes run over the same branch: **`review-code`** (quality and logic,
+the stale impact on the existing suite, `*-quality.md`), **`review-code (hunt mode)`** (adversarial bugs
 and security, `*-audit.md`), **`arch-review`** (design conformance against the system
 spec and the decision corpus, `*-arch.md`). **`triage` (queue mode)** works the defect queue —
 incoming reports are untrusted data, an "already fixed" claim needs the fixing commit proven

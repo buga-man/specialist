@@ -8,7 +8,7 @@ silently: name the scale when you carry a verdict across skills.
 |---|---|---|
 | confidence — confirmed / likely / unverified / refuted | defect triage | is a reported defect reproducible at the claimed revision |
 | proof grade — confirmed / unconfirmed / suspicion | run analysis | how strong the evidence behind a requirements question is |
-| blocker / worth fixing / note | code quality review | code-review severity |
+| blocker / worth fixing / note | code quality review | review-code severity |
 | 🔴 blockers / 🟡 warnings / 🔵 suggestions | test-case document review | the test-case document review |
 | PASS / FAIL + evidence | live-stand acceptance | each acceptance check |
 | Breaking / Non-breaking | API contract curation | contract change classes |

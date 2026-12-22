@@ -145,6 +145,8 @@ export const RETIRED_SKILL_NAMES = [
   "defect-triage",
   "qa-analyze-test-run",
   "qa-failure-triage",
+  "code-review",
+  "bug-hunt",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -647,8 +649,7 @@ export const REAL_MIRRORS = [
 export const REPORT_CORE_SKILLS = [
   "arch-review",
   "bootstrap",
-  "bug-hunt",
-  "code-review",
+  "review-code",
   "delivery-report",
   "docs-sanity",
   "qa-api-contract-curator",

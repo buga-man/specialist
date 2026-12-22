@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list. Use when a branch or diff is ready for acceptance. Design conformance is arch-review; bugs are root-cause and bug-hunt. Best in a fresh session — the author should not review.
+description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list. Use when a branch or diff is ready for acceptance. Design conformance is arch-review; bugs are root-cause and review-code (hunt mode). Best in a fresh session — the author should not review.
 ---
 
 # Spec review
@@ -170,5 +170,5 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 ## Next
 
 Passed → merge is the user's call. Unverifiable criteria → `stand-acceptance` on the
-stand; a deeper quality pass → `code-review`; bugs and security → `bug-hunt`. Failed
+stand; a deeper quality pass → `review-code`; bugs and security → `review-code (hunt mode)`. Failed
 findings return to the plan and the executor.
