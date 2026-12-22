@@ -1,9 +1,19 @@
 ---
 name: test-design
-description: The test-design spine — turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact (scenario matrix, boundary values, decision and state tables, a grader per case), review test cases in two phases (author self-check, fresh-context reviewer), generate ten QA plan types, and 14 Mermaid diagram types. Use when test cases, a test-case review, a QA plan, or a diagram is wanted. Verdicts are spec-review; test code is qa-test-writer.
+description: The test-design spine — attack draft specs for holes and design manual, charter, and UI-artifact cases; turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact (scenario matrix, boundary values, decision and state tables, a grader per case), two-phase test-case review, QA plans, and Mermaid diagrams. Use when a spec needs static verification, manual cases, a test-case review, a QA plan, or a diagram is wanted. Verdicts are spec-review; test code is qa-test-writer.
 ---
 
-# Test design (the cases artifact)
+# Test design
+
+Three modes, one spine — pick by the trigger:
+
+| Mode | Trigger | Artifact |
+|---|---|---|
+| `analysis` | a draft spec chain or an incoming requirements package needs a static pass before code — holes, missed criteria, contradictions, corner cases | gaps report (`reports/gaps.md`) or a requirements verification report with owner questions |
+| `cases` | approved acceptance criteria and business cases exist and the executable cases artifact is wanted | `docs/chains/<slug>/tests/cases-<repo>.md` — TEST-ID'd, grader-typed |
+| `manual` | manual cases, exploratory charters, cases from screenshots/mockups/Figma, or a live app to explore first | manual case set, charter, session report, or UI case set |
+
+Supporting modes below: test-case review, QA plans, diagrams. The `cases` mode follows:
 
 Criteria say what must hold; cases say how each is exercised. This skill writes the
 bridge: one artifact per feature-repository pair, every case carrying a stable
@@ -12,9 +22,8 @@ can run it without conversation. The registry of IDs is what makes coverage chec
 in both directions — a criterion no case exercises, and a case exercising nothing the
 spec asked for, are both findings `trace-audit` can see.
 
-Runs after the criteria are accepted (brainstorm, or test-analysis's accepted
-amendments) and before or during implementation — the cases are the material
-`spec-implementation` turns into red tests first.
+Runs after the criteria are accepted (brainstorm, or the `analysis` mode's accepted amendments)
+and before or during implementation — the cases are the material `spec-implementation` turns into red tests first.
 
 ## Flow
 
@@ -27,11 +36,10 @@ amendments) and before or during implementation — the cases are the material
 
 - The business spec — criteria with must/should marks and their `Verify:` graders.
 - Business cases (actor → action → outcome) — each becomes the spine of a scenario.
-- The system/repo specs — contract error rows and UI elements tables are pre-made
-  case rows.
+- The system/repo specs — contract error rows and UI elements tables are pre-made case rows.
 - The area's prior `*-audit` / `*-triage` reports — every past defect proposes a
   regression case.
-- The test-analysis gaps report for this topic, when one exists — accepted criteria
+- The `analysis` mode's gaps report for this topic, when one exists — accepted criteria
   arrive with their cases already half-written.
 
 ## 2. The scenario matrix
@@ -47,9 +55,9 @@ silently skipped: "no alternate flows" is a claim the artifact owns.
   max / negative / unicode, timezone and DST where time is involved) — enumerated by
   axis, not recalled.
 - Dual modes, permissions (actor × action), concurrency (double submit, simultaneous
-  edit), state transitions — the five axes of `test-analysis` §5 (the canonical list:
+  edit), state transitions — the five axes of the `analysis` mode (`references/analysis.md` §5, the canonical list:
   boundaries, state transitions, dual modes, permissions, concurrency), now as
-  executable rows; its §5 is the source of truth for the axis set.
+  executable rows; that section is the source of truth for the axis set.
 - **Formalization**: where the prose is conditional, the artifact carries the decision
   table (conditions × actions); where stateful, the transition table. Each row of
   either IS a case — the table is the spec of the case, prose bows to it.
@@ -158,6 +166,17 @@ file downstream.
   TEST-ID (the plan task names it), so the artifact and the suite never drift apart.
 - **trace-audit** — criterion ↔ case coverage in both directions, mechanically.
 
+## Analysis and manual modes
+
+- **Analysis** — a static pass before code: apply `references/analysis.md` (Analysis A:
+  `scripts/probe.mjs`, holes, missed criteria, corner-case axes, gaps report; Analysis B:
+  `references/requirements-verification.md`, owner questions, append-only). Findings and
+  questions only — never an invented requirement or a silent spec edit.
+- **Manual** — apply `references/manual.md`: Mode A (specification-based models, risk
+  prioritization, personas, charters), Mode B (vision analysis of screenshots, mockups,
+  Figma), live-app collection through the Playwright MCP; `scripts/check-case.mjs`
+  validates the output before handoff.
+
 ## Test-case review mode
 
 When asked to check or review a test case, apply `references/case-review.md` — the
@@ -190,11 +209,11 @@ keeps its own deterministic renderer and does not depend on this mode.
 - **Proportionality** — the matrix scales with the blast radius; a fast-lane change
   gets its cases inside the quick plan, not this artifact.
 - **The artifact never invents criteria** — a case exercising behavior no criterion
-  names is a finding for test-analysis (a missed criterion), not a silent row.
+  names is a finding for the `analysis` mode (a missed criterion), not a silent row.
 
 ## Next
 
 The accepted artifact feeds `spec-review` (verdicts per TEST-ID) and
 `spec-implementation` (red tests); `stand`-graded rows go to `stand-acceptance`;
-findings discovered while designing cases go back through `test-analysis` as
+findings discovered while designing cases go back through the `analysis` mode as
 amendments.
