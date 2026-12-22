@@ -53,7 +53,7 @@ ACs and testability — not by the status.
 
 If a project uses similar IDs for two different concepts — when citing, always state
 which of the two is meant (file + type); a bare "US4" in a report is a report defect
-(`qa-failure-triage`). The project's conventions come from the user.
+(`triage`'s failure mode). The project's conventions come from the user.
 
 ## The two schemes (a customer may bring either)
 

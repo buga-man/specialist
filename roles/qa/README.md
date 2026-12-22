@@ -11,9 +11,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `stand-acceptance`
 - `code-review`
 - `bug-hunt`
-- `defect-triage`
-- `qa-analyze-test-run`
-- `qa-failure-triage`
 - `test-code`
 - `qa-nfr-analyst`
 - `qa-api-contract-curator`

@@ -64,7 +64,7 @@ command, never re-implement its checks.
   rules belong to `test-design`; specification-based case design belongs to
   `test-design` (manual and UI-derived cases); running
   the suite and placing the failures belongs to the QA role's run-triage family
-  (`qa-analyze-test-run`, `qa-failure-triage`, `test-code`). This mode files rows — it
+  (`triage`, `test-code`). This mode files rows — it
   does not own the contract they live under.
 
 ## It's working if

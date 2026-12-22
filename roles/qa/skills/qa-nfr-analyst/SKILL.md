@@ -20,8 +20,8 @@ stakeholder expectations into testable NFR criteria.
 
 Measurable NFR only — do not invent requirements from this skill. Where the project keeps
 its NFRs (constraints documents, a glossary, the requirements package), work from those
-sources. A gap becomes a question to the requirement owner through `qa-failure-triage`,
-with the source citation per `qa-failure-triage`.
+sources. A gap becomes a question to the requirement owner through `triage`'s failure
+mode, with the source citation per that mode.
 
 ### ISO 25010 quality characteristics
 

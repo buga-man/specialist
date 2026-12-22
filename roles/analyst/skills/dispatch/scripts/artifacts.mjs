@@ -140,7 +140,7 @@ export const ARTIFACTS = [
   {
     kind: "triage-report",
     owner: "qa",
-    producer: "defect-triage",
+    producer: "triage",
     scope: "chain",
     path: "reports/triage.md",
     legacy: ["docs/qa/{slug}-triage.md"],

@@ -21,7 +21,7 @@ Analyze code changes (git diff, commit history, branch comparisons) to determine
 
 | Change Type | Action | Recommendation |
 |-------------|--------|-----------------|
-| **New files** | Need new tests | Add unit/integration tests; flag for the triage (`qa-analyze-test-run`) |
+| **New files** | Need new tests | Add unit/integration tests; flag for the triage (`triage` run mode) |
 | **Modified files** | Check existing coverage | Run existing tests; update if assertions/source diverged |
 | **Deleted files** | Remove/update related tests | Remove obsolete tests; update imports in remaining tests |
 | **Renamed/moved files** | Update imports in tests | Fix import paths; run affected tests |
@@ -81,7 +81,7 @@ before merge (e.g., "N must-run tests across [modules]; merge waits on them").]
 
 | Need | Skill | Usage |
 |------|-------|-------|
-| File the follow-ups | `qa-analyze-test-run` | Route the suggestions into placement |
+| File the follow-ups | `triage` (run mode) | Route the suggestions into placement |
 | Coverage data for mapping | the project's coverage report | Which tests cover changed files |
 | Risk prioritization | change-impact | Combine with the impact graph for regression order |
 | Git diff patterns | — | `references/git-analysis-patterns.md` |
