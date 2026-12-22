@@ -11,6 +11,7 @@
 export const VALIDATOR_EXEMPTIONS = [
   { skill: "arch-prototyping", reason: "the verdict lands in the host spec/decision corpus; the prototype is code" },
   { skill: "business-case", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "business-reports", reason: "pre-existing tool scripts (launch-check, business-case, update-check), not document-structure checkers" },
   { skill: "change-impact", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "codestyle", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "dispatch", reason: "pre-existing tool script, not a document-structure checker" },

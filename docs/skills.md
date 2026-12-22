@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-seven does
+# Skills: what each of the thirty-eight does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, business-reports, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -224,6 +224,19 @@ criteria become unverifiable.
 - **Rules:** one definition per term; duplicates and empty definitions are findings;
   `glossary-check.mjs <glossary.md>` verifies the table and references.
 - **When:** terms collide, a new domain starts, a criterion depends on an undefined word.
+
+## business-reports — launch, money, status
+
+One report skill for the business layer's three outputs. The launch mode
+plans what comes after a delivery (audience, communications, rollout,
+measurement rows exactly matching spec §6, risks with rollback, value-review
+date); the case mode builds the business case from user-supplied numbers with
+a source for each (payback, NPV, ROI, ±20% sensitivity); the update mode
+assembles the factual status update from existing artifacts — done, next,
+blocked, decisions needed, every claim linked to its source. Use when asked
+how to roll out a feature, to justify an initiative financially, or for a
+status update or steering-committee brief. Details in `references/launch.md`,
+`references/case.md`, `references/update.md`; checkers under `scripts/`.
 
 ## launch-plan — delivery report + spec §6 → a measured release
 

@@ -29,6 +29,7 @@ export const ROLE_MAP = {
       "readiness-check",
       "product-glossary",
       "value-review",
+      "business-reports",
       "launch-plan",
       "business-case",
       "stakeholder-update",
@@ -88,8 +89,8 @@ export const ROLE_DESCRIPTIONS = {
     "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), " +
     "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption records (decision-record), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
-    "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
-    "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +
+    "(value-review), launch plans, business cases, and stakeholder updates (business-reports), " +
+    "product-layer federation (product-index), and the knowledge index that keeps the project's " +
     "documentation navigable. " +
     "Skills-only plugin; the guards ship with the full specialist bundle.",
   writer:
