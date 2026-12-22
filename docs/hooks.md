@@ -289,7 +289,9 @@ checks at once:
    not the plain shape (an unbalanced quote, a quote glued to or inside a bare token,
    as in `git log --format="%h %s"`) reads as *no decision* — the host asks;
 3. **no side-effect plumbing** — no `<` / `>` redirection, no pipes, no command
-   substitution (`$(`, backticks), no background `&`.
+   substitution (`$(`, backticks), no background `&`, and no `$` expansion at all:
+   any command containing `$` — `$HOME`, `$VAR`, or even a literal `$` inside single
+   quotes — reads as no decision (fail-closed; the host's permission flow decides).
 
 Everything else returns **no decision** — the host's normal permission flow decides.
 That is the fail-closed rule: a classification error, an unusual quoting, an unknown
@@ -299,7 +301,9 @@ prompt that would have happened anyway. The hook never blocks and never denies.
 **Boundaries:** the allow-list is deliberately tiny — `grep`, `find`, `node`, `npm`
 are not on it, however harmless they usually look, because reading them for proof of
 read-only-ness is not mechanical. Where the host supports its own allow-list config
-(Codex prefixes, pi prompts), that is the place for a wider list.
+(Codex prefixes, pi prompts), that is the place for a wider list. Path checks are lexical
+only — symlinks are not resolved (the core stays I/O-free), so a symlink inside the
+workspace pointing outside is not detected.
 
 ## mutation-guard — outward mutations are the user's command (opt-in)
 
@@ -313,8 +317,19 @@ leave the working tree or rewrite history are blocked, in every segment of a cha
   trail — the same hard-to-undo class; creating or popping a stash is not gated);
 - `git branch -D` / `--delete --force` (a plain `-d` of a merged branch is not gated);
 - `git checkout -- <paths>`, `git checkout <ref> -- <paths>` (both overwrite the
-  working tree — the ref form from an older commit even deeper), and
-  `git restore <paths>` (without `--staged` — unstaging discards nothing);
+  working tree — the ref form from an older commit even deeper), `git checkout` of a
+  path-like operand (`git checkout src/index.ts`, `git checkout index.ts`) or with
+  `-f`/`--force`, and `git restore <paths>` (without `--staged` — unstaging discards
+  nothing). The checkout heuristic is pure (no filesystem): branches named `feature/x`
+  (slash) or tags like `v1.2` (dot) are false positives and blocked; extensionless
+  root files such as `Makefile` or `Dockerfile` stay allowed (no slash/dot — a
+  documented limitation);
+- the history-rewrite shapes `git filter-branch`, `git update-ref -d`,
+  `git reflog expire --expire=now`, and `git gc --prune=now` (plain `git gc` and a
+  non-`now` expire/prune stay allowed);
+- `env`-wrapped mutations (`env FOO=1 git push`, `env -u HOME A=1 git commit
+  --no-verify -m x`): the shared git parser unwraps `env` flags (`-i`/`-p`/`-v`,
+  `-u NAME`), assignments and `--`, so every guard sees through the wrapper;
 - the hook bypasses: `git commit --no-verify` (the short `-n` too — alone or inside a
   flag cluster; `-amn` is not one, the message flag swallows the rest),
   `git push --no-verify` (the long form only — a push's `-n` is `--dry-run`), and
