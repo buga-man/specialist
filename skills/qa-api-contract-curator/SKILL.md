@@ -48,6 +48,8 @@ The **breaking change report** runs the report core — the report contract v2
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - **Summary** — the contract scope: which versions were compared, the paths and
   schemas covered.
 - **Findings** — one row per change: the change type, the affected path/schema, the
