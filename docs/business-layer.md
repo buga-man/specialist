@@ -21,8 +21,8 @@ walkthroughs live in the guides:
 
 | Skill | Answers | Writes | Checker |
 |---|---|---|---|
-| `requirements-intake` | What does this external document actually require, and what handles it? | `docs/product/requirements/YYYY-MM-DD-<source>.md` | `requirements-check.mjs <matrix.md> [--root <root>]` |
-| `research-synthesis` | What does the research evidence say, and what is still interpretation? | `docs/product/research/YYYY-MM-DD-<topic>.md` and optional `...-journey.md` | `research-check.mjs <file>` |
+| `intake` (requirements mode) | What does this external document actually require, and what handles it? | `docs/product/requirements/YYYY-MM-DD-<source>.md` | `requirements-check.mjs <matrix.md> [--root <root>]` |
+| `intake` (research mode) | What does the research evidence say, and what is still interpretation? | `docs/product/research/YYYY-MM-DD-<topic>.md` and optional `...-journey.md` | `research-check.mjs <file>` |
 | `product-glossary` | What does each domain term mean across the product? | `docs/product/glossary.md` | `glossary-check.mjs <glossary.md>` |
 | `decision-log` | Why did we decide this, and which assumptions are still open? | `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` | `decision-check.mjs <product-root>/docs/product` |
 | `readiness-check` | Is this brief, initiative, or spec ready to defend? | no artifact — read-only findings report | `readiness-check.mjs <artifact> [--kind brief\|initiative\|spec]` |

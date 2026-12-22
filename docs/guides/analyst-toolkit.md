@@ -15,8 +15,8 @@ Companion guides: [from delivery to value](launch-and-portfolio.md) and
 
 | Your situation | Say in plain language | Skill | You get |
 |---|---|---|---|
-| A statement of work, tender, regulation, customer list, or exported backlog arrives | "Turn this document into a traceable requirements matrix" | `requirements-intake` | `docs/product/requirements/YYYY-MM-DD-<source>.md` |
-| Interview notes, survey exports, support tickets, or feedback threads pile up | "Synthesize these interviews into evidence-backed findings" (add "and a customer journey map" when needed) | `research-synthesis` | `docs/product/research/YYYY-MM-DD-<topic>.md` (and `...-journey.md`) |
+| A statement of work, tender, regulation, customer list, or exported backlog arrives | "Turn this document into a traceable requirements matrix" | `intake` (requirements mode) | `docs/product/requirements/YYYY-MM-DD-<source>.md` |
+| Interview notes, survey exports, support tickets, or feedback threads pile up | "Synthesize these interviews into evidence-backed findings" (add "and a customer journey map" when needed) | `intake` (research mode) | `docs/product/research/YYYY-MM-DD-<topic>.md` (and `...-journey.md`) |
 | The same term has two meanings, or a criterion depends on an undefined word | "Build a product glossary" or "Fix terminology across the artifacts" | `product-glossary` | `docs/product/glossary.md` |
 | A business decision was made, overturned, or an assumption needs a home | "Record this decision" or "Add this assumption to the register" | `decision-log` | `docs/product/decisions/YYYY-MM-DD-<topic>.md`, `docs/product/assumptions.md` |
 | You are about to take a brief, initiative, or spec to stakeholders | "Is this spec ready to defend?" | `readiness-check` | a read-only findings list — the artifact is not edited |
@@ -27,7 +27,7 @@ folder holding `.product/product.json`, or the single repository root, or the
 docs-only workspace folder created by `project-brief`; all artifacts live under
 `docs/product/` at that root.
 
-## 1. Incoming requirements: `requirements-intake`
+## 1. Incoming requirements: `intake` (requirements mode)
 
 ### When to reach for it
 
@@ -90,7 +90,7 @@ owner, a handler path that does not exist, a bare `TBD`). Fix the matrix and re-
 Then hand the file path to `product-discovery` (in-scope requirements become
 initiative candidates) or `brainstorm` (a selected row becomes spec input).
 
-## 2. Research notes → evidence: `research-synthesis`
+## 2. Research notes → evidence: `intake` (research mode)
 
 ### When to reach for it
 

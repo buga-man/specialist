@@ -54,10 +54,10 @@ with a recommendation; unknowns are written as `TBD — needs validation via
 
 Between these stages the analyst role has focused tools, all optional:
 
-- **`requirements-intake`** — requirements arriving as documents, tickets, or
+- **`intake` (requirements mode)** — requirements arriving as documents, tickets, or
   correspondence become a traced matrix in `docs/product/requirements/` with a
   source and status per requirement.
-- **`research-synthesis`** — interview notes and analytics become an
+- **`intake` (research mode)** — interview notes and analytics become an
   evidence-backed synthesis and journey map in `docs/product/research/`.
 - **`readiness-check`** — a read-only gate that names missing fields before a
   brief, initiative, or spec moves on.

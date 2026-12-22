@@ -39,7 +39,7 @@ export const SELECTION_EVAL_FIXTURE = [
   { prompt: "Run the readiness gate", expect: "readiness-check" },
   { prompt: "Improve existing code structure without changing behavior", expect: "refactor" },
   { prompt: "Turn an external requirements document", expect: "intake" },
-  { prompt: "Synthesize interviews, surveys, support tickets", expect: "research-synthesis" },
+  { prompt: "Synthesize interviews, surveys, support tickets", expect: "intake" },
   { prompt: "Improve the agent's environment after real work", expect: "retro" },
   { prompt: "Enter the analyst role", expect: "dispatch" },
   { prompt: "Enter the architect role", expect: "dispatch" },

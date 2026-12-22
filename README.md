@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the seven shared skills, and what every one of the 42 skills is for and when to
+  cycles, the seven shared skills, and what every one of the 40 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -97,12 +97,10 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `kb-index` | documentation corpus → `.kbindex/`: an index of document faces + directory maps, two-tier `kb.mjs search` (the "face" first, then BM25 over section bodies) with the `§<heading>:<line>` anchor, a `related`/`path` graph over links and relations; `digest` reads what a document knows — 3–8 facts stamped against the body (a fresh hit carries a `digest` tag), `health` judges the `digestRequired` namespaces (coverage, freshness, grounding); the gates in Claude Code, Codex, pi, and oh-my-pi do not release a turn with a stale index or with required digests below the contract; `audit` reports broken links, supersedes findings, orphans, and stale drafts |
 | `product-index` | the product layer over one product folder: a manifest declares the member repositories, a freshness catalog stamps each member's commit, and a federated `product search` fans out over every member's kb-index and codemap with commit-stamped fresh/stale hits; `product init` analyzes the root, bootstraps or refreshes the members by question-free subagent waves of two, and builds the catalog and the root-documents index; the Stop gate never blocks — it updates the member stamp silently |
 | `value-review` | approved spec §6 + delivery report + metrics the user brings (value, period, measurement date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`: achieved / not achieved / unmeasurable per metric, a mandatory findings block for the next `product-discovery`, no invented numbers — a missing field makes the metric unmeasurable and a finding about the spec; portfolio-review mode builds the generated `docs/product/measurement-calendar.md` (reviewed / scheduled / due / overdue / no date, explicit dates only) and the agenda `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` from open decisions, assumptions and pending items |
-| `requirements-intake` | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/YYYY-MM-DD-<source>.md` (source, status, owner, conflicts, duplicates; `requirements-check.mjs` verifies matrix format and cross-references) |
-| `intake` | external requirements document → traceable requirements matrix (source quotes, interpretation, priority, open questions); research notes → evidence-backed synthesis and journey map (`requirements-check.mjs`, `research-check.mjs`) | a statement of work, tender, or regulation arrived; research notes ask what customers need |
+| `intake` | external requirements document → traceable requirements matrix `docs/product/requirements/` (source quotes, interpretation, priority, open questions); research notes → evidence-backed synthesis `docs/product/research/` and journey map (`requirements-check.mjs`, `research-check.mjs`) | a statement of work, tender, or regulation arrived; research notes ask what customers need |
 | `readiness-check` | draft brief, initiative or business spec → a read-only readiness report with named gaps before handoff (`readiness-check.mjs <artifact> --kind brief or initiative or spec`); business sign-off mode prepares and checks the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` (`signoff-check.mjs`) tied to spec §4 criteria — the agent never fills verdicts |
 | `decision-log` | choices and assumptions → dated decision logs `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md`; `decision-check.mjs` verifies owners, dates and validation paths |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term, an owner, and rejected synonyms; `glossary-check.mjs` verifies duplicates, definitions and references |
-| `research-synthesis` | interviews, research notes, analytics → synthesis `docs/product/research/YYYY-MM-DD-<topic>.md` and journey map `...-journey.md`; findings cite sources and carry confidence; `research-check.mjs` verifies the contract |
 | `launch-plan` | spec §6 + delivery report → launch plan `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` (audience, enablement, rollout, measurement rows exactly matching spec §6, risks with rollback, value review date; `launch-check.mjs` verifies) |
 | `business-case` | user-supplied benefit and cost series, currency, discount rate with sources → `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with payback, NPV, ROI and ±20% sensitivity (`business-case.mjs` validates inputs and computes) |
 | `stakeholder-update` | status and evidence → stakeholder update `docs/product/updates/YYYY-MM-DD-status.md`; `update-check.mjs` verifies facts, owners and references |
@@ -233,7 +231,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all forty-two skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all forty skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -364,7 +362,7 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `requirements-intake`, `intake`, `product-discovery`, `brainstorm`, `system-analysis`, `research-synthesis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `intake`, `product-discovery`, `brainstorm`, `system-analysis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |

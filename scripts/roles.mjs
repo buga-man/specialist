@@ -23,12 +23,10 @@ export const ROLE_MAP = {
   roles: {
     analyst: [
       "project-brief",
-      "requirements-intake",
       "intake",
       "product-discovery",
       "brainstorm",
       "system-analysis",
-      "research-synthesis",
       "readiness-check",
       "decision-log",
       "product-glossary",
@@ -88,10 +86,10 @@ export const ROLE_MAP = {
 export const ROLE_DESCRIPTIONS = {
   analyst:
     "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace (project-brief), " +
-    "requirements intake from documents and correspondence (requirements-intake), a business goal to ranked product " +
+    "requirements intake and research synthesis (intake), a business goal to ranked product " +
     "initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and " +
-    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps " +
-    "(research-synthesis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
+    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), " +
+    "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
     "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
     "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +

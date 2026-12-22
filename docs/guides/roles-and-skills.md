@@ -71,12 +71,12 @@ have closed.
 | Stage | Skill | Input → output |
 |---|---|---|
 | brief | `project-brief` | idea / project description → `docs/product/brief.md` and a docs-only workspace when there is no repository |
-| intake | `requirements-intake` | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/` |
+| intake | `intake` (requirements mode) | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/` |
 | discover | `product-discovery` | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
 | specify | `brainstorm` | raw task (with the chosen initiative) → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
 | visualize (mode) | `system-analysis` | process + code/specs → evidence-backed process map and derived offline HTML |
-| synthesize | `research-synthesis` | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
+| synthesize | `intake` (research mode) | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
 | ready | `readiness-check` | draft brief, initiative or spec → named gaps before handoff (read-only) |
 | decide | `decision-log` | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
 | glossary | `product-glossary` | domain terms → `docs/product/glossary.md` |
@@ -109,10 +109,10 @@ verdicts and bug hunting (qa).
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `project-brief` | an idea or project description without code → `docs/product/brief.md` and a docs-only workspace | a PM/BA starts with an idea and no repository, task, or role |
-| `requirements-intake` | incoming documents, correspondence, tickets → traced requirement matrix with source, status, conflicts | "here are the requirements", a backlog dump, an RFP, meeting notes |
+| `intake` (requirements mode) | incoming documents, correspondence, tickets → traced requirement matrix with source, status, conflicts | "here are the requirements", a backlog dump, an RFP, meeting notes |
 | `product-discovery` | business goal → up to 7 ranked initiatives with one-pagers, and `docs/product/roadmap.md` with executive summary and "consciously not doing"; opportunity-scan mode: observable product → improvement candidates with `file:line` evidence, hypotheses marked requires confirmation from owner | "what should we do next", "is it worth doing", "where to grow", "evaluate an idea"; "what can be improved", "where is the duplication", "find opportunities"; the portfolio needs an update |
 | `value-review` | spec §6 + delivery report + user metrics → achieved / not achieved / unmeasurable verdicts and findings for the next discovery; portfolio-review mode: the generated measurement calendar and the review agenda; never invents numbers | after release, "did the feature deliver its value", "review the metrics"; a periodic portfolio review, "what are we measuring and when" |
-| `research-synthesis` | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
+| `intake` (research mode) | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
 | `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps; business sign-off mode: spec §4 + owner verdicts → UAT checklist, the agent never fills verdicts | before a handoff, "is it ready", "what is missing here"; "prepare UAT", "business sign-off" |
 | `decision-log` | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term and rejected synonyms | terms collide, a criterion depends on an undefined word |

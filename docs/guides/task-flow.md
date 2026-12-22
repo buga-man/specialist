@@ -97,9 +97,9 @@ step, as-is/to-be divergences, and a derived offline HTML view under
 and [business-case-and-signoff.md](business-case-and-signoff.md), with the reference in
 [the business layer](../business-layer.md).
 
-The rest of the analyst loop hangs off the same artifacts: **`requirements-intake`**
+The rest of the analyst loop hangs off the same artifacts: **`intake` (requirements mode)**
 turns incoming documents into a traced requirement matrix (`docs/product/requirements/`),
-**`research-synthesis`** turns notes into a synthesis and journey
+**`intake` (research mode)** turns notes into a synthesis and journey
 (`docs/product/research/`), **`readiness-check`** names gaps before a handoff,
 **`decision-log`** and **`product-glossary`** keep `docs/product/decisions/`,
 `assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
@@ -315,7 +315,7 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `intake`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 

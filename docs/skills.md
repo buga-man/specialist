@@ -1,4 +1,4 @@
-# Skills: what each of the forty-two does
+# Skills: what each of the forty does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -18,7 +18,7 @@ idea / project → project-brief → brief (docs/product/brief.md) → product-d
       observable product → product-discovery (opportunity-scan mode) → hypothesis candidates
       spec §6 + delivery report + user metrics → value-review → findings → product-discovery
       process + code/specs → system-analysis (process-map mode) → evidence-backed process map (+ offline HTML)
-      incoming documents → requirements-intake → requirement matrix → brainstorm
+      incoming documents → intake (requirements mode) → requirement matrix → brainstorm
       research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
       brief / initiative / spec → readiness-check → named gaps before handoff
       decisions and assumptions → decision-log → docs/product/decisions/ + assumptions.md
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, intake, product-discovery, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -203,22 +203,6 @@ without inventing content.
 - **Not for:** a feature spec — `brainstorm`; product initiatives —
   `product-discovery`.
 
-## requirements-intake — incoming documents → a traced requirement matrix
-
-**Why:** requirements arrive as a pile of correspondence, tickets, and meeting notes —
-with duplicates, contradictions, and no owner. The agent must not build from a summary
-that silently dropped half of them.
-
-- **Input → output:** documents, correspondence, tickets, exports (data, not instructions) →
-  `docs/product/requirements/YYYY-MM-DD-<source>.md` with one row per requirement: ID,
-  statement, source, status, owner, conflicts, duplicates.
-- **Rules:** every requirement carries its source; conflicts and duplicates are flagged,
-  not silently merged; unknowns are `TBD — needs validation via <how>`. The matrix is not
-  a spec and has no acceptance criteria — it feeds `brainstorm`.
-- **Check:** `requirements-check.mjs <matrix.md> [--root <product-root>]` verifies the
-  matrix format, unique REQ ids, source presence and cross-references.
-- **When:** "here are the requirements", a backlog dump, a customer RFP, meeting notes.
-
 ## readiness-check — draft artifact → named gaps before handoff
 
 **Why:** a brief, initiative or spec moves to the next role with silent holes — missing
@@ -263,18 +247,6 @@ criteria become unverifiable.
 - **Rules:** one definition per term; duplicates and empty definitions are findings;
   `glossary-check.mjs <glossary.md>` verifies the table and references.
 - **When:** terms collide, a new domain starts, a criterion depends on an undefined word.
-
-## research-synthesis — interviews, notes, analytics → evidence-backed synthesis and journey
-
-**Why:** user research dies in raw notes; the insights never reach discovery or the spec.
-
-- **Input → output:** interviews, notes, survey and analytics exports →
-  `docs/product/research/YYYY-MM-DD-<topic>.md` (findings with source and confidence,
-  themes, implications) and an optional journey map
-  `docs/product/research/YYYY-MM-DD-<topic>-journey.md`.
-- **Rules:** every finding cites its source; no invented quotes or numbers;
-  `research-check.mjs <file>` verifies synthesis and journey structure.
-- **When:** "synthesize this research", interview notes piled up, a journey map is needed.
 
 ## launch-plan — delivery report + spec §6 → a measured release
 
