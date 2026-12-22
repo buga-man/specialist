@@ -80,7 +80,7 @@ test("selection-eval: baseline compares rates so a smaller corpus can pass", () 
 test("selection-eval: fixture keeps transferred prompts after role entries retire", () => {
   assert.equal(SELECTION_EVAL_FIXTURE.length, 56);
   const expects = SELECTION_EVAL_FIXTURE.map((entry) => entry.expect);
-  assert.equal(new Set(expects).size, 38);
+  assert.equal(new Set(expects).size, 37);
   for (const retired of ["role-analyst", "role-architect", "role-dev", "role-qa", "role-writer", "sh-traceability", "sh-tracker", "lazy", "test-analysis", "qa-manual-test-designer", "qa-test-writer", "qa-test-healer", "defect-triage", "qa-analyze-test-run", "qa-failure-triage", "code-review", "bug-hunt", "tech-writer", "docs-sanity", "trace-audit", "requirements-intake", "research-synthesis", "project-brief", "product-discovery"]) {
     assert.ok(!expects.includes(retired), retired);
   }

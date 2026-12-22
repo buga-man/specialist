@@ -18,7 +18,7 @@ task → brainstorm → business spec
                   repo spec → implementation-plan → task plan (tasks for the agent)
                         task plan → spec-implementation → code (tests first, the spec as the oracle)
                               code → spec-review → acceptance (criterion by criterion, verdicts with evidence)
-                                    unverifiable → stand-acceptance (live acceptance on the stand)
+                                    unverifiable → spec-review stand mode (live acceptance on the stand)
                                     deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
@@ -142,7 +142,7 @@ reused), a scenario matrix per business case, boundary rows per data element, a 
 section sourced from prior defects, and a grader on every case (command by default).
 Expected values are independent literals — never derived by the code under test. One
 artifact, three consumers: `spec-review` walks it case by case, `spec-implementation`
-mines it for red tests, `stand-acceptance` runs its stand rows.
+mines it for red tests, the `spec-review` stand mode runs its stand rows.
 
 ### 3. Architect — system truth
 
@@ -213,7 +213,7 @@ Every failure carries a gap class (missing / partial / contradicts / unrequested
 the fix routes by. The loop ends in `Converged: pass N` or names what is open. It runs
 best in a fresh session: the author of the code does not review it.
 
-**`stand-acceptance`** takes over what a local run cannot prove — login, token, API/UI in
+**`spec-review` (stand mode)** takes over what a local run cannot prove — login, token, API/UI in
 a browser, logs/DB, rebuild — with evidence-backed PASS/FAIL lines and a READY / NOT READY
 verdict.
 
@@ -355,7 +355,7 @@ chain folder. The developer plans `docs/chains/2026-12-20-pass-through/plans/gat
 the user flips it to approved, and
 `spec-implementation` lands one commit per task with red-then-green tests. In a fresh
 session `spec-review` walks the criteria and the cases artifact; one criterion reads
-unverifiable locally, so `stand-acceptance` checks it on the docker stand and returns
+unverifiable locally, so the `spec-review` stand mode checks it on the docker stand and returns
 READY. `delivery-report` records what the range added, `docs-audit` audits the specs
 against the code and rebuilds the manual, and `retro` turns the one repeated friction —
 a plan whose `Verify:` needed a database — into a wired check.

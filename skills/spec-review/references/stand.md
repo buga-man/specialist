@@ -1,11 +1,6 @@
----
-name: stand-acceptance
-description: Live acceptance on a project's local docker stand for what a local run cannot prove (a spec-review verdict of unverifiable) — evidence-backed PASS/FAIL lines, READY / NOT READY verdict, exploratory charters, and environment readiness checks (services, DBs, accounts, config, deps, tools, ports) with a pass/fail report and setup steps. Use when checking a change on the running stand or verifying a test environment before a run. Recipe in references/; readiness-check validates artifacts, not a stand.
----
+# Stand mode — live acceptance on the project's docker stand
 
-# Acceptance on the stand (docker compose, project `<project>`)
-
-Live acceptance of the implementation: the spec-review verdict "unverifiable —
+Live acceptance of the implementation: the parent skill's verdict "unverifiable —
 check on a live environment" is verified here. The stand is a local docker
 compose; the credentials, paths and container/service/DB names of the concrete
 machine live in environment variables / personal settings — the plugin holds
@@ -23,7 +18,7 @@ rule; do not generalize it to other projects.
 ## The acceptance report
 
 Chat-only, and it runs the report core — the report contract v2
-(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`):
+(`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

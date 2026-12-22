@@ -137,6 +137,7 @@ export const RETIRED_SKILL_NAMES = [
   "role-writer",
   "adr",
   "decision-log",
+  "stand-acceptance",
   "sh-traceability",
   "sh-tracker",
   "lazy",
@@ -664,7 +665,6 @@ export const REPORT_CORE_SKILLS = [
   "scouts",
   "spec-implementation",
   "spec-review",
-  "stand-acceptance",
 ];
 
 export const REPORT_CORE_MARKER =
@@ -1149,7 +1149,7 @@ function countOfSkills(text) {
 }
 
 /** How many skills the dependency table lists separately — the rows that name a
- *  skill ("docs-audit", "stand-acceptance"); the rest is "the other N skills".
+ *  skill ("docs-audit"); the rest is "the other N skills".
  *  Only the skill-dependency table counts: the other tables of the document
  *  name hooks and config files, not skills. */
 function countListedSkills(installationDoc) {

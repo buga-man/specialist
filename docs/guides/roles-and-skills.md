@@ -255,7 +255,7 @@ check whether the reviewer actually checked.
 | probe | `test-design` (analysis mode) | spec → gaps report (`docs/chains/<slug>/reports/gaps.md`) — before implementation |
 | design | `test-design` | accepted criteria → the cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`) |
 | accept | `spec-review` | implementation → criterion-by-criterion verdicts with evidence |
-| on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
+| on the stand | `spec-review` (stand mode) | criteria and cases unverifiable locally → live acceptance on the docker stand |
 | quality pass | `review-code` | diff → quality & logic report (`*-quality.md`) — on demand |
 | hunt | `review-code (hunt mode)` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
 | triage | `triage` (queue mode) | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
@@ -277,7 +277,7 @@ the spec-owning role).
 |---|---|---|
 | `test-design` (analysis mode) | static verification of a spec or requirements package: Analysis A — draft spec chain → gaps report (holes, missed criteria, corner-case axes, vague wording formalized, grader-typed proposals); Analysis B — incoming requirements package → findings with citations and a ready-for-test-design verdict | "probe the requirements", "find gaps in the spec" — on a draft spec before planning; "verify these requirements" — before test design |
 | `spec-review` | implementation → per-criterion verdicts with evidence, gap classes on failures, `Converged: pass N` | "review", "check", "accept the implementation" — best in a fresh session |
-| `stand-acceptance` | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; environment-readiness mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
+| `spec-review` (stand mode) | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; the environment-readiness sub-mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
 | `review-code` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
 | `review-code (hunt mode)` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
 | `triage` (queue mode) | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |

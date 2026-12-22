@@ -53,7 +53,7 @@ export const SELECTION_EVAL_FIXTURE = [
   { prompt: "Execute an implementation plan or spec task by task", expect: "spec-implementation" },
   { prompt: "Review an implementation against its specs", expect: "spec-review" },
   { prompt: "Prepare a factual product status update", expect: "stakeholder-update" },
-  { prompt: "Live acceptance on a project's local docker stand", expect: "stand-acceptance" },
+  { prompt: "Live acceptance on a project's local docker stand", expect: "spec-review" },
   { prompt: "Check a drafted business spec against how the system behaves today", expect: "system-analysis" },
   { prompt: "Turn an approved business spec into an implementation spec", expect: "system-thinking" },
   { prompt: "user manual turns approved specs into standalone HTML and PDF", expect: "docs-audit" },

@@ -286,14 +286,14 @@ test("mirrorFindings: the real mirrors hold — the EARS mirror", () => {
 
 test("reportCoreFindings: a Report-class skill without the marker is named; the marker passes; non-report skills are free", () => {
   const files = (skillText, extra = []) => [
-    { rel: "skills/stand-acceptance/SKILL.md", text: skillText, skill: true },
+    { rel: "skills/spec-review/SKILL.md", text: skillText, skill: true },
     { rel: "skills/brainstorm/SKILL.md", text: "no marker needed", skill: true },
-    { rel: "skills/stand-acceptance/references/x.md", text: REPORT_CORE_MARKER, skill: false },
+    { rel: "skills/spec-review/references/x.md", text: REPORT_CORE_MARKER, skill: false },
     ...extra,
   ];
   const missing = reportCoreFindings(files("# Test Review Report\n\nno core here\n"));
   assert.equal(missing.length, 1);
-  assert.match(missing[0], /skills\/stand-acceptance\/SKILL\.md: no report-core marker/);
+  assert.match(missing[0], /skills\/spec-review\/SKILL\.md: no report-core marker/);
   assert.deepEqual(
     reportCoreFindings(files(`## Verdict\n\n${REPORT_CORE_MARKER}\n`)),
     [],
@@ -763,6 +763,7 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "role-writer",
     "adr",
     "decision-log",
+    "stand-acceptance",
     "sh-traceability",
     "sh-tracker",
     "lazy",

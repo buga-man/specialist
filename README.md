@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 38 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 37 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -48,7 +48,7 @@ task → brainstorm → business spec
                   repo spec → implementation-plan → task plan (tasks for the agent)
                         task plan → spec-implementation → code (tests first, the spec as the oracle)
                               code → spec-review → acceptance (criterion by criterion, verdicts with evidence)
-                                    unverifiable → stand-acceptance (live acceptance on the stand)
+                                    unverifiable → spec-review stand mode (live acceptance on the stand)
                                     deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
@@ -88,10 +88,9 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `spec-implementation` | plan → code (tests first, the spec as the oracle: spec > test > code; three-tier deviations; receiving review findings is its own discipline — verify before implementing, unclear stops all; a self-review pass against the reviewers' checklists, and merge evidence — the test that failed before and passes after, the one-way/two-way door named) |
 | `arch-review` | plan or branch → design-conformance findings `*-arch.md` (pre-build: the plan against the system spec — contracts as written, rollout order, decisions and Invariants not contradicted, interfaces named in both coupled tasks, Review focus carried; post-build: the branch against the decisions — drift, undocumented architectural changes each naming the ADR that must exist; an adversarial pass on load-bearing findings; findings for qa and dev — never a merge verdict) |
 | `spec-review` | code → acceptance against the specs (criterion by criterion: passed/failed/unverifiable with evidence; every failure carries a gap class — missing/partial/contradicts/unrequested, the axis the fix routes by; a green run is not evidence by itself — the assertion must match the criterion, its expectation an independent literal; non-functional criteria need criterion + method + threshold + environment; terminology drift against the glossary; a violated CODESTYLE MUST principle is changes required; the loop ends in `Converged: pass N` or names what is open; best in a fresh session) |
-| `test-design` | accepted criteria → the cases artifact `docs/chains/<slug>/tests/cases-<repo>.md` (TEST-ID'd rows — stable, append-only, retired never reused; a scenario matrix main/alternate/exception per business case; boundary rows per data element; decision and state tables; a regression section sourced from prior defects; a grader on every case — command by default; expected values are independent literals — never derived by the algorithm under test — and the mutation check names the production change each case must catch; one artifact three skills consume: spec-review walks it case by case, spec-implementation mines it for red tests, stand-acceptance runs its stand rows; the `cases.mjs check` script enforces the contract, the append-only order, and the coverage both ways); also the test-case review mode (self-check, then a fresh-context reviewer), the QA plan mode (ten plan types on the eight-section skeleton, templates under `templates/`), and the diagram mode (Mermaid diagrams of 14 types) |
+| `test-design` | accepted criteria → the cases artifact `docs/chains/<slug>/tests/cases-<repo>.md` (TEST-ID'd rows — stable, append-only, retired never reused; a scenario matrix main/alternate/exception per business case; boundary rows per data element; decision and state tables; a regression section sourced from prior defects; a grader on every case — command by default; expected values are independent literals — never derived by the algorithm under test — and the mutation check names the production change each case must catch; one artifact three skills consume: spec-review walks it case by case, spec-implementation mines it for red tests, the spec-review stand mode runs its stand rows; the `cases.mjs check` script enforces the contract, the append-only order, and the coverage both ways); also the test-case review mode (self-check, then a fresh-context reviewer), the QA plan mode (ten plan types on the eight-section skeleton, templates under `templates/`), and the diagram mode (Mermaid diagrams of 14 types) |
 | `root-cause` | bug report → root cause (triage first — product defect / wrong test / environment-data mismatch / spec mismatch; the loop is the deliverable — one named, deterministic, red-capable command showing the user's exact symptom before any theory, 3–5 ranked falsifiable hypotheses; red test, minimal fix, then the bug made impossible at every layer; full suite; the report names the class) |
 | `refactor` | standalone structural improvement → moves behind characterization tests (the current behavior is the oracle, the structure is the suspect; recon → candidates with proof of pain → questions → one move per commit; behavior frozen always — bugs and behavioral deltas route out to `root-cause` / `spec-implementation`; a `*-quality` report's structural findings enter after re-verification; no safe pin → the analysis is delivered and execution stops with named exits; zero candidates is a valid verdict) |
-| `stand-acceptance` | acceptance on the project's live stand: login, token, API/UI in a browser, logs/DB, rebuild (sanitized placeholders); environment-readiness mode verifies services, databases, accounts, config, tools, variables, ports, disk and network before a run with a Pass / Fail / Skip report and setup steps |
 | `kb-index` | documentation corpus → `.kbindex/`: an index of document faces + directory maps, two-tier `kb.mjs search` (the "face" first, then BM25 over section bodies) with the `§<heading>:<line>` anchor, a `related`/`path` graph over links and relations; `digest` reads what a document knows — 3–8 facts stamped against the body (a fresh hit carries a `digest` tag), `health` judges the `digestRequired` namespaces (coverage, freshness, grounding); the gates in Claude Code, Codex, pi, and oh-my-pi do not release a turn with a stale index or with required digests below the contract; `audit` reports broken links, supersedes findings, orphans, and stale drafts |
 | `product-index` | the product layer over one product folder: a manifest declares the member repositories, a freshness catalog stamps each member's commit, and a federated `product search` fans out over every member's kb-index and codemap with commit-stamped fresh/stale hits; `product init` analyzes the root, bootstraps or refreshes the members by question-free subagent waves of two, and builds the catalog and the root-documents index; the Stop gate never blocks — it updates the member stamp silently |
 | `value-review` | approved spec §6 + delivery report + metrics the user brings (value, period, measurement date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`: achieved / not achieved / unmeasurable per metric, a mandatory findings block for the next `discovery` (initiatives mode), no invented numbers — a missing field makes the metric unmeasurable and a finding about the spec; portfolio-review mode builds the generated `docs/product/measurement-calendar.md` (reviewed / scheduled / due / overdue / no date, explicit dates only) and the agenda `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` from open decisions, assumptions and pending items |
@@ -228,7 +227,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-eight skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-seven skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -363,7 +362,7 @@ one role and the session carries only that role's skills:
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |
 
 Every role plugin also carries the eight shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
@@ -425,7 +424,7 @@ In this mode hooks and extensions are **not** installed — skills only.
    Skill scripts live in the skill's directory (`skills/<name>/scripts/`), paths in
    SKILL.md are relative (`<skill-dir>`); `${CLAUDE_PLUGIN_ROOT}` and other host
    variables are forbidden in SKILL.md.
-   Command-and-project skills (like `stand-acceptance`, tied to a specific project's
+   Command-and-project skills (the stand mode of `spec-review`, tied to a specific project's
    stand) are allowed — with an explicit scope in the description.
 4. Assign the skill to a role in `scripts/roles.mjs` (a role list, or `shared` for the
    skills every plugin carries) and regenerate the role trees:
@@ -527,5 +526,5 @@ Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 - Run triage: `triage` (queue, run, and failure modes), `test-design` (test-case review mode).
 - Requirement verification: Analysis B of `test-design` (the static pass over a requirements package). Test review: `review-code` (quality mode, test-code review).
 - Writers: `test-code` (pytest + Playwright E2E, visual regression, test data, healing), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `test-design` (manual mode: specs, UI artifacts, live-app collection).
-- Utilities: `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `stand-acceptance` (environment-readiness mode); regression scope is `review-code` (quality mode, regression-scope).
+- Utilities: `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `spec-review` (stand mode, environment-readiness sub-mode); regression scope is `review-code` (quality mode, regression-scope).
 - Shared models: `sh-contracts` (the traceability and tracker contracts), `decision-record` (technical ADRs and product decisions).

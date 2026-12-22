@@ -2,7 +2,7 @@
 
 A defect queue is full of claims; this mode turns claims into decisions. Every
 incoming item — an external report (a GitHub issue, a pasted complaint), an internal
-finding from `review-code (hunt mode)`/`review-code`/`spec-review`/`stand-acceptance` — gets the same
+finding from `review-code (hunt mode)`/`review-code`/`spec-review` — gets the same
 treatment: verified against the code, checked for what its report is missing, deduped
 against everything filed before it, and classified so routing is mechanical, not
 mood. The output is a triage report and a queue that can be trusted. The scope is

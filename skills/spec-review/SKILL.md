@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list. Use when a branch or diff is ready for acceptance. Design conformance is arch-review; bugs are root-cause and review-code (hunt mode). Best in a fresh session — the author should not review.
+description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list; the stand mode runs live acceptance on the project's local docker stand for what a local run cannot prove. Use when a branch or diff is ready for acceptance or a change must be checked on the stand. Design conformance is arch-review; bugs are root-cause. Best in a fresh session — the author should not review.
 ---
 
 # Spec review
@@ -158,6 +158,14 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
   the routing of the next actions — is
   [references/report-sections.md](references/report-sections.md).
 
+## Stand mode
+
+When criteria are unverifiable locally, apply `references/stand.md` — live
+acceptance on the project's docker stand: evidence-backed PASS/FAIL lines,
+READY / NOT READY verdict, exploratory charters. The environment-readiness
+sub-mode (`references/environment-readiness.md`) checks services, databases,
+accounts, config, tools and ports before a run.
+
 ## Rules
 
 - **Evidence, not impressions**: every verdict cites a test, a code location, or an
@@ -169,6 +177,6 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 ## Next
 
-Passed → merge is the user's call. Unverifiable criteria → `stand-acceptance` on the
+Passed → merge is the user's call. Unverifiable criteria → the stand mode on the
 stand; a deeper quality pass → `review-code`; bugs and security → `review-code (hunt mode)`. Failed
 findings return to the plan and the executor.

@@ -38,7 +38,7 @@ Rules of the ledger:
 | A user-facing router skill over all flows | dispatch routes by role; the roles map and the compliance router-check keep it honest — a second router lies twice | 0.41.0 mining |
 | A multi-session decision-map skill | The spec chain in `docs/specs/` is the cross-session state and plan-context orients at session start; decision areas ride the Open questions table (brainstorm's fog rule) | 0.41.0 mining |
 | A session-handoff skill | The plan and spec artifacts are the handoff; a compaction summary duplicating them is a second ledger | 0.41.0 mining |
-| Wizard generation for human-only steps | stand-acceptance's charter and test-analysis's manual grader cover the human-in-the-loop steps; a generator for them is a niche inside a niche | 0.41.0 mining |
+| Wizard generation for human-only steps | the spec-review stand mode's charter and the test-design analysis mode's manual grader cover the human-in-the-loop steps; a generator for them is a niche inside a niche | 0.41.0 mining |
 | Removing question budgets (caps conflate under-specification with prompt quality) | The budget is measured here and enforced mechanically; the assumption-below-the-line rule handles the low-value-question problem the cap gets blamed for | 0.41.0 mining |
 | Removing the recursion guard from skill prose ("the harness's job") | One line, fails safe, costs nothing; hosts differ and the budget lives with the lead | 0.41.0 mining |
 | Writing-craft skills (beats, shape, fragments, teaching workspaces) | tech-writer owns the docs surface; genre craft is not framework surface | 0.41.0 mining |

@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-eight does
+# Skills: what each of the thirty-seven does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -37,7 +37,7 @@ task → brainstorm → business spec
                         plan → change-impact → blast radius before the edit · diff vs promised scope after
                         plan → spec-implementation → code (tests-first, the spec is the oracle)
                                     code → spec-review → acceptance (criterion by criterion)
-                                    unverifiable → stand-acceptance (live acceptance on the stand)
+                                    unverifiable → spec-review stand mode (live acceptance on the stand)
                                     deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
 
 the design side (the architect role):
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code`, `triage`, and `review-code` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, review-code, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code`, `triage`, and `review-code` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -511,7 +511,7 @@ exercises and a case exercising nothing the spec asked for are both visible find
   coverage both ways (a must criterion without a case is an error; a should without
   one is a note).
 - **One artifact, three consumers:** spec-review walks it TEST-ID by TEST-ID;
-  spec-implementation mines command-graded rows as red tests; stand-acceptance runs
+  spec-implementation mines command-graded rows as red tests; the spec-review stand mode runs
   the stand-graded rows. root-cause's regression tests join the same registry.
 - **Key rule:** the artifact never invents criteria — a case exercising behavior no
   criterion names goes back to test-design (analysis mode) as a missed-criterion finding.
@@ -578,27 +578,6 @@ broken until proven otherwise".
 - **Key rule:** the reviewer does not fix — fixes go back into the plan for the executor;
   bugs go to root-cause.
 - **When:** "review the implementation", "accept against the spec", "run acceptance".
-
-## stand-acceptance — acceptance on a live stand
-
-**Why:** closes the spec-review verdict "unverifiable — check on the live system". Shell
-login (token in localStorage + cookies), token minting in an IAM container, direct service
-calls, browser acceptance through the host's browser automation, logs and the DB, service rebuilds.
-
-- **Input → output:** an acceptance item → observed behavior on the live stand
-- **Key:** credentials and paths live in environment variables; the skill itself carries
-  placeholders (sanitized); the subtleties of token invalidation and Windows wrappers are
-  collected inside.
-- **When:** "check on the stand", "accept on the stand".
-- **Limitation:** a team-and-project skill — tied to the stand of a specific project,
-  does not generalize.
-- **Environment-readiness mode:** before a run on a new or long-idle environment,
-  verify service health, database connectivity, accounts, configuration, dependencies,
-  tools, variables, ports, disk and network; report Pass / Fail / Skip per check with
-  Ready / Not ready and setup steps (nothing installed or changed without the user's
-  confirmation). Protocol in `references/environment-readiness.md`; patterns
-  `references/health-checks.md`, `references/dependency-matrix.md`, template
-  `templates/env-readiness-template.md`.
 
 ## delivery-report — the as-built delivery record
 
@@ -874,7 +853,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 - **Flow:** a mini-spec (what and why + 1–3 verifiable criteria, sourced from the request)
   in the header of a one-task plan `docs/chains/YYYY-MM-DD-<topic>/plans/quick.md` →
   spec-implementation: one task, tests-first, one commit, `- Done:` → spec-review deferred
-  and batched (before merge or weekly; unverifiable → stand-acceptance as usual).
+  and batched (before merge or weekly; unverifiable → the spec-review stand mode as usual).
 - **Invariants (never cut):** tests-first for behavior changes, closure with `- Done:`,
   the deviation protocol (ruling / amendment / intent), a 1–2 line report, evidence in
   review.

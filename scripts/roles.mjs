@@ -54,7 +54,6 @@ export const ROLE_MAP = {
     ],
     qa: [
       "spec-review",
-      "stand-acceptance",
       "review-code",
       "test-code",
       "qa-nfr-analyst",
