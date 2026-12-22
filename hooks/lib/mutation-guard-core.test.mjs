@@ -188,6 +188,13 @@ test("branch forms that are not force deletes stay invisible", () => {
   allowed("git branch -d feat/a -d feat/b"); // deletes, but no force anywhere
 });
 
+test("env-wrapped mutations are blocked like the unwrapped form", () => {
+  blocked("env FOO=1 git push");
+  blockedBypass("env A=1 git commit --no-verify -m x");
+  allowed("git status");
+  allowed("env FOO=1 ls");
+});
+
 test("wrapped ordinary work stays invisible", () => {
   allowed("ENV=x git commit -m 'one task = one commit'");
   allowed("command git status");

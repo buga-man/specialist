@@ -7,6 +7,8 @@
  *
  * What the parse sees through, per segment of a && / || / ; / | / newline chain:
  *   - leading environment assignments: `VAR=x VAR2="v y" git push`;
+ *   - the `env` wrapper: `env -i VAR=x git push` (flags `-i`/`-p`/`-v`, `-u NAME`
+ *     pairs, assignments and one `--` terminator);
  *   - the `command` builtin prefix: `command git push`;
  *   - ONE level of `bash -c "…"` / `sh -c '…'` — the inner string is the real
  *     command and runs through the same pipeline (env/command stripping included,
@@ -109,27 +111,75 @@ function takeToken(s) {
 
 // The value of an assignment may be empty (`VAR= git push` is valid shell) — an
 // empty value still consumes the head, so the invocation behind it stays visible.
+const ASSIGN_WORD = /^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)(?:\s+|$)/;
 const HEAD_WORD = /^([A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)|command)(?:\s+|$)/;
+const ENV_HEAD = /^env(?:\s+|$)/;
 const IS_SHELL = (token) => {
   const w = unquoteToken(token);
   return w === "bash" || w === "sh";
 };
 
-/** Strips leading environment assignments and `command` builtin prefixes — in any
- *  alternation (`VAR=x command git push` too), none of them consumed as git's own.
- *  The head is matched on the string, not token-wise: a quoted value with spaces
- *  (`VAR2="v y"`) would otherwise be split by the tokenizer. */
+/** Consumes an `env`-wrapper head: the `env` word, then repeatedly `-i`/`-p`/`-v`
+ *  flags, `-u NAME` pairs, VAR=value assignments (quoted values allowed, as
+ *  HEAD_WORD already handles), and one `--` terminator. Stops at the first other
+ *  token and returns the remainder. A dangling `-u` (no name follows) returns the
+ *  empty string — no invocation results (fail-safe). String-based like stripHead:
+ *  a quoted assignment value must not split. */
+function consumeEnvHead(s) {
+  let rest = s.replace(ENV_HEAD, "").trim();
+  let terminated = false;
+  for (;;) {
+    if (!rest) return rest;
+    if (!terminated) {
+      const dash = /^--(?:\s+|$)/.exec(rest);
+      if (dash) {
+        terminated = true;
+        rest = rest.slice(dash[0].length).trim();
+        continue;
+      }
+      const flag = /^-[ipv]+(?:\s+|$)/.exec(rest);
+      if (flag) {
+        rest = rest.slice(flag[0].length).trim();
+        continue;
+      }
+      const u = /^-u(?:\s+|$)/.exec(rest);
+      if (u) {
+        const afterU = rest.slice(u[0].length).trim();
+        const name = takeToken(afterU);
+        if (!name) return ""; // dangling -u consumes the remainder — no invocation
+        rest = name[1].trim();
+        continue;
+      }
+    }
+    const assign = ASSIGN_WORD.exec(rest);
+    if (assign) {
+      rest = rest.slice(assign[0].length).trim();
+      continue;
+    }
+    return rest;
+  }
+}
+
+/** Strips leading environment assignments, `env` wrappers and `command` builtin
+ *  prefixes — in any alternation (`VAR=x env A=1 command git push` too), none of
+ *  them consumed as git's own. The head is matched on the string, not token-wise:
+ *  a quoted value with spaces (`VAR2="v y"`) would otherwise be split by the
+ *  tokenizer. */
 export function stripHead(segment) {
   let s = String(segment ?? "").trim();
   for (;;) {
+    if (ENV_HEAD.test(s)) {
+      s = consumeEnvHead(s);
+      continue;
+    }
     const m = HEAD_WORD.exec(s);
     if (!m) return s;
     s = s.slice(m[0].length).trim();
   }
 }
 
-/** One segment with its wrappers removed: env assignments and `command` prefixes,
- *  then — at most once — a `bash -c "…"` / `sh -c '…'` wrap whose inner string is
+/** One segment with its wrappers removed: env assignments, `env` wrappers and
+ *  `command` prefixes, then — at most once — a `bash -c "…"` / `sh -c '…'` wrap whose inner string is
  *  the real command. The inner text itself loses its env/command heads but is not
  *  unwrapped a second time (a documented one-level cap). Anything else passes
  *  through unchanged. */

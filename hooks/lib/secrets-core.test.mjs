@@ -131,6 +131,7 @@ test("gitCommands: the previously-evasive shapes now reach the guard", () => {
   assert.deepEqual(gitCommands("VAR=1 command git -C /repo add ."), [
     { sub: "add", rest: ".", dir: "/repo" },
   ]);
+  assert.deepEqual(gitCommands("env X=1 git add .env"), [{ sub: "add", rest: ".env", dir: null }]);
   // not subcommands of the guard's business — still filtered out
   assert.deepEqual(gitCommands("git -p status"), []);
   assert.deepEqual(gitCommands('bash -c "git log --oneline"'), []);
@@ -172,6 +173,13 @@ test("checkGitCommand: git add of a sensitive file — block", async () => {
   const r = await checkGitCommand({ projectDir: dir, command: "git add .env src/x.ts", run: async () => ({ code: 0, stdout: "", stderr: "" }) });
   assert.ok(r && r.reason.includes(".env"));
   assert.ok(r.reason.includes(".secrets-allow"));
+  // env-wrapped form reaches the same guard through the shared parser
+  const wrapped = await checkGitCommand({
+    projectDir: dir,
+    command: "env X=1 git add .env",
+    run: async () => ({ code: 0, stdout: "", stderr: "" }),
+  });
+  assert.ok(wrapped && wrapped.reason.includes(".env"));
 });
 
 test("checkGitCommand: a C-quoted status path is unquoted before the allowlist matches", async () => {
