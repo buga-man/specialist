@@ -1,4 +1,4 @@
-# Skills: what each of the forty does
+# Skills: what each of the forty-one does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, intake, product-discovery, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, discovery, intake, product-discovery, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -161,6 +161,21 @@ proposed instead of a question), and turns it all into a business spec.
   so the text under review stays the text that was reviewed.
 - **When:** any new task/feature; phrases "gather requirements", "make a spec".
 - **Not for:** bugs — those belong to root-cause.
+
+## discovery — what to build before any spec
+
+**Why:** projects start from ideas without repositories and from business goals
+without initiatives; both need a discovery artifact before a spec can be honest.
+
+- **Input → output:** a project idea → `docs/product/brief.md` + a docs-only
+  workspace + a handoff; a business goal → up to seven ranked initiatives and
+  `docs/product/roadmap.md`; an opportunity scan → an evidence-backed hypothesis
+  report.
+- **Methods:** `brief` and `initiatives` modes; details in
+  `references/brief.md`, `references/initiatives.md`.
+- **When:** starting a project from scratch; asking what the product should do
+  next or where to grow.
+- **Not for:** a feature spec — `brainstorm`; acceptance criteria — `test-design`.
 
 ## project-brief — an idea or a project without code → a brief and a workspace
 

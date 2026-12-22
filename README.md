@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the seven shared skills, and what every one of the 40 skills is for and when to
+  cycles, the seven shared skills, and what every one of the 41 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -77,6 +77,7 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | Skill | Input → Output |
 |---|---|
 | `project-brief` | an idea or project description without a repository or code → `docs/product/brief.md` (problem, audience, goals and metrics with owners and data sources, stakeholders, constraints, sources, open questions) plus a docs-only workspace (`docs/product/`, minimal `.kbindex.json`; `git init` only with consent and no commit) → handoff to `product-discovery` |
+| `discovery` | project idea → `docs/product/brief.md` + a docs-only workspace; business goal → up to seven ranked initiatives and `docs/product/roadmap.md`; opportunity scan → an evidence-backed hypothesis report (`check-brief.mjs`, `roadmap-check.mjs`, `opportunity-scan.mjs`) | a project starts from scratch; what should the product do next; where to grow |
 | `product-discovery` | business goal, metric, constraint or open question → up to 7 ranked initiatives `docs/product/YYYY-MM-DD-<initiative>.md` (self-contained one-pager first; impact × confidence ÷ effort with estimates marked by source; alternatives including do nothing; risk; why now; consciously not doing; no acceptance criteria or code paths) and the portfolio `docs/product/roadmap.md` (executive summary, one row per initiative, consciously not doing with reasons) — `roadmap-check.mjs` verifies coverage, links, horizons and reasons; the opportunity-scan mode scans only the observable product (federated `product-index`, single repository via `kb-index`/codemap, or honest refusal) into `docs/product/YYYY-MM-DD-opportunity-scan.md` — every candidate a hypothesis with `file:line` evidence and "requires confirmation from owner" |
 | `brainstorm` | raw task → business spec (no code; the frontier interview — every askable question in one batch, recomputed each round, ≤10 per round ordered by what they move — scope > security/privacy > UX > technical detail, assumptions proposed below that line; every must criterion carries its `Verify:` and a `Must-not:` boundary — check-criteria enforces; value hypothesis, cost of inaction and at least two alternatives in §1 plus metric owner and data source in §6 — check-value enforces; business cases as P1/P2/P3 slices where the P1 tier alone is shippable; ≤3 blocking open questions or the picture is not one yet) |
 | `system-analysis` | drafted business spec → the hardened spec (the as-is picture — actors, business flows, data the business owns, integrations, constraints — written back into System context, each row cited; contradictions become sharpened criteria, scope corrections, or questions; as-is only — repositories, contracts, and change placement belong to system-thinking); the process-map mode reconstructs a business process from observable sources into `docs/product/processes/YYYY-MM-DD-<process>.md` (passport, scenario with step IDs, branches, as-is vs to-be divergences, Mermaid actor-lane flowchart + sequence diagram, evidence step table) + derived offline HTML; `process-map.mjs check` validates steps across text/diagram/table, citations and stale HTML |
@@ -231,7 +232,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all forty skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all forty-one skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -362,7 +363,7 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `intake`, `product-discovery`, `brainstorm`, `system-analysis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `discovery`, `intake`, `product-discovery`, `brainstorm`, `system-analysis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
