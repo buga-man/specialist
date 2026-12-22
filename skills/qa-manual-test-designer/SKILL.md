@@ -1,6 +1,6 @@
 ---
 name: qa-manual-test-designer
-description: Design manual test cases and exploratory charters from specs (decision tables, state transitions, scenarios, risk prioritization, personas), derive UI cases from screenshots, mockups, or Figma exports via vision analysis, and explore a live web app through the Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows as input for cases. Use when manual cases, charters, UI-artifact cases, or live-app exploration are wanted; executable automated case design is test-design; test code is qa-test-writer.
+description: Design manual test cases and exploratory charters from specs (decision tables, state transitions, scenarios, risk prioritization, personas), derive UI cases from screenshots, mockups, or Figma, and explore a live web app through Playwright MCP to collect page structure, form fields, validation rules, API endpoints, and user flows. Use when manual cases, charters, UI-artifact cases, or live-app exploration are wanted; executable case design is test-design; test code is qa-test-writer.
 ---
 
 # Manual and UI test-case designer

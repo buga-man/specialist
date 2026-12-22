@@ -1,6 +1,6 @@
 ---
 name: stand-acceptance
-description: Live acceptance on a project's local docker stand for what a local run cannot prove (a spec-review verdict of unverifiable) — evidence-backed PASS/FAIL lines, READY / NOT READY verdict, and exploratory charters — plus environment readiness before execution (services, databases, accounts, configuration, dependencies, tools, ports) with a pass/fail readiness report and setup steps. The login, token, service, browser, log/DB, and rebuild recipe lives in references/stand-recipe.md; the readiness checks live in references/environment-readiness.md. Use when checking a change on the running stand or verifying a test environment before a run.
+description: Live acceptance on a project's local docker stand for what a local run cannot prove (a spec-review verdict of unverifiable) — evidence-backed PASS/FAIL lines, READY / NOT READY verdict, exploratory charters, and environment readiness checks (services, DBs, accounts, config, deps, tools, ports) with a pass/fail report and setup steps. Use when checking a change on the running stand or verifying a test environment before a run. Recipe in references/; readiness-check validates artifacts, not a stand.
 ---
 
 # Acceptance on the stand (docker compose, project `<project>`)

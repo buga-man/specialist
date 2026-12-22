@@ -135,9 +135,9 @@ test("validateSkill: a clean skill passes", () => {
 test("validateSkill: name and description limits from the template are enforced", () => {
   const findings = validateSkill("beta", GOOD("alpha", "x"));
   assert.ok(findings.some((f) => f.includes('name "alpha" != directory name')));
-  const long = validateSkill("beta", GOOD("beta", "x".repeat(1025)));
-  assert.ok(long.some((f) => f.includes("1025 chars")));
-  assert.ok(long.some((f) => f.includes("limit is 1024")));
+  const long = validateSkill("beta", GOOD("beta", "x".repeat(513)));
+  assert.ok(long.some((f) => f.includes("513 chars")));
+  assert.ok(long.some((f) => f.includes("limit is 512")));
 });
 
 test("validateSkill: portability — host variables, absolute paths, template leftovers", () => {
@@ -467,13 +467,13 @@ test("description hygiene: Cyrillic in the description is the corpus gate's busi
   assert.deepEqual(findings, []);
 });
 
-test("description hygiene: a description over the 1024 corpus cap is flagged — under it passes", () => {
+test("description hygiene: a description over the 512 corpus cap is flagged — under it passes", () => {
   const long = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
-    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(1100))}\n`),
+    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(600))}\n`),
   ));
   assert.equal(long.length, 1);
-  assert.match(long[0], /the description is 1100 chars/);
-  assert.match(long[0], /the corpus cap is 1024/);
+  assert.match(long[0], /the description is 600 chars/);
+  assert.match(long[0], /the corpus cap is 512/);
   const short = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
     fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(200))}\n`),
   ));

@@ -1,6 +1,6 @@
 ---
 name: qa-test-healer
-description: Keep test automation stable — heal broken tests after a code or UI change (reproduce in headed or debug mode, fix selector, assertion, timeout, missing element, or network causes, or mark unfixable cases test.fixme with an explanation) and detect flaky tests from CI history and execution data (race conditions, shared state, time dependence, external dependencies) with a prioritized fix list. Use when tests broke or instability is suspected. Intentional behavior changes go through qa-failure-triage; run-wide analysis is qa-analyze-test-run.
+description: Keep test automation stable — heal broken tests after a code or UI change (reproduce in headed or debug mode, fix selector, assertion, timeout, missing element, or network causes, or mark unfixable cases test.fixme) and detect flaky tests from CI history and execution data (races, shared state, time, external deps) with a prioritized fix list. Use when tests broke or instability is suspected. Intentional behavior changes go to qa-failure-triage; run-wide analysis is qa-analyze-test-run.
 ---
 
 # Test stability — heal broken automation, detect flaky tests

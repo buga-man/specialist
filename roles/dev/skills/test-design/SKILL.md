@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: The test-design spine — turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact (scenario matrix, boundary values, decision and state tables, a grader type per case), review test cases in two phases (author self-check, then fresh-context reviewer), generate QA plan documents of ten types (test, sprint, regression, release, UAT, performance, migration, onboarding, introduction, custom), and produce Mermaid diagrams of 14 types. Use when test cases, a test-case review, a QA plan, or a diagram is wanted. Acceptance verdicts are spec-review; test code is qa-test-writer.
+description: The test-design spine — turn approved acceptance criteria and business cases into a TEST-ID'd executable cases artifact (scenario matrix, boundary values, decision and state tables, a grader per case), review test cases in two phases (author self-check, fresh-context reviewer), generate ten QA plan types, and 14 Mermaid diagram types. Use when test cases, a test-case review, a QA plan, or a diagram is wanted. Verdicts are spec-review; test code is qa-test-writer.
 ---
 
 # Test design (the cases artifact)

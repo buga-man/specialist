@@ -1,6 +1,6 @@
 ---
 name: qa-failure-triage
-description: Triage one failed test or product-vs-spec discrepancy against requirements and own the question lifecycle to the requirement owner — decide whether a failure is a requirements question, compare requirement, test expectation and observed fact, grade the evidence, frame the closed decision with source citation and goal impact, file the question and registry row, record the owner's answer protocol, close the question and lift blocked-on-answer. Use for one failure, a requirement or canon clash, or when an answer arrives.
+description: Triage one failed test or product-vs-spec discrepancy against requirements and own the question lifecycle to the requirement owner — decide whether it is a requirements question, compare requirement, test expectation and observed fact, grade evidence, frame the closed decision with source citation and goal impact, file the question and registry row, record the owner's answer protocol, close it and lift blocked-on-answer. Use for one failure, a requirement or canon clash, or when an answer arrives.
 ---
 
 # Failure triage and requirement questions (one failure vs the requirements)

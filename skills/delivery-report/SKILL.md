@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: Write the as-built record of a delivery from the git range after implementation lands — what each feature added, the impact it carries, and the completed work — and derive as-built test cases from the implemented code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature run needs its factual report before the spec audit and release notes, or when delivered behavior needs cases after implementation. Blast radius is change-impact; docs audit tech-writer; regression scope is code-review's regression-scope mode.
+description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature needs its factual report before the spec audit and release notes, or when delivered behavior needs cases. Blast radius is change-impact; docs audit is tech-writer; regression scope is code-review regression-scope mode.
 ---
 
 # Delivery report

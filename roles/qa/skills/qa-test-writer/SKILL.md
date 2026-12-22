@@ -1,6 +1,6 @@
 ---
 name: qa-test-writer
-description: Write and maintain test code and test assets — Python tests (pytest unit and integration — fixtures, parametrize, markers, conftest, mocking), Playwright Python E2E (sync/async, POM, locators, network mocking, optional Record Mode), visual regression tests (Playwright screenshots, Percy, BackstopJS with baseline management), and realistic test data (fixtures, factory patterns, faker seeds). Use when Python test code, browser E2E, screenshot/layout-drift coverage, or test data is wanted. Security and accessibility tests belong to qa-nfr-analyst; flaky detection and healing belong to qa-test-healer.
+description: Write and maintain test code and assets — Python tests (pytest unit and integration, fixtures, parametrize, conftest, mocking), Playwright Python E2E (sync/async, POM, locators, network mocking), visual regression tests (Playwright, Percy, BackstopJS), and test data (fixtures, factories, seeds). Use when Python test code, browser E2E, screenshot/layout-drift coverage, or test data is wanted. Security and accessibility tests belong to qa-nfr-analyst; flaky detection and healing belong to qa-test-healer.
 ---
 
 # Python test writer

@@ -1,6 +1,6 @@
 ---
 name: qa-analyze-test-run
-description: Analyze any test run (regression, story, bug fix, partial plan) into metrics, pass rate, suitability, failure clusters by root cause, evidence grades, and a dated report; place every outcome into cards, questions, tickets, or the summary; and run the cluster-card lifecycle (create, update, status, close) plus bug-ticket emission to a tracker only on the user's explicit command. Use when asked to analyze or triage a test run, work a failure-cluster card, or turn a matured defect into a ticket. One failure vs requirements is qa-failure-triage.
+description: Analyze any test run (regression, story, bug fix, partial plan) into metrics, pass rate, suitability, failure clusters by root cause, evidence grades, and a dated report; place every outcome into cards, questions, tickets, or the summary; and run the cluster-card lifecycle plus bug-ticket emission to a tracker only on explicit user command. Use when asked to analyze or triage a test run, work a failure-cluster card, or turn a matured defect into a ticket. One failure vs requirements is qa-failure-triage.
 ---
 
 # Run analysis and triage
