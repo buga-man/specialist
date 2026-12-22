@@ -27,7 +27,7 @@ roadmap, delivery reports, value reviews, decisions → stakeholder-update → d
   metrics are measured and by whom, the value-review date, and the rollback plan.
 - **`value-review`** runs on a cadence; it regenerates the measurement calendar
   from specs and value reviews, collects what is waiting on people, and writes a
-  dated agenda for the next `product-discovery` pass.
+  dated agenda for the next `discovery` (initiatives mode) pass.
 - **`stakeholder-update`** runs whenever stakeholders ask "where are we?"; it
   assembles a factual update from existing artifacts with a source on every claim.
 
@@ -168,9 +168,9 @@ Rules that matter:
 
 ### Step 2 — check the roadmap
 
-Run the roadmap check from `product-discovery` over `docs/product/roadmap.md`.
+Run the roadmap check from `discovery` (initiatives mode) over `docs/product/roadmap.md`.
 List initiatives whose horizon is `Now` but that have no spec, and any
-"consciously not doing" row without a reason. Fix those with `product-discovery`,
+"consciously not doing" row without a reason. Fix those with `discovery` (initiatives mode),
 not by hand-editing the agenda.
 
 ### Step 3 — collect what is waiting on people
@@ -203,7 +203,7 @@ calendar; nothing is recomputed, and no progress percentage is inferred.
 
 ### Step 5 — decide, record, route
 
-The review asks you only what needs a decision: re-run `product-discovery` for new
+The review asks you only what needs a decision: re-run `discovery` (initiatives mode) for new
 candidates, schedule a `value-review` for due or overdue metrics, close or re-date
 an assumption, supersede a decision, move a stale initiative into "consciously not
 doing". Record decisions with `decision-log`. The skill writes only the calendar
@@ -217,7 +217,7 @@ and the agenda; fixes go back to the owning skills.
    open questions.
 4. Ask the agent to write the portfolio review agenda for that date.
 5. Hold the review; record each decision with `decision-log`.
-6. Route follow-ups: new candidates → `product-discovery`; due metrics →
+6. Route follow-ups: new candidates → `discovery` (initiatives mode); due metrics →
    `value-review`; assumption owners → re-date or validate.
 
 ### Troubleshooting
@@ -309,7 +309,7 @@ node "<skill-dir>/scripts/update-check.mjs" "docs/product/updates/YYYY-MM-DD-sta
 ### Handoff
 
 If the update surfaces follow-up actions or new priorities, send them to
-`product-discovery`. If a decision is taken in the conversation, record it with
+`discovery` (initiatives mode). If a decision is taken in the conversation, record it with
 `decision-log` so the next update can cite it.
 
 ## Command summary

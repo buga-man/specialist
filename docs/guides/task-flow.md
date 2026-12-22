@@ -77,11 +77,11 @@ of the business spec (`YYYY-MM-DD-<topic>*`), and each spec links to its parents
 
 ### 1. Analyst — the business layer, then the business spec
 
-**`project-brief`** is the entry for a PM/BA who arrives with an idea or a project
+**`discovery` (brief mode)** is the entry for a PM/BA who arrives with an idea or a project
 description and often no repository or code. It writes `docs/product/brief.md` and, in
 a folder without a repository, sets up a docs-only workspace (`docs/product/` and a
 minimal `.kbindex.json`; `git init` only with consent and no commit). Then
-**`product-discovery`** turns a business goal into up to 7 ranked initiatives
+**`discovery` (initiatives mode)** turns a business goal into up to 7 ranked initiatives
 (`docs/product/YYYY-MM-DD-<initiative>.md`, each opening with a self-contained
 one-pager and scored by `impact × confidence ÷ effort`) and maintains
 `docs/product/roadmap.md` — executive summary, one row per initiative, and
@@ -89,7 +89,7 @@ one-pager and scored by `impact × confidence ÷ effort`) and maintains
 not a spec: the user picks one and it becomes the raw task for `brainstorm`. After
 release, **`value-review`** compares the spec's §6 metrics with the metric data the user
 brings and writes `docs/product/YYYY-MM-DD-<topic>-value.md` — never inventing numbers.
-**`product-discovery`** proposes improvement candidates from the observable product, and
+**`discovery` (initiatives mode)** proposes improvement candidates from the observable product, and
 **`system-analysis`** reconstructs a business process from code and specs with evidence per
 step, as-is/to-be divergences, and a derived offline HTML view under
 `docs/product/processes/`. The PM/BA guides are [pm-ba-start.md](pm-ba-start.md),
@@ -315,7 +315,7 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `intake`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 

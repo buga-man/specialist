@@ -22,10 +22,8 @@ import { pathToFileURL } from "node:url";
 export const ROLE_MAP = {
   roles: {
     analyst: [
-      "project-brief",
       "discovery",
       "intake",
-      "product-discovery",
       "brainstorm",
       "system-analysis",
       "readiness-check",
@@ -88,7 +86,7 @@ export const ROLE_DESCRIPTIONS = {
   analyst:
     "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives and the roadmap (discovery), " +
     "requirements intake and research synthesis (intake), a business goal to ranked product " +
-    "initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and " +
+    "initiatives, the roadmap and observable-product improvement candidates, a raw task to a business spec and " +
     "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), " +
     "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +

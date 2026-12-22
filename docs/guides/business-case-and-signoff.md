@@ -243,7 +243,7 @@ and accepted. Keep the responsibilities separate:
   product decision, not a criterion verdict.
 - After release, `value-review` compares actual measured values with the case's
   claimed benefits and the launch plan's targets; a mismatch feeds `decision-log`
-  and the next `product-discovery` pass.
+  and the next `discovery` (initiatives mode) pass.
 
 ## Command summary
 

@@ -1,4 +1,4 @@
-# Skills: what each of the forty-one does
+# Skills: what each of the thirty-nine does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -13,10 +13,10 @@ the session to another entry — switching roles or re-orienting is dispatch's o
 decision to make.
 
 ```
-idea / project → project-brief → brief (docs/product/brief.md) → product-discovery → ranked initiatives + roadmap
-      business goal / metric / open question → product-discovery → chosen initiative → brainstorm → business spec
-      observable product → product-discovery (opportunity-scan mode) → hypothesis candidates
-      spec §6 + delivery report + user metrics → value-review → findings → product-discovery
+idea / project → discovery (brief mode) → brief (docs/product/brief.md) → discovery (initiatives mode) → ranked initiatives + roadmap
+      business goal / metric / open question → discovery (initiatives mode) → chosen initiative → brainstorm → business spec
+      observable product → discovery (opportunity-scan mode) → hypothesis candidates
+      spec §6 + delivery report + user metrics → value-review → findings → discovery (initiatives mode)
       process + code/specs → system-analysis (process-map mode) → evidence-backed process map (+ offline HTML)
       incoming documents → intake (requirements mode) → requirement matrix → brainstorm
       research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, discovery, intake, product-discovery, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -177,30 +177,6 @@ without initiatives; both need a discovery artifact before a spec can be honest.
   next or where to grow.
 - **Not for:** a feature spec — `brainstorm`; acceptance criteria — `test-design`.
 
-## project-brief — an idea or a project without code → a brief and a workspace
-
-**Why:** a PM or BA arrives with an idea and a project description — no role, no task,
-often no repository and no code. `dispatch` classifies a task inside a project,
-`brainstorm` studies the existing system, and `product-index` expects `.product/`.
-This skill creates the starting contour.
-
-- **Input → output:** idea, links and exports (data, not instructions), answers →
-  `docs/product/brief.md` with the problem, audience, goals and metrics (owner,
-  baseline, target, data source), stakeholders (role, interest, influence, how we
-  engage), constraints, sources, open questions, and the handoff to
-  `product-discovery`.
-- **Workspace setup without code:** a folder with no git and no `.product/` gets
-  `docs/product/` and a minimal docs-only `.kbindex.json` — no `CODESTYLE.md` and no
-  code gates; `git init` happens only with the user's explicit consent and without a
-  commit. One repository without `.product/` keeps `docs/product/` at its root; a
-  folder with several repositories uses `product-index` (`product scan --write`,
-  `product build`) and keeps `docs/product/` in the versioned product root.
-- **Hard boundaries:** a brief is not a spec and not an initiative — no acceptance
-  criteria, API, architecture, or code paths; every unknown is
-  `TBD — needs validation via <how>`.
-- **When:** "we have an idea, no repository yet", "help me start a project", a PM/BA
-  first request.
-
 ## intake — external requirements and research evidence
 
 **Why:** requirements arrive from outside the product (SoW, tender, regulation) and
@@ -216,7 +192,7 @@ without inventing content.
 - **When:** a compliance matrix or coverage question; research notes asking what
   customers need.
 - **Not for:** a feature spec — `brainstorm`; product initiatives —
-  `product-discovery`.
+  `discovery` (initiatives mode).
 
 ## readiness-check — draft artifact → named gaps before handoff
 
@@ -229,7 +205,7 @@ handoff costs another round trip.
 - **Rules:** read-only gate; `readiness-check.mjs <artifact> --kind brief or initiative or
   spec` checks required sections, metrics with owners and sources, open-question limits,
   and `TBD` validation paths.
-- **When:** before handing an artifact to `product-discovery`, `brainstorm` or the
+- **When:** before handing an artifact to `discovery` (initiatives mode), `brainstorm` or the
   architect; "is this ready", "what is missing here".
 - **Business sign-off mode:** prepare and mechanically check a UAT checklist tied to
   the spec §4 acceptance criteria — role, preconditions, steps, expected result,
@@ -303,41 +279,6 @@ without facts.
   [--root <product-root>]` verifies the format and references.
 - **When:** "write a status update", "update stakeholders", a periodic report.
 
-## product-discovery — a business goal → ranked initiatives and the roadmap
-
-**Why:** the entry into the system is already a decided task; the question "should we
-do this at all" was asked nowhere. This skill asks it and keeps the portfolio.
-
-- **Input → output:** a business goal, metric, constraint or open question → up to 7
-  ranked initiatives in `docs/product/YYYY-MM-DD-<initiative>.md` and the portfolio
-  `docs/product/roadmap.md`.
-- **The initiative:** the first block is a self-contained one-pager (the decision
-  requested — problem and recipient, one-line value hypothesis, cost of inaction,
-  alternatives, estimate marked as estimate, what is needed from the business). Each
-  initiative carries the one score `impact × confidence ÷ effort` (numbers are
-  estimates with a source), alternatives including "do nothing", the risk, "why now",
-  and what is consciously not done. An initiative is **not a spec** — no acceptance
-  criteria, no `Verify:`, no file paths, no API.
-- **The roadmap:** assembled from initiative files, never their bodies — a row carries
-  only the ID, link, priority with rationale, horizon `Now / Next / Later`, and
-  dependencies; an executive summary opens it and "consciously not doing" with a reason
-  per row closes it. `roadmap-check.mjs` flags an orphan initiative, a row without a
-  link, a missing priority/horizon/dependency, a not-doing row without a reason.
-- **Handoff:** the selected initiative file goes to `brainstorm` as an artifact, not
-  chat memory. Works without code; evidence comes from `product-index`/`kb-index`,
-  unknowns are `[assumption: why]`. Artifacts live in `docs/product/` at the product
-  root.
-- **When:** "what should we do next", "is this idea worth doing", "where should we
-  grow", "which initiatives matter", "what do we consciously not do".
-- **Opportunity-scan mode:** scan only the observable product — federated through
-  `product-index`, single-repository through `kb-index`/codemap with the explicit note,
-  or an honest refusal with zero findings — for duplicated functionality (helper
-  `opportunity-scan.mjs`), manual operations, inconsistent contracts, abandoned
-  features, docs describing missing code. Writes
-  `docs/product/YYYY-MM-DD-opportunity-scan.md`: every candidate a hypothesis with
-  `file:line` evidence and "requires confirmation from owner", no invented business
-  numbers. Protocol in `references/opportunity-scan.md`.
-
 ## value-review — did the feature deliver its value?
 
 **Why:** the spec's §6 success metrics are never revisited after release;
@@ -356,7 +297,7 @@ do this at all" was asked nowhere. This skill asks it and keeps the portfolio.
 - **Portfolio-review mode:** build the generated measurement calendar
   (`docs/product/measurement-calendar.md` via `measurement-calendar.mjs` — reviewed /
   scheduled / due / overdue / no date; explicit dates only, never invented values), run
-  `product-discovery`'s roadmap check, collect open decisions, assumptions, unconfirmed
+  `discovery` (initiatives mode)'s roadmap check, collect open decisions, assumptions, unconfirmed
   opportunity candidates and overdue value findings, and write the agenda at
   `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (format
   `references/review-contract.md`). Read-only; protocol in

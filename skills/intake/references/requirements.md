@@ -56,7 +56,7 @@ findings.
 
 Walk up for `.product/product.json` — that folder is the product root; otherwise
 walk up for a git repository root; otherwise (a docs-only workspace from
-`project-brief`) use the product folder itself. All product artifacts live in
+`discovery` (brief mode)) use the product folder itself. All product artifacts live in
 `docs/product/` at the product root, never inside a member repository.
 
 ## Hard boundaries
@@ -69,12 +69,12 @@ walk up for a git repository root; otherwise (a docs-only workspace from
 - **No silent scope decisions.** Anything the document asks for is either a
   matrix row or listed as not a requirement with a reason; nothing is dropped
   quietly.
-- **The matrix is a relay artifact** to `product-discovery` (an `in-scope`
+- **The matrix is a relay artifact** to `discovery` (initiatives mode) (an `in-scope`
   requirement may seed an initiative) and to `brainstorm` (a chosen row becomes
   a spec input). Hand it off by file path, never chat memory.
 
 ## Next
 
-`product-discovery` weighs in-scope requirements as initiative candidates;
+`discovery` (initiatives mode) weighs in-scope requirements as initiative candidates;
 `brainstorm` turns the selected one into a business spec. `readiness-check`
 checks an initiative or spec before it is defended.

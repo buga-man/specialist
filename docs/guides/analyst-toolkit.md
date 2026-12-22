@@ -24,7 +24,7 @@ Companion guides: [from delivery to value](launch-and-portfolio.md) and
 
 Everything works in a docs-only folder with no repository. The product root is the
 folder holding `.product/product.json`, or the single repository root, or the
-docs-only workspace folder created by `project-brief`; all artifacts live under
+docs-only workspace folder created by `discovery` (brief mode); all artifacts live under
 `docs/product/` at that root.
 
 ## 1. Incoming requirements: `intake` (requirements mode)
@@ -87,7 +87,7 @@ node "<skill-dir>/scripts/requirements-check.mjs" "docs/product/requirements/YYY
 Exit 0 is a clean matrix; exit 1 lists the findings (missing columns, bad IDs,
 missing quote/interpretation/priority/status, missing reason or clarification
 owner, a handler path that does not exist, a bare `TBD`). Fix the matrix and re-run.
-Then hand the file path to `product-discovery` (in-scope requirements become
+Then hand the file path to `discovery` (initiatives mode) (in-scope requirements become
 initiative candidates) or `brainstorm` (a selected row becomes spec input).
 
 ## 2. Research notes → evidence: `intake` (research mode)
@@ -151,7 +151,7 @@ node "<skill-dir>/scripts/research-check.mjs" "docs/product/research/YYYY-MM-DD-
 ```
 
 The script auto-detects synthesis versus journey (`-journey.md` suffix or a
-`## Stages` section). Feed opportunities to `product-discovery`; findings and open
+`## Stages` section). Feed opportunities to `discovery` (initiatives mode); findings and open
 questions can land in the assumptions register with `decision-log`.
 
 ## 3. One vocabulary: `product-glossary`
@@ -265,7 +265,7 @@ Without `--kind`, the script detects the kind from the path and content.
 
 1. Run it before you send the artifact to stakeholders or hand it to the next role.
 2. Route each finding to its owner: missing value → answer the question and update
-   the artifact with `project-brief`, `product-discovery`, or `brainstorm`; an
+   the artifact with `discovery` (brief mode), `discovery` (initiatives mode), or `brainstorm`; an
    assumption without a home → add a row with `decision-log`; a blocking open
    question → bring it to the user, not to the stakeholder meeting.
 3. Re-run until clean, then walk the human checklist in the skill's

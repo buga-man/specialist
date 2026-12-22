@@ -26,7 +26,7 @@ Find the product root before writing, in this order:
 2. Otherwise walk up for a git repository root — a single repository without
    `.product/` keeps `docs/product/` at its root.
 3. Otherwise (a folder with no repository yet, the docs-only workspace from
-   `project-brief`) — use the product folder itself and create `docs/product/`.
+   `discovery` (brief mode)) — use the product folder itself and create `docs/product/`.
 
 If the product has a manifest, use `product-index` to find existing product
 documents; in a single repository use `kb-index` and the codemap. An initiative

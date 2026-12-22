@@ -2,7 +2,7 @@
 
 You do not need to know the framework's role names or write a task. Start with
 the idea in your own words; the agent routes it through `dispatch` into
-`project-brief`, then `product-discovery`, then `brainstorm` once an initiative
+`discovery` (brief mode), then `discovery` (initiatives mode), then `brainstorm` once an initiative
 is chosen.
 
 ## What you need installed
@@ -28,17 +28,17 @@ Or:
 > shape it and decide whether it is worth doing.
 
 `dispatch` recognizes a project or idea from scratch and routes it to
-`project-brief`. The agent asks at most 10 numbered questions per round, each
+`discovery` (brief mode). The agent asks at most 10 numbered questions per round, each
 with a recommendation; unknowns are written as `TBD — needs validation via
 <how>`, never invented.
 
 ## The path
 
-1. **`project-brief`** — turns the idea into `docs/product/brief.md`. In a
+1. **`discovery` (brief mode)** — turns the idea into `docs/product/brief.md`. In a
    folder without a repository it sets up a docs-only workspace (`docs/product/`
    and a minimal `.kbindex.json`); `git init` happens only if you agree, with
    no commit.
-2. **`product-discovery`** — turns the goal into up to 7 ranked initiatives.
+2. **`discovery` (initiatives mode)** — turns the goal into up to 7 ranked initiatives.
    Each one is `docs/product/YYYY-MM-DD-<initiative>.md` and opens with a
    one-pager you can paste into Confluence, Notion, or a slide: the problem and
    its recipient, the one-line value hypothesis, the cost of inaction,
@@ -118,7 +118,7 @@ Below it every row carries only the initiative ID, a link to its file, the
 priority by one model (`impact × confidence ÷ effort`) with a one-line
 rationale, the horizon (`Now / Next / Later`), and dependencies. The last
 section, **Consciously not doing**, lists what we decided against and why.
-The agent updates it with `product-discovery` and checks it with
+The agent updates it with `discovery` (initiatives mode) and checks it with
 `roadmap-check.mjs`.
 
 ## Bringing metrics after release
