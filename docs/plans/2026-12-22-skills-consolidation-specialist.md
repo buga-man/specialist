@@ -327,6 +327,7 @@ last-updated: 2026-12-22
   3. Правило C (в т.ч. `ROLE_DESCRIPTIONS` и `marketplace.json`) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `42 skills`
 - Commit: `feat(intake): add the intake skill`
+- Done: 27313e8 (sources); a551e6b (derived)
 
 ### Task 24: удалить `requirements-intake` и `research-synthesis`
 - Source: уровень 2
