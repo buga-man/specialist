@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the seven shared skills, and what every one of the 39 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 40 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -230,7 +230,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-nine skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all forty skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -367,14 +367,14 @@ one role and the session carries only that role's skills:
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |
 
-Every role plugin also carries the seven shared skills — `dispatch` (the entry point
+Every role plugin also carries the eight shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
 switched only with the user's explicit consent (switch here / a new session with the
 role / a role subagent / stay and record the task for the other role)), `scouts` (the
 subagent protocol behind every fan-out), `bootstrap` (the cross-cutting repository
-primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the
+primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `decision-record` (technical ADRs and product decisions), `kb-index` (the
 documentation map), and `test-design` (the cases artifact). The role rows above name
-each role's own skills; the seven shared ones ride in every plugin.
+each role's own skills; the eight shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.
@@ -530,4 +530,4 @@ Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 - Requirement verification: Analysis B of `test-design` (the static pass over a requirements package). Test review: `review-code` (quality mode, test-code review).
 - Writers: `test-code` (pytest + Playwright E2E, visual regression, test data, healing), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `test-design` (manual mode: specs, UI artifacts, live-app collection).
 - Utilities: `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `stand-acceptance` (environment-readiness mode); regression scope is `review-code` (quality mode, regression-scope).
-- Shared models: `sh-contracts` (the traceability and tracker contracts).
+- Shared models: `sh-contracts` (the traceability and tracker contracts), `decision-record` (technical ADRs and product decisions).

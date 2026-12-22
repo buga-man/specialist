@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-nine does
+# Skills: what each of the forty does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -66,7 +66,7 @@ The lazy discipline (smallest complete change, reuse ladder, no deliberation loo
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. Seven skills ride in
+install a role and the session carries only that role's skills. Eight skills ride in
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
@@ -1003,6 +1003,21 @@ break silently; one skill carries all three audits.
 - **When:** a merge landed and the specs must stay true; a user guide is wanted; the
   corpus conflicts with itself; traceability must be audited.
 - **Not for:** locating documentation — `kb-index`; acceptance verdicts — `spec-review`.
+
+## decision-record — decisions that outlive the conversation
+
+**Why:** decisions scatter through specs, briefs, and chat; the ones that outlive
+the feature (technical) and the ones the business is still betting on (product)
+need one home a fresh session can read.
+
+- **Input → output:** a hard-to-reverse, surprising, trade-off decision → an ADR
+  `docs/decisions/NNNN-<slug>.md` + the index; a business decision or assumption
+  → a dated record under `docs/product/` + the assumptions register.
+- **Methods:** `technical` and `product` modes; details in
+  `references/technical.md`, `references/product.md`.
+- **When:** a spec decision should outlive the feature; a business decision is
+  made or overturned; assumptions need one home.
+- **Not for:** plan progress or code-review findings.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 

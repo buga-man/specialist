@@ -71,6 +71,7 @@ export const ROLE_MAP = {
   // A CLI its role does not ship is an unrunnable step (the F-10 gate).
   shared: [
     "dispatch",
+    "decision-record",
     "bootstrap",
     "scouts",
     "retro",
