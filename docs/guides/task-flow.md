@@ -102,11 +102,11 @@ turns incoming documents into a traced requirement matrix (`docs/product/require
 **`intake` (research mode)** turns notes into a synthesis and journey
 (`docs/product/research/`), **`readiness-check`** names gaps before a handoff,
 **`decision-record` (product mode)** and **`product-glossary`** keep `docs/product/decisions/`,
-`assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
-and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
-**`readiness-check`** plan the measured release and the business UAT checklist,
-**`value-review`** writes the review and measurement calendar, and
-**`stakeholder-update`** writes dated updates.
+`assumptions.md` and `glossary.md` true, **`business-reports`** computes payback, NPV, ROI and ±20% sensitivity from
+user-supplied numbers (case mode), plans the measured release (launch mode) and
+writes dated updates (update mode);
+**`readiness-check`** plans the measured release and the business UAT checklist, and
+**`value-review`** writes the review and measurement calendar.
 
 **`brainstorm`** turns a raw task into a business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`).
 The spec contains no code — business meaning, rationale and verifiable criteria. The
@@ -315,7 +315,7 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `business-reports`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 

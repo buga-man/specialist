@@ -48,7 +48,7 @@ does not run someone else's formatter where the project did not choose it.
 | Skill | Needed | Comment |
 |---|---|---|
 | `docs-audit` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
-| the other 37 skills | only the agent itself and the repository | — |
+| the other 34 skills | only the agent itself and the repository | — |
 
 ## Installing into Claude Code
 
@@ -57,8 +57,8 @@ does not run someone else's formatter where the project did not choose it.
 /plugin install specialist@specialist
 ```
 
-After installation the following register automatically: 38 skills (autoloaded by
-description — the eight shared ones plus each role's own set: analyst 12, architect 4,
+After installation the following register automatically: 35 skills (autoloaded by
+description — the eight shared ones plus each role's own set: analyst 9, architect 4,
 dev 6, writer 2, QA 6), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
@@ -183,7 +183,7 @@ The package lands at `~/.minimax/plugins/specialist/` (or under
 `node scripts/install-minimax.mjs --data-dir <dir>`):
 
 ```text
-.minimax-plugin/plugin.json   native manifest: version, the explicit 38-skill list,
+.minimax-plugin/plugin.json   native manifest: version, the explicit 35-skill list,
                               hooks/hooks-minimax.json, category, example queries
 icon.png / icon-dark.png      the package icons
 skills/                       the 50 skills with their scripts and references

@@ -98,9 +98,7 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `readiness-check` | draft brief, initiative or business spec → a read-only readiness report with named gaps before handoff (`readiness-check.mjs <artifact> --kind brief or initiative or spec`); business sign-off mode prepares and checks the UAT checklist `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` (`signoff-check.mjs`) tied to spec §4 criteria — the agent never fills verdicts |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term, an owner, and rejected synonyms; `glossary-check.mjs` verifies duplicates, definitions and references |
 | `business-reports` | the business-side report skill — launch plans, business cases (payback / NPV / ROI, ±20% sensitivity), and factual stakeholder updates; one mode per output, checkers `launch-check.mjs` / `business-case.mjs` / `update-check.mjs` |
-| `launch-plan` | spec §6 + delivery report → launch plan `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` (audience, enablement, rollout, measurement rows exactly matching spec §6, risks with rollback, value review date; `launch-check.mjs` verifies) |
-| `business-case` | user-supplied benefit and cost series, currency, discount rate with sources → `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with payback, NPV, ROI and ±20% sensitivity (`business-case.mjs` validates inputs and computes) |
-| `stakeholder-update` | status and evidence → stakeholder update `docs/product/updates/YYYY-MM-DD-status.md`; `update-check.mjs` verifies facts, owners and references |
+| `business-reports` | the business-side report skill in three modes — launch plans (`docs/product/launches/…-launch.md`, `launch-check.mjs`), business cases with payback / NPV / ROI and ±20% sensitivity (`docs/product/business-cases/…`, `business-case.mjs`), and factual stakeholder updates (`docs/product/updates/YYYY-MM-DD-status.md`, `update-check.mjs`) |
 | `codestyle` *(cross-cutting)* | repository conventions → `CODESTYLE.md`: rules with `file:line` evidence, anti-echo (regeneration only from code), generate/verify modes; the SessionStart hook reminds about staleness |
 | `scouts` *(cross-cutting)* | the subagent protocol behind every fan-out — parallel read-only recon and verification under an explicit grant: one question asks permission and count (`.spec-gate`'s `scouts: <N>` answers it standing), the granted count is the hard budget, no answer or no host support → the same missions sequentially; mission charters (one mission per scout, artifact paths not pastes, never pre-judged), fan-in (reports are hypotheses until re-verified, dedup by scenario, a silent scout is chased), read-only, no recursion |
 | `bootstrap` *(cross-cutting)* | repository → framework-ready in one confirmed pass: surveys what exists, proposes the gap list, then creates and runs the confirmed pieces (`.spec-gate`, `docs/chains/`, `CODESTYLE.md` via the codestyle generate flow — written uncommitted, the kb-index build, optional `docs/decisions/` skeleton, optional `.suite-gate`); existing agent rules/skills are reconciled by intent and canonical owner (including merges/drops) before any migration, legacy documentation and accepted project skills migrate under the port-never-rewrite rule (pilot first, the user reviews); duplicate connections are cut over without deleting sources; idempotent, confirm-before-create, no commits |
@@ -144,7 +142,7 @@ traceability defect — spec-review and tech-writer check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
-.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 38-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 35-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
 icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
@@ -228,7 +226,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-eight skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-five skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -359,7 +357,7 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `discovery`, `intake`, `brainstorm`, `system-analysis`, `readiness-check`, `product-glossary`, `value-review`, `business-reports`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `discovery`, `intake`, `brainstorm`, `system-analysis`, `readiness-check`, `product-glossary`, `value-review`, `business-reports`, `product-index` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |

@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-eight does
+# Skills: what each of the thirty-five does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -24,10 +24,10 @@ idea / project → discovery (brief mode) → brief (docs/product/brief.md) → 
       decisions and assumptions → decision-record (product mode) → docs/product/decisions/ + assumptions.md
       domain terms → product-glossary → docs/product/glossary.md
       portfolio and evidence → value-review (portfolio-review mode) → review + measurement calendar
-      delivery report + spec §6 → launch-plan → launch plan → value-review
-      user numbers with sources → business-case → payback / NPV / ROI / sensitivity
+      delivery report + spec §6 → business-reports (launch mode) → launch plan → value-review
+      user numbers with sources → business-reports (case mode) → payback / NPV / ROI / sensitivity
       spec §4 + owner verdicts → readiness-check (business-signoff mode) → UAT checklist
-      status and evidence → stakeholder-update → docs/product/updates/
+      status and evidence → business-reports (update mode) → docs/product/updates/
 
 task → brainstorm → business spec
       business spec (as-is claims load-bearing) → system-analysis → hardened spec (System context)
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, business-reports, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, business-reports, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -237,46 +237,6 @@ blocked, decisions needed, every claim linked to its source. Use when asked
 how to roll out a feature, to justify an initiative financially, or for a
 status update or steering-committee brief. Details in `references/launch.md`,
 `references/case.md`, `references/update.md`; checkers under `scripts/`.
-
-## launch-plan — delivery report + spec §6 → a measured release
-
-**Why:** after code ships nobody plans who hears about it, who supports it, when access
-opens, or who measures which metric and when.
-
-- **Input → output:** the initiative, spec §6 and delivery report →
-  `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md`: audience and communication,
-  enablement, rollout and access, measurement rows copied from spec §6, risks with
-  rollback, decision needed.
-- **Rules:** spec §6 is the metric authority — every metric appears once, no invented
-  metric, no invented date or owner; `launch-check.mjs <launch.md>` verifies it.
-- **When:** a feature is ready to launch, "rollout plan", "who measures what after
-  release".
-
-## business-case — user-supplied numbers → payback, NPV, ROI, sensitivity
-
-**Why:** financial arguments are made from unsourced guesses; the arithmetic is never
-written down.
-
-- **Input → output:** benefits and costs per period, currency, period unit and discount
-  rate with a source for each (JSON inputs) →
-  `docs/product/business-cases/YYYY-MM-DD-<topic>-business-case.md` with inputs, payback,
-  NPV, ROI and ±20% sensitivity.
-- **Rules:** no invented numbers, rates or sources; the script computes arithmetic only —
-  `business-case.mjs <inputs.json> [--out <case.md>]` validates and renders.
-- **When:** "make a business case", "is it worth the money", "payback or ROI".
-
-## stakeholder-update — status and evidence → a dated stakeholder update
-
-**Why:** status reaches stakeholders as opinion or memory; a routine update is written
-without facts.
-
-- **Input → output:** current status and artifacts →
-  `docs/product/updates/YYYY-MM-DD-status.md`: what changed, what is next, risks, asks,
-  with links to the artifacts.
-- **Rules:** facts and dates from artifacts only; no invented status or commitments;
-  unknown owners are `TBD — needs validation via <how>`; `update-check.mjs <update.md>
-  [--root <product-root>]` verifies the format and references.
-- **When:** "write a status update", "update stakeholders", a periodic report.
 
 ## value-review — did the feature deliver its value?
 

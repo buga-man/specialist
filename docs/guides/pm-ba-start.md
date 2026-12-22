@@ -64,15 +64,15 @@ Between these stages the analyst role has focused tools, all optional:
 - **`decision-record` (product mode)** and **`product-glossary`** — decisions and assumptions in
   `docs/product/decisions/` and `docs/product/assumptions.md`; one meaning per
   term in `docs/product/glossary.md`.
-- **`business-case`** — from numbers you supply with sources it computes payback,
+- **`business-reports` (case mode)** — from numbers you supply with sources it computes payback,
   NPV, ROI, and ±20% sensitivity into `docs/product/business-cases/`.
-- **`launch-plan`** — after delivery: audience, enablement, rollout, measurement
+- **`business-reports` (launch mode)** — after delivery: audience, enablement, rollout, measurement
   rows from spec §6, risks, and the value-review date in `docs/product/launches/`.
 - **`readiness-check`** — the UAT checklist in `docs/product/signoff/` tied to
   spec §4; you (the sign-off owner) record the verdicts and evidence.
 - **`value-review`** — the periodic review in `docs/product/reviews/` and the
   generated `docs/product/measurement-calendar.md`.
-- **`stakeholder-update`** — a dated status update in `docs/product/updates/`.
+- **`business-reports` (update mode)** — a dated status update in `docs/product/updates/`.
 
 Step-by-step guides for these tools: [the analyst's toolkit](analyst-toolkit.md),
 [from delivery to value](launch-and-portfolio.md), and

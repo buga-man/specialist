@@ -4,9 +4,9 @@ After a feature ships, three questions decide whether the value loop keeps movin
 how does the release actually happen and get measured, what across the portfolio
 needs attention now, and what can we truthfully tell stakeholders today?
 
-This guide covers the analyst tools for those questions: `launch-plan`,
+This guide covers the analyst tools for those questions: `business-reports`
 `value-review` with its generated measurement calendar, and
-`stakeholder-update`. They sit around `value-review`, where you bring the actual
+modes (launch, case, update). They sit around `value-review`, where you bring the actual
 metric data after release. Full formats and rules:
 [the business layer reference](../business-layer.md). Related guides:
 [the analyst's toolkit](analyst-toolkit.md) and
@@ -15,23 +15,23 @@ metric data after release. Full formats and rules:
 ## Where these fit
 
 ```
-delivery report (docs/audits/) + spec §6 → launch-plan → launch → value-review (your actual metrics)
+delivery report (docs/audits/) + spec §6 → business-reports (launch mode) → launch → value-review (your actual metrics)
                                                                         ↓
 portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → product-discovery decisions
 
-roadmap, delivery reports, value reviews, decisions → stakeholder-update → dated status update
+roadmap, delivery reports, value reviews, decisions → business-reports (update mode) → dated status update
 ```
 
-- **`launch-plan`** runs after delivery is visible and before release is due; it
+- **`business-reports` (launch mode)** runs after delivery is visible and before release is due; it
   names who hears about the change, who is trained, when access opens, which spec
   metrics are measured and by whom, the value-review date, and the rollback plan.
 - **`value-review`** runs on a cadence; it regenerates the measurement calendar
   from specs and value reviews, collects what is waiting on people, and writes a
   dated agenda for the next `discovery` (initiatives mode) pass.
-- **`stakeholder-update`** runs whenever stakeholders ask "where are we?"; it
+- **`business-reports` (update mode)** runs whenever stakeholders ask "where are we?"; it
   assembles a factual update from existing artifacts with a source on every claim.
 
-## 1. Launch plan: `launch-plan`
+## 1. Launch plan: `business-reports` (launch mode)
 
 ### When to reach for it
 
@@ -231,7 +231,7 @@ and the agenda; fixes go back to the owning skills.
 | member repositories are absent | Pass `--specs <dir>` once per member repository (`docs/chains/` or legacy `docs/specs/`) |
 | the file did not change | Run with `--write`; without it the calendar is only printed |
 
-## 3. Stakeholder update: `stakeholder-update`
+## 3. Stakeholder update: `business-reports` (update mode)
 
 ### When to reach for it
 

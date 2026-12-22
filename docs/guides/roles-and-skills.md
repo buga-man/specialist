@@ -83,10 +83,10 @@ have closed.
 | scan (mode) | `discovery` (initiatives mode) | observable product → improvement candidates, hypotheses with evidence |
 | review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
 | portfolio (mode) | `value-review` | portfolio and evidence → portfolio review and the measurement calendar |
-| launch | `launch-plan` | spec §6 + delivery report → launch plan with measurement rows and value review date |
-| money | `business-case` | user-supplied numbers with sources → payback, NPV, ROI, ±20% sensitivity |
+| launch | `business-reports` (launch mode) | spec §6 + delivery report → launch plan with measurement rows and value review date |
+| money | `business-reports` (case mode) | user-supplied numbers with sources → payback, NPV, ROI, ±20% sensitivity |
 | accept (mode) | `readiness-check` | spec §4 + owner verdicts → UAT checklist |
-| update | `stakeholder-update` | status and evidence → dated stakeholder update |
+| update | `business-reports` (update mode) | status and evidence → dated stakeholder update |
 | navigate | `kb-index` | the way into the project's documentation corpus |
 | federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |
 
@@ -116,9 +116,7 @@ verdicts and bug hunting (qa).
 | `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps; business sign-off mode: spec §4 + owner verdicts → UAT checklist, the agent never fills verdicts | before a handoff, "is it ready", "what is missing here"; "prepare UAT", "business sign-off" |
 | `decision-record` (product mode) | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term and rejected synonyms | terms collide, a criterion depends on an undefined word |
-| `launch-plan` | spec §6 + delivery report → launch plan with audience, enablement, rollout, measurement rows, risks and value review date | a feature is ready to launch, "rollout plan" |
-| `business-case` | user-supplied benefit and cost series with sources → payback, NPV, ROI, ±20% sensitivity | "make a business case", "is it worth the money" |
-| `stakeholder-update` | status and evidence → dated stakeholder update | "write a status update", a periodic report |
+| `business-reports` | spec §6 + delivery report → launch plan; user-supplied numbers → payback, NPV, ROI, ±20% sensitivity; status and evidence → dated stakeholder update | "rollout plan", "make a business case", "write a status update" |
 | `brainstorm` | raw task → business spec: the frontier interview, criteria with `Verify:` and `Must-not:`, value hypothesis/cost of inaction/alternatives and metric owner/data source (`check-value`), P1/P2/P3 slices | a new task, feature or change arrives — however briefly stated |
 | `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited; process-map mode: process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML (`process-map.mjs check` validates) | the spec bets on today's system — several subsystems, migration, integrations, NFRs; "visualize the business process", "how does the process really run", "process diagram from code and specs" |
 | `product-index` | the product layer: one manifest, one freshness catalog, one federated search | a task spans several repositories of one product folder |

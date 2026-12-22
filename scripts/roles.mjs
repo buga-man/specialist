@@ -30,9 +30,6 @@ export const ROLE_MAP = {
       "product-glossary",
       "value-review",
       "business-reports",
-      "launch-plan",
-      "business-case",
-      "stakeholder-update",
       "product-index",
     ],
     architect: [

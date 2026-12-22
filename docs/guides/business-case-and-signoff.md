@@ -2,7 +2,7 @@
 
 Two decisions belong to the business, not to the agent: whether the money adds up,
 and whether the delivered feature is accepted. These tools prepare the evidence for
-both: `business-case` turns user-supplied numbers with sources into a reproducible
+both: `business-reports` (case mode) turns user-supplied numbers with sources into a reproducible
 financial calculation, and `readiness-check` prepares and checks the user
 acceptance (UAT) checklist tied to the spec's acceptance criteria. The agent
 computes and prepares; the business owner decides and signs.
@@ -11,7 +11,7 @@ Full formats and rules: [the business layer reference](../business-layer.md).
 Related guides: [the analyst's toolkit](analyst-toolkit.md) and
 [from delivery to value](launch-and-portfolio.md).
 
-## 1. Business case: `business-case`
+## 1. Business case: `business-reports` (case mode)
 
 ### When to reach for it
 
@@ -184,7 +184,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "docs/product/signoff/YYYY-MM-DD-<f
 
 5. **Collect verdicts and evidence from the owner**, record them exactly as the
    owner states, and re-run the check. A fail routes to `triage` (queue mode) or to the
-   `launch-plan` risks, as the user directs.
+   the `business-reports` launch mode's risks, as the user directs.
 
 ### Verdict vocabulary
 
@@ -226,13 +226,13 @@ must exist in spec §4.
   design against specs and technical acceptance; this checklist is the business
   side's acceptance, not a test plan.
 - **After sign-off:** failed scenarios feed `triage` (queue mode); launch risks and
-  rollback live in `launch-plan`; the acceptance outcome and date feed
-  `decision-record` (product mode) and can be cited in `stakeholder-update`.
+  rollback live in the `business-reports` launch mode; the acceptance outcome and date feed
+  `decision-record` (product mode) and can be cited in `business-reports` (update mode).
 
 ## 3. When the two meet
 
 A feature often goes to the business with both artifacts at once: the
-`business-case` shows whether the investment pays back from sourced numbers, and
+`business-reports` (case mode) shows whether the investment pays back from sourced numbers, and
 the `readiness-check` checklist shows whether every spec criterion was observed
 and accepted. Keep the responsibilities separate:
 

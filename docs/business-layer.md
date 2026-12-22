@@ -29,9 +29,9 @@ walkthroughs live in the guides:
 | `readiness-check` (business-signoff mode) | Did the business accept every acceptance criterion with evidence? | `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` | `signoff-check.mjs <signoff.md> [--root <root>]` |
 | `brainstorm` additions | Are the acceptance criteria free of vague wording, and were the NFR classes considered? | the business spec, plus `references/nfr-checklist.md` | `check-ambiguity.mjs <spec.md>` |
 | `value-review` | Did the feature deliver its value, and what needs attention across the portfolio? | `docs/product/YYYY-MM-DD-<topic>-value.md`; portfolio-review mode: `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and generated `docs/product/measurement-calendar.md` | `measurement-calendar.mjs <root> [--today YYYY-MM-DD] [--specs <dir>]... [--write] [--json]` |
-| `launch-plan` | Who hears about the release, how does access open, who measures which metric and when? | `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` | `launch-check.mjs <launch.md> [--root <root>]` |
-| `business-case` | Do the sourced benefit and cost numbers pay back, and how sensitive are they? | `docs/product/business-cases/YYYY-MM-DD-<topic>.inputs.json` and `...-business-case.md` | `business-case.mjs <inputs.json> [--out <case.md>]` |
-| `stakeholder-update` | What can we tell stakeholders today, with a source on every claim? | `docs/product/updates/YYYY-MM-DD-status.md` | `update-check.mjs <update.md> [--root <root>]` |
+| `business-reports` (launch mode) | Who hears about the release, how does access open, who measures which metric and when? | `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` | `launch-check.mjs <launch.md> [--root <root>]` |
+| `business-reports` (case mode) | Do the sourced benefit and cost numbers pay back, and how sensitive are they? | `docs/product/business-cases/YYYY-MM-DD-<topic>.inputs.json` and `...-business-case.md` | `business-case.mjs <inputs.json> [--out <case.md>]` |
+| `business-reports` (update mode) | What can we tell stakeholders today, with a source on every claim? | `docs/product/updates/YYYY-MM-DD-status.md` | `update-check.mjs <update.md> [--root <root>]` |
 
 ## Shared conventions
 
@@ -423,7 +423,7 @@ initiative to "consciously not doing"). The skill writes only
 **Handoffs:** the agenda feeds `product-discovery`, `value-review`, and
 `decision-log`.
 
-## launch-plan — from delivery to a measured release
+## business-reports (launch mode) — from delivery to a measured release
 
 **Question it answers:** after code ships, who hears about the change, who is
 trained to support it, when access opens, who measures which spec metric and when,
@@ -465,7 +465,7 @@ messages, flip flags, or open access. A plan is not a spec and not a value revie
 the value review date arrives, `value-review` compares actual data with the targets
 named here. `value-review` surfaces the date in the measurement calendar.
 
-## business-case — a defensible money argument from real inputs
+## business-reports (case mode) — a defensible money argument from real inputs
 
 **Question it answers:** from benefits and costs supplied with sources, does the
 investment pay back, what is its NPV and ROI, and how sensitive is the result?
@@ -580,10 +580,10 @@ result, unknown verdicts, pass/fail/blocked without evidence, or a bare `TBD`.
 **Rules and boundaries:** spec §4 is the criterion authority — no new criteria, no
 reworded criteria, no skipped criteria. The agent never accepts work and never
 invents evidence. This is the business side's acceptance, not QA test design or
-bug triage. Failed scenarios feed `triage` (queue mode) or the `launch-plan` risks; the
-acceptance outcome and date feed `decision-log` and `stakeholder-update`.
+bug triage. Failed scenarios feed `triage` (queue mode) or the `business-reports` launch mode's risks; the
+acceptance outcome and date feed `decision-record` (product mode) and `business-reports` (update mode).
 
-## stakeholder-update — a factual status update from existing artifacts
+## business-reports (update mode) — a factual status update from existing artifacts
 
 **Question it answers:** where are we, what is next, what is blocked, and which
 decision is needed — with a source on every claim and no invented progress?
@@ -627,10 +627,10 @@ research notes     → research-synthesis  ─┼→ product-discovery / brainst
 decisions + assumptions → decision-log   ─┤                    ↓
 domain terms       → product-glossary    ─┘              readiness-check (gate)
                                                               ↓
-delivery report + spec §6 → launch-plan → value-review → portfolio-review mode → measurement calendar
+delivery report + spec §6 → business-reports (launch) → value-review → portfolio-review mode → measurement calendar
 spec §4 + owner verdicts → readiness-check (business-signoff mode, UAT)            ↑
-user numbers with sources → business-case ───────────────────┘
-artifacts → stakeholder-update → stakeholders
+user numbers with sources → business-reports (case) ──────┘
+artifacts → business-reports (update) → stakeholders
 ```
 
 ## See also
