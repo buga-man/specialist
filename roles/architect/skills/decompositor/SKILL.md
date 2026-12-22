@@ -87,6 +87,8 @@ The full template — frontmatter, the section skeleton, and the per-section rul
 (elements tables, `Verify:` on criterion-bearing changes, the amendments log) — lives
 in `references/spec-format.md`; read it at write time.
 
+Run `node scripts/check-repo-spec.mjs <repo-spec-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Rules
 
 - **One spec per repository**; a multi-repo topic is a set of specs, not one.

@@ -44,7 +44,7 @@ repository, where the federated search cannot see them.
 
 ## Output — `docs/product/brief.md`
 
-Format in `references/brief-format.md`. The brief answers what the project is
+Format in `references/brief-format.md`. Run `node scripts/check-brief.mjs <brief-path>` before handoff (exit 0 clean, 1 findings naming the heading). The brief answers what the project is
 and why it deserves a discovery pass; it contains:
 
 - the problem or opportunity;

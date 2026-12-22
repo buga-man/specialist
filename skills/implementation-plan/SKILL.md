@@ -102,6 +102,8 @@ Risk, Revert, Criteria, Verify, Verify (red), Commit), the `- Done:` caveat, and
 plan-level `## Revert` + full-suite task — lives in `references/plan-format.md`; read
 it at write time. The machine-readable markers stay documented in the Rules below.
 
+Run `node scripts/check-plan.mjs <plan-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Rules
 
 - **Decisions are made upstream**: the plan translates specs into work. Conflicts resolve in favor of the specs; gaps are raised, not filled silently.
