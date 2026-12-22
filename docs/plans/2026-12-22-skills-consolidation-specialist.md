@@ -189,7 +189,7 @@ last-updated: 2026-12-22
 
 ### Task 11: удалить `sh-tracker` и `sh-traceability`
 - Source: D-1 · уровень 1
-- Files: `skills/sh-tracker/**`, `skills/sh-traceability/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `CODESTYLE.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/sh-tracker/**`, `skills/sh-traceability/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/compliance.test.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `CHANGELOG.md`, `CODESTYLE.md`, `skills/dispatch/references/map.md`, `skills/sh-contracts/references/tracker.md`, `skills/qa-analyze-test-run/**`, `skills/test-analysis/SKILL.md`, `skills/test-design/references/case-review.md`, `skills/delivery-report/references/as-built-cases.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога.
   2. Правило C (абзац shared в README, счётчики, per-role числа, карта пайплайна); `RETIRED_SKILL_NAMES` += два имени; ссылки в навыках переписать на `sh-contracts`.
@@ -197,6 +197,7 @@ last-updated: 2026-12-22
 - Blocked by: Task 4
 - Verify: `npm test` → exit 0; строка compliance: `50 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(shared): retire sh-tracker and sh-traceability`
+- Done: 048a8d0 (sources); 346c36d (derived)
 
 ### Task 12: `lazy` растворяется в `spec-implementation`
 - Source: D-7 · уровень 1
