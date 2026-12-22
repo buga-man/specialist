@@ -165,6 +165,8 @@ contract v2, `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 State what was implemented (tasks, commits) — that is the Summary — then the review
 points, a human or the next session reads only that list. The slot mapping lives in
 `references/final-report.md`: the touched surface, merge evidence, decisions the specs

@@ -141,6 +141,8 @@ not the rows).
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`), next to the
   spec it reviews — verdicts, proposed amendments, and open items must stay navigable,
   not live in chat.

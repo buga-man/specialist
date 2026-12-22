@@ -122,6 +122,8 @@ Chat-only, and it runs the report core (the report contract v2,
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - **Summary** — the triage class first (product defect / wrong test / environment-data
   mismatch / spec mismatch) — the reader's first question is "what kind of failure was
   this?"; then root cause in one sentence and the fix in one sentence.

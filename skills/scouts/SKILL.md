@@ -107,6 +107,8 @@ The scout report is a Report-class artifact in the report contract v2
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - **Summary** — what was scoured and the coverage line (what the charter asked vs
   what was covered).
 - **Findings** — the sourced claims: a claim rides with its primary source.
