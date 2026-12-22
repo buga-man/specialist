@@ -69,6 +69,7 @@ export const ROLE_MAP = {
       "test-code",
       "qa-nfr-analyst",
       "qa-api-contract-curator",
+      "triage",
     ],
   },
   // sh-contracts owns the shared traceability/tracker contracts; kb-index and

@@ -1,4 +1,4 @@
-# Skills: what each of the forty-six does
+# Skills: what each of the forty-seven does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 4 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-nfr-analyst, qa-api-contract-curator), plus `test-code` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 4 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-nfr-analyst, qa-api-contract-curator), plus `test-code` and `triage` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -1284,6 +1284,23 @@ framework's patterns built in.
 - **Not for:** security and accessibility coverage — `qa-nfr-analyst`; manual cases
   and live-app exploration — `test-design` (manual mode); an intentional behavior
   change behind a broken assertion — `triage` (failure mode).
+
+## triage — defects, runs, and one failure
+
+**Why:** three "something is wrong" jobs share one front door — an incoming defect,
+a whole test run, and a single failure — and mixing them is the costliest triage
+mistake.
+
+- **Input → output:** incoming reports → routed triage report (verify against code
+  at a named revision, dedupe by scenario, severity, SHA-scoped confidence);
+  a test run → dated report with failure clusters by root and placement into cards,
+  questions, tickets; one failure → a closed decision with source citation and goal
+  impact (question filed when it is a requirements question).
+- **Methods:** `queue`, `run` (cluster cards, bug tickets), `failure` modes; details
+  in `references/queue.md`, `references/run.md`, `references/failure.md`.
+- **When:** bug backlogs, incoming reports, run analysis, failure-cluster cards, or
+  one failure vs requirements.
+- **Not for:** fixing — `root-cause` / `test-code`; acceptance verdicts — `spec-review`.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 
