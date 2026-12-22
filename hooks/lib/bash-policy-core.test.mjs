@@ -63,6 +63,16 @@ test("side-effect plumbing: redirection, pipes, substitution, background — non
   none("git status < input.txt");
 });
 
+test("bare $ expansions are never auto-approved (fail-closed)", () => {
+  none("cat $HOME/.ssh/id_rsa");
+  none("ls $HOME");
+  none("test -e $HOME/x");
+  none("cat '$x'"); // a literal $ inside quotes is blocked too — pinned cost
+  // must-not: plain relative read-only commands stay approved
+  allow("cat src/a.ts");
+  allow("git status");
+});
+
 test("workspace-bound: absolute paths, parent escapes, and home never pass", () => {
   none("cat /etc/passwd");
   none("cat C:/Users/x/secret");
