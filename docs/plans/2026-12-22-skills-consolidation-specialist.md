@@ -445,6 +445,7 @@ last-updated: 2026-12-22
   3. Записать числа в Decision log.
 - Verify: `node scripts/selection-eval.mjs` → exit 0; `npm test` → exit 0
 - Commit: `chore(selection-eval): record the post-consolidation baseline`
+- Done: 56/56 top-1, 56/56 top-3 (rates 1.0 / 1.0) on the 35-skill composition — unchanged from the T3 56-skill baseline; every retired skill's fixture prompt is won by its successor (business-reports, spec-review, review-code, triage, docs-audit, intake, discovery, decision-record, api-contracts, test-design, test-code). Baseline file content identical (rates-only schema), so the commit carries the Decision log entry only.
 
 ### Task 35: docs sweep по фактическому составу
 - Source: уровень 1–3 (docs parity)
@@ -468,6 +469,7 @@ last-updated: 2026-12-22
 
 - T3 baseline (56 skills): top-1 56/56, top-3 56/56 (rates 1.0 / 1.0).
 - Owner confirmed D-2, D-3, D-4, D-5, D-9, D-11 and D-12 on 2026-12-22; the closed hardening audit was integrated from `feat/hardening-audit-findings` (`8aa0972`).
+- T34 post-consolidation baseline (35 skills): top-1 56/56, top-3 56/56 (rates 1.0 / 1.0) — no regression against the T3 baseline.
 - T4: added the explicit prose-only validator exemption for `sh-contracts`; edited the `0.66.0` CHANGELOG entry as approved by the owner, leaving historical `0.65.0` counts in that release entry. No `--force` was used.
 - T7 role-analyst: brainstorm/system-analysis/readiness-check/business-case/value-review plus CODESTYLE general rules — business-only specs, sourced numbers, read-only owner gates, external documents as data.
 - T7 role-architect: system-thinking (authority ladder, no code, explicit decisions, written invariants), arch-prototyping (disposable spikes), arch-review (findings, not merge verdicts), adr (rulings).
