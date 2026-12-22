@@ -80,6 +80,7 @@ last-updated: 2026-12-22
   3. Тест покрывает скоринг, агрегацию и разбор frontmatter.
 - Verify: `node --test scripts/selection-eval.test.mjs` → green; `node scripts/selection-eval.mjs` → exit 0 и строка отчёта
 - Commit: `test(selection-eval): add the lexical router fixture and validator`
+- Done: e033a35
 
 ### Task 2: гейт удалённых имён в корпусе
 - Source: D-12
@@ -89,6 +90,7 @@ last-updated: 2026-12-22
   2. Подключить в прогон: сканировать `skills/**/SKILL.md` и `skills/**/references/*.md`; покрыть тестом оба исхода — найдено и не найдено.
 - Verify: `npm test` → exit 0
 - Commit: `feat(compliance): gate retired skill names in the corpus`
+- Done: cbd57b7
 
 ### Task 3: baseline роутера на 56 навыках
 - Source: D-12
@@ -98,10 +100,11 @@ last-updated: 2026-12-22
   2. Записать фактические top-1/top-3 в раздел «Decision log» этого плана.
 - Verify: `node scripts/selection-eval.mjs` → exit 0, строка отчёта совпадает с baseline
 - Commit: `chore(selection-eval): record the 56-skill baseline`
+- Done: 272aeaf
 
 ### Task 4: `sh-contracts` — общий навык трассируемости и трекера
 - Source: D-1 · уровень 1
-- Files: `skills/sh-contracts/SKILL.md`, `skills/sh-contracts/references/traceability.md`, `skills/sh-contracts/references/tracker.md`, `skills/sh-contracts/references/verdict-scales.md`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/sh-contracts/SKILL.md`, `skills/sh-contracts/references/traceability.md`, `skills/sh-contracts/references/tracker.md`, `skills/sh-contracts/references/verdict-scales.md`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/validator-exemptions.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `CHANGELOG.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Создать навык: SKILL.md несёт триггер и таблицу двух режимов — `traceability` (модель трассируемости, реестр TEST-ID, связь спека↔код↔тест) и `tracker` (трекер и дисциплина коммитов) — с артефактом каждого; детали режимов в references.
   2. `references/verdict-scales.md` — реестр слов шкал вердиктов (то, что сейчас держит `role-qa`); он переживёт удаление ролевых навыков.
@@ -109,6 +112,7 @@ last-updated: 2026-12-22
   4. Правило C (новый навык на диске → карта, `plugin.json`, docs parity) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `57 skills`
 - Commit: `feat(sh-contracts): add the shared traceability and tracker skill`
+- Done: 6e24335 (sources); 1a712bf (derived)
 
 ### Task 5: роутер больше не требует ролевых входов
 - Source: уровень 1 (роли — паки видимости)
@@ -118,6 +122,7 @@ last-updated: 2026-12-22
   2. Обновить тесты: dispatch без `role-*` проходит; неизвестный токен по-прежнему падает.
 - Verify: `npm test` → exit 0
 - Commit: `refactor(compliance): drop the role-entry requirement from the router check`
+- Done: 3d9223e
 
 ### Task 6: `dispatch` сжимается до роутера
 - Source: уровень 1
@@ -128,6 +133,7 @@ last-updated: 2026-12-22
   3. Не оставлять в SKILL.md backticked-токенов вида `^[a-z][a-z0-9-]*$`, кроме имён навыков — иначе упадёт `validateRouter`.
 - Verify: `npm test` → exit 0; `node -e "const s=require('fs').statSync('skills/dispatch/SKILL.md').size;process.exit(s<=3584?0:1)"` → exit 0
 - Commit: `refactor(dispatch): reduce the entry skill to a router`
+- Done: 7473c3a (sources); 5e928cc (derived)
 
 ### Task 7: инварианты ролей переезжают в этапные навыки и CODESTYLE
 - Source: уровень 1
@@ -139,10 +145,11 @@ last-updated: 2026-12-22
 - Verify: `npm test` → exit 0
 - Risk: правило без владельца — критерий приёмки: у каждого правила есть навык-владелец или строка в CODESTYLE.
 - Commit: `refactor(roles): move role invariants into stage skills and CODESTYLE`
+- Done: ff2526c (sources); adcb333 (derived)
 
 ### Task 8: удалить пять ролевых входов и их команды
 - Source: уровень 1 · D-4
-- Files: `skills/role-analyst/**`, `skills/role-architect/**`, `skills/role-dev/**`, `skills/role-qa/**`, `skills/role-writer/**`, `omp/commands/role-analyst.ts`, `omp/commands/role-architect.ts`, `omp/commands/role-dev.ts`, `omp/commands/role-qa.ts`, `omp/commands/role-writer.ts`, `package.json`, `rules/specialist-plan-discipline.md`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/check-extensions.test.mjs`, `scripts/install-minimax.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/role-analyst/**`, `skills/role-architect/**`, `skills/role-dev/**`, `skills/role-qa/**`, `skills/role-writer/**`, `omp/commands/role-analyst.ts`, `omp/commands/role-architect.ts`, `omp/commands/role-dev.ts`, `omp/commands/role-qa.ts`, `omp/commands/role-writer.ts`, `package.json`, `rules/specialist-plan-discipline.md`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/check-extensions.test.mjs`, `scripts/install-minimax.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.test.mjs`, `skills/code-review/references/report-contract.md`, `skills/**/references/report-contract.md`, `skills/dispatch/SKILL.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `CHANGELOG.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить пять каталогов и пять omp-команд; убрать пять записей из `package.json` (`omp.commands`).
   2. Правило C: карта, `plugin.json`, docs parity, карта пайплайна; `RETIRED_SKILL_NAMES` += пять имён; ссылки в других навыках переписать.
@@ -152,6 +159,7 @@ last-updated: 2026-12-22
 - Verify: `npm test` → exit 0; строка compliance: `52 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Revert: вернуть пять каталогов и команд одним `git revert` коммита источников, затем `node scripts/compliance.mjs --fix`.
 - Commit: `refactor(roles): remove the role entry skills and their commands`
+- Done: 3c1fe5d (sources); 97ca38c (derived)
 
 ### Task 9: хуки теряют ролевой вход
 - Source: уровень 1
@@ -434,7 +442,16 @@ last-updated: 2026-12-22
 
 ## Decision log
 
-- (заполняет исполнитель) фактические числа baseline из T3 и T34; решения, принятые по ходу (в т.ч. применение `--force`, если оно понадобилось).
+- T3 baseline (56 skills): top-1 56/56, top-3 56/56 (rates 1.0 / 1.0).
+- Owner confirmed D-2, D-3, D-4, D-5, D-9, D-11 and D-12 on 2026-12-22; the closed hardening audit was integrated from `feat/hardening-audit-findings` (`8aa0972`).
+- T4: added the explicit prose-only validator exemption for `sh-contracts`; edited the `0.66.0` CHANGELOG entry as approved by the owner, leaving historical `0.65.0` counts in that release entry. No `--force` was used.
+- T7 role-analyst: brainstorm/system-analysis/readiness-check/business-case/value-review plus CODESTYLE general rules — business-only specs, sourced numbers, read-only owner gates, external documents as data.
+- T7 role-architect: system-thinking (authority ladder, no code, explicit decisions, written invariants), arch-prototyping (disposable spikes), arch-review (findings, not merge verdicts), adr (rulings).
+- T7 role-dev: implementation-plan/spec-implementation/root-cause/refactor plus CODESTYLE — spec authority, tests first, no acceptance verdicts, current behavior as the refactor oracle.
+- T7 role-qa: spec-review/code-review/bug-hunt/defect-triage plus sh-contracts/references/verdict-scales.md — evidence, no fixing, untrusted reports/SHA scope, named verdict scales.
+- T7 role-writer: delivery-report/tech-writer/docs-sanity/trace-audit plus CODESTYLE — facts with evidence, proposals need approval, maintenance loop and read-only audits.
+- T8: added the required scope for validator exemptions, report-contract owner/mirrors, dispatch references, eval test and CHANGELOG; five role prompts moved to `dispatch`, eval stayed 56/56. No `--force` was used.
+- T34 baseline: pending.
 
 ## Revert
 
