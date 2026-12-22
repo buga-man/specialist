@@ -246,12 +246,13 @@ last-updated: 2026-12-22
 
 ### Task 16: удалить `qa-test-writer` и `qa-test-healer`
 - Source: уровень 2
-- Files: `skills/qa-test-writer/**`, `skills/qa-test-healer/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/qa-test-writer/**`, `skills/qa-test-healer/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/test.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `skills/delivery-report/references/as-built-cases.md`, `skills/stand-acceptance/SKILL.md`, `skills/stand-acceptance/references/environment-readiness.md`, `skills/test-design/references/live-app-collection.md`, `skills/test-design/references/manual.md`, `skills/test-design/references/plan-creation.md`, `skills/test-design/references/plan-types.md`, `skills/dispatch/references/map.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога. 2. Правило C; `RETIRED_SKILL_NAMES` += два имени; ссылки переписать на `test-code`. 3. Правила E и R.
 - Blocked by: Task 15
 - Verify: `npm test` → exit 0; строка compliance: `46 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(qa): retire qa-test-writer and qa-test-healer`
+- Done: 7a7b9dd (sources); e2482ba (derived)
 
 ### Task 17: `triage` — очередь, прогон и один провал
 - Source: уровень 2
