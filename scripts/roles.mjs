@@ -55,9 +55,6 @@ export const ROLE_MAP = {
     writer: [
       "delivery-report",
       "docs-audit",
-      "tech-writer",
-      "docs-sanity",
-      "trace-audit",
     ],
     qa: [
       "spec-review",

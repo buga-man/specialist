@@ -1,4 +1,4 @@
-# Skills: what each of the forty-four does
+# Skills: what each of the forty-one does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -697,7 +697,7 @@ evidence) and **impact** over `change-impact`'s six axes (code · data · interf
 tests · docs · release), reusing recorded before-lists instead of re-walking reviewed
 diffs. Lands as `docs/audits/YYYY-MM-DD-delivery-<topic>.md` with `id: DELIVERY-<NNN>`
 under the report contract v2. Escalations (a contract no spec names, a behavior no doc
-describes) route as findings — to `tech-writer`'s audit (the Adds lines are its
+describes) route as findings — to `docs-audit`'s audit mode (the Adds lines are its
 candidates) and `spec-review` §4 (the report-vs-specs check); the regression scope of
 the same range is `review-code`'s. The same delivered range also feeds the **as-built
 cases mode**: walk the real code paths (branches, error paths, boundaries, state
@@ -705,103 +705,6 @@ transitions), derive one row per path with an independent expected literal, and 
 it to the feature's existing `docs/chains/<slug>/tests/cases-<repo>.md` under `test-design`'s registry
 rules — a behavior no criterion names is a missed-criterion finding for `test-design` (analysis mode);
 protocol in `references/as-built-cases.md`.
-
-## tech-writer — up-to-date specs + user manual
-
-**Why:** the documentation loop after merge. Mode 1 — **audit**: compares the code against
-the specs from the last sync point (the report `docs/audits/YYYY-MM-DD-doc-sync.md` stores
-the hash of the last checked commit — which is also the starting point of the next run) and
-finds five kinds of drift: undocumented (code without a spec), stale claim (a spec lies
-about the code), orphan amendment (an amendment never reached the manual), unowned feature
-(a feature with no spec at all), broken trace (`parent`/`children` metadata desynced along
-the chain). Each finding comes with file:line evidence and ready
-amendment text; it is applied only after approval, and the impact zone carries the
-cycle-times table (per completed chain: plan date → review date in days, derived from
-the slug dates — a metric that costs no state). Mode 2 — **user manual**: a skeleton
-from the business specs (business cases → step-by-step how-tos), screenshots from the stand
-via browser automation, and building `md → standalone HTML + PDF` with the skill's script
-(`node <skill>/scripts/build-manual.mjs docs/manual`).
-
-- **Input → output:** code + specs → audit report / `docs/manual/` (md + assets + html + pdf)
-- **Review memory:** the audit aggregates `Recurring:` lines from `*-quality` /
-  `*-audit` reports — a class recurring across reports becomes a ready-to-paste
-  CODESTYLE.md anti-pattern proposal (after approval); a review report card (findings
-  by class, re-verification counts, the confirmation rate) rides the same report.
-  **CODESTYLE Principles are versioned governance:** where the project keeps a
-  `## Principles` section in CODESTYLE.md (MUST/SHOULD rules the reviewers enforce),
-  the writer is its scribe — a principle change is proposed with a SemVer bump
-  (MAJOR — removed/redefined, MINOR — new, PATCH — clarification) and a sync-impact
-  line naming its readers, applied after approval like every amendment.
-- **Key rules:** the manual's audience is the user, not a developer (no paths or internal
-  names); the manual describes only verified behavior (by spec or live); everything else is
-  marked `[draft: unconfirmed]`; screenshots come only from the dev stand + synthetic data.
-- **When:** "check spec consistency", "sync the specs", "what is undocumented",
-  "assemble the user manual", "update the manual".
-
-## docs-sanity — the corpus sanity sweep
-
-**Why:** an unschooled agent sweeping a corpus reads linearly, drowns in
-orphans (most of a real corpus's inbound-free documents are convention
-material), reports smells without quotes, and re-finds last run's findings
-instead of re-verifying them. The skill narrows candidates deterministically
-with the kb-index audit, compares the documents about the same element, and
-proves every finding with quotes from both sides — the judgment layer over
-the tooling, not a re-implementation of it.
-
-- **Input → output:** a documentation corpus → `docs/kb/YYYY-MM-DD-corpus-sanity.md`
-  in the swept corpus (frontmatter `id: KB-SANITY-<NNN>` — the report is itself a
-  corpus document, so the next sweep opens it and re-verifies).
-- **The three stages:** deterministic narrowing (`audit --json`, `related`,
-  `search` — candidates, never findings) → comparison of the pairs about the
-  same element (digest vs digest picks the pair; the body answers) → proof
-  (a quote of at most two lines from both sides, `file:§heading` anchors; a
-  smell without quotes is set aside).
-- **Noise — four kinds, one stop-list:** records (never noise), convention
-  material (the `.kbindex.json` `conventions` globs — the audit exempts them
-  into `conventionOrphans`; on a first sweep the skill discovers them, states
-  the assumption and proposes the globs), archive by design, true noise
-  (proposed with a one-line why). Deletion is always the owner's act.
-- **Significance:** a verdict, not a scalar — `load-bearing: true` proposals
-  for the hub documents, the owner confirms; the index carries the mark
-  (`loadBearing`), the hubs keep their in-degree order.
-- **Report:** summary table (class × count × route), findings with quotes,
-  routing table (fix / edge / delete / wontfix), set-aside list; the blocks,
-  caps and re-verification duty follow the findings-report contract (mirrored
-  into the skill and guarded by compliance).
-
-## trace-audit — the pipeline's own broken promises
-
-**Why:** the pipeline's artifacts promise each other things — every must criterion names
-its `Verify:`, every child appears in its parent's `children`, every implementation gets
-a review, every finding gets closed or carried. Under deadline those promises are what
-gets skipped, silently. The skill walks the artifact tree mechanically and reports every
-broken promise: the pipeline auditing itself.
-
-- **Input → output:** `docs/chains/` → `docs/audits/YYYY-MM-DD-pipeline-trace.md`
-- **The mechanical walk (`scripts/walk.mjs`)** — the promises that need no judgment:
-  orphan criteria (must without a `Verify:`, bilingual criteria headings included);
-  traceability desync (`parent`/`children` one-way or dead links, id/slug mismatches);
-  TEST-ID reuse across the cases registry; stuck work (`- Blocked by:` tasks whose
-  question the spec no longer lists, or naming a spec the tree does not carry); status
-  honesty's mechanical half (a draft with children or closed implementation). Exit 1 —
-  the findings are quoted in the report as stated.
-- **The judgment checks** — what the script cannot see: implementation without a review
-  (closed plan tasks, no `*-review` — the release-blocking class; mid-flight chains are
-  "working as intended", not findings); findings that never closed (walked report by
-  report, with their age; `Recurring:` classes across consecutive reports become a
-  CODESTYLE proposal for tech-writer); the untriaged queue; approval honesty (an
-  approved spec without an approval trail).
-- **Scouts:** a wide tree's per-chain judgment walks fan out read-only through the
-  `scouts` skill; the mechanical walk never fans out — walk.mjs is already tree-wide
-  and fast.
-- **Routed, not fixed:** every finding names its owner — spec defects → amendments
-  (analyst), missing reviews → qa, open findings → the plan or root-cause, recurring
-  classes → tech-writer. The auditor edits nothing.
-- **Key rules:** mechanical, not judgmental — a finding is a broken promise between
-  artifacts, checkable by re-reading them ("this spec seems thin" is spec-review's
-  judgment); a check with nothing to walk is "nothing to check", never "passed".
-- **When:** "audit the pipeline", "pipeline health", "what's uncovered", "which specs
-  never got reviewed", before a release.
 
 ## root-cause — bug → minimal fix
 
@@ -1083,7 +986,7 @@ traceability, tracker and verdict vocabulary.
 - **Input → output:** a traceability or tracker task → TEST-ID/RTM artifacts or an explicit-command tracker/commit decision.
 - **Method:** the `traceability` and `tracker` modes, with mode details in `references/traceability.md` and `references/tracker.md`; verdict words live in `references/verdict-scales.md`.
 - **When:** building requirement-to-test links, touching a project tracker, or carrying a verdict across skills.
-- **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `triage` (run mode).
+- **Not for:** auditing an existing chain — `docs-audit` (trace mode); writing bug-ticket content — `triage` (run mode).
 
 ## test-code — write and heal test code
 
@@ -1155,103 +1058,6 @@ break silently; one skill carries all three audits.
 - **When:** a merge landed and the specs must stay true; a user guide is wanted; the
   corpus conflicts with itself; traceability must be audited.
 - **Not for:** locating documentation — `kb-index`; acceptance verdicts — `spec-review`.
-
-## tech-writer — up-to-date specs + user manual
-
-**Why:** the documentation loop after merge. Mode 1 — **audit**: compares the code against
-the specs from the last sync point (the report `docs/audits/YYYY-MM-DD-doc-sync.md` stores
-the hash of the last checked commit — which is also the starting point of the next run) and
-finds five kinds of drift: undocumented (code without a spec), stale claim (a spec lies
-about the code), orphan amendment (an amendment never reached the manual), unowned feature
-(a feature with no spec at all), broken trace (`parent`/`children` metadata desynced along
-the chain). Each finding comes with file:line evidence and ready
-amendment text; it is applied only after approval, and the impact zone carries the
-cycle-times table (per completed chain: plan date → review date in days, derived from
-the slug dates — a metric that costs no state). Mode 2 — **user manual**: a skeleton
-from the business specs (business cases → step-by-step how-tos), screenshots from the stand
-via browser automation, and building `md → standalone HTML + PDF` with the skill's script
-(`node <skill>/scripts/build-manual.mjs docs/manual`).
-
-- **Input → output:** code + specs → audit report / `docs/manual/` (md + assets + html + pdf)
-- **Review memory:** the audit aggregates `Recurring:` lines from `*-quality` /
-  `*-audit` reports — a class recurring across reports becomes a ready-to-paste
-  CODESTYLE.md anti-pattern proposal (after approval); a review report card (findings
-  by class, re-verification counts, the confirmation rate) rides the same report.
-  **CODESTYLE Principles are versioned governance:** where the project keeps a
-  `## Principles` section in CODESTYLE.md (MUST/SHOULD rules the reviewers enforce),
-  the writer is its scribe — a principle change is proposed with a SemVer bump
-  (MAJOR — removed/redefined, MINOR — new, PATCH — clarification) and a sync-impact
-  line naming its readers, applied after approval like every amendment.
-- **Key rules:** the manual's audience is the user, not a developer (no paths or internal
-  names); the manual describes only verified behavior (by spec or live); everything else is
-  marked `[draft: unconfirmed]`; screenshots come only from the dev stand + synthetic data.
-- **When:** "check spec consistency", "sync the specs", "what is undocumented",
-  "assemble the user manual", "update the manual".
-
-## docs-sanity — the corpus sanity sweep
-
-**Why:** an unschooled agent sweeping a corpus reads linearly, drowns in
-orphans (most of a real corpus's inbound-free documents are convention
-material), reports smells without quotes, and re-finds last run's findings
-instead of re-verifying them. The skill narrows candidates deterministically
-with the kb-index audit, compares the documents about the same element, and
-proves every finding with quotes from both sides — the judgment layer over
-the tooling, not a re-implementation of it.
-
-- **Input → output:** a documentation corpus → `docs/kb/YYYY-MM-DD-corpus-sanity.md`
-  in the swept corpus (frontmatter `id: KB-SANITY-<NNN>` — the report is itself a
-  corpus document, so the next sweep opens it and re-verifies).
-- **The three stages:** deterministic narrowing (`audit --json`, `related`,
-  `search` — candidates, never findings) → comparison of the pairs about the
-  same element (digest vs digest picks the pair; the body answers) → proof
-  (a quote of at most two lines from both sides, `file:§heading` anchors; a
-  smell without quotes is set aside).
-- **Noise — four kinds, one stop-list:** records (never noise), convention
-  material (the `.kbindex.json` `conventions` globs — the audit exempts them
-  into `conventionOrphans`; on a first sweep the skill discovers them, states
-  the assumption and proposes the globs), archive by design, true noise
-  (proposed with a one-line why). Deletion is always the owner's act.
-- **Significance:** a verdict, not a scalar — `load-bearing: true` proposals
-  for the hub documents, the owner confirms; the index carries the mark
-  (`loadBearing`), the hubs keep their in-degree order.
-- **Report:** summary table (class × count × route), findings with quotes,
-  routing table (fix / edge / delete / wontfix), set-aside list; the blocks,
-  caps and re-verification duty follow the findings-report contract (mirrored
-  into the skill and guarded by compliance).
-
-## trace-audit — the pipeline's own broken promises
-
-**Why:** the pipeline's artifacts promise each other things — every must criterion names
-its `Verify:`, every child appears in its parent's `children`, every implementation gets
-a review, every finding gets closed or carried. Under deadline those promises are what
-gets skipped, silently. The skill walks the artifact tree mechanically and reports every
-broken promise: the pipeline auditing itself.
-
-- **Input → output:** `docs/chains/` → `docs/audits/YYYY-MM-DD-pipeline-trace.md`
-- **The mechanical walk (`scripts/walk.mjs`)** — the promises that need no judgment:
-  orphan criteria (must without a `Verify:`, bilingual criteria headings included);
-  traceability desync (`parent`/`children` one-way or dead links, id/slug mismatches);
-  TEST-ID reuse across the cases registry; stuck work (`- Blocked by:` tasks whose
-  question the spec no longer lists, or naming a spec the tree does not carry); status
-  honesty's mechanical half (a draft with children or closed implementation). Exit 1 —
-  the findings are quoted in the report as stated.
-- **The judgment checks** — what the script cannot see: implementation without a review
-  (closed plan tasks, no `*-review` — the release-blocking class; mid-flight chains are
-  "working as intended", not findings); findings that never closed (walked report by
-  report, with their age; `Recurring:` classes across consecutive reports become a
-  CODESTYLE proposal for tech-writer); the untriaged queue; approval honesty (an
-  approved spec without an approval trail).
-- **Scouts:** a wide tree's per-chain judgment walks fan out read-only through the
-  `scouts` skill; the mechanical walk never fans out — walk.mjs is already tree-wide
-  and fast.
-- **Routed, not fixed:** every finding names its owner — spec defects → amendments
-  (analyst), missing reviews → qa, open findings → the plan or root-cause, recurring
-  classes → tech-writer. The auditor edits nothing.
-- **Key rules:** mechanical, not judgmental — a finding is a broken promise between
-  artifacts, checkable by re-reading them ("this spec seems thin" is spec-review's
-  judgment); a check with nothing to walk is "nothing to check", never "passed".
-- **When:** "audit the pipeline", "pipeline health", "what's uncovered", "which specs
-  never got reviewed", before a release.
 
 ## qa-api-contract-curator — OpenAPI contracts — formalize, validate, breaking changes
 

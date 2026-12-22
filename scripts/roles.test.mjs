@@ -95,11 +95,9 @@ test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
 test("roleOf: the writer role owns its own and the relocated skills", () => {
   assert.equal(roleOf("delivery-report"), "writer");
   assert.equal(roleOf("role-writer"), null);
-  assert.equal(roleOf("tech-writer"), "writer");
-  assert.equal(roleOf("docs-sanity"), "writer");
-  assert.equal(roleOf("trace-audit"), "writer");
+  assert.equal(roleOf("docs-audit"), "writer");
   // the analyst role is now pure — nothing of the writer's set leaks back
-  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit"]) {
+  for (const skill of ["delivery-report", "docs-audit"]) {
     assert.notEqual(roleOf(skill), "analyst", skill);
   }
 });
@@ -152,7 +150,7 @@ test("the map: the role lists hold the expected counts", () => {
   assert.equal(ROLE_MAP.roles.analyst.length, 14);
   assert.equal(ROLE_MAP.roles.architect.length, 5);
   assert.equal(ROLE_MAP.roles.dev.length, 6);
-  assert.equal(ROLE_MAP.roles.writer.length, 5);
+  assert.equal(ROLE_MAP.roles.writer.length, 2);
   assert.equal(ROLE_MAP.roles.qa.length, 7);
   assert.equal(ROLE_MAP.shared.length, 7);
 });

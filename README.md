@@ -13,10 +13,10 @@ role that owns it; the role's skills turn one artifact into the next; the hooks 
 work inside the promised scope; the three indexes keep the project's knowledge navigable.
 
 - [The task flow](docs/guides/task-flow.md) — one feature from `brainstorm` to
-  `tech-writer`: every stage, the artifact it produces, the point where the user decides,
+  `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the seven shared skills, and what every one of the 44 skills is for and when to
+  cycles, the seven shared skills, and what every one of the 41 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -87,9 +87,6 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `implementation-plan` | repo spec → task plan for the agent (vertical slices demoable on their own, Verify "command → expected result", one task = one commit; `- Blocked by:` edges worked as a frontier; a wide refactor sequences expand–contract — green batches, the contract last) |
 | `change-impact` | planned change → blast radius before the edit (six questions in order — code, data, interfaces, tests, docs, release; a written before-list) · diff vs promised scope after (outside it — justify or revert; a silently dropped before-item is a finding) |
 | `docs-audit` | documentation truth and traceability — audit mode (spec audit → amendments for approval; user manual HTML + PDF), sanity mode (corpus sweep, quotes from both sides), trace mode (artifact-tree walk — broken promises) | a merge landed and the specs must stay true; a user guide is wanted; the corpus conflicts with itself; the pipeline's links must be audited |
-| `tech-writer` | code+specs → up-to-date specs and a user manual: code ↔ spec drift audit (amendments only via Amendments, after approval) + review memory (recurring finding classes → CODESTYLE anti-patterns; a review report card) + scribe of CODESTYLE's versioned Principles section (SemVer bump + sync-impact line, after approval) + a manual `md → standalone html + pdf` with screenshots from the stand |
-| `docs-sanity` | corpus-wide sanity sweep: deterministic narrowing over `audit --json`, comparison of the documents about the same element, every finding proven with quotes from both sides; noise graded into records / convention material / archive / true noise with the `conventions` stop-list (the audit's `conventionOrphans`); significance as `load-bearing` proposals the owner confirms; the report re-verifies the previous sweep's findings and lives in the swept corpus's `docs/kb/` |
-| `trace-audit` | docs/chains dossiers (and legacy docs/specs + docs/plans) → the pipeline's broken promises (`*-trace.md`): the walk script (walk.mjs) catches what needs no judgment — must criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse across the registry, plans blocked on already-resolved questions, draft status outgrown; the judgment checks add implementation shipped without a review and findings that never closed across reports — every finding routed to its owning role; reports only |
 | `spec-implementation` | plan → code (tests first, the spec as the oracle: spec > test > code; three-tier deviations; receiving review findings is its own discipline — verify before implementing, unclear stops all; a self-review pass against the reviewers' checklists, and merge evidence — the test that failed before and passes after, the one-way/two-way door named) |
 | `arch-review` | plan or branch → design-conformance findings `*-arch.md` (pre-build: the plan against the system spec — contracts as written, rollout order, decisions and Invariants not contradicted, interfaces named in both coupled tasks, Review focus carried; post-build: the branch against the decisions — drift, undocumented architectural changes each naming the ADR that must exist; an adversarial pass on load-bearing findings; findings for qa and dev — never a merge verdict) |
 | `spec-review` | code → acceptance against the specs (criterion by criterion: passed/failed/unverifiable with evidence; every failure carries a gap class — missing/partial/contradicts/unrequested, the axis the fix routes by; a green run is not evidence by itself — the assertion must match the criterion, its expectation an independent literal; non-functional criteria need criterion + method + threshold + environment; terminology drift against the glossary; a violated CODESTYLE MUST principle is changes required; the loop ends in `Converged: pass N` or names what is open; best in a fresh session) |
@@ -127,7 +124,7 @@ the top, everything below only executes. Specs are living documents: deviations 
 implementation travel up the chain (local ones — rulings in the report; behavior/contract
 changes — a user-approved amendment to the spec via the Amendments section; a changed
 intent — back to brainstorm), so the spec and the code never drift apart silently. The
-routine loop of this upkeep is `tech-writer`: an audit of "code ↔ specs" over a commit
+routine loop of this upkeep is `docs-audit` (audit mode): an audit of "code ↔ specs" over a commit
 range and a rebuild of the user manual from the updated specs.
 
 **Feature artifact navigation**: all specs, acceptances, reports, plans, and cases of
@@ -224,7 +221,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
 ## Documentation
 
 - [Guides](docs/guides/) — how the framework works end to end: the
-  [task flow](docs/guides/task-flow.md) from `brainstorm` to `tech-writer`,
+  [task flow](docs/guides/task-flow.md) from `brainstorm` to `docs-audit`,
   [roles and skills](docs/guides/roles-and-skills.md), the three
   [knowledge indexes](docs/guides/knowledge-indexes.md) (`kb-index`, `codestyle`,
   `product-index`), the [PM/BA start](docs/guides/pm-ba-start.md), and the analyst
@@ -235,7 +232,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all forty-four skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all forty-one skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -369,7 +366,7 @@ one role and the session carries only that role's skills:
 | `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `requirements-intake`, `product-discovery`, `brainstorm`, `system-analysis`, `research-synthesis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
 | `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
 | `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `root-cause`, `refactor` |
-| `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit`, `tech-writer`, `docs-sanity`, `trace-audit` |
+| `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `stand-acceptance`, `review-code`, `qa-nfr-analyst`, `qa-api-contract-curator`, `test-code`, `triage` |
 
 Every role plugin also carries the seven shared skills — `dispatch` (the entry point

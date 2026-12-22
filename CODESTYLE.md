@@ -154,7 +154,7 @@ appears, its aspect moves out of the document into that table.
 ## 11. Writing for agents
 
 The doctrine for the repository's agent-facing prose — SKILL.md files, hook block
-messages, docs. tech-writer is its scribe; the versioning rule of §8 applies.
+messages, docs. The docs audit mode is its scribe; the versioning rule of §8 applies.
 
 - **Two loads, one budget**: context load — the tokens a document always spends;
   cognitive load — which documents exist and when to reach for each (the human is the

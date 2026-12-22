@@ -16,7 +16,7 @@
  *   3. Docs parity: every skill is backticked in README and has a section in
  *      docs/skills.md; every hook adapter registered in hooks/hooks*.json is named in
  *      docs/hooks.md; every pi extension too. Documentation that drifted from the tree
- *      is the defect class the pipeline's own tech-writer flags in target repos.
+ *      is the defect class the pipeline's own docs audit flags in target repos.
  *   4. docs/skill-index.md — generated from the frontmatter (the catalog of what the
  *      hosts actually autoload). --fix rebuilds it; hand edits get overwritten.
  *   5. The roles map (scripts/roles.mjs): every skill in skills/ is assigned to exactly
@@ -147,6 +147,9 @@ export const RETIRED_SKILL_NAMES = [
   "qa-failure-triage",
   "code-review",
   "bug-hunt",
+  "tech-writer",
+  "docs-sanity",
+  "trace-audit",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -652,7 +655,6 @@ export const REPORT_CORE_SKILLS = [
   "review-code",
   "delivery-report",
   "docs-audit",
-  "docs-sanity",
   "qa-api-contract-curator",
   "refactor",
   "retro",
@@ -661,8 +663,6 @@ export const REPORT_CORE_SKILLS = [
   "spec-implementation",
   "spec-review",
   "stand-acceptance",
-  "tech-writer",
-  "trace-audit",
 ];
 
 export const REPORT_CORE_MARKER =
@@ -1147,7 +1147,7 @@ function countOfSkills(text) {
 }
 
 /** How many skills the dependency table lists separately — the rows that name a
- *  skill ("tech-writer", "stand-acceptance"); the rest is "the other N skills".
+ *  skill ("docs-audit", "stand-acceptance"); the rest is "the other N skills".
  *  Only the skill-dependency table counts: the other tables of the document
  *  name hooks and config files, not skills. */
 function countListedSkills(installationDoc) {

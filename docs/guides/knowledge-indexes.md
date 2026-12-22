@@ -137,7 +137,7 @@ missing, ambiguous, or not marked `superseded`.
 | `exclude` | paths indexed **without their body** — no gist, anchor, links or section terms (customer material the plugin must not copy anywhere) |
 | `digestRequired` | the namespaces held to the digest contract |
 | `baseBranches` | the branches on which the Stop gate and the git-watch signal enforce a fresh index; empty means every branch |
-| `conventions` | convention-material globs: the audit keeps `orphans` complete and names the exempt subset the `docs-sanity` sweep reads |
+| `conventions` | convention-material globs: the audit keeps `orphans` complete and names the exempt subset the `docs-audit` sanity sweep reads |
 | `gistMaxChars` | how long the gist of a map row may be (120 by default) |
 | `bodySearch` | `false` turns the body tier off — face-only search |
 
@@ -230,7 +230,7 @@ node "<skill-dir>/scripts/codestyle.mjs" scan     # code-file count, the largest
   document is committed, so the signal asks the user rather than rebuilding.
 - **The reviewers read it.** A violated CODESTYLE MUST principle is "changes required" for
   `spec-review` and a blocker on its own for `review-code`.
-- **The writer scribes it.** `tech-writer` keeps review memory — recurring finding classes
+- **The writer scribes it.** `docs-audit` keeps review memory — recurring finding classes
   become anti-patterns — and maintains the versioned Principles section with a SemVer bump.
 - **`retro`** writes judgment conventions here; mechanical friction becomes a check instead.
 

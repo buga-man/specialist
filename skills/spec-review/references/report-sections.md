@@ -11,7 +11,7 @@ review: what each section holds, the amendment lifecycle, and the re-review delt
 What was reviewed and the outcome in the overall verdict's words, then the cycle
 line `Cycle: plan YYYY-MM-DD → accepted YYYY-MM-DD (N days)` — the dates ride
 the file-name slugs, so no state is stored; aggregated across features it is
-tech-writer's cycle-times table.
+docs-audit's cycle-times table.
 
 ## Findings — the criterion table
 

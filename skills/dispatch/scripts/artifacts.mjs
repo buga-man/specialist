@@ -174,7 +174,7 @@ export const ARTIFACTS = [
   {
     kind: "trace-report",
     owner: "writer",
-    producer: "trace-audit",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/audits/{date}-pipeline-trace.md",
     legacy: ["docs/specs/{date}-pipeline-trace.md"],
@@ -190,7 +190,7 @@ export const ARTIFACTS = [
   {
     kind: "doc-sync-audit",
     owner: "writer",
-    producer: "tech-writer",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/audits/{date}-doc-sync.md",
     legacy: [],
@@ -198,7 +198,7 @@ export const ARTIFACTS = [
   {
     kind: "corpus-sanity",
     owner: "writer",
-    producer: "docs-sanity",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/kb/{date}-corpus-sanity.md",
     legacy: [],

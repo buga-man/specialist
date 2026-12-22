@@ -216,9 +216,9 @@ reader who never saw the work reconstructing what happened from the artifacts al
 |---|---|---|
 | record | `delivery-report` | the delivery range → the as-built report (`docs/audits/`, `DELIVERY-<NNN>`) |
 | exercise (mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/chains/<slug>/tests/`) |
-| audit | `tech-writer` | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
-| sweep | `docs-sanity` | the documentation corpus → the sanity report (`docs/kb/`) |
-| trace | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
+| audit | `docs-audit` (audit mode) | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
+| sweep | `docs-audit` (sanity mode) | the documentation corpus → the sanity report (`docs/kb/`) |
+| trace | `docs-audit` (trace mode) | the pipeline's own artifacts → the broken-promises report |
 
 The role runs after implementation: the delivery report comes first (the facts in one
 place), the spec audit reads it as its candidate list, the manual is built from specs the
@@ -228,7 +228,7 @@ audit left true.
 or commit; a claim without evidence is dropped, not softened. The writer reports and
 proposes, the user approves: amendments are proposals, corpus deletions are the user's
 command. The record precedes the judgment — whether the delivery matches the specs is
-`spec-review`'s and `tech-writer`'s question, never the writer's own verdict. Truth is a
+`spec-review`'s and `docs-audit`'s question, never the writer's own verdict. Truth is a
 maintenance loop: report, audit, manual after every merge.
 
 **Out of role:** specs (analyst, architect); code and fixes (dev); verdicts and acceptance
@@ -237,9 +237,9 @@ maintenance loop: report, audit, manual after every merge.
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `delivery-report` | the git range → the as-built record: what each feature added, what it touches, where it is verified; as-built cases mode: the implemented code paths → rows in the cases artifact | "what did this release add", "write the delivery report" — before the spec audit and the release notes; after implementation, when the delivered behavior needs its cases |
-| `tech-writer` | two modes: the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
-| `docs-sanity` | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
-| `trace-audit` | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
+| `docs-audit` (audit mode) | the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
+| `docs-audit` (sanity mode) | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
+| `docs-audit` (trace mode) | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
 | `role-writer` | the role's entry skill | before writer work, or to switch into the role |
 
 ## QA

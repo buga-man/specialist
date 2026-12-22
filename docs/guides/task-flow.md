@@ -236,7 +236,7 @@ comes first — the audit reads it as its candidate list.
 **`delivery-report`** walks the implemented code paths and files the as-built rows into the
 cases artifact under `test-design`'s rules.
 
-**`tech-writer`** runs two modes, usually together after a merge or before a release:
+**`docs-audit` (audit mode)** runs two sub-modes, usually together after a merge or before a release:
 the **spec audit** compares specs against the code since the last audit and proposes
 amendments (nothing is applied silently — amendments land only through the spec's
 Amendments section, after approval), and the **user manual** turns approved specs into a
@@ -244,9 +244,9 @@ standalone HTML + PDF with screenshots from the stand. It also keeps review memo
 recurring finding classes become CODESTYLE anti-patterns — and acts as scribe of
 CODESTYLE's versioned Principles section.
 
-**`docs-sanity`** sweeps the whole corpus for contradictions, outdated statements and
+**`docs-audit` (sanity mode)** sweeps the whole corpus for contradictions, outdated statements and
 noise (every finding quoted from both sides; deletion is always the owner's act).
-**`trace-audit`** audits the pipeline's own artifacts and reports the broken promises:
+**`docs-audit` (trace mode)** audits the pipeline's own artifacts and reports the broken promises:
 must criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID
 reuse, implementation shipped without a review. Reports only — fixes route to their roles.
 
@@ -312,8 +312,8 @@ contract is [docs/hooks.md](../hooks.md).
 | legacy `docs/specs/`, `docs/plans/`, `docs/tests/`, `docs/qa/` reports | the flat layout still read by hooks and scripts — new work writes the chain folder | repositories before migration |
 | `docs/qa/` | cross-feature QA streams: run analyses in `runs/`, cluster cards in `clusters/`, questions in `questions/` | the `qa-*` triage family |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
-| `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
-| `docs/kb/` | corpus sanity findings | `docs-sanity` |
+| `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
+| `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
 | `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
@@ -356,6 +356,6 @@ the user flips it to approved, and
 `spec-implementation` lands one commit per task with red-then-green tests. In a fresh
 session `spec-review` walks the criteria and the cases artifact; one criterion reads
 unverifiable locally, so `stand-acceptance` checks it on the docker stand and returns
-READY. `delivery-report` records what the range added, `tech-writer` audits the specs
+READY. `delivery-report` records what the range added, `docs-audit` audits the specs
 against the code and rebuilds the manual, and `retro` turns the one repeated friction —
 a plan whose `Verify:` needed a database — into a wired check.
