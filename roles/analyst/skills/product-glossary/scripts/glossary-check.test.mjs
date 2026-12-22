@@ -58,3 +58,12 @@ test("glossary-check: a file without the glossary table is a finding", () => {
   const r = checkGlossary("# Glossary\n\nNo table.\n");
   assert.match(r.findings.join("\n"), /missing glossary table/);
 });
+
+test("glossary-check: a header-only table is clean; missing columns are named", () => {
+  const headerOnly = "# Product glossary\n\n| Term | Definition | Synonyms / avoid | Owner |\n|---|---|---|---|\n";
+  assert.deepEqual(checkGlossary(headerOnly).findings, []);
+  const noCols = "# Product glossary\n\n| Term | Definition |\n|---|---|\n| Checkout | Pay for an order. |\n";
+  const text = checkGlossary(noCols).findings.join("\n");
+  assert.match(text, /no Synonyms \/ avoid column/);
+  assert.match(text, /no Owner column/);
+});

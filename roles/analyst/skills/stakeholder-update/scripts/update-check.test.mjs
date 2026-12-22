@@ -113,3 +113,16 @@ test("update-check: a missing section is a finding", () => {
   const r = checkUpdate(noSummary, { root: ".", file: "" }).findings.join("\n");
   assert.match(r, /missing summary section/);
 });
+
+test("update-check: prose without bullets in Done and Next avoids the source rule", () => {
+  const f = fixture(CLEAN);
+  try {
+    const prose = CLEAN
+      .replace("- Shortened checkout to two steps — source: [spec](docs/specs/2026-12-14-checkout.md)", "Shortened checkout to two steps.")
+      .replace("- Run value review on 2027-01-15 — source: [roadmap](docs/product/roadmap.md)", "Run value review on 2027-01-15.");
+    writeFileSync(f.file, prose);
+    assert.deepEqual(checkUpdate(prose, { file: f.file }).findings, []);
+  } finally {
+    f.cleanup();
+  }
+});

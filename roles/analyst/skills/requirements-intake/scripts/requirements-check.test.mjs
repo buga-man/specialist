@@ -80,3 +80,17 @@ test("requirements-check: a matrix without the table is a finding", () => {
   const r = checkRequirementsText("# Matrix\n\nNo table here.\n");
   assert.match(r.findings.join("\n"), /missing requirements table/);
 });
+
+test("requirements-check: a header-only matrix is clean and an invalid ID is named", () => {
+  const headerOnly = "## Requirements\n| ID | Source quote | Interpretation | Priority | Status | Handled by | Reason / next step |\n|---|---|---|---|---|---|---|\n";
+  assert.deepEqual(checkRequirementsText(headerOnly, { root: "." }).findings, []);
+  const badId = [
+    "## Requirements",
+    "| ID | Source quote | Interpretation | Priority | Status | Handled by | Reason / next step |",
+    "|---|---|---|---|---|---|---|",
+    '| X-1 | "A" | reading | must | in-scope | — | — |',
+    "",
+  ].join("\n");
+  const text = checkRequirementsText(badId, { root: "." }).findings.join("\n");
+  assert.match(text, /ID must look like R-1/);
+});

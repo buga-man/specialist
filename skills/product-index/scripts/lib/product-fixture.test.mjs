@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { buildProductFixture } from "./product-fixture.mjs";
+import { buildProductFixture, fixtureCommit } from "./product-fixture.mjs";
 
 test("the fixture materializes the product tree", () => {
   const fx = buildProductFixture();
@@ -31,4 +32,17 @@ test("cleanup erases the tree", () => {
   const root = fx.root;
   fx.cleanup();
   assert.equal(existsSync(root), false);
+});
+
+test("fixture edge: fixtureCommit advances a member HEAD", () => {
+  const fx = buildProductFixture();
+  try {
+    const head = () =>
+      execFileSync("git", ["rev-parse", "HEAD"], { cwd: fx.members.alpha, encoding: "utf8" }).trim();
+    const before = head();
+    fixtureCommit(fx.members.alpha, "after fixture");
+    assert.notEqual(head(), before);
+  } finally {
+    fx.cleanup();
+  }
 });

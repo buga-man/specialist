@@ -74,3 +74,17 @@ test("check-ambiguity: a CLI run on a bad spec exits 1; a TBD with a validation 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("check-ambiguity: empty input is clean and fenced wording is ignored", () => {
+  assert.deepEqual(checkAmbiguity("").findings, []);
+  const fenced = [
+    "# Spec",
+    "",
+    "## 4. Acceptance criteria",
+    "```md",
+    "1. The system shall respond quickly.",
+    "```",
+    "",
+  ].join("\n");
+  assert.deepEqual(checkAmbiguity(fenced).findings, []);
+});

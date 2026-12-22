@@ -48,3 +48,14 @@ test("walkCodeFiles: code files with line counts, forward slashes; markdown and 
 test("walkCodeFiles: an empty project — an honest empty list", () => {
   assert.deepEqual(walkCodeFiles(project({})), []);
 });
+
+test("walkCodeFiles: empty and single-line files both count one line", () => {
+  const files = walkCodeFiles(project({ "src/empty.mjs": "", "src/one-line.mjs": "const x = 1;" }));
+  assert.deepEqual(
+    files.sort((a, b) => a.path.localeCompare(b.path)),
+    [
+      { path: "src/empty.mjs", lines: 1 },
+      { path: "src/one-line.mjs", lines: 1 },
+    ],
+  );
+});

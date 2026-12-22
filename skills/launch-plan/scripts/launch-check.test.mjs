@@ -57,11 +57,11 @@ const CLEAN = [
   "",
 ].join("\n");
 
-function fixture(launch) {
+function fixture(launch, spec = SPEC) {
   const root = mkdtempSync(join(tmpdir(), "launch-check-"));
   mkdirSync(join(root, "docs", "product", "launches"), { recursive: true });
   mkdirSync(join(root, "docs", "specs"), { recursive: true });
-  writeFileSync(join(root, "docs", "specs", "2026-12-14-checkout.md"), SPEC);
+  writeFileSync(join(root, "docs", "specs", "2026-12-14-checkout.md"), spec);
   writeFileSync(join(root, "docs", "product", "2026-12-14-shorten-checkout.md"), "# Initiative\n");
   const file = join(root, "docs", "product", "launches", "2026-12-14-shorten-checkout-launch.md");
   writeFileSync(file, launch);
@@ -112,6 +112,16 @@ test("launch-check: missing spec path and missing initiative path are findings",
     const text = checkLaunch(broken, { file: f.file }).findings.join("\n");
     assert.match(text, /Initiative path "docs\/product\/missing\.md" does not exist/);
     assert.match(text, /Spec path "docs\/specs\/missing\.md" does not exist/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("launch-check: a spec without a success-metrics table is a finding", () => {
+  const f = fixture(CLEAN, "# Spec\n\nNo metrics here.\n");
+  try {
+    const text = checkLaunch(CLEAN, { file: f.file }).findings.join("\n");
+    assert.match(text, /spec has no success-metrics table/);
   } finally {
     f.cleanup();
   }

@@ -149,3 +149,15 @@ test("decision-check: an empty product folder is a finding, not silent success",
     f.cleanup();
   }
 });
+
+test("decision-check: an existing but empty decisions directory is clean", () => {
+  const f = fixture({ "decisions/.keep": "" });
+  try {
+    const report = checkDecisionLog(f.dir);
+    assert.deepEqual(report.findings, []);
+    assert.equal(report.decisionCount, 0);
+    assert.equal(report.assumptionCount, 0);
+  } finally {
+    f.cleanup();
+  }
+});

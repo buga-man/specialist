@@ -44,3 +44,9 @@ test("watchSignal: a non-base branch — the index is not mentioned", () => {
 test("watchSignal: no baseBranches — today's signal", () => {
   assert.match(watchSignal(project("feat/x", [])), /documentation index is stale/);
 });
+
+test("watchSignal: an empty non-git directory is silent", () => {
+  const dir = mkdtempSync(join(tmpdir(), "git-watch-host-empty-"));
+  dirs.push(dir);
+  assert.equal(watchSignal(dir), null);
+});
