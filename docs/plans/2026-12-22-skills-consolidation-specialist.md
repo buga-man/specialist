@@ -410,6 +410,7 @@ last-updated: 2026-12-22
 - Blocked by: Task 30
 - Verify: `npm test` → exit 0; строка compliance: `35 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(analyst): retire the three reporting skills`
+- Done: 71f753a (sources); 7096a76 (derived)
 
 ### Task 32: API-контракты переезжают в пак архитектора
 - Source: D-9 · уровень 3
