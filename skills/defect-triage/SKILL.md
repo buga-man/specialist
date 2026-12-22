@@ -180,6 +180,8 @@ far** and **What we still need from you**.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Rules
 
 - **Every verdict cites its evidence** — a commit, a run, a file:line at a SHA.

@@ -64,6 +64,8 @@ the fixes.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
   - `## Summary` — the BLUF: what was walked (the plan or the branch, against which
     spec and corpus) and how it came out, named in the severity scale below. When an

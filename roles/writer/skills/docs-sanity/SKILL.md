@@ -98,6 +98,8 @@ is `references/report-format.md`.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 The sections, in order: `## Summary` — the BLUF and the summary table
 (class × count × route);
 `## Findings` — the C-xxx findings with quotes from both sides, the

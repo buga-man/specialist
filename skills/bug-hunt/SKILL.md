@@ -92,6 +92,8 @@ Run in a fresh session when possible; the hunter does not fix what it hunts.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-audit.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-audit.md`), next to the
   specs of the feature.
 - The sections, in the report contract's fixed order (`references/report-contract.md`):
