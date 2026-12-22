@@ -331,12 +331,13 @@ last-updated: 2026-12-22
 
 ### Task 24: удалить `requirements-intake` и `research-synthesis`
 - Source: уровень 2
-- Files: `skills/requirements-intake/**`, `skills/research-synthesis/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/requirements-intake/**`, `skills/research-synthesis/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/business-layer.md`, `docs/guides/analyst-toolkit.md`, `docs/guides/pm-ba-start.md`, `docs/guides/roles-and-skills.md`, `docs/guides/task-flow.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога. 2. Правило C (описание роли analyst называет эти навыки — правится вместе с `marketplace.json`); `RETIRED_SKILL_NAMES` += два имени; ссылки переписать на `intake`. 3. Правила E и R.
 - Blocked by: Task 23
 - Verify: `npm test` → exit 0; строка compliance: `40 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(analyst): retire requirements-intake and research-synthesis`
+- Done: 4fe4610 (sources); 81c7dad (derived)
 
 ### Task 25: `discovery` — бриф и инициативы
 - Source: уровень 2
