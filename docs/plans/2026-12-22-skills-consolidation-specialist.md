@@ -348,6 +348,7 @@ last-updated: 2026-12-22
   3. Правило C (в т.ч. описание роли analyst) и правило R.
 - Verify: `npm test` → exit 0; строка compliance: `41 skills`
 - Commit: `feat(discovery): add the discovery skill`
+- Done: 64f5d93 (sources); e488fb8 (derived)
 
 ### Task 26: удалить `project-brief` и `product-discovery`
 - Source: уровень 2
