@@ -449,13 +449,14 @@ last-updated: 2026-12-22
 
 ### Task 35: docs sweep по фактическому составу
 - Source: уровень 1–3 (docs parity)
-- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `docs/guides/business-case-and-signoff.md`, `docs/business-layer.md`, `docs/not-adopted.md`, `docs/refactor-design.md`, `docs/docs-sanity-design.md`, `docs/kb-index-design.md`, `CODESTYLE.md`, `CHANGELOG.md`
+- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/guides/roles-and-skills.md`, `docs/guides/task-flow.md`, `docs/guides/analyst-toolkit.md`, `docs/guides/launch-and-portfolio.md`, `docs/guides/pm-ba-start.md`, `docs/guides/business-case-and-signoff.md`, `docs/business-layer.md`, `docs/not-adopted.md`, `docs/refactor-design.md`, `docs/docs-sanity-design.md`, `docs/kb-index-design.md`, `CODESTYLE.md`, `CHANGELOG.md`
 - Do:
   1. Привести к фактическому составу всё, что утверждает о наборе навыков: числа, список shared, per-role числа, имена удалённых навыков, строка «the other N skills».
   2. `CHANGELOG.md`: править только фактические утверждения верхней записи (число навыков, имена). Версию не выбирать, историю прошлых релизов не переписывать. Если верхняя запись уже исправлена аудитом — перепроверить её после консолидации.
   3. Исторические записи (`docs/plans/**`, `docs/chains/**`, прошлые записи CHANGELOG) не трогать.
 - Verify: `npm test` → exit 0
 - Commit: `docs: align the corpus docs with the consolidated skill set`
+- Done: 2793da9 — числа (35/8/9/5/6/2/5), removed-имена переписаны на преемников во всех docs-поверхностях; исторические записи не тронуты.
 
 ### Task 36: полный прогон
 - Do:
