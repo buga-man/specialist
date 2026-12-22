@@ -22,7 +22,7 @@ The next step on a phase-1 ✅ is phase 2.
 1. Read the TC (id, parent, ac, the scenarios), the parent spec, and the parent
    requirement (the full AC list).
 2. **Traceability** — the `parent`/`ac` fields and the two-way coverage follow
-   `sh-traceability` (the model is not restated here): the parent is valid, `ac`
+   `sh-contracts` (the model is not restated here): the parent is valid, `ac`
    matches the parent's AC — no more, no fewer, the coverage table is in sync
    with the actual sections.
 3. **Completeness** — for every AC in `ac` — a positive scenario; at least one

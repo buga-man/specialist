@@ -46,7 +46,7 @@ update N fail in the card; do not rewrite the card from scratch.
 | QA fixes it itself (locator, POM, seed helper, automation) — no external blocker | `wip` | a live spot run of a representative test |
 | The requirement is unresolved and the gate passed | `blocked-on-answer` | the question goes out through `qa-failure-triage` |
 | The gate did not pass, but a QA fix exists | `wip` | do not disguise it as a question |
-| A product bug, the requirement is clear, waiting on dev | `blocked-on-fix` | a tracker write only on the user's command (`sh-tracker`) |
+| A product bug, the requirement is clear, waiting on dev | `blocked-on-fix` | a tracker write only on the user's command (`sh-contracts`) |
 | The finding **does not block the goal** (a secondary scenario, part of a non-key AC, UX/text without function loss, doc debt, adjacent new scope) | `deferral-candidate` | a row in the run's deferral table — the residual risk and the workaround are mandatory; the user decides; internal QA debt is not this row |
 | The test case is stale / models a wrong UI (controls absent by design, a precondition that cannot exist) | `tc-review` | first make sure it is not a missing feature — grep the code + a live UI check |
 | The screen/API/integration is not built | `wait-implementation` | a code grep + a live 404/missing-UI beat a hypothesis |

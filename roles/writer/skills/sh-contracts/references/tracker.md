@@ -52,5 +52,5 @@ own. A green test run, a finished triage, or a passed gate is not a commit comma
 
 ## Related
 
-- `sh-traceability` — the traceability model whose DoR gate reads the tracker.
+- `sh-contracts` — the traceability mode whose DoR gate reads the tracker.
 - `qa-analyze-test-run` — the bug-ticket file before any tracker write.

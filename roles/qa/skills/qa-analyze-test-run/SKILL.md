@@ -107,7 +107,7 @@ under a prototype until the **B** variant is chosen (`qa-failure-triage`).
 
 Do not fix the product "so the test passes"; do not write recaps or "New findings"
 pockets into summaries; commit and push only on the user's explicit command
-(`sh-tracker` carries the same discipline for tracker writes).
+(`sh-contracts` carries the same discipline for tracker writes).
 
 ## Cluster-card mode
 
@@ -124,7 +124,7 @@ go through `qa-failure-triage`.
 When a defect matures into a ticket, apply `references/bug-ticket.md` — expected vs
 actual, reproduction steps, evidence, severity/priority per `references/severity-guide.md`,
 duplicate detection, ISO 29119-3 structure, and the record contract with
-`sh-tracker`: the ticket file comes first, the tracker/GitHub issue only on the user's
+`sh-contracts`: the ticket file comes first, the tracker/GitHub issue only on the user's
 explicit command. Template — `templates/bug-ticket-template.md`; format —
 `references/bug-report-format.md`.
 

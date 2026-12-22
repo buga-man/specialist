@@ -26,8 +26,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `scouts`
 - `retro`
 - `sh-contracts`
-- `sh-traceability`
-- `sh-tracker`
 - `kb-index`
 - `test-design`
 

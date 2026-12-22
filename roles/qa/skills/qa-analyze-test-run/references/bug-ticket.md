@@ -65,7 +65,7 @@ Structure aligns with ISO/IEC/IEEE 29119-3 incident report:
 ## Pairing with the tracker
 
 The ticket file comes first; the tracker write (an issue, a task) happens only on the
-user's explicit command — the discipline of `sh-tracker`. A linked verification task
+user's explicit command — the discipline of `sh-contracts`. A linked verification task
 (QA re-test) is proposed in the ticket, not auto-created.
 
 ## Workflow
@@ -82,7 +82,7 @@ user's explicit command — the discipline of `sh-tracker`. A linked verificatio
 | Integration | Use |
 | ----------- | --- |
 | **GitHub MCP** | Create issues, search for duplicates, add labels/milestones/assignees |
-| **sh-tracker** | The explicit-command discipline for any tracker write |
+| **sh-contracts** | The explicit-command discipline for any tracker write |
 
 ## Scope
 
@@ -90,7 +90,7 @@ Can do: parse failures, generate the structured report per template, search for
 duplicates, create the GitHub issue with labels/milestones, assign severity per
 the severity guide. Requires confirmation: issues in repos without write access;
 overriding user-specified severity. Will not do: modify code, close or resolve
-issues, tracker writes without the explicit command (`sh-tracker`).
+issues, tracker writes without the explicit command (`sh-contracts`).
 
 ## Quality Checklist
 
