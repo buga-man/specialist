@@ -373,12 +373,13 @@ last-updated: 2026-12-22
 
 ### Task 28: удалить `adr` и `decision-log`
 - Source: D-3 · уровень 3
-- Files: `skills/adr/**`, `skills/decision-log/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/dispatch/references/map.md`, `scripts/selection-eval.fixture.mjs`, `roles/**`, `docs/skill-index.md`
+- Files: `skills/adr/**`, `skills/decision-log/**`, `scripts/roles.mjs`, `scripts/roles.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `scripts/validator-exemptions.mjs`, `scripts/selection-eval.fixture.mjs`, `scripts/selection-eval.test.mjs`, `.claude-plugin/marketplace.json`, `.minimax-plugin/plugin.json`, `README.md`, `docs/skills.md`, `docs/installation.md`, `docs/business-layer.md`, `docs/decisions/README.md`, `docs/guides/**`, `skills/**/SKILL.md`, `skills/**/references/*.md`, `skills/dispatch/references/map.md`, `skills/dispatch/references/geography.md`, `roles/**`, `docs/skill-index.md`
 - Do:
   1. Удалить оба каталога. 2. Правило C (описания ролей analyst и architect называют эти навыки); `RETIRED_SKILL_NAMES` += два имени; ссылки переписать на `decision-record`. 3. Правила E и R.
 - Blocked by: Task 27
 - Verify: `npm test` → exit 0; строка compliance: `38 skills`; `node scripts/selection-eval.mjs` → top-1 не ниже baseline
 - Commit: `refactor(shared): retire adr and decision-log`
+- Done: 7684ceb (sources); 2c828a4 (derived)
 
 ### Task 29: `stand-acceptance` становится режимом `spec-review`
 - Source: D-8 · уровень 3
