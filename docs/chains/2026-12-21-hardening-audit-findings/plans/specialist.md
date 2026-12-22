@@ -331,6 +331,13 @@ repo spec: `lazy` gets a validator like the others):
 - Criteria: AC12
 - Verify: `npm test` → exit 0, no previously-passing test regressed, no test weakened.
 - Commit: chore: full suite green after hardening-audit-findings
+- Done: a9b0c70
+
+## Decision log (executor)
+- 2026-12-22: refactor validator added (commit a0494af) — the plan tasks 7–10 omitted `refactor`, but the repo spec §2.8 lists it among the 23 wrappers and the 30-entry exemption index depends on it; `check-report.mjs` + test + handoff line added beside the other report validators.
+- 2026-12-22: `qa-failure-triage` has no own report-contract headings; its `check-report.mjs` validates the report core four (Summary / Findings / Verdict / Next actions), matching the plan's check-report.mjs pattern.
+- 2026-12-22: checker wrapper named `check-repo-spec.mjs` collides with node's `-spec.mjs` test-file convention; `scripts/test.mjs` now excludes non-`.test.mjs` `check-*.mjs` wrappers from discovery (commit a9b0c70).
+- 2026-12-22: `check-syntax.mjs` switched from shell `execSync("git ls-files '*.mjs'")` (zero targets on Windows cmd) to `spawnSync` with an argument array, with a CLI test asserting non-zero targets (commit a9b0c70).
 
 ## Revert
 
