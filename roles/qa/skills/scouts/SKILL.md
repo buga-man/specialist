@@ -130,7 +130,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
   across the whole session, a role subagent's dispatches included. A
   worker-spawned helper or reviewer is a duplicate seat, not extra assurance.
 - One task at a time stays one task at a time (spec-implementation); one charter
-  per session stays one charter (stand-acceptance); nothing already verified by
+  per session stays one charter (the spec-review stand mode); nothing already verified by
   a passing test is re-verified for the sake of parallelism (lazy). Mutating
   stages never fan out — only reading and verifying do.
 

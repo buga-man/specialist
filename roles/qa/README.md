@@ -8,7 +8,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `spec-review`
-- `stand-acceptance`
 - `review-code`
 - `test-code`
 - `qa-nfr-analyst`

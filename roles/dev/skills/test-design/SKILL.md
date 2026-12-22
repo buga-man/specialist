@@ -161,7 +161,7 @@ file downstream.
   (`Verify (red)`); the executor implements against the same table. A red candidate is
   confirmed to fail **at the commit the executor starts from** — an expected failure
   that cannot happen there verifies nothing.
-- **stand-acceptance** — the `stand`-graded rows are the stand script.
+- **spec-review (stand mode)** — the `stand`-graded rows are the stand script.
 - **root-cause** — a fixed defect's regression test joins the registry under its
   TEST-ID (the plan task names it), so the artifact and the suite never drift apart.
 - **docs-audit (trace mode)** — criterion ↔ case coverage in both directions, mechanically.
@@ -214,6 +214,6 @@ keeps its own deterministic renderer and does not depend on this mode.
 ## Next
 
 The accepted artifact feeds `spec-review` (verdicts per TEST-ID) and
-`spec-implementation` (red tests); `stand`-graded rows go to `stand-acceptance`;
+`spec-implementation` (red tests); `stand`-graded rows go to `spec-review` (stand mode);
 findings discovered while designing cases go back through the `analysis` mode as
 amendments.

@@ -127,7 +127,7 @@ Report core: Summary / Findings / Verdict / Next actions.
 ### 2. Screenshots
 
 - Capture from the live dev stand via the host's browser automation (stand login — see
-  stand-acceptance): navigate to the prepared state (synthetic data, the exact screen the
+  the spec-review stand mode): navigate to the prepared state (synthetic data, the exact screen the
   step describes) → screenshot → PNG into `docs/manual/assets/` with a meaningful
   filename. Alt text is mandatory.
 - If the stand or browser automation is unavailable, still write the image tag with its

@@ -5,9 +5,9 @@ connectivity, accounts, configuration, dependencies, tools, variables, ports, di
 and network. Produces a readiness report with pass/fail per check and setup steps for
 failures.
 
-This is a mode of `stand-acceptance`: the readiness report is chat-only and runs the
+This is the environment-readiness sub-mode of the stand mode: the readiness report is chat-only and runs the
 report core (report contract v2 — `review-code`'s `sh-contracts`'s `references/report-contract.md`)
-with the `stand-acceptance` report skeleton.
+with the stand-mode report skeleton.
 
 ## Checks performed
 

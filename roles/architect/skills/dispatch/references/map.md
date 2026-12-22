@@ -12,7 +12,7 @@ not runtime entry skills. The detailed artifact geography is in
 | architect | `system-thinking` → system spec; `arch-prototyping` → measured prototype verdict; `decompositor` → repository specs; `decision-record` (technical mode) → decision corpus; `arch-review` → design-conformance findings |
 | dev | `implementation-plan` → task plan; `change-impact` → blast radius; `spec-implementation` → code; `codestyle` → conventions; `root-cause` → bug fix; `refactor` → behavior-preserving structure |
 | writer | `delivery-report` → as-built report and cases; `docs-audit` → spec audit/user manual, corpus sanity, traceability audit |
-| qa | `test-design` → analysis/cases/manual, QA plans/diagrams; `spec-review` → acceptance; `stand-acceptance` → live stand; `review-code` / `review-code (hunt mode)` → quality/security findings; `triage` → defects, runs, failures; the QA toolkit → test assets |
+| qa | `test-design` → analysis/cases/manual, QA plans/diagrams; `spec-review` → acceptance and live-stand acceptance; `review-code` / `review-code (hunt mode)` → quality/security findings; `triage` → defects, runs, failures; the QA toolkit → test assets |
 | shared | `dispatch` → routing; `bootstrap` → repository setup; `scouts` → read-only fan-out; `retro` → environment improvement; `sh-contracts` → traceability/tracker/verdict contracts; `kb-index` → documentation index; `test-design` → cases artifact |
 
 ## Relay artifacts

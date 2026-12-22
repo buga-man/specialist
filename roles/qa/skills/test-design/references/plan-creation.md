@@ -44,7 +44,7 @@ mitigations, Deliverables, and Approval criteria (entry and exit gates, sign-off
 
 | Phase | Activities | Skills |
 |---|---|---|
-| Day 1–2 | Environment setup, tool access | `stand-acceptance` |
+| Day 1–2 | Environment setup, tool access | `spec-review` (stand mode) |
 | Day 3–5 | Documentation review | `test-design` (analysis mode) on found documents |
 | Week 2 | Test case generation, first reviews | `test-design` (manual and cases modes) |
 | Week 3 | First automation, CI setup | `test-code`, `qa-nfr-analyst` |
