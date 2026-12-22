@@ -47,16 +47,11 @@ import {
   REPORT_CORE_SKILLS,
   WIP_WATCH_PATHS,
 } from "./compliance.mjs";
-import { knownSkills, roleNames } from "./roles.mjs";
+import { knownSkills } from "./roles.mjs";
 
 const fm = (body) => `---\n${body}\n---\n\n# Title\n`;
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
-
-/** Every entry skill the real roles map knows, backtick-quoted — router-test fixtures
- *  track the map instead of hardcoding a role list that drifts on the next role. */
-const allEntrySkills = () => roleNames().map((r) => `\`role-${r}\``).join(", ");
-const allEntrySkillNames = () => roleNames().map((r) => `role-${r}`);
 
 /** Every reference basename that exists in this checkout's skills/ — reference-target
  *  fixtures track the real corpus instead of hardcoding filenames that drift. */
@@ -481,7 +476,7 @@ test("corpus skill names: a fabricated family-prefixed token in a SKILL.md is fl
   const findings = corpusSkillNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Delegate to `qa-nonexistent-skill` for the second pass.\n", skill: true },
     { rel: "skills/alpha/references/notes.md", text: "a reference may name `qa-nonexistent-skill` — not this gate's surface\n", skill: false },
-  ], ["qa-test-writer", "role-qa"]);
+  ], ["qa-test-writer", "sh-contracts"]);
   assert.equal(findings.length, 1);
   assert.match(findings[0], /skills\/alpha\/SKILL\.md:1/);
   assert.match(findings[0], /`qa-nonexistent-skill`/);
@@ -493,7 +488,7 @@ test("corpus skill names: real family names resolve; pytest, wip, docs are not f
     {
       rel: "skills/alpha/SKILL.md",
       text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-test-writer` " +
-        `(entries: ${roleNames().map((r) => `\`role-${r}\``).join(", ")}).\n`,
+        "(entries: `sh-contracts`, `sh-traceability`, `sh-tracker`).\n",
       skill: true,
     },
   ], knownSkills());
@@ -752,8 +747,14 @@ test("retired names: backticked retired skills are flagged in SKILL.md and refer
   assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/references/old.md:")));
 });
 
-test("retired names: live names and unbackticked mentions pass; registry starts empty", () => {
-  assert.deepEqual(RETIRED_SKILL_NAMES, []);
+test("retired names: live names and unbackticked mentions pass; role entries are registered", () => {
+  assert.deepEqual(RETIRED_SKILL_NAMES, [
+    "role-analyst",
+    "role-architect",
+    "role-dev",
+    "role-qa",
+    "role-writer",
+  ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },
   ], ["old-skill"]), []);

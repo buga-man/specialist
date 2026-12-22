@@ -36,7 +36,6 @@ export const ROLE_MAP = {
       "business-case",
       "stakeholder-update",
       "product-index",
-      "role-analyst",
     ],
     architect: [
       "system-thinking",
@@ -44,7 +43,6 @@ export const ROLE_MAP = {
       "decompositor",
       "adr",
       "arch-review",
-      "role-architect",
     ],
     dev: [
       "implementation-plan",
@@ -54,14 +52,12 @@ export const ROLE_MAP = {
       "lazy",
       "root-cause",
       "refactor",
-      "role-dev",
     ],
     writer: [
       "delivery-report",
       "tech-writer",
       "docs-sanity",
       "trace-audit",
-      "role-writer",
     ],
     qa: [
       "test-analysis",
@@ -70,7 +66,6 @@ export const ROLE_MAP = {
       "code-review",
       "bug-hunt",
       "defect-triage",
-      "role-qa",
       "qa-analyze-test-run",
       "qa-failure-triage",
       "qa-test-healer",

@@ -1,4 +1,4 @@
-# Skills: what each of the fifty-seven does
+# Skills: what each of the fifty-two does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -72,17 +72,16 @@ starts), `bootstrap` (the primer that sets a repository up), `scouts` (the proto
 governs every fan-out), `retro` (the retrospective that improves the environment after
 real work), `sh-contracts` (the shared traceability and tracker contracts), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
 commit discipline), `kb-index` (the documentation map), and `test-design` (the cases
-artifact). `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are
-the roles' entry skills. Roles are switched only with the user's explicit
-consent — the options live in `dispatch`.
+artifact). Dispatch routes to each pack's stage skills; packs switch only with the user's
+explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index, `role-analyst` |
-| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review, `role-architect` |
-| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor, `role-dev` |
-| `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit, `role-writer` |
-| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, `role-qa`, plus the 7 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-manual-test-designer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
+| `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, lazy, root-cause, refactor |
+| `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
+| `specialist-qa` | acceptance, review, bug hunting | test-analysis, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 7 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-test-writer, qa-manual-test-designer, qa-nfr-analyst, qa-test-healer, qa-api-contract-curator) |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -109,7 +108,7 @@ out-of-role skills are then blocked until the user consents to a switch.
   memory line where the skill carries it) — under the report contract v2
   (`skills/code-review/references/report-contract.md`, pinned by the compliance gate).
   Domain sections live in two zones only; the verdict vocabulary stays per-scale (the
-  `role-qa` registry) — the skeleton unifies sections, not words.
+  `sh-contracts/references/verdict-scales.md` registry) — the skeleton unifies sections, not words.
 - **The reviewer does not fix, the writer does not edit silently** — role independence
   matters more than speed.
 - **Scouts by explicit permission.** Skills whose stages split into independent
@@ -1245,78 +1244,6 @@ happen the same way again.
 - **When:** work ends and the user asks what to improve, the same friction costs a
   second session, or a `Recurring:` class returns across reports. Shared: ships in
   every plugin; the next retro re-raises last time's unwired proposals first.
-
-## role-analyst — enter the analyst role
-
-The analyst's entry skill: mission (understanding, written down — a brief, ranked
-initiatives and roadmap, a business spec a business person can verify), the working
-cycle (project-brief for the entry without code, product-discovery for initiatives
-and the roadmap, brainstorm for the spec, system-analysis for the as-is picture,
-system-analysis for the as-is picture and evidence-backed process maps,
-product-discovery for improvement candidates, value-review for the value loop after
-release and portfolio reviews, kb-index to navigate,
-product-index to federate across the product's repositories), and the role's
-principles — no code and no implementation or architecture decisions (system truth is
-the architect role's), no invented business numbers, at most 10 questions before the
-spec, every criterion EARS-shaped with its `Verify:` and `Must-not:`. Out of role:
-system specs and decomposition (architect), writing/fixing code, verdicts, bug
-hunting — use the dispatch switching protocol. On hosts with the skill-gate,
-activation offers to pin `role: analyst` in `.spec-gate`.
-
-## role-architect — enter the architect role
-
-The architect's entry skill: mission (system truth, written down — repositories,
-contracts, blast radius; decisions that outlive the feature), the working cycle
-(system-thinking for the implementation spec, decompositor for the repo specs, adr for
-the decision corpus, arch-review for conformance), and the role's principles — the
-authority ladder made explicit (the business spec binds the architect; the system and
-repo specs bind dev; the plan is its argument), no code, architecture changes always
-explicit with at least two real approaches compared, invariants written as numbered
-MUST/NEVER, rulings graded not absorbed. Out of role: business intent (analyst), code
-(dev), quality verdicts and acceptance (qa) — the dispatch protocol. Activation offers
-`role: architect` in `.spec-gate`.
-
-## role-dev — enter the developer role
-
-The developer's entry skill: mission (working code that does exactly what the spec says,
-proven by tests that fail without it), the working cycle (implementation-plan →
-spec-implementation; `lazy` always on; `codestyle` first in an unfamiliar repo;
-`root-cause` for bugs; `refactor` for standalone structure work), and the principles — spec > test > code, tests first, vertical
-slices, one task = one commit, the smallest change that fully satisfies the spec, a bug
-fixed once at the cause behind a red-then-green test, quality guards are load-bearing
-(never remove or weaken a test/hook/lint gate to make work pass — that is a change
-needing explicit justification). The handoff to qa carries the
-touched-surface map (what the change reaches beyond the diff, where regression risk
-sits). The self-review pass is part of
-the work; the acceptance verdict is qa's. Out of role: specs, verdicts, reviews — the
-dispatch protocol. Activation offers `role: dev` in `.spec-gate`.
-
-## role-writer — enter the writer role
-
-The writer's entry skill: mission (the truthful as-built record — what the
-implementation delivered, which behaviors are exercised, documentation true to the
-code), the working cycle (delivery-report over the delivered range with its as-built cases mode into
-the cases artifact, tech-writer for the audit and the manual, docs-sanity for corpus
-sweeps, trace-audit for the pipeline's own artifacts), and the principles — facts not
-impressions (every claim carries its file or commit), the writer reports and proposes
-while the user approves, the record precedes the judgment (spec-review §4 audits the
-delivery report; the writer never accepts its own work). Out of role: business intent
-(analyst), system truth and decisions (architect), code (dev), verdicts and acceptance
-(qa) — the dispatch protocol. Activation offers `role: writer` in `.spec-gate`.
-
-## role-qa — enter the QA role
-
-The reviewer's entry skill: mission (a verdict the reader trusts without re-running the
-work — every claim with evidence), the working cycle (spec-review criterion by
-criterion; stand-acceptance for the locally unverifiable; code-review / bug-hunt on
-demand; best in a fresh session), and the principles — a verdict without evidence is an
-opinion; passed / failed / unverifiable-with-reason, never "mostly passes"; review from
-artifacts, never from the authoring session's transcript (subagents get the artifacts,
-not the conversation); adversarial
-by default; critical findings reported immediately; the reviewer does not fix — and
-does not design the fix either (a direction is a hint, not an imposed solution) — findings
-and failed criteria are handoff artifacts for dev (`root-cause`) and the analyst
-(amendments). Activation offers `role: qa` in `.spec-gate`.
 
 ## Fast lane — SDD for small tasks
 

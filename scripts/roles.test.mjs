@@ -62,7 +62,6 @@ test("pluginSkills: the role's skills in cycle order + shared; unknown role → 
     for (const shared of ROLE_MAP.shared) {
       assert.ok(skills.includes(shared), `${role}: shared "${shared}" rides along`);
     }
-    assert.ok(skills.includes(`role-${role}`), `${role}: its own entry skill`);
     assert.deepEqual(skills.slice(-ROLE_MAP.shared.length), ROLE_MAP.shared, "shared appended last");
   }
   assert.equal(pluginSkills("nope"), null);
@@ -95,7 +94,7 @@ test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
 
 test("roleOf: the writer role owns its own and the relocated skills", () => {
   assert.equal(roleOf("delivery-report"), "writer");
-  assert.equal(roleOf("role-writer"), "writer");
+  assert.equal(roleOf("role-writer"), null);
   assert.equal(roleOf("tech-writer"), "writer");
   assert.equal(roleOf("docs-sanity"), "writer");
   assert.equal(roleOf("trace-audit"), "writer");
@@ -150,10 +149,10 @@ test("the map: kb-index and test-design are shared — the CLIs the roles call",
 });
 
 test("the map: the role lists hold the expected counts", () => {
-  assert.equal(ROLE_MAP.roles.analyst.length, 15);
-  assert.equal(ROLE_MAP.roles.architect.length, 6);
-  assert.equal(ROLE_MAP.roles.dev.length, 8);
-  assert.equal(ROLE_MAP.roles.writer.length, 5);
-  assert.equal(ROLE_MAP.roles.qa.length, 14);
+  assert.equal(ROLE_MAP.roles.analyst.length, 14);
+  assert.equal(ROLE_MAP.roles.architect.length, 5);
+  assert.equal(ROLE_MAP.roles.dev.length, 7);
+  assert.equal(ROLE_MAP.roles.writer.length, 4);
+  assert.equal(ROLE_MAP.roles.qa.length, 13);
   assert.equal(ROLE_MAP.shared.length, 9);
 });

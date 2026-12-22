@@ -141,7 +141,7 @@ test("duplicationFindings: the repository's own TypeScript surfaces carry no cop
 test("importFindings: the repository's own TypeScript surfaces are clean", async () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const files = tsFiles(root);
-  assert.equal(files.length, 17); // ten extensions + six omp commands + the OpenCode plugin
+  assert.equal(files.length, 12); // ten extensions + one omp command + the OpenCode plugin
   for (const file of files) {
     const findings = await importFindings(file);
     assert.deepEqual(findings, [], `${file}: ${findings.join("; ")}`);

@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the nine shared skills, and what every one of the 57 skills is for and when to
+  cycles, the nine shared skills, and what every one of the 52 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -119,12 +119,12 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 
 **Roles.** The same pipeline ships as five skills-only role plugins — `specialist-analyst`,
 `specialist-architect`, `specialist-dev`, `specialist-writer`, `specialist-qa` — alongside the full bundle. `dispatch` classifies a
-task by role before any work starts; `role-analyst` / `role-architect` / `role-dev` / `role-writer` / `role-qa` are the
-roles' entry skills (mission, working cycle, principles, switching); dispatch also owns
-the context-boundary call at phase ends (continue → clear session → role subagent →
-compact with an instruction — decided at the boundary, never mid-phase); `.spec-gate`
-can pin the session to one role (`role: qa`) — the skill-gate then blocks out-of-role
-skills until the user consents to a switch. [Installation by role](#roles-analyst--architect--developer--writer--qa).
+task by role and routes to the pack's stage skills; packs switch only with the user's
+explicit consent. dispatch also owns the context-boundary call at phase ends (continue →
+clear session → role subagent → compact with an instruction — decided at the boundary,
+never mid-phase); `.spec-gate` can pin the session to one role (`role: qa`) — the
+skill-gate then blocks out-of-role skills until the user consents to a switch.
+[Installation by role](#roles-analyst--architect--developer--writer--qa).
 
 Each spec is the contract input of the next skill; decisions are made and recorded at
 the top, everything below only executes. Specs are living documents: deviations during
@@ -155,14 +155,14 @@ traceability defect — spec-review and tech-writer check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
-.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 57-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 52-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
 icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
 skills/                          pipeline skills (the same ones for every host); each is self-contained — its CLI and domain cores live in skills/<name>/scripts/
 omp/agents/                      OMP-only canonical agent definitions; scripts/install-omp-agents.sh installs them without exposing them to Claude Code/ZCode
 rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/chains, docs/specs and docs/plans, and /prompts: templates — vibe-plan, the review loop, a WATCHDOG.yml advisor roster
-omp/commands/                    six omp-only slash commands (/role-analyst, /role-architect, /role-dev, /role-writer, /role-qa, /dispatch) — TS command modules wired through the package.json omp key's commands list
+omp/commands/                    one omp-only slash command (/dispatch) — TS command modules wired through the package.json omp key's commands list
 hooks/                           the hooks: hooks.json registers them in Claude Code and ZCode, hooks-codex.json in Codex, hooks-minimax.json in MiniMax Code (through the *-minimax.mjs bridge wrappers, minimax-kit.mjs); the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), product-gate (the product layer stamp — never blocks), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
 extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, product-gate.ts, kb-gate.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
@@ -239,7 +239,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all fifty-seven skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all fifty-two skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -300,11 +300,10 @@ differs from pi: omp has no `agent_settled` — the kb-gate block goes through o
 blocking `session_stop` stop hook (with a settle budget: the first refusal plus one
 retry, then silence); the other extensions run unchanged.
 
-omp also gets an omp-only layer the other hosts never see: the `/role-analyst`,
-`/role-architect`, `/role-dev`, `/role-writer`, `/role-qa`, and `/dispatch` slash commands (registered by the omp
-manifest key alone), a plan-discipline rule injected when docs/chains, docs/specs or docs/plans are
-edited, and `/prompts:` templates — vibe-plan, the review loop, a WATCHDOG.yml advisor
-roster (details: [docs/installation.md](docs/installation.md)).
+omp also gets an omp-only layer the other hosts never see: the `/dispatch` slash command
+(registered by the omp manifest key alone), a plan-discipline rule injected when
+docs/chains, docs/specs or docs/plans are edited, and `/prompts:` templates — vibe-plan,
+the review loop, a WATCHDOG.yml advisor roster (details: [docs/installation.md](docs/installation.md)).
 
 ### Codex CLI
 
@@ -349,7 +348,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 57 skills, the package icons, the skills, and
+data-dir): the native manifest with all 52 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
@@ -371,11 +370,11 @@ one role and the session carries only that role's skills:
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `requirements-intake`, `product-discovery`, `brainstorm`, `system-analysis`, `research-synthesis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index`, `role-analyst` |
-| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review`, `role-architect` |
-| `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor`, `role-dev` |
-| `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit`, `role-writer` |
-| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `role-qa`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-manual-test-designer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator` |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | `project-brief`, `requirements-intake`, `product-discovery`, `brainstorm`, `system-analysis`, `research-synthesis`, `readiness-check`, `decision-log`, `product-glossary`, `value-review`, `launch-plan`, `business-case`, `stakeholder-update`, `product-index` |
+| `specialist-architect` | from the business spec to system truth — specs, decisions, prototypes, conformance | `system-thinking`, `arch-prototyping`, `decompositor`, `adr`, `arch-review` |
+| `specialist-dev` | from a repo spec to spec-driven code | `implementation-plan`, `change-impact`, `spec-implementation`, `codestyle`, `lazy`, `root-cause`, `refactor` |
+| `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit` |
+| `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-manual-test-designer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator` |
 
 Every role plugin also carries the nine shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
@@ -535,7 +534,7 @@ Twenty-seven skills merged from a donor pack and rewritten fully abstract — ev
 donor-project value (IDs, protocols, paths, profiles) replaced by the framework's own
 conventions (`docs/qa/`, explicit user asks); English throughout; the de-identification
 norm is now a compliance gate. Each skill's description carries its negative space.
-Full catalog — `docs/skills.md`; the role card — `role-qa` §The merged QA toolkit.
+Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 
 - Run triage: `qa-analyze-test-run` (analysis + placement, cluster-card mode, bug-ticket mode), `qa-failure-triage` (the gate + question lifecycle), `test-design` (test-case review mode).
 - Requirement verification: Mode B of `test-analysis` (the static pass over a requirements package). Test review: `code-review` (test-code review mode).

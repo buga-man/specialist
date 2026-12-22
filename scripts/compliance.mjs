@@ -129,7 +129,13 @@ export function parseFrontmatterStrict(text) {
   return { data, errors };
 }
 
-export const RETIRED_SKILL_NAMES = [];
+export const RETIRED_SKILL_NAMES = [
+  "role-analyst",
+  "role-architect",
+  "role-dev",
+  "role-qa",
+  "role-writer",
+];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
  *  the corpus `{rel, text}` records (or a rel → text object for small fixtures);

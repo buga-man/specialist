@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: The specialist framework entry point — classify a task by role, route it to the appropriate pack and stage skill, switch packs only with explicit user consent, and delegate read-only fan-out through scouts. Use when the role or next skill is unclear.
+description: The specialist framework entry point — classify a task by role (analyst, architect, developer, writer, QA/reviewer), route it to the appropriate pack and stage skill, switch packs only with explicit user consent, and delegate read-only fan-out through scouts. Use when the role or next skill is unclear.
 ---
 
 # Dispatch router
