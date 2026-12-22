@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings of a quality report. The current behavior is the oracle. Not for new behavior, bugs, or review.
+description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings.
 ---
 
 # Refactor

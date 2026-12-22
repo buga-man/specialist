@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list; the stand mode runs live acceptance on the project's local docker stand for what a local run cannot prove. Use when a branch or diff is ready for acceptance or a change must be checked on the stand. Design conformance is arch-review; bugs are root-cause. Best in a fresh session — the author should not review.
+description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence; the stand mode runs live acceptance on the project's local docker stand for what a local run cannot prove.
 ---
 
 # Spec review
@@ -84,7 +84,8 @@ Every criterion yields its own evidence-backed verdict, and the cases spine runs
 TEST-ID by TEST-ID — independent rows. A wide spec (many criteria, a long cases
 artifact) may fan the walk out read-only through the `scouts` skill (grant first;
 no grant — sequential): one scout per criterion group or per cases section, each
-producing verdict rows with their evidence. What stays central regardless: the
+producing verdict rows with their evidence — every scout starts with a fresh
+context, so each row must carry its own evidence. What stays central regardless: the
 verdict table, the amendment lifecycle (the user approves — never a scout),
 questions for the user, and the "attack the criteria" pass (it judges the set,
 not the rows).

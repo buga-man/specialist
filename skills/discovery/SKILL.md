@@ -1,6 +1,6 @@
 ---
 name: discovery
-description: Discover what to build before any spec — brief mode turns a project idea with no repository into docs/product/brief.md and a docs-only workspace; initiatives mode turns a business goal, metric, or open question into up to seven ranked initiatives and the roadmap, and scans the observable product for improvement candidates. Use when starting a project from scratch, asking what to build next, or where to grow. Not for feature specs.
+description: Discover what to build before any spec — brief mode turns a project idea with no repository or task into docs/product/brief.md and a docs-only workspace; initiatives mode turns a business goal, metric, constraint, or open question into up to seven ranked initiatives and the roadmap.
 ---
 
 # Discovery

@@ -8,7 +8,7 @@
  *      pedantry: hosts (pi at least) parse the description with a real YAML parser, and
  *      a plain scalar with ": " inside is exactly the bug class that broke skill
  *      loading before (commit 86be51f). Also: name == directory (kebab-case, ≤64),
- *      description 1–512 chars.
+ *      description 1–300 chars.
  *   2. Portability of SKILL.md bodies: no host variables (${…}), no machine-specific
  *      absolute paths, no leftover skill-template checklist comments, no invisible or
  *      deceptive Unicode — zero-width characters, bidi controls, the BOM — over the
@@ -32,7 +32,7 @@
  *      customer/project tokens (the de-identification norm, made mechanical after the
  *      merged pack carried both past every other gate); the frontmatter schema is
  *      name+description only, and the description — the autoload trigger surface —
- *      carries no ": " (the trap that bit a host before) and stays under the 512
+ *      carries no ": " (the trap that bit a host before) and stays under the 300
  *      corpus cap; every family-prefixed name a SKILL.md mentions is a skill the
  *      roles map knows, and every backticked `references/<file>.md` target exists
  *      on some skill in the corpus — the corpus cannot lie.
@@ -185,7 +185,7 @@ export function retiredNameFindings(texts, retired) {
 
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
-const MAX_DESCRIPTION = 512;
+const MAX_DESCRIPTION = 300;
 const TEMPLATE_MARKER = "Checklist for adding a new skill";
 
 /** Invisible or deceptive Unicode: zero-width characters, bidi controls, the BOM. They

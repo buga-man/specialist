@@ -1,6 +1,6 @@
 ---
 name: system-analysis
-description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, data, integrations, constraints) written into its System context — and reconstruct a business process as an evidence-backed Markdown map (passport, scenario, Mermaid flow, sequence, step table, divergences) plus offline HTML. Use when the spec bets on the present system, asks to analyze the system, or for process visualization from code or specs. As-is only; repos and change placement are system-thinking.
+description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, data, integrations, constraints) written into its System context — and reconstruct a business process as an evidence-backed Markdown map (Mermaid flow, sequence, step table) plus offline HTML.
 ---
 
 # System analysis

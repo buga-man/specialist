@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: Keep documentation true and traceable — audit mode compares specs against code and builds the end-user manual (HTML + PDF); sanity mode sweeps the corpus for inconsistencies and noise with quotes from both sides; trace mode walks the spec pipeline's artifact tree for broken promises. Use for spec sync, a user guide, a corpus sweep, or a traceability audit. Proposals only; deletion is the owner's call.
+description: Three modes — audit compares specs against code and turns approved specs into a standalone user manual in HTML and PDF; sanity runs a corpus-wide documentation sanity sweep; trace mechanically audits the spec pipeline's artifact tree. Use for spec sync, a manual, a sweep, or a trace audit.
 ---
 
 # Docs audit
