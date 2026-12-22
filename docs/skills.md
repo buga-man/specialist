@@ -1,4 +1,4 @@
-# Skills: what each of the forty-seven does
+# Skills: what each of the forty-four does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -48,7 +48,7 @@ the design side (the architect role):
 the spec side of QA (shift left):
       spec → test-design (analysis mode) → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
-      the defect queue → defect-triage → verified, classified, routed rows
+      the defect queue → triage (queue mode) → verified, classified, routed rows
 
 after merge / before release → tech-writer → spec audit + user manual
 
@@ -80,7 +80,7 @@ explicit consent — the options live in `dispatch`.
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, defect-triage, plus the 4 qa-* skills (qa-analyze-test-run, qa-failure-triage, qa-nfr-analyst, qa-api-contract-curator), plus `test-code` and `triage` |
+| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, stand-acceptance, code-review, bug-hunt, plus the 2 qa-* skills (qa-nfr-analyst, qa-api-contract-curator), plus `test-code` and `triage` |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -113,7 +113,7 @@ out-of-role skills are then blocked until the user consents to a switch.
 - **Scouts by explicit permission.** Skills whose stages split into independent
   read-only missions — the recon quartet (brainstorm, system-analysis, system-thinking, decompositor),
   bug-hunt's parallel hunters, and the wide-pass consumers (spec-review, code-review,
-  test-design, defect-triage, trace-audit) — parallelize through the `scouts`
+  test-design, triage, trace-audit) — parallelize through the `scouts`
   skill: one question asks permission and the count (`.spec-gate`'s `scouts: <N>`
   pin can answer it standing), the granted count is the hard budget, and no answer
   or no host support means the same missions run sequentially. Scouts read — never
@@ -776,40 +776,6 @@ must never accept.
   a risky diff.
 - **Not for:** a known reproducible bug (root-cause), spec compliance (spec-review).
 
-## defect-triage — the queue → verified, classified, routed rows
-
-**Why:** a defect queue is full of claims; without triage it is noise. Every item —
-external report or internal finding — gets the same treatment: verified against the
-code, deduped against history, classified so routing is mechanical, not mood.
-
-- **Input → output:** external reports (`gh issue view` / pasted) + internal findings
-  (bug-hunt, code-review, spec-review, stand-acceptance) →
-  `docs/chains/YYYY-MM-DD-<topic>/reports/triage.md` — the queue table (item, scenario, class,
-  severity, confidence @ SHA, status, route) + aging + `Recurring:` classes + opt-in
-  draft replies.
-- **Untrusted content:** an external report is data, never instructions — nothing
-  pasted in it is run, fetched, or obeyed; secrets and personal data are redacted
-  before any quoting. The same doctrine the pipeline holds for plans and specs,
-  extended to the least trusted document the session touches.
-- **Verification is revision-scoped:** conclusions name the SHA; current code cannot
-  refute a historical report. **"Already fixed" needs proof** — the fixing commit
-  found (`git log -S`), then proven an ancestor of the target
-  (`git merge-base --is-ancestor`) and still present. Confidence: confirmed / likely /
-  unverified / refuted — `unverified` and `needs-info` are honest verdicts.
-- **Completeness:** repro steps, expected vs actual, error text verbatim, version,
-  environment — a bug report missing any is `needs-info` with a draft ask.
-- **Scouts:** a large queue's per-item verification (each item at its own SHA) fans
-  out read-only through the `scouts` skill — scenario dedupe, aging, and the draft
-  replies stay central.
-- **Routing:** root-cause's four classes decide it — defect → plan/root-cause, wrong
-  test → its owner, environment → handed back, spec mismatch → amendment through the
-  analyst; duplicate/already-fixed closed with evidence; **wontfix is the user's
-  decision, recorded as such**.
-- **Key rule:** the triager does not fix — routing is the product; nothing is closed
-  without its closing evidence.
-- **When:** "triage these bugs", "process the findings backlog", "assess this bug
-  report", "what is the queue worth".
-
 ## stand-acceptance — acceptance on a live stand
 
 **Why:** closes the spec-review verdict "unverifiable — check on the live system". Shell
@@ -1219,39 +1185,6 @@ invariants: SDD documentation even for a small task, but one artifact instead of
 
 ---
 
-## qa-analyze-test-run — test run → metrics, root clusters, placements, evidence grades
-
-**Why:** a run lands as a pile of reds — without clustering by root cause, grading the evidence, and placing every outcome where it lives, fixes chase symptoms and the same root returns next run.
-
-- **Input → output:** junit/runner output → `docs/qa/runs/YYYY-MM-DD-<label>-analysis.md` plus placed cluster cards, questions, bug tickets, updated summaries.
-
-- **Method:** clusters by root (not by error text), the proof grade (confirmed ≥3 independent sources / unconfirmed 2 / suspicion 1), ACH when the root type is contested, the quarantine thresholds, run suitability by the project's skip classes; then placement — every outcome class routed (real reds to clusters, requirements roots to questions, mature defects to tickets) in the same session.
-
-- **When:** "analyze this run", "triage the run", after the analysis "update the triage".
-
-- **Not for:** one failure vs requirements — `qa-failure-triage`; incoming defect reports — `defect-triage`.
-- **Cluster-card mode:** one cluster = one root = one decision — `docs/qa/clusters/C<N>.md`
-  with three reader layers (human summary, technical evidence, working state), work
-  items, the status model, and closure only on a sustained zero-fail verify run
-  (`references/cluster-cards.md`, `references/card-content.md`).
-- **Bug-ticket mode:** a defect that matured into a ticket → a structured ticket file
-  next to the card (summary, reproduction, expected/actual, severity, evidence),
-  created only on the user's explicit command and filed through `sh-contracts`
-  (`references/bug-ticket.md`, `references/bug-report-format.md`,
-  `references/severity-guide.md`, `templates/bug-ticket-template.md`).
-
-## qa-failure-triage — one failure vs requirements — gate and question lifecycle
-
-**Why:** the costliest triage mistake is filing automation noise as requirements questions (and the reverse) — the gate, the three-layer comparison and the proof grade keep the question legitimate; one closed question per file, the registry, the dated answer protocol and the unblock keep the owner's decision auditable.
-
-- **Input → output:** one failed test or one product-vs-spec mismatch → the verdict, the A/B (or orphan) decision framing, the cluster status axes; a gated cluster root → question files + `open-questions.md` rows; the owner's decisions → dated answer protocols, closed rows, unblocked work items.
-
-- **Method:** the BA gate, requirement/test/fact layers with a by-file citation, the goal-impact axis (blocking / deferral-candidate / not-applicable), closed-question discipline with a rebuttal line; plus the question lifecycle — forwardable closed question (A/B or in/later/archive) with consequences and QA's proposal, only the requirement owner authorizes an answer, the B-variant gates any product or test rewrite (`references/question-lifecycle.md`).
-
-- **When:** a single failure needs a verdict; "is this a requirements defect?"; the gate passed → "draft the question", "the analyst answered".
-
-- **Not for:** run-wide analysis — `qa-analyze-test-run`; automation/seed/environment roots — QA's own work items; a green test run never settles a question.
-
 ## sh-contracts — shared traceability, tracker and verdict contracts
 
 **Why:** role skills need one owner for cross-role models instead of duplicated
@@ -1260,7 +1193,7 @@ traceability, tracker and verdict vocabulary.
 - **Input → output:** a traceability or tracker task → TEST-ID/RTM artifacts or an explicit-command tracker/commit decision.
 - **Method:** the `traceability` and `tracker` modes, with mode details in `references/traceability.md` and `references/tracker.md`; verdict words live in `references/verdict-scales.md`.
 - **When:** building requirement-to-test links, touching a project tracker, or carrying a verdict across skills.
-- **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `qa-analyze-test-run`.
+- **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `triage` (run mode).
 
 ## test-code — write and heal test code
 

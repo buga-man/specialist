@@ -38,7 +38,7 @@ Flaky tests are identified by analyzing test execution history across multiple C
 ## 2. Per-Test Pass Share Calculation
 
 The **per-test pass share** here is a different metric from the run-level pass
-rate of `qa-analyze-test-run` (`P/(P+F+E)` over one run): this one is per test,
+rate of the `triage` run mode (`P/(P+F+E)` over one run): this one is per test,
 across runs.
 
 ### Formula

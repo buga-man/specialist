@@ -165,14 +165,14 @@ A vague criterion does not get deleted — it gets a table:
    check traceability — do the IDs exist, where does a test case's `parent` attach,
    what is missing for the RTM.
 3. **Never invent the missing requirements** — findings and questions only. A finding
-   becomes a question through the `qa-failure-triage` gate — with the top source
+   becomes a question through the `triage` failure-mode gate — with the top source
    file + section + the concrete source scenarios; without that citation it does not
    enter the registry.
 4. **Report** — follows the report core below with the requirements package as its
    object: Summary (the set, IDs, scheme, mode, BLUF) → Findings (the defect table with
    mandatory citations) → Verdict (ready for test design or needs rework, backed by the
    coverable-now vs blocked lists) → Next actions (blocked findings → questions via
-   `qa-failure-triage`; the rest → the `cases` mode). Full shape —
+   `triage` (failure mode); the rest → the `cases` mode). Full shape —
    `references/requirements-verification.md`.
 5. **Never rewrite a requirement source — append only.** Never rewrite or renumber an
    external source, even with a full owner answer; append only the missing piece
@@ -208,7 +208,7 @@ table with citations, two-list verdict, next actions to questions or `test-desig
 
 Mode A missed criteria and holes → amendments through the spec-owning role (business —
 analyst; system/repo — architect; the user approves). Mode B blocked findings →
-`qa-failure-triage` questions with the owner; the coverable-now list proceeds.
+`triage` (failure mode) questions with the owner; the coverable-now list proceeds.
 The accepted criteria → the `cases` mode — the cases artifact turns them into a
 TEST-ID'd executable suite; `implementation-plan` may start in parallel on the
 unaffected tasks.

@@ -183,7 +183,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "docs/product/signoff/YYYY-MM-DD-<f
    if your layout differs.
 
 5. **Collect verdicts and evidence from the owner**, record them exactly as the
-   owner states, and re-run the check. A fail routes to `defect-triage` or to the
+   owner states, and re-run the check. A fail routes to `triage` (queue mode) or to the
    `launch-plan` risks, as the user directs.
 
 ### Verdict vocabulary
@@ -225,7 +225,7 @@ must exist in spec §4.
 - **Not QA test design or bug triage.** `test-design` and `spec-review` cover test
   design against specs and technical acceptance; this checklist is the business
   side's acceptance, not a test plan.
-- **After sign-off:** failed scenarios feed `defect-triage`; launch risks and
+- **After sign-off:** failed scenarios feed `triage` (queue mode); launch risks and
   rollback live in `launch-plan`; the acceptance outcome and date feed
   `decision-log` and can be cited in `stakeholder-update`.
 

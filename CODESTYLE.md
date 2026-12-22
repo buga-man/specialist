@@ -212,7 +212,7 @@ The conventions every skill in the corpus already shares — what the compliance
 enforce, and what they deliberately leave to the skill's origin.
 
 - **Two legal skill formats**: the native prose format (a flowing argument — purpose →
-  method → boundaries; `skills/defect-triage`) and the pack workflow format (the
+  method → boundaries; `skills/triage`) and the pack workflow format (the
   Purpose / Workflow / Scope / References sections; `skills/code-review`). The
   canon is what both share — the boundary sentences in the description, the 220-line /
   13 KB cap (§10), the English-only surface — not a forced section shape:
@@ -231,7 +231,7 @@ enforce, and what they deliberately leave to the skill's origin.
   tracker instances, skip classes, requirement-source locations — is asked from the
   user ONCE at first contact and recorded in the session report; it is never written
   into a skill. Evidence: `skills/sh-contracts/references/tracker.md` ("Every concrete value of the instance …
-  ask the user on first tracker work"), `skills/qa-analyze-test-run:15` (skip classes
+  ask the user on first tracker work"), `skills/triage/references/run.md` (skip classes
   asked on first analysis), the closing line of dispatch's "Where artifacts live" map.
 - **One report skeleton, many scales**: every document the corpus writes maps onto the
   five-slot skeleton (identity → summary → body → status → memory), and every

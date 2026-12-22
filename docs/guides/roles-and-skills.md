@@ -258,7 +258,7 @@ check whether the reviewer actually checked.
 | on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
 | quality pass | `code-review` | diff → quality & logic report (`*-quality.md`) — on demand |
 | hunt | `bug-hunt` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
-| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
+| triage | `triage` (queue mode) | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
 
 **Principles that shape the work.** A verdict without evidence is an opinion. Criterion by
 criterion — passed / failed / unverifiable-with-reason; never averaged, never "mostly
@@ -280,15 +280,15 @@ the spec-owning role).
 | `stand-acceptance` | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; environment-readiness mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
 | `code-review` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
 | `bug-hunt` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
-| `defect-triage` | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
+| `triage` (queue mode) | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
 | `role-qa` | the role's entry skill, including the toolkit map and the verdict scales | before QA work, or to switch into the role |
 
 ### Run triage
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives; cluster-card mode (one cluster = one root = one decision, `docs/qa/clusters/C<N>.md`) and bug-ticket mode (a matured defect → a structured ticket, created only on the user's explicit command) | "analyze this test run", after the analysis "update the triage"; a new cluster comes out of a run analysis; a defect is ready to become a ticket |
-| `qa-failure-triage` | one failure vs requirements — the owner-question gate and the question lifecycle: file, answer protocol, close, unblock | one failed test or product-vs-spec mismatch needs a verdict; a cluster's root is a requirement, a scope boundary or a canon clash; an answer arrives |
+| `triage` (run mode) | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives; cluster-card mode (one cluster = one root = one decision, `docs/qa/clusters/C<N>.md`) and bug-ticket mode (a matured defect → a structured ticket, created only on the user's explicit command) | "analyze this test run", after the analysis "update the triage"; a new cluster comes out of a run analysis; a defect is ready to become a ticket |
+| `triage` (failure mode) | one failure vs requirements — the owner-question gate and the question lifecycle: file, answer protocol, close, unblock | one failed test or product-vs-spec mismatch needs a verdict; a cluster's root is a requirement, a scope boundary or a canon clash; an answer arrives |
 | `test-design` | test-case review mode: two phases — the author's self-check, then a fresh-context reviewer; QA plan mode (ten plan types on the eight-section skeleton); diagram mode (Mermaid diagrams of 14 types) | "check this TC", "review this TC"; a plan document is wanted; a diagram is wanted |
 
 ### Writers

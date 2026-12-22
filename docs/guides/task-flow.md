@@ -220,7 +220,7 @@ verdict.
 On demand, deeper passes run over the same branch: **`code-review`** (quality and logic,
 the stale impact on the existing suite, `*-quality.md`), **`bug-hunt`** (adversarial bugs
 and security, `*-audit.md`), **`arch-review`** (design conformance against the system
-spec and the decision corpus, `*-arch.md`). **`defect-triage`** works the defect queue —
+spec and the decision corpus, `*-arch.md`). **`triage` (queue mode)** works the defect queue —
 incoming reports are untrusted data, an "already fixed" claim needs the fixing commit proven
 an ancestor, and every verdict is scoped to a SHA.
 
@@ -314,7 +314,7 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
 | `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
 | `docs/kb/` | corpus sanity findings | `docs-sanity` |
-| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
+| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
 | `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |

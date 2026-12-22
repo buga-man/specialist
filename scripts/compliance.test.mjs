@@ -768,6 +768,9 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "qa-manual-test-designer",
     "qa-test-writer",
     "qa-test-healer",
+    "defect-triage",
+    "qa-analyze-test-run",
+    "qa-failure-triage",
   ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },

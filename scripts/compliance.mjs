@@ -142,6 +142,9 @@ export const RETIRED_SKILL_NAMES = [
   "qa-manual-test-designer",
   "qa-test-writer",
   "qa-test-healer",
+  "defect-triage",
+  "qa-analyze-test-run",
+  "qa-failure-triage",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -646,10 +649,8 @@ export const REPORT_CORE_SKILLS = [
   "bootstrap",
   "bug-hunt",
   "code-review",
-  "defect-triage",
   "delivery-report",
   "docs-sanity",
-  "qa-analyze-test-run",
   "qa-api-contract-curator",
   "refactor",
   "retro",

@@ -580,7 +580,7 @@ result, unknown verdicts, pass/fail/blocked without evidence, or a bare `TBD`.
 **Rules and boundaries:** spec §4 is the criterion authority — no new criteria, no
 reworded criteria, no skipped criteria. The agent never accepts work and never
 invents evidence. This is the business side's acceptance, not QA test design or
-bug triage. Failed scenarios feed `defect-triage` or the `launch-plan` risks; the
+bug triage. Failed scenarios feed `triage` (queue mode) or the `launch-plan` risks; the
 acceptance outcome and date feed `decision-log` and `stakeholder-update`.
 
 ## stakeholder-update — a factual status update from existing artifacts
