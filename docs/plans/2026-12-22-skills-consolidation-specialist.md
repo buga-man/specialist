@@ -285,6 +285,7 @@ last-updated: 2026-12-22
 - Blocked by: Task 10
 - Verify: `npm test` → exit 0; строка compliance: `45 skills`
 - Commit: `feat(review-code): add the review-code skill`
+- Done: 9b6abfb (sources); 13b51f8 (derived)
 
 ### Task 20: удалить `code-review` и `bug-hunt`
 - Source: уровень 2
