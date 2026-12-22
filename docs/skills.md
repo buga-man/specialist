@@ -5,8 +5,8 @@ spec and up-to-date documentation. Each skill is a separate role with a clear in
 output; the output of the previous stage is the contractual input of the next. Decisions
 are made at the top (in the specs) and recorded; at the bottom they are only executed.
 
-Two invocation tiers hold the composition: **entry skills** (dispatch, the role entries,
-bootstrap, retro) orient the session and orchestrate — they are reached for at the start
+Two invocation tiers hold the composition: **entry skills** (dispatch, bootstrap,
+retro) orient the session and orchestrate — they are reached for at the start
 of work or asked for directly; **pipeline skills** carry the discipline each stage
 executes. An entry skill hands work to pipeline skills; a pipeline skill never routes
 the session to another entry — switching roles or re-orienting is dispatch's one
@@ -19,7 +19,7 @@ idea / project → discovery (brief mode) → brief (docs/product/brief.md) → 
       spec §6 + delivery report + user metrics → value-review → findings → discovery (initiatives mode)
       process + code/specs → system-analysis (process-map mode) → evidence-backed process map (+ offline HTML)
       incoming documents → intake (requirements mode) → requirement matrix → brainstorm
-      research notes → research-synthesis → synthesis + journey → product-discovery / brainstorm
+      research notes → intake (research mode) → synthesis + journey → discovery / brainstorm
       brief / initiative / spec → readiness-check → named gaps before handoff
       decisions and assumptions → decision-record (product mode) → docs/product/decisions/ + assumptions.md
       domain terms → product-glossary → docs/product/glossary.md

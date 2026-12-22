@@ -13,7 +13,7 @@ Rules of the ledger:
 - **The reason must stay true**: "we're busy now", "not this release" — those are
   deferrals, and a deferral does not live here; it stays open where the work is tracked.
 - **Already-built behavior is never recorded here** — a wontfix "already implemented"
-  cites where the behavior lives; it was built, not refused (defect-triage §6).
+  cites where the behavior lives; it was built, not refused (`triage` queue mode §6).
 - New rows land with the mining pass, release, or review that raised them; the source
   columns name releases, not people.
 
@@ -21,7 +21,7 @@ Rules of the ledger:
 |---|---|---|
 | Session memory / instincts / continuous learning | A state file for session state is §9's anti-pattern: agent edits and `git pull` are indistinguishable to a file; the spec chain in `docs/specs/` is the memory | 0.33.x review; the 0.32.0/0.37.0 mining |
 | A gate guarding the gates (meta-enforcement layer) | Enforcement that audits enforcement recurses; the hooks are held by compliance, the tests, and this document | 0.33.x review |
-| A verification-loop skill re-running checks until green | Duplicates the convergence contracts spec-review and code-review already terminate on (`Converged: pass/hunt N` — zero findings is terminal, nothing is written to look busy) | 0.37.0 mining |
+| A verification-loop skill re-running checks until green | Duplicates the convergence contracts spec-review and review-code already terminate on (`Converged: pass/hunt N` — zero findings is terminal, nothing is written to look busy) | 0.37.0 mining |
 | Coverage-percentage targets | A coverage number rewards covering lines, not criteria; the contract is criterion ↔ case coverage in both directions (`cases.mjs check`) | 0.37.0 mining |
 | Framework/language packs (per-stack test or review bundles) | Not this repository's layer: the skills hold domain process, the stack belongs to the target repo | 0.37.0 mining |
 | A distribution platform (catalogs, bundles, presets over the manifests) | Five hosts already ship through their native manifests; a second distribution layer is permanent surface with no new capability | 0.39.0 mining |

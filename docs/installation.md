@@ -186,7 +186,7 @@ The package lands at `~/.minimax/plugins/specialist/` (or under
 .minimax-plugin/plugin.json   native manifest: version, the explicit 35-skill list,
                               hooks/hooks-minimax.json, category, example queries
 icon.png / icon-dark.png      the package icons
-skills/                       the 50 skills with their scripts and references
+skills/                       the 35 skills with their scripts and references
 hooks/hooks-minimax.json      hook registration in the MiniMax plugin hook format
 hooks/lib/                    shared cores, Claude adapters, *-minimax bridge wrappers
 scripts/roles.mjs             the role map skill-gate and plan-context import

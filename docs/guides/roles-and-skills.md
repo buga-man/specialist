@@ -13,9 +13,8 @@ and [money and acceptance](business-case-and-signoff.md).
 
 ## How a session picks a role
 
-`dispatch` is the entry point. It classifies the task, announces the verdict in one line
-and loads the role's entry skill (`role-analyst`, `role-architect`, `role-dev`,
-`role-writer`, `role-qa`). Signals:
+`dispatch` is the entry point. It classifies the task, announces the verdict in one
+line and routes the work to the role's stage skills. Signals:
 
 | Role | The task sounds like |
 |---|---|
@@ -26,7 +25,7 @@ and loads the role's entry skill (`role-analyst`, `role-architect`, `role-dev`,
 | qa | "review", "does it match the spec", "find bugs", "accept the feature", "find gaps in the spec", "write test cases", "triage these defects", "analyze this test run" |
 | outside the framework | ops, git chores, questions about the repo, plain chat — say so in one line and do the work |
 
-Unclear between two roles → one short question, never a guess. The role's entry skill not
+Unclear between two roles → one short question, never a guess. The role's skills not
 visible → that role is not installed; name the plugin to install instead of approximating
 the role's work.
 
@@ -41,20 +40,20 @@ out-of-role part as an artifact for the other role. No answer means stay.
 On hosts without the hook (pi, oh-my-pi, Codex CLI, OpenCode) `dispatch` is the only
 enforcement.
 
-**Installing.** The full `specialist` bundle carries all 56 skills and the guards; a role
+**Installing.** The full `specialist` bundle carries all 35 skills and the guards; a role
 plugin carries only that role's skills plus the eight shared ones and no hooks. Do not
 combine a role plugin with the bundle — the skill names collide. Several roles together are
 fine. Details: [docs/installation.md](../installation.md).
 
 ## The five roles at a glance
 
-| Role | Plugin | Mission | Entry skill | Own skills | Hands over |
-|---|---|---|---|---|---|
-| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | `role-analyst` | 15 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
-| architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance | `role-architect` | 6 | the system and repo specs, the decision corpus, the Review focus |
-| dev | `specialist-dev` | a repo spec to spec-driven code | `role-dev` | 8 | the branch, the plan's `Verify:` commands, the final report |
-| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | `role-writer` | 5 | the delivery report, the as-built cases, the audit and the manual |
-| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 14 | findings with trigger scenarios, verdicts with evidence |
+| Role | Plugin | Mission | Own skills | Hands over |
+|---|---|---|---|---|
+| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | 9 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
+| architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance, API contracts | 5 | the system and repo specs, the decision corpus, the Review focus |
+| dev | `specialist-dev` | a repo spec to spec-driven code | 6 | the branch, the plan's `Verify:` commands, the final report |
+| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | 2 | the delivery report, the as-built cases, the audit and the manual |
+| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | 5 | findings with trigger scenarios, verdicts with evidence |
 
 Every role plugin also carries the eight shared skills listed at the end of this guide.
 
@@ -120,7 +119,7 @@ verdicts and bug hunting (qa).
 | `brainstorm` | raw task → business spec: the frontier interview, criteria with `Verify:` and `Must-not:`, value hypothesis/cost of inaction/alternatives and metric owner/data source (`check-value`), P1/P2/P3 slices | a new task, feature or change arrives — however briefly stated |
 | `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited; process-map mode: process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML (`process-map.mjs check` validates) | the spec bets on today's system — several subsystems, migration, integrations, NFRs; "visualize the business process", "how does the process really run", "process diagram from code and specs" |
 | `product-index` | the product layer: one manifest, one freshness catalog, one federated search | a task spans several repositories of one product folder |
-| `role-analyst` | the role's entry skill — mission, cycle, principles, switching | before analyst work, or to switch into the role |
+| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## Architect
 
@@ -160,7 +159,6 @@ conversation.
 | `decompositor` | system spec → per-repository specs: exact modules, file paths, repo conventions, repo-side contracts, tests | the system spec exists and the work must be split per repository |
 | `decision-record` (technical mode) | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
 | `arch-review` | plan or branch vs system spec and decision corpus → design-conformance findings (`*-arch.md`) | "does the plan honor the architecture"; drift is suspected after landing |
-| `role-architect` | the role's entry skill | before architect work, or to switch into the role |
 
 ## Developer
 
@@ -200,7 +198,6 @@ hunting on finished work (qa).
 | `spec-implementation` (lazy discipline) | the smallest complete change, the reuse ladder, no deliberation loops | always on for coding; "be lazy", "simplest", "yagni", or a complaint about over-engineering |
 | `root-cause` | bug → triage → one red-capable reproduction → ranked hypotheses → red test → minimal fix → full suite | something does not work as intended — a crash, wrong output, a failing test, a regression |
 | `refactor` | standalone structural improvement behind characterization tests; behavior frozen | "refactor", "clean up the structure", "split this up" — with no plan and no spec |
-| `role-dev` | the role's entry skill | before dev work, or to switch into the role |
 
 ## Writer
 
@@ -238,7 +235,6 @@ maintenance loop: report, audit, manual after every merge.
 | `docs-audit` (audit mode) | the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
 | `docs-audit` (sanity mode) | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
 | `docs-audit` (trace mode) | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
-| `role-writer` | the role's entry skill | before writer work, or to switch into the role |
 
 ## QA
 
@@ -269,7 +265,7 @@ Critical findings are reported immediately, not batched.
 **Out of role:** fixing what was found (dev — `root-cause`); rewriting specs (amendments —
 the spec-owning role).
 
-### The core seven
+### The core six
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
@@ -279,7 +275,6 @@ the spec-owning role).
 | `review-code` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
 | `review-code (hunt mode)` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
 | `triage` (queue mode) | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
-| `role-qa` | the role's entry skill, including the toolkit map and the verdict scales | before QA work, or to switch into the role |
 
 ### Run triage
 
@@ -306,11 +301,12 @@ the spec-owning role).
 
 ## The shared skills
 
-These seven ride in every role plugin and in the full bundle.
+These eight ride in every role plugin and in the full bundle.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `dispatch` | classify the task by role, route to the entry skill, govern switching and context boundaries | a task starts and the role is unclear, or the work outgrew its role |
+| `dispatch` | classify the task by role, route to the role's stage skills, govern switching and context boundaries | a task starts and the role is unclear, or the work outgrew its role |
+| `decision-record` | decisions that outlive the conversation — technical mode (an ADR in `docs/decisions/`) and product mode (dated records + the assumptions register) | a hard-to-reverse decision is taken, or an assumption needs one home |
 | `bootstrap` | repository → framework-ready in one confirmed pass: `.spec-gate`, `docs/chains/`, `CODESTYLE.md`, the kb-index build, optional decisions corpus and `.suite-gate` | "set up", "initialize", "onboard this repository" |
 | `scouts` | the subagent protocol behind every fan-out: parallel read-only recon and verification under an explicit grant (one question asks permission and count; `.spec-gate`'s `scouts: <N>` answers it standing) | a skill's stage offers fan-out, or work splits into independent read-only missions |
 | `retro` | recurring friction → wired checks and conventions (mechanical → a check the repo runs; judgment → a CODESTYLE convention) | work ends and "what to improve", the same friction costs a second session |

@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 37 skills is for and when to
+  cycles, the eight shared skills, and what every one of the 35 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -52,16 +52,16 @@ task → brainstorm → business spec
                                     deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
-      decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
+      decisions that outlive the feature → decision-record (technical mode) → the decision corpus (docs/decisions/)
       a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
 
 the spec side of QA (shift left):
-      spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
+      spec → test-design (analysis mode) → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
       the defect queue → triage (queue mode) → verified, classified, routed rows
 
-after merge / before release → tech-writer → docs audit (code ↔ specs, amendments via Amendments)
+after merge / before release → docs-audit (audit mode) → docs audit (code ↔ specs, amendments via Amendments)
                                             + user manual (md → html + pdf, screenshots from the stand)
 
 bugs → root-cause → reproduction → root cause → red test → minimal fix
@@ -133,7 +133,7 @@ parent specs. Spec YAML metadata (`id`/`parent`/`children`)
 is bidirectional: the skill creating a downstream artifact immediately appends its id to
 the parent's `children` (for multi-leaf system specs — to the `children` of the
 package's README page); `children: []` on a parent that has child documents is a
-traceability defect — spec-review and tech-writer check for it.
+traceability defect — spec-review and docs-audit (trace mode) check for it.
 
 ## Structure
 
@@ -335,7 +335,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 50 skills, the package icons, the skills, and
+data-dir): the native manifest with all 35 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.

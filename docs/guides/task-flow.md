@@ -1,4 +1,4 @@
-# The task flow — from brainstorm to tech-writer
+# The task flow — from brainstorm to docs-audit
 
 The framework is a relay. Each stage turns one artifact into the next, decisions are made
 and recorded at the top of the chain, and everything below only executes. This guide
@@ -27,11 +27,11 @@ the design side (the architect role):
       plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
 
 the spec side of QA (shift left):
-      spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
+      spec → test-design (analysis mode) → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
-      the defect queue → defect-triage → verified, classified, routed rows
+      the defect queue → triage (queue mode) → verified, classified, routed rows
 
-after merge / before release → tech-writer → docs audit (code ↔ specs, amendments via Amendments)
+after merge / before release → docs-audit (audit mode) → docs audit (code ↔ specs, amendments via Amendments)
                                             + user manual (md → html + pdf, screenshots from the stand)
 
 bugs → root-cause → reproduction → root cause → red test → minimal fix
@@ -47,9 +47,9 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 ## Before the flow starts
 
 **One decision comes first: which role owns the task.** `dispatch` classifies the task
-(analyst / architect / dev / writer / qa), announces the verdict in one line and loads the
-role's entry skill (`role-analyst`, `role-architect`, `role-dev`, `role-writer`,
-`role-qa`). Work done inside the wrong role produces the wrong artifacts. A task that
+(analyst / architect / dev / writer / qa), announces the verdict in one line and routes
+the work to the role's stage skills. Work done inside the wrong role produces the wrong
+artifacts. A task that
 outgrows its role never drifts silently — `dispatch` asks the user and offers four moves:
 switch here, a new session with the other role, a role subagent, or stay and record the
 out-of-role part as an artifact.

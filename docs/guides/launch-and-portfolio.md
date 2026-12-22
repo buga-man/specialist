@@ -17,7 +17,7 @@ metric data after release. Full formats and rules:
 ```
 delivery report (docs/audits/) + spec §6 → business-reports (launch mode) → launch → value-review (your actual metrics)
                                                                         ↓
-portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → product-discovery decisions
+portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → discovery (initiatives mode) decisions
 
 roadmap, delivery reports, value reviews, decisions → business-reports (update mode) → dated status update
 ```

@@ -236,7 +236,7 @@ enforce, and what they deliberately leave to the skill's origin.
 - **One report skeleton, many scales**: every document the corpus writes maps onto the
   five-slot skeleton (identity → summary → body → status → memory), and every
   Report-class artifact carries the same core — `Summary / Findings / Verdict / Next
-  actions` (the report contract v2, `skills/code-review/references/report-contract.md`;
+  actions` (the report contract v2, `sh-contracts`'s `references/report-contract.md`;
   the pin is the compliance gate `reportCoreFindings`, the file reporters carry mirrors
   generated from the owner by `compliance --fix`). The skeleton unifies sections, not
   verdict vocabulary: the scales
