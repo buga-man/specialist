@@ -188,9 +188,10 @@ test("buildCatalog: alphabetical rows, role column, links, pipes escaped", () =>
 });
 
 test("validateRouter: a backticked reference to a non-skill is a lie the router cannot tell", () => {
-  const text =
-    `Entries: ${allEntrySkills()}. Use \`spec-implementation\` and \`phantom-skill\`.`;
-  const findings = validateRouter(text, ["spec-implementation", ...allEntrySkillNames()]);
+  const findings = validateRouter(
+    "Use `spec-implementation` and `phantom-skill`.",
+    ["spec-implementation"],
+  );
   assert.equal(findings.length, 1);
   assert.match(findings[0], /phantom-skill/);
   assert.match(findings[0], /router that lies/);
@@ -198,18 +199,12 @@ test("validateRouter: a backticked reference to a non-skill is a lie the router 
 
 test("validateRouter: plugin names, host terms and non-kebab tokens are skipped by shape", () => {
   const text =
-    "Install `specialist-qa` or the full `specialist`; see `.spec-gate` and `feat/topic` — " +
-    `entries: ${allEntrySkills()}.`;
-  assert.deepEqual(validateRouter(text, allEntrySkillNames()), []);
+    "Install `specialist-qa` or the full `specialist`; see `.spec-gate` and `feat/topic`.";
+  assert.deepEqual(validateRouter(text, []), []);
 });
 
-test("validateRouter: a forgotten role-entry skill is named", () => {
-  const known = allEntrySkillNames();
-  const forgotten = known[known.length - 1];
-  const text = `Entries: ${allEntrySkills().replace(/,\s*`[^`]+`$/, "")}.`;
-  const findings = validateRouter(text, known);
-  assert.equal(findings.length, 1);
-  assert.match(findings[0], new RegExp(forgotten));
+test("validateRouter: role entries are not required", () => {
+  assert.deepEqual(validateRouter("Use `spec-implementation`.", ["spec-implementation"]), []);
 });
 
 test("freshContextFindings: a `scouts` dispatch without fresh is flagged — with fresh, a plain pin mention, or no scouts, it passes", () => {

@@ -356,10 +356,10 @@ function piExtensions() {
 }
 
 /** The router cannot lie: dispatch is the entry point every task starts from, so every
- *  skill it references must exist in the roles map, and every role's entry skill must be
- *  named — a router pointing at a phantom, or one that forgets a role, routes work
- *  nowhere. Backticked tokens outside the skill namespace (the `specialist*` plugin
- *  names, `.spec-gate`, host terms) are skipped by shape, not by an allowlist. */
+ *  skill it references must exist in the roles map. Roles are visibility packs, not
+ *  runtime entry skills, so no role-entry token is required. Backticked tokens outside
+ *  the skill namespace (the `specialist*` plugin names, `.spec-gate`, host terms) are
+ *  skipped by shape, not by an allowlist. */
 export function validateRouter(dispatchText, knownSkillNames) {
   const findings = [];
   const known = new Set(knownSkillNames);
@@ -367,11 +367,6 @@ export function validateRouter(dispatchText, knownSkillNames) {
     if (!/^[a-z][a-z0-9-]*$/.test(token) || token.startsWith("specialist")) continue;
     if (!known.has(token)) {
       findings.push(`dispatch references \`${token}\` — not a skill in the roles map (a router that lies)`);
-    }
-  }
-  for (const role of roleNames()) {
-    if (!dispatchText.includes(`role-${role}`)) {
-      findings.push(`dispatch does not name the role-entry skill \`role-${role}\``);
     }
   }
   return findings;
