@@ -135,13 +135,22 @@ test("hook: role qa — brainstorm is blocked with the dispatch protocol", () =>
   assert.match(r.stderr, /dispatch options/);
 });
 
-test("hook: role qa — its own skills, dispatch and the role-* entries pass", () => {
+test("hook: role qa — its own skills and dispatch pass", () => {
   const dir = project({ ".spec-gate": "role: qa\n" });
-  for (const skill of ["bug-hunt", "spec-review", "dispatch", "role-dev"]) {
+  for (const skill of ["bug-hunt", "spec-review", "dispatch"]) {
     const r = runHook({ tool_name: "Skill", tool_input: { skill }, cwd: dir }, dir);
     assert.equal(r.status, 0, skill);
     assert.equal(r.stderr, "", skill);
   }
+});
+
+test("hook: role qa — a foreign skill is blocked without consent", () => {
+  const dir = project({ ".spec-gate": "role: qa\n" });
+  const r = runHook({ tool_name: "Skill", tool_input: { skill: "delivery-report" }, cwd: dir }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /belongs to the writer role/);
+  assert.match(r.stderr, /role: qa/);
+  assert.match(r.stderr, /dispatch options/);
 });
 
 test("hook: role with mode — both profiles read from one file", () => {

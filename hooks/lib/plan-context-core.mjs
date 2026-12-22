@@ -118,7 +118,7 @@ function roleBlock(projectDir) {
   if (!role || !roleNames().includes(role)) return null;
   return (
     `Role pin: .spec-gate pins role: ${role} — this session works inside the ${role} ` +
-    "role (its skills, dispatch, and the role-* entries). Out-of-role skills are " +
+    "role (its own pack skills and dispatch). Out-of-role skills are " +
     "blocked by the skill-gate; switching needs the user's explicit consent (the " +
     "dispatch protocol)."
   );

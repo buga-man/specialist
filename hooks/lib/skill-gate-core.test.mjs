@@ -78,7 +78,7 @@ test("decide: dispatch and shared sh-* skills stay allowed under fast", () => {
   assert.equal(decide({ mode: "fast", skill: "sh-tracker" }).action, "allow");
 });
 
-test("decide: a pinned role blocks another role's skill — single line, dispatch protocol in the reason", () => {
+test("decide: a pinned role blocks another role's skill without consent — single line, dispatch protocol in the reason", () => {
   const r = decide({ mode: "soft", role: "qa", skill: "brainstorm" });
   assert.equal(r.action, "block");
   assert.equal(r.reason.includes("\n"), false, "reason must be a single line");
@@ -89,16 +89,16 @@ test("decide: a pinned role blocks another role's skill — single line, dispatc
   assert.match(r.reason, /update \.spec-gate to role: analyst/);
 });
 
-test("decide: the pinned role allows its own skills, dispatch, every role-* entry, and unknown skills", () => {
-  for (const skill of ["spec-review", "stand-acceptance", "code-review", "bug-hunt", "role-qa"]) {
+test("decide: the pinned role allows its own skills, dispatch, and unknown skills — no entry-skill bypass", () => {
+  for (const skill of ["spec-review", "stand-acceptance", "code-review", "bug-hunt"]) {
     assert.equal(decide({ mode: "soft", role: "qa", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "qa", skill: "dispatch" }).action, "allow");
-  for (const skill of ["role-analyst", "role-dev"]) {
-    assert.equal(decide({ mode: "soft", role: "qa", skill }).action, "allow", skill);
-  }
   // a third-party skill the roles map does not know — not ours to gate
   assert.equal(decide({ mode: "soft", role: "qa", skill: "some-other-skill" }).action, "allow");
+  // a foreign role's skill stays blocked — consent is what moves the pin, not a load
+  assert.equal(decide({ mode: "soft", role: "qa", skill: "delivery-report" }).action, "block");
+  assert.equal(decide({ mode: "soft", role: "qa", skill: "brainstorm" }).action, "block");
 });
 
 test("decide: the role check normalizes names — plugin prefixes are blocked too", () => {
@@ -107,7 +107,7 @@ test("decide: the role check normalizes names — plugin prefixes are blocked to
 });
 
 test("decide: a writer pin — its own skills allowed, other roles' blocked", () => {
-  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit", "role-writer"]) {
+  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit"]) {
     assert.equal(decide({ mode: "soft", role: "writer", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "writer", skill: "dispatch" }).action, "allow");
