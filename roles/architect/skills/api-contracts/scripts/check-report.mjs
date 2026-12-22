@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-report.mjs — structural validator for report (qa-api-contract-curator).
+ * check-report.mjs — structural validator for report (api-contracts).
  * Checks structure only: required headings present and in order.
  * Usage: node check-report.mjs <artifact-path>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.

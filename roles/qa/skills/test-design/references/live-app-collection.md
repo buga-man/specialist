@@ -74,7 +74,7 @@ screenshots, the structured UI spec. Requires confirmation: URLs not explicitly
 provided; authenticated areas (credentials from the user). Will not do: modify
 any application data (read-only exploration), execute tests or assertions,
 generate test code (`test-code`). Formalizing the captured API
-traffic into a contract is `qa-api-contract-curator`.
+traffic into a contract is `api-contracts`.
 
 ## Quality Checklist
 

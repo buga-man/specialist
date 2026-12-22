@@ -98,7 +98,7 @@ When a live app must be explored before cases can be written, apply
 fields, validation rules, endpoints, and flows into a UI spec feeding the case designers
 and writers. Data-collection checklist — `references/data-collection-checklist.md`;
 MCP patterns — `references/playwright-mcp-patterns.md`. Formalizing captured API
-traffic is `qa-api-contract-curator`; running tests or mutating data is out of scope.
+traffic is `api-contracts`; running tests or mutating data is out of scope.
 
 ## Boundaries
 

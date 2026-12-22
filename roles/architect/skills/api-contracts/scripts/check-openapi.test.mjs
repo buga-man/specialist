@@ -1,7 +1,7 @@
 /**
- * Tests for skills/qa-api-contract-curator/scripts/check-openapi.mjs — the OpenAPI
+ * Tests for skills/api-contracts/scripts/check-openapi.mjs — the OpenAPI
  * 3.x structure validator (JSON + column-0 YAML scan).
- * Run: node --test skills/qa-api-contract-curator/scripts/check-openapi.test.mjs
+ * Run: node --test skills/api-contracts/scripts/check-openapi.test.mjs
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
