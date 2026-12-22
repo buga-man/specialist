@@ -109,7 +109,7 @@ which behaviors of the code are exercised, and how. Walk the real paths — happ
 branches, error paths, enforced boundaries, state transitions — derive one case row per
 path with an independent expected literal, and append it to the feature's existing
 `docs/chains/<slug>/tests/cases-<repo>.md` (or legacy `docs/tests/*-cases.md`) under `test-design`'s registry rules (no second format, no
-renumbering). Behavior no criterion names is a finding for `test-analysis`. The full
+renumbering). Behavior no criterion names is a finding for `test-design`'s analysis mode. The full
 protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 `scripts/cases.mjs`.
 

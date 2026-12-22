@@ -132,7 +132,7 @@ export const ARTIFACTS = [
   {
     kind: "gaps-report",
     owner: "qa",
-    producer: "test-analysis",
+    producer: "test-design",
     scope: "chain",
     path: "reports/gaps.md",
     legacy: ["docs/qa/{slug}-gaps.md"],

@@ -159,5 +159,5 @@ lives in `references/spec-format.md`; read it at write time.
 The approved spec moves to `system-analysis` when its system picture is load-bearing — the
 as-is claims verified, the System context written back — then to `system-thinking` —
 which repositories change, which contracts
-connect them, what breaks — and, on a nontrivial feature, through `test-analysis` first
+connect them, what breaks — and, on a nontrivial feature, through `test-design`'s analysis mode first
 (holes, missed criteria, corner-case axes). Nothing downstream starts from an unaccepted spec.

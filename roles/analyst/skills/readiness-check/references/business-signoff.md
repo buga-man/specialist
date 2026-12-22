@@ -55,7 +55,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
   missing evidence stays empty and the verdict stays `not run`.
 - **Spec section 4 is the criterion authority.** No new criteria, no reworded
   criteria, no skipped criteria. A gap is reported, not patched here.
-- **Not QA test design or bug triage.** `test-analysis` and `spec-review` cover test
+- **Not QA test design or bug triage.** `test-design` and `spec-review` cover test
   design against specs; this checklist is the business side's acceptance, not a test
   plan.
 

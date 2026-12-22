@@ -6,7 +6,7 @@ the legacy flat layout stays readable until a repository migrates chain by chain
 
 | Path | What lives there | Written by |
 |---|---|---|
-| `docs/chains/<slug>/` | the feature dossier (`<slug>` = `YYYY-MM-DD-<topic>`): `spec.md` (business), `system.md` (system spec), `context.md`, `repos/<repo>.md`, `plans/<repo>.md` (`plans/quick.md`, `plans/refactor.md`), `reports/` (`<repo>-review.md`, `<repo>-quality.md`, `<repo>-audit.md`, `<repo>-arch.md`, `gaps.md`, `triage.md`, `retro.md`), `tests/cases-<repo>.md` | `brainstorm`, `system-thinking`, `decompositor`, `implementation-plan`, `spec-implementation`, `test-design`, `test-analysis`, `defect-triage`, the review family, `retro` |
+| `docs/chains/<slug>/` | the feature dossier (`<slug>` = `YYYY-MM-DD-<topic>`): `spec.md` (business), `system.md` (system spec), `context.md`, `repos/<repo>.md`, `plans/<repo>.md` (`plans/quick.md`, `plans/refactor.md`), `reports/` (`<repo>-review.md`, `<repo>-quality.md`, `<repo>-audit.md`, `<repo>-arch.md`, `gaps.md`, `triage.md`, `retro.md`), `tests/cases-<repo>.md` | `brainstorm`, `system-thinking`, `decompositor`, `implementation-plan`, `spec-implementation`, `test-design`, `defect-triage`, the review family, `retro` |
 | `docs/specs/`, `docs/plans/`, `docs/tests/`, `docs/qa/*-gaps|*-triage` | the legacy flat layout — still read by hooks and scripts, never written for new work | repositories before migration |
 | `docs/qa/` | cross-feature QA streams: `runs/` (run analyses — junit beside the report), `clusters/`, `questions/`, `questions/answers/` | the `qa-*` triage family |
 | `docs/decisions/` | decision records | `adr`, `arch-prototyping` |

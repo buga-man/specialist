@@ -161,7 +161,7 @@ bar). As-is still means observable sources only; unknown steps stay
 ## Next
 
 The hardened spec moves to `system-thinking` — repositories, contracts, blast radius —
-and, on a nontrivial feature, through `test-analysis` first (holes, missed criteria,
+and, on a nontrivial feature, through `test-design`'s analysis mode first (holes, missed criteria,
 corner-case axes). The architect re-verifies the as-is at repo level; a contradiction
 that survives to them comes back as an amendment proposal — that loop is the safety
 net, not a reason to skip this pass.

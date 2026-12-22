@@ -7,7 +7,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 ## Skills
 
-- `test-analysis`
 - `spec-review`
 - `stand-acceptance`
 - `code-review`
@@ -17,7 +16,6 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-failure-triage`
 - `qa-test-healer`
 - `qa-test-writer`
-- `qa-manual-test-designer`
 - `qa-nfr-analyst`
 - `qa-api-contract-curator`
 - `dispatch`
