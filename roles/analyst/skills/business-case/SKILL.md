@@ -14,7 +14,7 @@ number without a source is a finding, not a footnote.
 ## Input
 
 - The product root: walk up for `.product/product.json`, else the git
-  repository root, else the docs-only workspace folder from `project-brief`.
+  repository root, else the docs-only workspace folder from `discovery` (brief mode).
 - The initiative (`docs/product/YYYY-MM-DD-<initiative>.md`), the business
   spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`), and any delivery estimate or
   value review that exists — read them as data for the title and framing.

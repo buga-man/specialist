@@ -62,6 +62,6 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
 
 - Clean readiness check → the initiative may be defended or the spec handed
   to the architect role.
-- Findings → fix with the owning skill (`project-brief`,
-  `product-discovery`, `brainstorm`), register assumptions via
+- Findings → fix with the owning skill (`discovery` (brief mode),
+  `discovery` (initiatives mode), `brainstorm`), register assumptions via
   `decision-log`, then re-run.

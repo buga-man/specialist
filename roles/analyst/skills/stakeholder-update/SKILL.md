@@ -14,7 +14,7 @@ maps. Every claim links its source; nothing is estimated.
 ## Input
 
 - The product root: walk up for `.product/product.json`, else the git
-  repository root, else the docs-only workspace folder from `project-brief`.
+  repository root, else the docs-only workspace folder from `discovery` (brief mode).
 - Product artifacts: `docs/product/roadmap.md`, initiative files, value
   reviews, `docs/product/decisions/`, `docs/product/assumptions.md`,
   `docs/product/processes/`.
@@ -74,4 +74,4 @@ flags a bare `TBD`. Exit 0 on a clean update; exit 1 with a finding list.
 
 The update is a relay from the product artifacts to stakeholders. If the user
 asks for follow-up actions or new priorities, send them to
-`product-discovery`; if a decision is taken, record it with `decision-log`.
+`discovery` (initiatives mode); if a decision is taken, record it with `decision-log`.

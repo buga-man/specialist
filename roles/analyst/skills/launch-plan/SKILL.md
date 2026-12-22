@@ -14,7 +14,7 @@ before the value review is due.
 ## Input
 
 - The product root: walk up for `.product/product.json`, else the git
-  repository root, else the docs-only workspace folder from `project-brief`.
+  repository root, else the docs-only workspace folder from `discovery` (brief mode).
 - The selected initiative (`docs/product/YYYY-MM-DD-<initiative>.md`) and the
   business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) — the spec's §6 success
   metrics are the authoritative measurement list.

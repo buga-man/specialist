@@ -1,16 +1,14 @@
 # specialist-analyst
 
-The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives and the roadmap (discovery), requirements intake and research synthesis (intake), a business goal to ranked product initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar (value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates (stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's documentation navigable. Skills-only plugin; the guards ship with the full specialist bundle.
+The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives and the roadmap (discovery), requirements intake and research synthesis (intake), a business goal to ranked product initiatives, the roadmap and observable-product improvement candidates, a raw task to a business spec and the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar (value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates (stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's documentation navigable. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 ## Skills
 
-- `project-brief`
 - `discovery`
 - `intake`
-- `product-discovery`
 - `brainstorm`
 - `system-analysis`
 - `readiness-check`

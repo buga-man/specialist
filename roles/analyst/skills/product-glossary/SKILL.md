@@ -21,7 +21,7 @@ the product glossary is the shared source of truth they reconcile with.
 ## Flow
 
 1. **Find the product root** — walk up for `.product/product.json`, else the git
-   repository root, else the docs-only workspace folder from `project-brief`.
+   repository root, else the docs-only workspace folder from `discovery` (brief mode).
 2. **Read the existing glossary** at `<product-root>/docs/product/glossary.md`
    when it exists; never silently rewrite a definition the user has not confirmed.
 3. **Collect domain terms** from the artifacts: terms that carry product-specific

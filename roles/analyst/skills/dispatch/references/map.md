@@ -8,7 +8,7 @@ not runtime entry skills. The detailed artifact geography is in
 
 | Pack | Stage skills and handoff |
 |---|---|
-| analyst | `project-brief` → brief; `intake` → requirement matrix and research synthesis; `product-discovery` → ranked initiatives; `brainstorm` → business spec; `system-analysis` → as-is picture/process map; `readiness-check` → readiness/sign-off; `decision-log` → decisions; `product-glossary` → glossary; `value-review` → value/portfolio review; `launch-plan` → launch; `business-case` → business case; `stakeholder-update` → status; `kb-index` → documentation map; `product-index` → product federation |
+| analyst | `discovery` (brief mode) → brief; `intake` → requirement matrix and research synthesis; `discovery` (initiatives mode) → ranked initiatives; `brainstorm` → business spec; `system-analysis` → as-is picture/process map; `readiness-check` → readiness/sign-off; `decision-log` → decisions; `product-glossary` → glossary; `value-review` → value/portfolio review; `launch-plan` → launch; `business-case` → business case; `stakeholder-update` → status; `kb-index` → documentation map; `product-index` → product federation |
 | architect | `system-thinking` → system spec; `arch-prototyping` → measured prototype verdict; `decompositor` → repository specs; `adr` → decision corpus; `arch-review` → design-conformance findings |
 | dev | `implementation-plan` → task plan; `change-impact` → blast radius; `spec-implementation` → code; `codestyle` → conventions; `root-cause` → bug fix; `refactor` → behavior-preserving structure |
 | writer | `delivery-report` → as-built report and cases; `docs-audit` → spec audit/user manual, corpus sanity, traceability audit |

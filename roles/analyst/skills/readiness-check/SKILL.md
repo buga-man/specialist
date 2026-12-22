@@ -39,7 +39,7 @@ It exits 0 when the artifact is ready and 1 with a finding list when it is not.
      questions section exists and every question row has a working assumption.
    - **Brief:** problem, audience, goals and metrics (owner and data source on
      every metric row), stakeholders, constraints, sources, open questions,
-     handoff to `product-discovery` are present and non-empty.
+     handoff to `discovery` (initiatives mode) are present and non-empty.
    - **Initiative:** the one-pager carries problem, value hypothesis, cost of
      inaction, alternatives (at least two, including do nothing), an estimate
      marked as an estimate with its source, and what is asked from the
@@ -51,8 +51,8 @@ It exits 0 when the artifact is ready and 1 with a finding list when it is not.
      owner and a data source on every row; open questions are present.
 3. **Route each finding to its owner:**
    - a missing value or field → tell the user which question to answer; update
-     the artifact with the owning skill (`project-brief`,
-     `product-discovery`, or `brainstorm`).
+     the artifact with the owning skill (`discovery` (brief mode),
+     `discovery` (initiatives mode), or `brainstorm`).
    - an assumption that needs a home → add a row to the assumptions register
      with `decision-log`.
    - a blocking open question → do not proceed; bring it to the user, not to

@@ -64,7 +64,7 @@ node "<skill-dir>/scripts/decision-check.mjs" "<product-root>/docs/product"
 - Decisions: `<product-root>/docs/product/decisions/YYYY-MM-DD-<topic>.md`.
 - Assumptions: `<product-root>/docs/product/assumptions.md`.
 - Product root: walk up for `.product/product.json`, else the git repository
-  root, else the docs-only workspace folder from `project-brief`.
+  root, else the docs-only workspace folder from `discovery` (brief mode).
 
 ## Hard boundaries
 
@@ -74,7 +74,7 @@ node "<skill-dir>/scripts/decision-check.mjs" "<product-root>/docs/product"
 - **No technical ADRs.** Repositories, contracts, and architecture decisions
   stay with `adr`.
 - **Decisions and assumptions are read by** `readiness-check`,
-  `value-review`, and `product-discovery`; hand them off by file path.
+  `value-review`, and `discovery` (initiatives mode); hand them off by file path.
 
 ## Next
 
