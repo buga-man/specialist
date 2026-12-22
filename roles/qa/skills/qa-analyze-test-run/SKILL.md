@@ -60,6 +60,8 @@ clusters (context zone) → `## Findings` → `## Verdict` → the risks (impact
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## 3. Placement — hand over to the owning skill
 
 Placement decides which entity to touch and hands over to the owning skill; it

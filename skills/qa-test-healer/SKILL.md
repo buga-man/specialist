@@ -98,6 +98,8 @@ Chat report, the report core (report contract v2 — `code-review`,
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 - **Summary** — runs analyzed, tests checked, flaky count.
 - **Findings** — one row per flaky test: file-line, failure rate, runs, pattern,
   priority.

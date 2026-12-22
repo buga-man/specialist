@@ -114,6 +114,8 @@ say-so.**
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Rules
 
 - **The environment changes so the mistake cannot happen again** — the wired line is

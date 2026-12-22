@@ -12,6 +12,8 @@ acceptance review), the narrative belongs here.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
+
 ## Flow
 
 ```
