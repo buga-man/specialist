@@ -53,7 +53,7 @@ environment (`spec-review`); this table only names what to ask for.
 
 ## The report
 
-The report follows the report core (`references/report-contract.md`): Summary /
+The report follows the report core (`sh-contracts`'s `references/report-contract.md`): Summary /
 Findings / Verdict / Next actions. The object is the requirements package.
 
 - **Summary** — the requirement set (path/IDs, ID scheme, mode) + the BLUF: how many

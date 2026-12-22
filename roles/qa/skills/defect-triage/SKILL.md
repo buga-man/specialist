@@ -145,7 +145,7 @@ deferral, not a rejection — it stays open with its age visible.
 ## 7. The triage report
 
 - Save as `docs/chains/YYYY-MM-DD-<topic>/reports/triage.md`.
-- The report follows the report contract v2 (`references/report-contract.md`) — the
+- The report follows the report contract v2 (`sh-contracts`'s `references/report-contract.md`) — the
   core sections in order, domain sections in the two zones only:
   - **Summary** — the BLUF plus the queue totals (verified, needs-info, merged,
     closed, wontfix).

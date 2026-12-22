@@ -18,8 +18,8 @@ user keeps one.
 
 ## The report skeleton
 
-The report is a Report-class artifact: the report core (report contract v2 — the
-mirror beside this file) is its fixed skeleton, and the numbered rules below carry
+The report is a Report-class artifact: the report core (report contract v2 —
+`sh-contracts`'s `references/report-contract.md`) is its fixed skeleton, and the numbered rules below carry
 each slot's content. Domain sections live in two zones only: the slice and the
 clusters between Summary and Findings (the context zone), the risks between Verdict
 and Next actions (the impact zone).

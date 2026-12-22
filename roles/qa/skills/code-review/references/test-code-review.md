@@ -52,7 +52,7 @@ not a second review:
 ## Output Format
 
 The review report carries the report core — the report contract v2
-(`code-review`, `references/report-contract.md`): `## Summary` (files reviewed,
+(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`): `## Summary` (files reviewed,
 issue counts per severity), `## Findings` (the `### [Severity] [Issue title]`
 entries — Critical / High / Medium / Low is the scale), `## Verdict` (the overall
 assessment in the scale's words + the merge call it carries), `## Next actions`

@@ -103,7 +103,7 @@ its missions to name), ask exactly one question:
   gathers, never what the report must contain.
 
 The scout report is a Report-class artifact in the report contract v2
-(`references/report-contract.md`):
+(`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

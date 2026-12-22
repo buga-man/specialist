@@ -52,8 +52,8 @@ Detailed rules live in this skill's references (read before the corresponding st
   order, the situation → card status table, the completion gate of step 3;
 - `references/followup.md` — steps 4–6 — traceability, coverage confidence, the chat exit.
 
-The run report carries the report core (report contract v2 — the mirror in
-`references/report-contract.md` of this skill): `## Summary` → the slice and the
+The run report carries the report core (report contract v2 —
+`sh-contracts`'s `references/report-contract.md`): `## Summary` → the slice and the
 clusters (context zone) → `## Findings` → `## Verdict` → the risks (impact zone) →
 `## Next actions` (+ optional `## Set aside`). The exact skeleton is in
 `references/run-report.md`.

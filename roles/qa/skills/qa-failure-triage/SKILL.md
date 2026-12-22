@@ -16,7 +16,7 @@ in the session report, not in this skill.
 
 The records this skill writes — card updates, question files, registry rows, answer
 protocols — are Record-class documents in the report contract v2 (`code-review`,
-`references/report-contract.md`): identity → Summary → body → status/result.
+`sh-contracts`'s `references/report-contract.md`): identity → Summary → body → status/result.
 
 The scales here and in `defect-triage` are deliberately different: this proof grade is
 about the evidence behind a requirements question; `defect-triage`'s confidence scale

@@ -104,7 +104,7 @@ and why each fell.
 
 The full suite, then the after-pass: the actual diff against the approved move list,
 everything outside it justified or reverted. The report rides with the branch (chat) and
-runs the report core (the report contract v2, `references/report-contract.md`):
+runs the report core (the report contract v2, `sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

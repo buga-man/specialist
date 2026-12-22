@@ -57,7 +57,7 @@ is not a verdict — same bar as spec-review.
 ### 4. Report, then apply after approval
 
 - Save the report as `docs/audits/YYYY-MM-DD-doc-sync.md`. It follows the report contract v2
-  (`references/report-contract.md`) — the core sections in order, domain sections in the two zones:
+  (`sh-contracts`'s `references/report-contract.md`) — the core sections in order, domain sections in the two zones:
   - **Summary** — the BLUF plus the commit range and the last-audited commit hash — it is the next
     run's sync point.
   - **Findings** — the verdicts per candidate with evidence (file and line, or an observed behavior;

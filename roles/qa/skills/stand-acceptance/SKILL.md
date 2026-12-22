@@ -23,7 +23,7 @@ rule; do not generalize it to other projects.
 ## The acceptance report
 
 Chat-only, and it runs the report core — the report contract v2
-(`code-review`, `references/report-contract.md`):
+(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

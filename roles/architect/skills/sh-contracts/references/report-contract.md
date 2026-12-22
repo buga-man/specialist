@@ -9,13 +9,11 @@ and for the blocks they carry verbatim; the skills keep their unique parts
 bug-hunt: the threat sketch, the session charter, the severity scale, fix
 criteria; arch-review: the contract-by-contract walk and the promotion walk).
 
-code-review holds the canonical copy; every skill that emits a report-class
-artifact carries a generated mirror beside its output format (file reporters
-carry the mirror file; chat reporters name the core inline). A mirror is a
-derived artifact: edit this file, then run `node scripts/compliance.mjs --fix`
-to regenerate the mirrors — compliance.mjs flags a mirror that no longer
-matches this text (newline-insensitively) and guards the core marker in every
-report-class SKILL.md.
+sh-contracts holds the canonical copy — the owner is shared, so every skill
+that emits a report-class artifact cites it in the owner form
+(`sh-contracts`'s `references/report-contract.md`) and pins the core in its
+SKILL.md with the marker line; compliance.mjs guards the marker and the
+owner form in every report-class skill.
 
 ## The universal skeleton — five slots
 

@@ -119,8 +119,8 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-quality.md`, next
   to the specs of the feature (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-quality.md`) — findings must stay navigable, not live in chat.
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
   `## Summary` (the BLUF and the change map) → `## Findings` (the table, one row
   per finding) → `## Verdict` (clean / worth a pass / rework required) → the
   **impact zone** (the stale-impact lists of §4) → `## Next actions` (the blockers

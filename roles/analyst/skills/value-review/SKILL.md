@@ -27,7 +27,7 @@ its own.
 ## Output
 
 `<product-root>/docs/product/YYYY-MM-DD-<topic>-value.md` — the report format is
-in `references/report-contract.md`. Find the product root the same way as
+in `sh-contracts`'s `references/report-contract.md`. Find the product root the same way as
 `product-discovery`: a `.product/product.json` walk-up, else the repository
 root, else the docs-only workspace folder.
 

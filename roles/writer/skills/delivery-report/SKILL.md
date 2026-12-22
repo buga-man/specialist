@@ -60,7 +60,7 @@ fix the range → list the features → per feature — adds + impact → assemb
 
 `docs/audits/YYYY-MM-DD-delivery-<topic>.md`, frontmatter `id: DELIVERY-<NNN>` — the
 next number after the last report already in `docs/audits/`. The skeleton is the report
-contract v2 (`references/report-contract.md`):
+contract v2 (`sh-contracts`'s `references/report-contract.md`):
 
 ```markdown
 # Delivery report — <topic or version>
