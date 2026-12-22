@@ -651,6 +651,7 @@ export const REPORT_CORE_SKILLS = [
   "bootstrap",
   "review-code",
   "delivery-report",
+  "docs-audit",
   "docs-sanity",
   "qa-api-contract-curator",
   "refactor",
