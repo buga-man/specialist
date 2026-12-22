@@ -308,7 +308,7 @@ the spec-owning role).
 
 ## The shared skills
 
-These eight ride in every role plugin and in the full bundle.
+These seven ride in every role plugin and in the full bundle.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
@@ -316,8 +316,7 @@ These eight ride in every role plugin and in the full bundle.
 | `bootstrap` | repository → framework-ready in one confirmed pass: `.spec-gate`, `docs/chains/`, `CODESTYLE.md`, the kb-index build, optional decisions corpus and `.suite-gate` | "set up", "initialize", "onboard this repository" |
 | `scouts` | the subagent protocol behind every fan-out: parallel read-only recon and verification under an explicit grant (one question asks permission and count; `.spec-gate`'s `scouts: <N>` answers it standing) | a skill's stage offers fan-out, or work splits into independent read-only missions |
 | `retro` | recurring friction → wired checks and conventions (mechanical → a check the repo runs; judgment → a CODESTYLE convention) | work ends and "what to improve", the same friction costs a second session |
-| `sh-traceability` | the shared traceability model: requirement → spec → test case → test, the `parent` field, RTM link statuses | building or maintaining traceability links |
-| `sh-tracker` | tracker discipline: read freely while the MCP/API is alive, write only on an explicit user command — commits and pushes follow the same rule | the session touches Jira, Linear, Azure DevOps or a customer tracker |
+| `sh-contracts` | the shared traceability and tracker contracts: requirement → spec → test case → test, the `parent` field, RTM link statuses, and tracker discipline (read freely, write only on an explicit user command) | building or maintaining traceability links, or the session touches Jira, Linear, Azure DevOps or a customer tracker |
 | `kb-index` | the documentation map: two-tier search, digests, health, the link graph, audit | "where is X documented", "what does this document know", "is the documentation up to date", "refresh the index" |
 | `test-design` | accepted criteria → the TEST-ID'd, grader-typed, executable cases artifact | "design test cases", "prepare acceptance material", "extend coverage" |
 

@@ -75,7 +75,7 @@ test("STAGE_SKILLS: exactly the seven pipeline stage skills", () => {
 
 test("decide: dispatch and shared sh-* skills stay allowed under fast", () => {
   assert.equal(decide({ mode: "fast", skill: "dispatch" }).action, "allow");
-  assert.equal(decide({ mode: "fast", skill: "sh-tracker" }).action, "allow");
+  assert.equal(decide({ mode: "fast", skill: "sh-contracts" }).action, "allow");
 });
 
 test("decide: a pinned role blocks another role's skill without consent — single line, dispatch protocol in the reason", () => {

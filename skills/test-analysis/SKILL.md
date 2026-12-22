@@ -158,7 +158,7 @@ A vague criterion does not get deleted — it gets a table:
 ## Mode B — incoming requirements package
 
 1. **Input** — the path or ID of a business requirement, a spec, a folder, or an
-   external customer document (either ID scheme of `sh-traceability`); the mode —
+   external customer document (either ID scheme of `sh-contracts`); the mode —
    report only / propose text edits (unapplied) / apply the patch after the owner's
    explicit approval; the project's requirement sources and layout — ask the user on
    first run and record the answers in the session report.

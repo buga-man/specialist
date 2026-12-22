@@ -1,4 +1,4 @@
-# Skills: what each of the fifty-two does
+# Skills: what each of the fifty does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -66,12 +66,11 @@ repo conventions → codestyle → CODESTYLE.md (mimicry: agent code is indistin
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. Nine skills ride in
+install a role and the session carries only that role's skills. Seven skills ride in
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
-real work), `sh-contracts` (the shared traceability and tracker contracts), `sh-traceability` (the traceability model), `sh-tracker` (the tracker and
-commit discipline), `kb-index` (the documentation map), and `test-design` (the cases
+real work), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the documentation map), and `test-design` (the cases
 artifact). Dispatch routes to each pack's stage skills; packs switch only with the user's
 explicit consent — the options live in `dispatch`.
 
@@ -647,7 +646,7 @@ exercises and a case exercising nothing the spec asked for are both visible find
 - **When:** "design test cases", "write the test suite from the spec", "prepare
   acceptance material", after new criteria were accepted.
 - **Test-case review mode:** two-phase review of a test-case document — the author's
-  self-check, then a fresh-context reviewer (traceability per `sh-traceability`,
+  self-check, then a fresh-context reviewer (traceability per `sh-contracts`,
   positive+negative coverage per AC, scenario quality, contradiction cross-check);
   blockers / warnings / suggestions + verdict, chat-only, no files changed. Protocol in
   `references/case-review.md`.
@@ -1290,7 +1289,7 @@ invariants: SDD documentation even for a small task, but one artifact instead of
   (`references/cluster-cards.md`, `references/card-content.md`).
 - **Bug-ticket mode:** a defect that matured into a ticket → a structured ticket file
   next to the card (summary, reproduction, expected/actual, severity, evidence),
-  created only on the user's explicit command and filed through `sh-tracker`
+  created only on the user's explicit command and filed through `sh-contracts`
   (`references/bug-ticket.md`, `references/bug-report-format.md`,
   `references/severity-guide.md`, `templates/bug-ticket-template.md`).
 
@@ -1315,30 +1314,6 @@ traceability, tracker and verdict vocabulary.
 - **Method:** the `traceability` and `tracker` modes, with mode details in `references/traceability.md` and `references/tracker.md`; verdict words live in `references/verdict-scales.md`.
 - **When:** building requirement-to-test links, touching a project tracker, or carrying a verdict across skills.
 - **Not for:** auditing an existing chain — `trace-audit`; writing bug-ticket content — `qa-analyze-test-run`.
-
-## sh-traceability — the shared traceability model — parent, DoR, RTM statuses
-
-**Why:** every role chains requirements to tests differently and the chains rot — one model (the parent field, the DoR gate, four RTM statuses) keeps them comparable.
-
-- **Input → output:** requirement/spec/test-case documents → traced chains and RTM statuses (verified / proposed / stale / rejected).
-
-- **Method:** the REQ→SPEC→TC→tests canon with optional levels, `parent` as the only upstream field, the tracker-based DoR gate, the `no_spec` tag as navigation.
-
-- **When:** building or maintaining traceability links, any role.
-
-- **Not for:** auditing an existing chain — `trace-audit`.
-
-## sh-tracker — tracker discipline — free read, write only on explicit command
-
-**Why:** an agent that files tickets on its own judgment floods the tracker — read is always safe, every write needs the user's explicit command.
-
-- **Input → output:** tracker MCP/API reads → information; explicit commands → create/update/comment/transition with reported results.
-
-- **Method:** the instance profile comes from the user (never guessed IDs), duplicate search before create, post-mutation reporting, the same rule for commits and pushes.
-
-- **When:** any session touch of a project tracker.
-
-- **Not for:** the bug-ticket content itself — `qa-analyze-test-run`.
 
 ## qa-test-writer — Python and Playwright test code, visual regression, and test data
 

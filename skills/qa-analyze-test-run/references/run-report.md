@@ -91,7 +91,7 @@ No scale — the terminal fact, in plain words: the **run suitability statement*
 (suitability = reds / (reds + pass), the skip classes named) and the **P0 count**
 (how many blocking decisions the run leaves open). A clean run states that too —
 an empty claim is still a claim. A passing test is not a `verified` linkage
-(`sh-traceability`) — the verdict does not upgrade passes into coverage.
+(`sh-contracts`) — the verdict does not upgrade passes into coverage.
 
 ## Risks — the impact zone
 

@@ -26,8 +26,6 @@ export const VALIDATOR_EXEMPTIONS = [
   { skill: "requirements-intake", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "research-synthesis", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "sh-contracts", reason: "shared model skill: no standalone document artifact" },
-  { skill: "sh-traceability", reason: "shared model skill: no standalone document artifact" },
-  { skill: "sh-tracker", reason: "shared model skill: no standalone document artifact" },
   { skill: "stakeholder-update", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "system-analysis", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "tech-writer", reason: "pre-existing tool script, not a document-structure checker" },

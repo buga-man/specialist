@@ -1,6 +1,6 @@
 ## 4. Traceability
 
-Run `sh-traceability` over the affected chains (requirement → spec → test case → test)
+Run the `sh-contracts` traceability mode over the affected chains (requirement → spec → test case → test)
 from this run. Note in the report: what is stale, what is proposed, where a test-case
 ID diverges from its file.
 

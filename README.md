@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `tech-writer`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the nine shared skills, and what every one of the 52 skills is for and when to
+  cycles, the seven shared skills, and what every one of the 50 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -348,7 +348,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 52 skills, the package icons, the skills, and
+data-dir): the native manifest with all 50 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
@@ -376,15 +376,14 @@ one role and the session carries only that role's skills:
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `tech-writer`, `docs-sanity`, `trace-audit` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `test-analysis`, `spec-review`, `stand-acceptance`, `code-review`, `bug-hunt`, `defect-triage`, `qa-analyze-test-run`, `qa-failure-triage`, `qa-test-writer`, `qa-manual-test-designer`, `qa-nfr-analyst`, `qa-test-healer`, `qa-api-contract-curator` |
 
-Every role plugin also carries the nine shared skills — `dispatch` (the entry point
+Every role plugin also carries the seven shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
 switched only with the user's explicit consent (switch here / a new session with the
 role / a role subagent / stay and record the task for the other role)), `scouts` (the
 subagent protocol behind every fan-out), `bootstrap` (the cross-cutting repository
-primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `sh-traceability` (the shared
-traceability model), `sh-tracker` (the tracker and commit discipline), `kb-index` (the
+primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the
 documentation map), and `test-design` (the cases artifact). The role rows above name
-each role's own skills; the nine shared ones ride in every plugin.
+each role's own skills; the seven shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.
@@ -540,4 +539,4 @@ Full catalog — `docs/skills.md`; QA acceptance — `spec-review`.
 - Requirement verification: Mode B of `test-analysis` (the static pass over a requirements package). Test review: `code-review` (test-code review mode).
 - Writers: `qa-test-writer` (pytest + Playwright E2E, visual regression mode, test-data mode), `qa-nfr-analyst` (NFR criteria in Mode A; security + accessibility tests in Mode B), `qa-manual-test-designer` (specs, UI artifacts, live-app collection mode).
 - Utilities: `qa-test-healer` (heal broken automation + flaky detection), `qa-api-contract-curator`; plans and diagrams live in `test-design` (QA plan mode, diagram mode); environment readiness is `stand-acceptance` (environment-readiness mode); regression scope is `code-review` (regression-scope mode).
-- Shared models: `sh-traceability` (traceability model), `sh-tracker` (tracker and commit discipline).
+- Shared models: `sh-contracts` (the traceability and tracker contracts).

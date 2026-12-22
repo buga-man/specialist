@@ -45,7 +45,7 @@ locate the delivered unit → walk the real paths → derive the cases (independ
   artifact from scratch is `test-design`'s move — a feature with none at all is a gap
   to report, not a license for a parallel format.
 - IDs continue the registry's sequence — append-only, no renumbering, no reuse of
-  retired IDs; the `parent` linkage follows the `sh-traceability` model.
+  retired IDs; the `parent` linkage follows the `sh-contracts` traceability model.
 - Validate the artifact the way `test-design` documents:
 
 ```bash

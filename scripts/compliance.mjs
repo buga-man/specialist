@@ -135,6 +135,8 @@ export const RETIRED_SKILL_NAMES = [
   "role-dev",
   "role-qa",
   "role-writer",
+  "sh-traceability",
+  "sh-tracker",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts

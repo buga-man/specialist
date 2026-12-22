@@ -495,7 +495,7 @@ test("corpus skill names: real family names resolve; pytest, wip, docs are not f
     {
       rel: "skills/alpha/SKILL.md",
       text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-test-writer` " +
-        "(entries: `sh-contracts`, `sh-traceability`, `sh-tracker`).\n",
+        "(entries: `sh-contracts`, `kb-index`, `test-design`).\n",
       skill: true,
     },
   ], knownSkills());
@@ -754,13 +754,15 @@ test("retired names: backticked retired skills are flagged in SKILL.md and refer
   assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/references/old.md:")));
 });
 
-test("retired names: live names and unbackticked mentions pass; role entries are registered", () => {
+test("retired names: live names and unbackticked mentions pass; retired names are registered", () => {
   assert.deepEqual(RETIRED_SKILL_NAMES, [
     "role-analyst",
     "role-architect",
     "role-dev",
     "role-qa",
     "role-writer",
+    "sh-traceability",
+    "sh-tracker",
   ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },

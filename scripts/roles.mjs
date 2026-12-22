@@ -78,7 +78,7 @@ export const ROLE_MAP = {
   // sh-contracts owns the shared traceability/tracker contracts; kb-index and
   // test-design are shared: bootstrap (in every role) runs kb.mjs build,
   // docs-sanity (writer) runs the kb-index audit, delivery-report (writer) runs cases.mjs
-  // check, and sh-traceability (shared) links the TEST-ID registry test-design owns.
+  // check, and sh-contracts (shared) links the TEST-ID registry test-design owns.
   // A CLI its role does not ship is an unrunnable step (the F-10 gate).
   shared: [
     "dispatch",
@@ -86,8 +86,6 @@ export const ROLE_MAP = {
     "scouts",
     "retro",
     "sh-contracts",
-    "sh-traceability",
-    "sh-tracker",
     "kb-index",
     "test-design",
   ],
