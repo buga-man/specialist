@@ -24,6 +24,7 @@ export const ROLE_MAP = {
     analyst: [
       "project-brief",
       "requirements-intake",
+      "intake",
       "product-discovery",
       "brainstorm",
       "system-analysis",

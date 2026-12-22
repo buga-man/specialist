@@ -1,4 +1,4 @@
-# Skills: what each of the forty-one does
+# Skills: what each of the forty-two does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -76,7 +76,7 @@ explicit consent — the options live in `dispatch`.
 
 | Plugin | The role | Skills |
 |---|---|---|
-| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, requirements-intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
+| `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | project-brief, intake, product-discovery, brainstorm, system-analysis, research-synthesis, readiness-check, decision-log, product-glossary, value-review, launch-plan, business-case, stakeholder-update, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance | system-thinking, arch-prototyping, decompositor, adr, arch-review |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
 | `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
@@ -185,6 +185,23 @@ This skill creates the starting contour.
   `TBD — needs validation via <how>`.
 - **When:** "we have an idea, no repository yet", "help me start a project", a PM/BA
   first request.
+
+## intake — external requirements and research evidence
+
+**Why:** requirements arrive from outside the product (SoW, tender, regulation) and
+evidence about users arrives as raw notes; both must become traceable artifacts
+without inventing content.
+
+- **Input → output:** an external requirements document → a numbered requirements
+  matrix (source quote → interpretation → priority → status → links → open
+  questions); interviews/surveys/tickets → a dated evidence-backed synthesis and
+  optionally a journey map on the same evidence IDs.
+- **Methods:** `requirements` and `research` modes; details in
+  `references/requirements.md`, `references/research.md`.
+- **When:** a compliance matrix or coverage question; research notes asking what
+  customers need.
+- **Not for:** a feature spec — `brainstorm`; product initiatives —
+  `product-discovery`.
 
 ## requirements-intake — incoming documents → a traced requirement matrix
 

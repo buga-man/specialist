@@ -23,6 +23,7 @@ export const VALIDATOR_EXEMPTIONS = [
   { skill: "qa-nfr-analyst", reason: "primary artifact is generated code/config; finding reports reuse the report core" },
   { skill: "readiness-check", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "requirements-intake", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "intake", reason: "pre-existing tool scripts, not a document-structure checker" },
   { skill: "research-synthesis", reason: "pre-existing tool script, not a document-structure checker" },
   { skill: "sh-contracts", reason: "shared model skill: no standalone document artifact" },
   { skill: "stakeholder-update", reason: "pre-existing tool script, not a document-structure checker" },
