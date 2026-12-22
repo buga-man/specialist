@@ -20,6 +20,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `stakeholder-update`
 - `product-index`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`

@@ -15,6 +15,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `qa-api-contract-curator`
 - `triage`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`

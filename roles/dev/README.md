@@ -14,6 +14,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `root-cause`
 - `refactor`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`

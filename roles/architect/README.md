@@ -13,6 +13,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `adr`
 - `arch-review`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`

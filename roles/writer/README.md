@@ -10,6 +10,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `delivery-report`
 - `docs-audit`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`
