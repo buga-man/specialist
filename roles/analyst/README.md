@@ -9,6 +9,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 
 - `project-brief`
 - `requirements-intake`
+- `intake`
 - `product-discovery`
 - `brainstorm`
 - `system-analysis`
