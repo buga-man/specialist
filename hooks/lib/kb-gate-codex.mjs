@@ -15,7 +15,14 @@
 import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { codexContext, KB_CLI, readHookPayload, resolveProjectDir } from "./hook-kit.mjs";
-import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
+import {
+  digestStaleness,
+  gateMessage,
+  gateScope,
+  indexStaleness,
+  isStopPayload,
+  linkPassStaleness,
+} from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
@@ -35,10 +42,14 @@ try {
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);
   const digests = digestStaleness(projectDir, paths);
-  if (!staleness && !digests) process.exit(0);
+  const linkPass = linkPassStaleness(projectDir, paths);
+  if (!staleness && !digests && !linkPass) process.exit(0);
 
   console.log(
-    JSON.stringify({ decision: "block", reason: gateMessage({ staleness, digests }, KB_CLI, projectDir) }),
+    JSON.stringify({
+      decision: "block",
+      reason: gateMessage({ staleness, digests, linkPass }, KB_CLI, projectDir),
+    }),
   );
 } catch {
   /* fail-safe: never block on hook errors */
