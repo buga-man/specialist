@@ -17,6 +17,7 @@ import {
   classifyCycle,
   dependencyCycles,
   duplicateIds,
+  driftStamps,
   digestIssues,
   digestState,
   DIGEST_LIMITS,
@@ -34,6 +35,8 @@ import {
   isExcluded,
   parseDigest,
   parseFrontmatter,
+  planClosureFindings,
+  planCitedPaths,
   relatedOf,
   RELATION_FIELDS,
   renderMap,
@@ -1695,4 +1698,76 @@ test("resolver: a mirror's id and slug do not make a token ambiguous", () => {
   assert.equal(out.ambiguous, 0);
   assert.equal(out.refs["docs/p.md"][0].resolved, "skills/alpha.md");
   assert.equal(out.refs["docs/q.md"][0].resolved, "skills/alpha.md");
+});
+
+// ---- plan closure candidates and drift stamps ----
+
+test("planClosureFindings: a plan with Files lines, no Done line and moved cited paths is a candidate", () => {
+  const body = ["# Plan", "", "- Files: `src/a.mjs`, `src/b.mjs`", "- Done: absent", ""].join("\n").replace("- Done: absent\n", "");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([
+    ["docs/plans/p.md", "2026-05-02"],
+    ["src/a.mjs", "2026-05-10"],
+    ["src/b.mjs", "2026-04-20"],
+  ]);
+  const out = planClosureFindings(records, { "docs/plans/p.md": body }, dates);
+  assert.deepEqual(out, [{ path: "docs/plans/p.md", cited: 2, moved: 1 }]);
+});
+
+test("planClosureFindings: a Done line closes the plan, an unmoved corpus closes nothing", () => {
+  const body = ["# Plan", "", "- Files: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": `${body}\n- Done: abc123\n` }, dates), []);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, new Map([["src/a.mjs", "2026-04-20"]])), []);
+});
+
+test("planClosureFindings: the Russian markers close and cite as well; no git dates — silence", () => {
+  const body = ["# План", "", "- Файлы: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, dates), [
+    { path: "docs/plans/p.md", cited: 1, moved: 1 },
+  ]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": `${body}\n- Сделано: abc123` }, dates), []);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, new Map()), []);
+});
+
+test("planClosureFindings: a document without a Files line, or without a last-updated, is never a candidate", () => {
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }, { path: "docs/plans/q.md", lastUpdated: "" }];
+  const bodies = {
+    "docs/plans/p.md": "# Plan\n\n## Task 1\n- Do: something\n",
+    "docs/plans/q.md": "- Files: `src/a.mjs`",
+  };
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, bodies, dates), []);
+});
+
+test("driftStamps: every drifted document carries the change date that is the correct last-updated", () => {
+  const records = [
+    { path: "docs/a.md", lastUpdated: "2026-04-30" },
+    { path: "docs/b.md", lastUpdated: "2026-05-01" },
+  ];
+  const dates = new Map([
+    ["docs/a.md", "2026-05-01"],
+    ["docs/b.md", "2026-05-01"],
+  ]);
+  assert.deepEqual(driftStamps(records, dates), [{ path: "docs/a.md", stamp: "2026-05-01" }]);
+});
+
+test("planCitedPaths: the inline bullet, its wrapped continuation and the older header form", () => {
+  const inline = ["- Files: `a.md`, `b.md`", "  `c.md`", "- Do: `not-a-scope.md`"].join("\n");
+  assert.deepEqual(planCitedPaths(inline), ["a.md", "b.md", "c.md"]);
+  const header = ["**Files:**", "- Create: `x.mjs`", "- Modify: `y.mjs`", "", "prose `z.md`"].join("\n");
+  assert.deepEqual(planCitedPaths(header), ["x.mjs", "y.mjs"]);
+  assert.deepEqual(planCitedPaths("# no plan"), []);
+});
+
+test("planClosureFindings: the header form is a candidate too", () => {
+  const body = ["# Plan", "", "### Task 1: x", "", "**Files:**", "- Modify: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, dates), [
+    { path: "docs/plans/p.md", cited: 1, moved: 1 },
+  ]);
 });

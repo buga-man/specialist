@@ -1506,3 +1506,63 @@ test("lint: an excluded document is outside the contract; a link to a document o
   const everything = JSON.parse(kb(dir, "lint", "--json"));
   assert.ok(!everything.findings.some((finding) => finding.path.startsWith("source-briefs/")));
 });
+
+// ---- audit: plan-closure candidates, drift stamps, relation-field findings ----
+
+test("audit: a plan with Files lines, no Done line and moved cited paths is a closure candidate; the JSON carries the keys", () => {
+  const plan = [
+    "---", "id: PLAN-1", "last-updated: 2026-04-01", "---", "", "# Plan", "",
+    "- Files: `src/a.mjs`, `src/b.mjs`", "- Do: ship it", "",
+  ].join("\n");
+  const dir = project(
+    { "docs/plans/p.md": plan, "src/a.mjs": "export const a = 1;\n", "src/b.mjs": "export const b = 1;\n" },
+    { git: true },
+  );
+  commitAll(dir, "plan and code", "2026-05-10");
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, [{ path: "docs/plans/p.md", cited: 2, moved: 2 }]);
+  const out = kb(dir, "audit");
+  assert.match(out, /plan-closure candidates \(a document with Files lines and no Done line whose cited paths changed after last-updated\): 1/);
+  assert.match(out, /docs\/plans\/p\.md — 2 of 2 cited paths moved/);
+});
+
+test("audit: a closed plan is no candidate; drift stamps carry the correct date", () => {
+  const plan = [
+    "---", "id: PLAN-2", "last-updated: 2026-04-01", "---", "", "# Plan", "",
+    "- Files: `src/a.mjs`", "- Done: abc123", "",
+  ].join("\n");
+  const note = ["---", "id: N-1", "last-updated: 2026-04-01", "status: done", "---", "", "## S", "changed later"].join("\n");
+  const dir = project({ "docs/plans/p.md": plan, "docs/note.md": note, "src/a.mjs": "export const a = 1;\n" }, { git: true });
+  commitAll(dir, "all", "2026-05-10");
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, []);
+  assert.deepEqual(parsed.drifted, ["docs/note.md", "docs/plans/p.md"]);
+  assert.deepEqual(parsed.driftStamps, [
+    { path: "docs/note.md", stamp: "2026-05-10" },
+    { path: "docs/plans/p.md", stamp: "2026-05-10" },
+  ]);
+  assert.match(kb(dir, "audit"), /docs\/note\.md — change date 2026-05-10 is the correct last-updated/);
+});
+
+test("audit: without git the closure candidates stay silent", () => {
+  const plan = ["---", "id: PLAN-3", "last-updated: 2026-04-01", "---", "", "# Plan", "", "- Files: `src/a.mjs`"].join("\n");
+  const dir = project({ "docs/plans/p.md": plan });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, []);
+  assert.deepEqual(parsed.driftStamps, []);
+});
+
+test("audit: relation-field spellings and unread candidates are printed", () => {
+  const a = ["---", "id: REQ-001", "---", "", "## S", "a usable gist line here for the first document"].join("\n");
+  const b = [
+    "---", "id: REQ-002", "depends-on: [REQ-001]", "reviewers: [REQ-001]", "---", "",
+    "## S", "a usable gist line here for the second document",
+  ].join("\n");
+  const dir = project({ "docs/a.md": a, "docs/b.md": b });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.relationSpellings, [{ path: "docs/b.md", field: "depends-on", canonical: "depends_on" }]);
+  assert.deepEqual(parsed.relationCandidates, [{ path: "docs/b.md", field: "reviewers", token: "REQ-001" }]);
+  const out = kb(dir, "audit");
+  assert.match(out, /relation field spellings \(a hyphenated relation key read under its canonical name\): 1/);
+  assert.match(out, /relation field candidates \(a frontmatter key the resolver does not read whose value names a document\): 1/);
+});

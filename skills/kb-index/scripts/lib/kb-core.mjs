@@ -537,6 +537,107 @@ export function freshnessFindings(records, changeDates, today) {
   return { staleDrafts, drifted };
 }
 
+/**
+ * The drifted documents with the date that would be the correct `last-updated`:
+ * a document whose last change is later than the frontmatter's stamp carries
+ * its git change date — the tool prints stamps, a human or an agent pastes them.
+ *
+ * @param {Array<{ path: string, lastUpdated?: string }>} records
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`.
+ * @returns {Array<{ path: string, stamp: string }>} sorted by path.
+ */
+export function driftStamps(records, changeDates) {
+  const out = [];
+  const dates = changeDates instanceof Map ? changeDates : new Map(Object.entries(changeDates || {}));
+  for (const record of records) {
+    const changed = dates.get(record.path);
+    if (!changed) continue;
+    if (!record.lastUpdated || Number.isNaN(new Date(record.lastUpdated).getTime())) continue;
+    if (changed > record.lastUpdated) out.push({ path: record.path, stamp: changed });
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+/** A task's scope line in a plan: `- Files:` / `- Файлы:` (and wrapped lines). */
+const PLAN_FILES_BULLET = /^[-*+]\s*(?:files?|файл[а-яё]*)\s*:/i;
+/** The header form some older plans use: `**Files:**` followed by `- Create:` bullets. */
+const PLAN_FILES_HEADER = /^(?:files?|файл[а-яё]*)\s*:\s*$/i;
+const PLAN_DONE_LINE = /^\s*[-*+]\s*\**\s*(?:done|сделано|готово)\s*\**\s*:/i;
+
+/** Strips markdown emphasis so `**Files:**` reads as `Files:`. */
+const undecorate = (line) => line.replace(/\*\*|__|\*/g, "").trim();
+
+/** The backticked paths of a plan's `- Files:` lines — the inline bullet and the
+ *  older header form with bullets beneath it; a wrapped continuation line
+ *  belongs to the scope line above it. */
+export function planCitedPaths(body) {
+  const lines = String(body ?? "").split("\n");
+  const paths = new Set();
+  const collect = (line) => {
+    for (const match of line.matchAll(/`([^`\n]+)`/g)) {
+      const value = match[1].trim().replace(/\\/g, "/");
+      if (value) paths.add(value);
+    }
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const plain = undecorate(lines[i]);
+    if (PLAN_FILES_BULLET.test(plain)) {
+      collect(lines[i]);
+      let j = i + 1;
+      while (
+        j < lines.length &&
+        lines[j].trim() &&
+        !/^\s*[-*+]\s/.test(lines[j]) &&
+        !/^\s*#/.test(lines[j])
+      ) {
+        collect(lines[j]);
+        j++;
+      }
+      continue;
+    }
+    if (PLAN_FILES_HEADER.test(plain)) {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() && /^\s*[-*+]\s/.test(lines[j])) {
+        collect(lines[j]);
+        j++;
+      }
+    }
+  }
+  return [...paths];
+}
+
+/**
+ * The plan-closure candidates (D9): a document that declares `- Files:` lines
+ * and carries no `- Done:` line, whose cited paths were changed after the
+ * document's `last-updated`. The criterion is mechanical — the output says
+ * "candidate", never "closed".
+ *
+ * @param {Array<{ path: string, lastUpdated?: string }>} records
+ * @param {Record<string, string>} bodies — path → body of the document.
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`.
+ * @returns {Array<{ path: string, cited: number, moved: number }>} sorted by path.
+ */
+export function planClosureFindings(records, bodies = {}, changeDates) {
+  const dates = changeDates instanceof Map ? changeDates : new Map(Object.entries(changeDates || {}));
+  if (dates.size === 0) return [];
+  const out = [];
+  for (const record of records) {
+    const body = bodies[record.path];
+    if (typeof body !== "string") continue;
+    const lines = body.split("\n");
+    if (lines.some((line) => PLAN_DONE_LINE.test(line))) continue;
+    const cited = planCitedPaths(body);
+    if (!cited.length) continue;
+    if (!record.lastUpdated || Number.isNaN(new Date(record.lastUpdated).getTime())) continue;
+    const moved = cited.filter((path) => {
+      const changed = dates.get(path);
+      return changed && changed > record.lastUpdated;
+    }).length;
+    if (moved > 0) out.push({ path: record.path, cited: cited.length, moved });
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
 /** Whole calendar days from `a` to `b`, both `YYYY-MM-DD`, over UTC midnights. */
 function daysBetween(a, b) {
   const from = Date.parse(`${a}T00:00:00Z`);
@@ -875,8 +976,9 @@ const FACE_FIELDS = new Set([
  * A **spelling** is a frontmatter key the resolver reads only under another name
  * (`depends-on` for `depends_on`) — the edge works, the spelling is still worth
  * naming. A **candidate** is a key the resolver does not read at all whose value
- * is a string or a list holding, as a whole item, an existing id or slug (an
- * `<id>#<section>` item counts); it is printed as a candidate, never as a defect.
+ * is a string or a list holding, as a whole item, an existing id or corpus path
+ * (an `<id>#<section>` item counts); it is printed as a candidate, never as a
+ * defect. A bare slug is not a candidate — it collides with ordinary prose words.
  *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {Record<string, Record<string, unknown>>} frontmatter — the raw
@@ -885,10 +987,12 @@ const FACE_FIELDS = new Set([
  *   candidates: Array<{ path: string, field: string, token: string }> }}
  */
 export function relationFieldFindings(records, frontmatter = {}) {
+  // Only ids and paths are candidate tokens — a bare slug ("reviewer", "write")
+  // collides with ordinary frontmatter words and would drown the finding.
   const known = new Set();
   for (const record of records) {
     if (typeof record.id === "string" && record.id) known.add(record.id);
-    known.add(slugOf(record.path));
+    known.add(record.path);
   }
 
   const spellings = [];

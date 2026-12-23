@@ -49,6 +49,7 @@ import {
   computeHash,
   cut,
   decodePath,
+  driftStamps,
   dependencyCycles,
   digestState,
   didYouMean,
@@ -60,7 +61,10 @@ import {
   isExcluded,
   matchesPattern,
   parseFrontmatter,
+  planClosureFindings,
+  planCitedPaths,
   relatedOf,
+  relationFieldFindings,
   RELATION_FIELDS,
   resolveRefs,
   resolveTarget,
@@ -996,8 +1000,16 @@ function auditReport(projectDir) {
   // a `<placeholder>` target is template prose, not a reference).
   const known = new Set(records.map((record) => record.path));
   const broken = [];
+  // One read per document: the broken links, the bodies the closure check reads
+  // and the raw frontmatter the relation-field findings read.
+  const bodies = {};
+  const frontmatter = {};
   for (const record of records) {
-    for (const target of brokenLinks(readDoc(projectDir, record.path), record.path, known)) {
+    const content = readDoc(projectDir, record.path);
+    const parsed = parseFrontmatter(content);
+    bodies[record.path] = parsed.body;
+    frontmatter[record.path] = parsed.data;
+    for (const target of brokenLinks(content, record.path, known)) {
       if (/[<>]/.test(target)) continue;
       if (existsSync(join(projectDir, ...target.split("/")))) continue;
       // The target is reported as written; the file it names may be the decoded
@@ -1031,11 +1043,23 @@ function auditReport(projectDir) {
   // the mtime is the checkout time on a fresh clone, which fired a quarter of a
   // real corpus as false positives. When git cannot answer, the predicates are
   // silent with the reason.
-  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
+  // The closure check dates the paths a plan cites — they are commonly code,
+  // not corpus documents — so the git walk covers them beside the records.
+  const cited = new Set();
+  for (const record of canonicalRecords) {
+    const body = bodies[record.path];
+    if (typeof body === "string") for (const path of planCitedPaths(body)) cited.add(path);
+  }
+  const freshness = gitChangeDates(projectDir, [...records.map((record) => record.path), ...cited]);
   const { staleDrafts, drifted } = freshnessFindings(records, freshness.dates, localDay(Date.now()));
+  const stamps = freshness.source === "git" ? driftStamps(canonicalRecords, freshness.dates) : [];
+  const closureCandidates =
+    freshness.source === "git" ? planClosureFindings(canonicalRecords, bodies, freshness.dates) : [];
+  const relationFields = relationFieldFindings(canonicalRecords, frontmatter);
   const committed = [];
   const edited = [];
   for (const [path, changed] of freshness.dates) {
+    if (!known.has(path)) continue; // a cited code path, not a corpus document
     const day = mtimeDayOf(projectDir, path);
     (day !== null && day === changed ? edited : committed).push(path);
   }
@@ -1069,6 +1093,10 @@ function auditReport(projectDir) {
     staleDraftDays: DRAFT_STALE_DAYS,
     staleDrafts,
     drifted,
+    driftStamps: stamps,
+    closureCandidates,
+    relationSpellings: relationFields.spellings,
+    relationCandidates: relationFields.candidates,
     freshness: { source: freshness.source, reason: freshness.reason, committed, edited },
     cycles: cycles,
     cycleKinds: cycleKinds,
@@ -1173,7 +1201,23 @@ function renderAudit(report) {
   );
   for (const path of report.staleDrafts.slice(0, 20)) lines.push(`  ${path}`);
   lines.push(`content changed after last-updated (the same change date is later than the frontmatter's last-updated): ${report.drifted.length}`);
-  for (const path of report.drifted.slice(0, 20)) lines.push(`  ${path}`);
+  const stampOf = new Map((report.driftStamps || []).map((entry) => [entry.path, entry.stamp]));
+  for (const path of report.drifted.slice(0, 20)) {
+    const stamp = stampOf.get(path);
+    lines.push(`  ${path}${stamp ? ` — change date ${stamp} is the correct last-updated` : ""}`);
+  }
+  lines.push(`plan-closure candidates (a document with Files lines and no Done line whose cited paths changed after last-updated): ${report.closureCandidates.length}`);
+  for (const entry of report.closureCandidates.slice(0, 20)) {
+    lines.push(`  ${entry.path} — ${entry.moved} of ${entry.cited} cited paths moved`);
+  }
+  lines.push(`relation field spellings (a hyphenated relation key read under its canonical name): ${report.relationSpellings.length}`);
+  for (const entry of report.relationSpellings.slice(0, 20)) {
+    lines.push(`  ${entry.path} — ${entry.field} → ${entry.canonical}`);
+  }
+  lines.push(`relation field candidates (a frontmatter key the resolver does not read whose value names a document): ${report.relationCandidates.length}`);
+  for (const entry of report.relationCandidates.slice(0, 20)) {
+    lines.push(`  ${entry.path} — ${entry.field}: ${entry.token}`);
+  }
   lines.push(
     report.freshness.source === "git"
       ? `freshness (how the documents are dated): ${report.freshness.committed.length} by their last commit, ${report.freshness.edited.length} by an uncommitted change`
