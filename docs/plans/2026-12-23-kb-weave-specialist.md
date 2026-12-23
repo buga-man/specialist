@@ -300,6 +300,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-weave/scripts/lib/weave-ledger.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; then `plan` twice over an unchanged corpus → the second run's working set is empty.
 - Commit: `feat(kb-weave): remember accepted and rejected link decisions`
+- Done: 00e0a22
 
 ### Task 4: the frontmatter applier — dry-run by default
 - Source: D1, D6
