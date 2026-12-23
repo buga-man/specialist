@@ -315,6 +315,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-weave/scripts/lib/weave-apply.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-apply.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; on a fixture, `git diff` after `--write` touches frontmatter lines only.
 - Commit: `feat(kb-weave): apply accepted metadata to frontmatter, dry-run by default`
+- Done: 39ed988
 
 ### Task 5: the `## Related` block — one marked region, idempotent
 - Source: D3, D6
