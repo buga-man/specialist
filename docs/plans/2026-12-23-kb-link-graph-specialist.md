@@ -571,7 +571,8 @@ Failure modes this plan implies and no task tests:
 - Risk: SKILL.md is 8 lines under its line budget — a task that appends command documentation without moving detail into references breaks `skill-size`.
 - Revert: `git revert` the commit; the mirrors follow with a second `compliance --fix`.
 - Verify: `node scripts/skill-size.mjs && node scripts/compliance.mjs && node skills/kb-index/scripts/kb.mjs health` → skill-size and compliance pass, health prints `verdict: pass` (the `docs/*-design.md` digest is fresh again and the map parity holds).
-- Commit: `docs(kb-index): document the link graph, suggestions and the exported map`
+- Commit: `docs(kb-index): document the link graph, suggestions and the exported map` + `docs(kb-index): regenerate the role mirrors, catalog and knowledge map`
+- Done: bed8e82, 513ba8e
 
 ### Task 15: full suite green
 - Source: plan rule (multi-task plans end with the full-suite gate)
