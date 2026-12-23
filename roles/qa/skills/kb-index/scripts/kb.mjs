@@ -945,6 +945,8 @@ function cmdLint(projectDir, prefix, options = {}) {
     frontmatter,
     bodies,
     knownPaths: records.filter((record) => !record.mirrorOf).map((record) => record.path),
+    docTypes: config.docTypes,
+    statuses: config.statuses,
   });
 
   if (options.json) {

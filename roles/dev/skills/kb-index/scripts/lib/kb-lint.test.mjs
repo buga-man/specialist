@@ -118,3 +118,38 @@ test("lint: the findings are deterministic and sorted by path then rule", () => 
   const paths = first.map((f) => f.path);
   assert.deepEqual(paths, [...paths].sort());
 });
+
+// ---- the approved vocabulary: docType and status ----
+
+test("vocabulary: a docType outside the approved list is one finding; an empty list is no constraint", () => {
+  const records = [record("docs/a.md", { id: "A-1", docType: "arch-review" })];
+  const frontmatter = { "docs/a.md": { id: "A-1", "doc-type": "arch-review" } };
+  const bodies = { "docs/a.md": doc(["id: A-1"]) };
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies, docTypes: [] }), []);
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies, docTypes: ["spec", "arch-review"] }), []);
+  const out = lintCorpus({ records, frontmatter, bodies, docTypes: ["spec"] });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "unknown-doc-type"]]);
+});
+
+test("vocabulary: a status outside the approved list is one finding; empty list silent", () => {
+  const records = [record("docs/a.md", { id: "A-1", status: "findings — walk 3" })];
+  const frontmatter = { "docs/a.md": { id: "A-1", status: "findings — walk 3" } };
+  const bodies = { "docs/a.md": doc(["id: A-1"]) };
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies, statuses: [] }), []);
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies, statuses: ["draft", "approved"] }).map((f) => f.rule), [
+    "unknown-status",
+  ]);
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies, statuses: ["draft", "findings — walk 3"] }), []);
+});
+
+test("vocabulary: a document without a docType or a status is not a finding", () => {
+  const records = [record("docs/a.md", { id: "A-1", docType: "", status: "" })];
+  const out = lintCorpus({
+    records,
+    frontmatter: { "docs/a.md": { id: "A-1" } },
+    bodies: { "docs/a.md": doc(["id: A-1"]) },
+    docTypes: ["spec"],
+    statuses: ["draft"],
+  });
+  assert.deepEqual(out, []);
+});

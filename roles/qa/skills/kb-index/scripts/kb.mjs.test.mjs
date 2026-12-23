@@ -1683,3 +1683,23 @@ test("coverage: a mirror and an excluded document never appear as unprocessed; c
   kb(dir, "clean");
   assert.equal(existsSync(join(dir, ".kbindex", "link-pass.json")), false);
 });
+
+test("lint: the approved docTypes and statuses vocabulary reports values outside it", () => {
+  const doc = (front) => ["---", ...front, "---", "", "## S", "a usable gist line here for this document"].join("\n");
+  const dir = project({
+    "docs/spec.md": doc(["id: S-1", "status: approved", "doc-type: spec"]),
+    "docs/odd.md": doc(["id: O-1", "status: findings — walk 3", "doc-type: arch-review — pre-build pass"]),
+  });
+  kb(dir, "build");
+  const before = JSON.parse(kb(dir, "lint", "--json"));
+  assert.deepEqual(before.findings.map((f) => f.rule), []); // no vocabulary — no constraint
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ docTypes: ["spec", "arch-review"], statuses: ["draft", "approved"] }),
+  );
+  const after = JSON.parse(kb(dir, "lint", "--json"));
+  assert.deepEqual(after.findings.map((f) => [f.path, f.rule]), [
+    ["docs/odd.md", "unknown-doc-type"],
+    ["docs/odd.md", "unknown-status"],
+  ]);
+});

@@ -178,6 +178,8 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     gistMaxChars: 120,
     knowledgeMap: "docs/KNOWLEDGE-MAP.md",
     linkPass: "report",
+    docTypes: [],
+    statuses: [],
     bodySearch: true,
   });
   writeFileSync(
@@ -473,4 +475,19 @@ test("config: linkPass reads report or enforce; a malformed value keeps report",
   assert.equal(readConfig(dir).linkPass, "report");
   writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "on" }));
   assert.equal(readConfig(dir).linkPass, "report");
+});
+
+test("config: docTypes and statuses read as lists; a malformed value reads as empty", () => {
+  const dir = project();
+  assert.deepEqual(readConfig(dir).docTypes, []);
+  assert.deepEqual(readConfig(dir).statuses, []);
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ docTypes: ["spec", "design"], statuses: ["draft", "approved"] }),
+  );
+  assert.deepEqual(readConfig(dir).docTypes, ["spec", "design"]);
+  assert.deepEqual(readConfig(dir).statuses, ["draft", "approved"]);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: "spec", statuses: 42 }));
+  assert.deepEqual(readConfig(dir).docTypes, []);
+  assert.deepEqual(readConfig(dir).statuses, []);
 });

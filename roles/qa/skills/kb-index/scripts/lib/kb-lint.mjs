@@ -14,6 +14,8 @@
  *   - `hyphenated-relation`   — a relation field spelled with a hyphen (`depends-on`)
  *   - `unresolvable-relation` — an id-shaped relation token that resolves to nothing (or to several)
  *   - `dead-link`             — a markdown link target that names no document and no file
+ *   - `unknown-doc-type`      — a `docType` outside the approved vocabulary (only when the list is set)
+ *   - `unknown-status`        — a `status` outside the approved vocabulary (only when the list is set)
  *
  * Pure: no file system, no git, no process access — records, raw frontmatter and
  * bodies are handed in. Fail-safe: a corpus without frontmatter yields findings,
@@ -76,14 +78,26 @@ function unresolvedTokens(record) {
  * Lints the corpus.
  *
  * @param {{ records: object[], frontmatter?: Record<string, Record<string, unknown>>,
- *   bodies?: Record<string, string>, knownPaths?: Iterable<string> }} input
+ *   bodies?: Record<string, string>, knownPaths?: Iterable<string>,
+ *   docTypes?: string[], statuses?: string[] }} input
  *   `knownPaths` — the whole corpus's paths, so a scoped lint still resolves a
  *   link to a document outside the scope; defaults to the records' own paths.
+ *   `docTypes` / `statuses` — the approved vocabulary; empty means no constraint
+ *   (an unapproved taxonomy must read as "not set", never as "everything fails").
  * @returns {Array<{ path: string, rule: string, detail: string }>} findings,
  *   sorted by path then rule.
  */
-export function lintCorpus({ records = [], frontmatter = {}, bodies = {}, knownPaths } = {}) {
+export function lintCorpus({
+  records = [],
+  frontmatter = {},
+  bodies = {},
+  knownPaths,
+  docTypes = [],
+  statuses = [],
+} = {}) {
   const findings = [];
+  const approvedDocTypes = new Set(Array.isArray(docTypes) ? docTypes.map(String) : []);
+  const approvedStatuses = new Set(Array.isArray(statuses) ? statuses.map(String) : []);
   const add = (path, rule, detail) => findings.push({ path, rule, detail });
 
   const { duplicates } = duplicateIds(records);
@@ -109,6 +123,12 @@ export function lintCorpus({ records = [], frontmatter = {}, bodies = {}, knownP
       if (canonical !== field && RELATION_FIELDS.includes(canonical) && RELATION_ALIASES[field]) {
         add(path, "hyphenated-relation", `"${field}" is read as "${canonical}" — spell it with an underscore`);
       }
+    }
+    if (record.docType && approvedDocTypes.size > 0 && !approvedDocTypes.has(record.docType)) {
+      add(path, "unknown-doc-type", `docType "${record.docType}" is outside the approved vocabulary`);
+    }
+    if (record.status && approvedStatuses.size > 0 && !approvedStatuses.has(record.status)) {
+      add(path, "unknown-status", `status "${record.status}" is outside the approved vocabulary`);
     }
     for (const token of unresolvedTokens(record)) {
       add(path, "unresolvable-relation", `relation token "${token}" resolves to no document`);

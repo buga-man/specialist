@@ -386,6 +386,8 @@ const KNOWN_CONFIG_KEYS = new Set([
   "bodySearch",
   "knowledgeMap",
   "linkPass",
+  "docTypes",
+  "statuses",
 ]);
 
 const warnedConfigProjects = new Set();
@@ -404,13 +406,13 @@ function warnUnknownKeys(projectDir, parsed) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report" };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report", docTypes: [], statuses: [] };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
     warnUnknownKeys(projectDir, parsed);
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived", "docTypes", "statuses"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {
