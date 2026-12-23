@@ -5,6 +5,8 @@
  *
  * Usage:
  *   node weave.mjs plan  [--limit <n>] [--project <dir>] [--json]
+ *   node weave.mjs record <decisions.json|-> [--project <dir>] [--json]
+ *   node weave.mjs decisions [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -14,7 +16,7 @@
  * Exit codes: 0 success, 2 usage, 1 runtime.
  * Dependencies: only Node (no npm packages).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import {
@@ -29,6 +31,7 @@ import { deriveCoverage } from "../../kb-index/scripts/lib/kb-pass.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
+import { mergeDecisions, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
 /** Writes to stdout as UTF-8, whatever the console encoding is. */
 function out(text) {
@@ -63,17 +66,95 @@ export function parseArgs(argv) {
   return args;
 }
 
-/** The decision ledger, when it exists — the planner skips documents already
- *  judged at their current hash. Absent or unreadable reads as empty. */
-function readDecisions(projectDir) {
+/** The weave decision ledger path inside the store. */
+function weaveLedgerPath(projectDir) {
+  return join(projectDir, ".kbindex", "weave-ledger.json");
+}
+
+/** Reads the decision ledger; a missing file is an empty ledger, a corrupt one
+ *  is reported to the caller and never trusted. */
+function readWeaveLedger(projectDir) {
+  if (!existsSync(weaveLedgerPath(projectDir))) return { entries: [], corrupt: false, missing: true };
   try {
-    const raw = readFileSync(join(projectDir, ".kbindex", "weave-ledger.json"), "utf8");
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.entries)) return {};
-    return Object.fromEntries(parsed.entries.filter((entry) => entry && typeof entry.path === "string").map((entry) => [entry.path, entry]));
+    return { ...parseLedger(readFileSync(weaveLedgerPath(projectDir), "utf8")), missing: false };
   } catch {
-    return {};
+    return { entries: [], corrupt: true, missing: false };
   }
+}
+
+/** The ledger as a path → entry map, the planner's `decisions` input. */
+function decisionsMap(projectDir) {
+  const ledger = readWeaveLedger(projectDir);
+  return new Map(ledger.entries.map((entry) => [entry.path, entry]));
+}
+
+/** Records the decisions handed in as JSON — the hash always comes from the
+ *  index at record time (the post-apply hash, D2), never from the caller. */
+function cmdRecord(projectDir, source, options = {}) {
+  const index = readIndex(projectDir);
+  if (!index) {
+    if (options.json) out(`${JSON.stringify({ entries: 0, notIndexed: true })}\n`);
+    else out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  if (!source) {
+    note("kb-weave: record needs a decisions file (or - for stdin)\n");
+    process.exit(2);
+  }
+  const raw = source === "-" ? readFileSync(0, "utf8") : readFileSync(source, "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    note(`kb-weave: the decisions file is not valid JSON — ${error.message}\n`);
+    process.exit(1);
+  }
+  const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
+  const previous = readWeaveLedger(projectDir);
+  const hashes = new Map(index.filter((record) => !record.mirrorOf).map((record) => [record.path, record.hash]));
+  const merged = mergeDecisions({ previous: previous.entries, incoming, hashes });
+
+  writeFileSync(weaveLedgerPath(projectDir), serializeLedger(merged.entries), { encoding: "utf8" });
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        entries: merged.entries.length,
+        recorded: incoming.length,
+        skipped: merged.skipped,
+        ...(previous.corrupt ? { previousLedger: "corrupt" } : {}),
+      })}\n`,
+    );
+    return;
+  }
+  const lines = [`kb-weave record: ${incoming.length} decision(s) recorded, ${merged.entries.length} in the ledger`];
+  if (merged.skipped.length) lines.push(`  skipped (not in the index): ${merged.skipped.join(", ")}`);
+  if (previous.corrupt) lines.push("  the previous ledger was unreadable and was rebuilt");
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Prints the decision ledger back. */
+function cmdDecisions(projectDir, options = {}) {
+  const ledger = readWeaveLedger(projectDir);
+  if (ledger.missing) {
+    if (options.json) out(`${JSON.stringify({ entries: [] })}\n`);
+    else out("kb-weave: no decisions recorded yet\n");
+    return;
+  }
+  if (options.json) {
+    out(`${JSON.stringify({ entries: ledger.entries, ...(ledger.corrupt ? { corrupt: true } : {}) })}\n`);
+    return;
+  }
+  const lines = [];
+  if (ledger.corrupt) lines.push("kb-weave: the decision ledger is unreadable — treated as empty");
+  if (!ledger.entries.length) lines.push("kb-weave: no decisions recorded yet");
+  for (const entry of ledger.entries) {
+    lines.push(
+      `${entry.path} — accepted ${entry.accepted.length}, rejected ${entry.rejected.length}, metadata ${Object.keys(entry.metadata).length}, bodyEdits ${entry.bodyEdits.length}${entry.digests.authored ? ", digest authored" : ""}`,
+    );
+    for (const accepted of entry.accepted) lines.push(`  + ${accepted.type}: ${accepted.target} — ${accepted.reason}`);
+    for (const rejected of entry.rejected) lines.push(`  - ${rejected.target} — ${rejected.reason}`);
+  }
+  out(`${lines.join("\n")}\n`);
 }
 
 function cmdPlan(projectDir, options = {}) {
@@ -114,7 +195,7 @@ function cmdPlan(projectDir, options = {}) {
     records: index,
     coverage,
     suggestions: suggester.suggestAll(),
-    decisions: readDecisions(projectDir),
+    decisions: decisionsMap(projectDir),
     config,
     limit: options.limit ?? undefined,
   });
@@ -142,7 +223,9 @@ function main(argv) {
   }
   if (args.help || args._.length === 0) {
     out(
-      "usage: node weave.mjs plan [--limit <n>] [--project <dir>] [--json]\n",
+        "usage: node weave.mjs plan [--limit <n>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs record <decisions.json|-> [--project <dir>] [--json]\n" +
+        "       node weave.mjs decisions [--project <dir>] [--json]\n",
     );
     return;
   }
@@ -150,6 +233,12 @@ function main(argv) {
   switch (command) {
     case "plan":
       cmdPlan(args.project, { json: args.json, limit: args.limit });
+      break;
+    case "record":
+      cmdRecord(args.project, args._[1], { json: args.json });
+      break;
+    case "decisions":
+      cmdDecisions(args.project, { json: args.json });
       break;
     default:
       note(`kb-weave: unknown command "${command}"\n`);

@@ -1,0 +1,83 @@
+/**
+ * Tests for weave-ledger.mjs — the decision ledger (accepted, rejected, why).
+ * Run: node --test skills/kb-weave/scripts/lib/weave-ledger.test.mjs
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { WEAVE_LEDGER_SCHEMA, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
+
+test("ledger: normalization keeps the declared fields, one-line reasons, sorted order and no prose", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    accepted: [{ target: "docs/b.md", type: "related", reason: "pallet\n  dock shared" }],
+    rejected: [{ target: "docs/c.md", reason: "unrelated" }],
+    metadata: { status: "approved", docType: "spec" },
+    bodyEdits: [{ kind: "related-block", summary: "added two links" }],
+    digests: { authored: true },
+    prose: "this field must not survive",
+  });
+  assert.equal(entry.reason, undefined);
+  assert.equal(entry.prose, undefined);
+  assert.equal(entry.accepted[0].reason, "pallet dock shared"); // one line
+  assert.deepEqual(entry.accepted[0], { target: "docs/b.md", type: "related", reason: "pallet dock shared" });
+  assert.deepEqual(Object.keys(entry), ["path", "hash", "accepted", "rejected", "metadata", "bodyEdits", "digests"]);
+  assert.deepEqual(entry.digests, { authored: true });
+  assert.deepEqual(entry.metadata, { docType: "spec", status: "approved" });
+});
+
+test("ledger: a decision at the current hash is kept, the hash always comes from the index", () => {
+  const hashes = new Map([["docs/a.md", "h-now"]]);
+  const merged = mergeDecisions({
+    previous: [],
+    incoming: [{ path: "docs/a.md", hash: "h-old", accepted: [{ target: "docs/b.md", type: "related", reason: "r" }] }],
+    hashes,
+  });
+  assert.equal(merged.entries.length, 1);
+  assert.equal(merged.entries[0].hash, "h-now"); // never the caller's hash
+  assert.deepEqual(merged.skipped, []);
+});
+
+test("ledger: an unknown path is skipped and reported; a second record at the same hash is byte-identical", () => {
+  const hashes = new Map([["docs/a.md", "h1"]]);
+  const first = mergeDecisions({
+    previous: [],
+    incoming: [
+      { path: "docs/a.md", rejected: [{ target: "docs/x.md", reason: "noise" }] },
+      { path: "docs/gone.md", accepted: [] },
+    ],
+    hashes,
+  });
+  assert.deepEqual(first.skipped, ["docs/gone.md"]);
+  const json = serializeLedger(first.entries);
+  const parsed = parseLedger(json);
+  assert.equal(parsed.corrupt, false);
+  const second = mergeDecisions({
+    previous: parsed.entries,
+    incoming: [{ path: "docs/a.md", rejected: [{ target: "docs/x.md", reason: "noise" }] }],
+    hashes,
+  });
+  assert.equal(serializeLedger(second.entries), json);
+});
+
+test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {
+  assert.deepEqual(parseLedger("").corrupt, false);
+  assert.deepEqual(parseLedger("").entries, []);
+  assert.deepEqual(parseLedger("{not json").corrupt, true);
+  assert.deepEqual(parseLedger("{not json").entries, []);
+  assert.deepEqual(parseLedger(JSON.stringify({ schema: 99, entries: [] })).corrupt, true);
+  const ok = parseLedger(JSON.stringify({ schema: WEAVE_LEDGER_SCHEMA, entries: [{ path: "docs/a.md", hash: "h", accepted: [], rejected: [], metadata: {}, bodyEdits: [], digests: {} }] }));
+  assert.equal(ok.corrupt, false);
+  assert.equal(ok.entries.length, 1);
+});
+
+test("ledger: serialization sorts entries and fields deterministically", () => {
+  const entries = [
+    normalizeEntry({ path: "docs/b.md", hash: "h2", rejected: [{ target: "docs/z.md", reason: "r" }] }),
+    normalizeEntry({ path: "docs/a.md", hash: "h1", metadata: { z: "1", a: "2" } }),
+  ];
+  const text = serializeLedger(entries);
+  assert.equal(text, serializeLedger([...entries].reverse()));
+  const parsed = JSON.parse(text);
+  assert.deepEqual(parsed.entries.map((e) => e.path), ["docs/a.md", "docs/b.md"]);
+  assert.deepEqual(Object.keys(parsed.entries[0].metadata), ["a", "z"]);
+});

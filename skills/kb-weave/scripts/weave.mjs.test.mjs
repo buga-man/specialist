@@ -90,3 +90,97 @@ test("plan: the text mode prints the batches and their sizes", () => {
   assert.match(out, /batch 1 \(2 documents\)/);
   assert.match(out, /docs\/a\.md \[orphan\]/);
 });
+
+// ---- the decision ledger: accepted, rejected, and why ----
+
+test("record: writes the ledger from a decisions file, hash from the index, document untouched", () => {
+  const dir = project({
+    "docs/a.md": doc("A-1", "pallet dock warehouse"),
+    "docs/b.md": doc("B-1", "pallet dock storage"),
+  });
+  kb(dir, "build");
+  const before = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [{ target: "docs/b.md", type: "related", reason: "shared pallet terms" }],
+          rejected: [{ target: "docs/z.md", reason: "unrelated" }],
+          metadata: { status: "approved" },
+          bodyEdits: [{ kind: "related-block", summary: "add one link" }],
+          digests: { authored: true },
+        },
+      ],
+    }),
+  );
+  const out = weave(dir, "record", decisions);
+  assert.match(out, /1 decision\(s\) recorded/);
+  const ledger = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  const record = JSON.parse(readFileSync(join(dir, ".kbindex", "index.json"), "utf8")).records.find((r) => r.path === "docs/a.md");
+  assert.equal(ledger.entries[0].hash, record.hash); // the index hash, not the caller's
+  assert.equal(ledger.entries[0].accepted[0].type, "related");
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), before); // never touches a document
+});
+
+test("record: a second record at the same hash is byte-identical; decisions reads it back", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", rejected: [{ target: "docs/b.md", reason: "only lexical overlap" }] }] }),
+  );
+  weave(dir, "record", decisions);
+  const first = readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8");
+  weave(dir, "record", decisions);
+  assert.equal(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"), first);
+
+  const parsed = JSON.parse(weave(dir, "decisions", "--json"));
+  assert.equal(parsed.entries.length, 1);
+  assert.deepEqual(parsed.entries[0].rejected, [{ target: "docs/b.md", reason: "only lexical overlap" }]);
+  const text = weave(dir, "decisions");
+  assert.match(text, /docs\/a\.md — accepted 0, rejected 1/);
+  assert.match(text, /- docs\/b\.md — only lexical overlap/);
+});
+
+test("record: a rejection removes the document from the plan while the hash is unchanged; a changed hash brings it back", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", rejected: [{ target: "docs/b.md", reason: "noise" }] }] }));
+  weave(dir, "record", decisions);
+  const plan = JSON.parse(weave(dir, "plan", "--json"));
+  const paths = plan.batches.flatMap((batch) => batch.documents.map((entry) => entry.path));
+  assert.ok(!paths.includes("docs/a.md"));
+  assert.ok(paths.includes("docs/b.md"));
+
+  writeFileSync(join(dir, "docs", "a.md"), doc("A-1", "pallet dock") + "\nmore text\n");
+  kb(dir, "build");
+  const again = JSON.parse(weave(dir, "plan", "--json"));
+  const back = again.batches.flatMap((batch) => batch.documents.map((entry) => entry.path));
+  assert.ok(back.includes("docs/a.md")); // the entry is stale now — back in the working set
+});
+
+test("record and decisions: a corrupt ledger reads as empty and is reported; unknown path is skipped", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock") });
+  kb(dir, "build");
+  writeFileSync(join(dir, ".kbindex", "weave-ledger.json"), "{broken");
+  const text = weave(dir, "decisions");
+  assert.match(text, /unreadable/);
+  const parsed = JSON.parse(weave(dir, "decisions", "--json"));
+  assert.equal(parsed.corrupt, true);
+  assert.deepEqual(parsed.entries, []);
+
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [] }, { path: "docs/gone.md", accepted: [] }] }),
+  );
+  const out = JSON.parse(weave(dir, "record", decisions, "--json"));
+  assert.deepEqual(out.skipped, ["docs/gone.md"]);
+  assert.equal(out.previousLedger, "corrupt");
+  assert.equal(out.entries, 1);
+});
