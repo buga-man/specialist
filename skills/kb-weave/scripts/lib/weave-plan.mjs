@@ -1,0 +1,165 @@
+/**
+ * weave-plan.mjs — the wave planner (D1, D2, D9).
+ *
+ * Turns the deterministic layer's output into batches a fresh agent can judge:
+ * the working set is the canonical documents `coverage` reports `unprocessed`
+ * or `stale` (minus the ones with stored decisions at their current hash),
+ * ordered by value — strict orphans first, then hubs, then documents without a
+ * fresh digest, then the rest — and split by directory affinity into batches of
+ * 10 to 20 documents.
+ *
+ * Pure: over the JSON of `coverage`, `suggest --all`, the index records and the
+ * decision ledger — no file system, no git, no process access. The CLI reads the
+ * stores and hands them in; this module writes nothing.
+ *
+ * Fail-safe: an empty working set plans nothing; a mirror or an excluded
+ * document never enters a batch.
+ */
+import { buildGraph, digestState, isExcluded } from "../../../kb-index/scripts/lib/kb-core.mjs";
+
+/** The batch bounds: at most this many documents per batch, and the smallest
+ *  batch the splitter aims for (a corpus smaller than the minimum is one batch). */
+export const BATCH_MAX = 20;
+export const BATCH_MIN = 10;
+
+/** The priority bands, lowest first. */
+const PRIORITY_ORDER = { orphan: 0, hub: 1, "no-digest": 2, rest: 3 };
+
+/** The canonical documents the planner may see. */
+function canonicalOf(records, config) {
+  return records.filter((record) => !record.mirrorOf && !isExcluded(record.path, config));
+}
+
+/** The decision entries by path, from a map, an array, or a plain object. */
+function decisionMap(decisions) {
+  if (!decisions) return new Map();
+  if (decisions instanceof Map) return decisions;
+  if (Array.isArray(decisions)) return new Map(decisions.map((entry) => [entry.path, entry]));
+  return new Map(Object.entries(decisions));
+}
+
+/** Split the ordered documents into balanced batches: at most BATCH_MAX each,
+ *  at least BATCH_MIN unless the whole set is smaller than one batch. */
+function splitBatches(ordered) {
+  if (!ordered.length) return [];
+  if (ordered.length <= BATCH_MAX) return [ordered];
+  let count = Math.ceil(ordered.length / BATCH_MAX);
+  // Balance: with `count` batches the smallest may fall below BATCH_MIN when the
+  // total sits just over a multiple of BATCH_MAX — fewer batches would exceed
+  // the maximum, so the remainder rides in the last batch.
+  const batches = Array.from({ length: count }, () => []);
+  const base = Math.floor(ordered.length / count);
+  let extra = ordered.length % count;
+  let cursor = 0;
+  for (const batch of batches) {
+    const size = base + (extra > 0 ? 1 : 0);
+    if (extra > 0) extra--;
+    batch.push(...ordered.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return batches;
+}
+
+/**
+ * Plans the waves.
+ *
+ * @param {{ records?: object[], coverage?: { states?: { unprocessed?: string[], stale?: string[] } },
+ *   suggestions?: Array<{ path: string, suggestions: Array<{ path: string, score: number, shared: string[] }> }>,
+ *   decisions?: Map<string, object> | object[] | Record<string, object>,
+ *   config?: object, limit?: number }} input
+ * @returns {{ documents: number, total: number, batches: Array<{ index: number,
+ *   documents: Array<{ path: string, priority: string, face: object, digest: string[] | null,
+ *     candidates: Array<{ path: string, score: number, shared: string[] }>,
+ *     edges: { links: string[], refs: Array<{ key: string, resolved: string }>, mentions: string[] } }> }> }}
+ */
+export function planWaves({
+  records = [],
+  coverage = {},
+  suggestions = [],
+  decisions = undefined,
+  config = {},
+  limit,
+} = {}) {
+  const canonical = canonicalOf(records, config);
+  const byPath = new Map(canonical.map((record) => [record.path, record]));
+  const graph = buildGraph(records, { canonical: true });
+
+  const inDegree = new Map();
+  for (const edge of graph.edges) {
+    if (edge.kind === "mention") continue; // a mention says nothing about value
+    inDegree.set(edge.to, (inDegree.get(edge.to) || 0) + 1);
+  }
+
+  const decisionEntries = decisionMap(decisions);
+  const suggestionEntries = new Map(
+    (Array.isArray(suggestions) ? suggestions : []).map((entry) => [entry.path, entry.suggestions || []]),
+  );
+
+  const wanted = new Set([
+    ...(coverage?.states?.unprocessed ?? []),
+    ...(coverage?.states?.stale ?? []),
+  ]);
+
+  const working = [];
+  for (const path of wanted) {
+    const record = byPath.get(path);
+    if (!record) continue; // a mirror, an excluded document, or a vanished record
+    const decided = decisionEntries.get(path);
+    if (decided && decided.hash === record.hash) continue; // already judged at this hash
+    const degree = inDegree.get(path) || 0;
+    const priority =
+      degree === 0
+        ? "orphan"
+        : degree >= 2
+          ? "hub"
+          : digestState(record) === "fresh"
+            ? "rest"
+            : "no-digest";
+    working.push({ record, priority });
+  }
+
+  const dirOf = (path) => {
+    const cut = path.lastIndexOf("/");
+    return cut === -1 ? "" : path.slice(0, cut);
+  };
+  working.sort(
+    (a, b) =>
+      PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
+      (dirOf(a.record.path) < dirOf(b.record.path) ? -1 : dirOf(a.record.path) > dirOf(b.record.path) ? 1 : 0) ||
+      (a.record.path < b.record.path ? -1 : a.record.path > b.record.path ? 1 : 0),
+  );
+
+  const bounded = Number.isFinite(limit) && limit > 0 ? working.slice(0, Math.floor(limit)) : working;
+  const documents = bounded.map(({ record, priority }) => {
+    const fresh = digestState(record) === "fresh";
+    return {
+      path: record.path,
+      priority,
+      face: {
+        id: record.id || "",
+        title: record.title || "",
+        status: record.status || "",
+        docType: record.docType || "",
+        gist: record.gist || "",
+        anchor: record.anchor || null,
+        lastUpdated: record.lastUpdated || "",
+      },
+      digest: fresh && Array.isArray(record.digest) && record.digest.length ? record.digest.slice() : null,
+      candidates: (suggestionEntries.get(record.path) || []).map((suggestion) => ({
+        path: suggestion.path,
+        score: suggestion.score,
+        shared: suggestion.shared.slice(),
+      })),
+      edges: {
+        links: (record.links || []).slice().sort(),
+        refs: (record.refs || [])
+          .filter((ref) => ref.resolved)
+          .map((ref) => ({ key: ref.key, resolved: ref.resolved })),
+        mentions: (record.mentions || []).slice().sort(),
+      },
+    };
+  });
+
+  const batches = splitBatches(documents).map((batch, index) => ({ index: index + 1, documents: batch }));
+  return { documents: documents.length, total: working.length, batches };
+}
