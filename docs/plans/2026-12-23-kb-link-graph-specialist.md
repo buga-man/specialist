@@ -440,7 +440,7 @@ Failure modes this plan implies and no task tests:
 
 ### Task 6: `export` — the knowledge map as a committed file
 - Source: D7
-- Files: `skills/kb-index/scripts/lib/kb-build.mjs`, `skills/kb-index/scripts/lib/kb-build.test.mjs`, `skills/kb-index/scripts/lib/kb-export.mjs`, `skills/kb-index/scripts/lib/kb-export.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `.kbindex.json`, `docs/KNOWLEDGE-MAP.md`
+- Files: `skills/kb-index/scripts/lib/kb-build.mjs`, `skills/kb-index/scripts/lib/kb-build.test.mjs`, `skills/kb-index/scripts/lib/kb-export.mjs`, `skills/kb-index/scripts/lib/kb-export.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `.kbindex.json`, `docs/KNOWLEDGE-MAP.md`
 - Do:
   1. Write the failing tests first: `export` prints the map to stdout and writes nothing; `export --write` writes exactly the configured path and nothing else; the header names the generating command and a **deterministic** index state (record count and `INDEX_SHAPE_VERSION` — no timestamp, no git SHA, no build time; two renders of an unchanged corpus are byte-identical); the body carries the canonical tree per directory, hubs with their backlinks, orphans **by kind** (strict and weak), broken edges and mirror groups — paths and counts only, no document prose; a missing index answers with the "not indexed" footer and writes nothing; the generated file is excluded from body indexing **and** listed in `conventions` by the config the same task sets.
   2. Extract `buildIndex` from `kb.mjs` into `lib/kb-build.mjs` — readers only, no writes — so that `export` and Task 13's parity check render from the **same fresh in-memory build** and can never disagree because one of them read a stale `index.json`. Add the pure renderer `kb-export.mjs` over its output and the thin write path in the CLI behind `--write`.
@@ -451,6 +451,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-export.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-index/scripts/lib/kb-export.test.mjs skills/kb-index/scripts/lib/kb-build.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs export --write && git status --porcelain docs/KNOWLEDGE-MAP.md` → the file is rewritten and no other path is touched; a second `export --write` leaves it byte-identical; `node skills/kb-index/scripts/kb.mjs build` → the map itself is indexed without a body.
 - Commit: `feat(kb-index): export the knowledge map as a generated document`
+- Done: 9084e96
 
 ### Task 7: `lint` — the frontmatter contract for new documents
 - Source: D8
