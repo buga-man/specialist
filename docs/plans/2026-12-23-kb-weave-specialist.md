@@ -387,7 +387,10 @@ Failure modes this plan implies and no task tests:
 - Risk: the wave edits ten real documents — the diff is the review, and the wave is one commit.
 - Revert: `git revert` the wave commit and drop the approved vocabulary from `.kbindex.json`.
 - Verify: `node skills/kb-weave/scripts/weave.mjs verify` → `verdict: pass`; `git diff --stat HEAD~1` → only `docs/specs/**` and `.kbindex.json`; `node skills/kb-index/scripts/kb.mjs health` → `verdict: pass`.
-- Commit: `docs(specs): weave the spec corpus (first tooled wave)`
+- Commit: `docs(specs): weave the spec corpus (first tooled wave)` (docs/specs only) + `docs(kb-index): refresh the knowledge map after the weave wave`
+- Done: d4508a9, 4efb179
+- Wave measurements: 10 documents judged (the Task 0 decisions), 11 accepted `related` edges, 35 rejected candidates with reasons, 7 documents gained the marked `## Related` block (46 added lines, body untouched), 0 metadata fields and 0 digests (nothing asked for), 0 proposals; verify `verdict: pass`, 0 broken links; after the wave `coverage`: 81 → 89 linked, 68 pending, 123 mentioned; `audit`: strict orphans 199 → 192, canonical 281; lint reports 262 findings corpus-wide (vocabulary + no-id across skills — the report, not a gate).
+- Execution note: the planner's working set comes from `coverage` (`unprocessed` or `stale`), and a fresh `pass` marks every canonical document processed — so `weave.mjs plan` answered 0 documents and the subtree wave was driven by the Task 0 decisions instead. `references/waves.md` promises a prefix scope that is not built; a follow-up should add `plan --prefix <dir>` (or derive the weave working set from the weave decision ledger rather than the link pass).
 
 ### Task 10: full suite green
 - Source: plan rule (multi-task plans end with the full-suite gate)
