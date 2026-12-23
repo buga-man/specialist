@@ -1296,3 +1296,88 @@ test("suggest: a stale index prints the same stamp search prints", () => {
   const out = kb(dir, "suggest", "docs/a.md");
   assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
 });
+
+// ---- graph and backlinks: the edge list as data ----
+
+const GRAPH_DOCS = {
+  "docs/a.md": ["---", "id: A-1", "parent: B-1", "---", "", "## S", "see [b](b.md) and `docs/c.md`\n"].join("\n"),
+  "docs/b.md": ["---", "id: B-1", "---", "", "## S", "receiving dock text\n"].join("\n"),
+  "docs/c.md": ["---", "id: C-1", "---", "", "## S", "ledger text\n"].join("\n"),
+};
+
+test("graph --json: canonical nodes and typed edges with their keys", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "graph", "--json"));
+  assert.deepEqual(parsed.nodes, ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  const kinds = parsed.edges.map((edge) => [edge.from, edge.to, edge.kind, edge.key]);
+  assert.deepEqual(kinds, [
+    ["docs/a.md", "docs/b.md", "link", "link"],
+    ["docs/a.md", "docs/b.md", "ref", "parent"],
+    ["docs/a.md", "docs/c.md", "mention", "mention"],
+  ]);
+});
+
+test("graph --json: --kind filters the edges and an unknown kind is a usage error", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "graph", "--json", "--kind", "mention"));
+  assert.deepEqual(parsed.edges.map((edge) => edge.kind), ["mention"]);
+  const bad = spawnSync(process.execPath, [KB, "graph", "--json", "--kind", "nope", "--project", dir], { encoding: "utf8" });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--kind needs/);
+});
+
+test("graph: mirrors appear as nodes only when asked", () => {
+  const body = ["---", "id: M-1", "---", "", "## S", "text\n"].join("\n");
+  const dir = project({ ...GRAPH_DOCS, "skills/m.md": body, "roles/dev/skills/m.md": body });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const plain = JSON.parse(kb(dir, "graph", "--json"));
+  assert.ok(!plain.nodes.some((node) => node.startsWith("roles/")));
+  const withMirrors = JSON.parse(kb(dir, "graph", "--json", "--mirrors"));
+  assert.ok(withMirrors.nodes.includes("roles/dev/skills/m.md"));
+  assert.ok(withMirrors.nodes.includes("skills/m.md"));
+});
+
+test("graph: the text mode names the counts by kind", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "graph");
+  assert.match(out, /edges: 3 \(link 1, mention 1, ref 1\)/);
+});
+
+test("backlinks: every document pointing at the target, grouped by kind", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "backlinks", "docs/b.md");
+  assert.match(out, /docs\/b\.md/);
+  assert.match(out, /backlinks: 2 \(link 1, mention 0, ref 1\)/);
+  assert.match(out, /  link:\n    docs\/a\.md/);
+  assert.match(out, /  ref:\n    docs\/a\.md \(parent\)/);
+  const parsed = JSON.parse(kb(dir, "backlinks", "docs/b.md", "--json"));
+  assert.deepEqual(parsed.backlinks.map((entry) => [entry.from, entry.kind, entry.key]), [
+    ["docs/a.md", "link", "link"],
+    ["docs/a.md", "ref", "parent"],
+  ]);
+  assert.deepEqual(parsed.byKind, { link: 1, mention: 0, ref: 1 });
+});
+
+test("backlinks: an ambiguous argument returns candidates instead of a guess", () => {
+  const doc = (id) => ["---", `id: ${id}`, "---", "", "## S", "text\n"].join("\n");
+  const dir = project({ "x/a.md": doc("DUP-1"), "y/b.md": doc("DUP-1"), "docs/t.md": doc("T-1") });
+  kb(dir, "build");
+  const r = spawnSync(process.execPath, [KB, "backlinks", "DUP-1", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /matches several documents/);
+  assert.match(r.stderr, /x\/a\.md/);
+  assert.match(r.stderr, /y\/b\.md/);
+});
+
+test("graph and backlinks: a stale index prints the stamp search prints", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "a.md"), GRAPH_DOCS["docs/a.md"] + "\nmore\n");
+  assert.match(kb(dir, "graph"), /^index: 1 changed, 0 added, 0 removed since the last build/m);
+  assert.match(kb(dir, "backlinks", "docs/b.md"), /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});

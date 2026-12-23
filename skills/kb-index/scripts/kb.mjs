@@ -16,6 +16,8 @@
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
  *   node kb.mjs delta   [--project <dir>] [--json]
+ *   node kb.mjs graph   [--kind <k>] [--mirrors] [--project <dir>] [--json]
+ *   node kb.mjs backlinks <path|id> [--project <dir>] [--json]
  *   node kb.mjs audit   [--project <dir>] [--json]
  *   node kb.mjs clean   [--project <dir>]
  *
@@ -95,7 +97,7 @@ const BOILERPLATE = ["status:", "date:", "owner:", "source:", "slug:", "role:", 
 const SHORT_GIST = 40;
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, face: {}, error: null };
+  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, mirrors: false, face: {}, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -113,6 +115,13 @@ export function parseArgs(argv) {
       args.all = true;
     } else if (arg === "--orphans") {
       args.orphans = true;
+    } else if (arg === "--mirrors") {
+      args.mirrors = true;
+    } else if (arg === "--kind") {
+      const value = argv[++i];
+      if (!value) args.error = "--kind needs a value (link, mention or ref)";
+      else if (!["link", "mention", "ref"].includes(value)) args.error = "--kind needs one of link, mention, ref";
+      else args.kind = value;
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "--updated-since") {
@@ -809,6 +818,143 @@ function cmdSuggest(projectDir, arg, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** The stale-index stamp, the same line `search` prints: the commands that read
+ *  the index as held must say when it may lag the files. */
+function indexStamp(projectDir, consequence) {
+  const divergence = indexDivergence(
+    projectDir,
+    selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir)),
+  );
+  if (!divergence) return { stamp: null, divergence: null };
+  return {
+    divergence,
+    stamp: `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — ${consequence}; kb.mjs delta lists them`,
+  };
+}
+
+/** The typed edge list of the corpus as data (D6). Canonical by default — a
+ *  mirror is not a node of its own — and `--mirrors` shows the raw view. */
+function cmdGraph(projectDir, options = {}) {
+  const records = readIndex(projectDir);
+  if (!records) {
+    if (options.json) out(`${JSON.stringify({ nodes: [], edges: [], notIndexed: true })}\n`);
+    else out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const raw = Boolean(options.mirrors);
+  const graph = buildGraph(records, { canonical: !raw });
+  const nodes = (raw ? records : records.filter((record) => !record.mirrorOf))
+    .map((record) => record.path)
+    .sort();
+  const edges = (options.kind ? graph.edges.filter((edge) => edge.kind === options.kind) : graph.edges)
+    .slice()
+    .sort((a, b) =>
+      a.from < b.from ? -1 : a.from > b.from ? 1
+      : a.to < b.to ? -1 : a.to > b.to ? 1
+      : a.kind < b.kind ? -1 : a.kind > b.kind ? 1
+      : a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
+    );
+  const { stamp, divergence } = indexStamp(projectDir, "these edges may lag the files");
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        nodes,
+        edges: edges.map(({ from, to, kind, key }) => ({ from, to, kind, key })),
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
+      })}\n`,
+    );
+    return;
+  }
+
+  const counts = { link: 0, mention: 0, ref: 0 };
+  for (const edge of edges) counts[edge.kind] = (counts[edge.kind] || 0) + 1;
+  const lines = [
+    `kb-index: ${nodes.length} nodes, edges: ${edges.length} (link ${counts.link}, mention ${counts.mention}, ref ${counts.ref})`,
+  ];
+  for (const edge of edges.slice(0, 50)) {
+    const key = edge.kind === "ref" ? `:${edge.key}` : "";
+    lines.push(`  ${edge.from} → ${edge.to}  ${edge.kind}${key}`);
+  }
+  if (edges.length > 50) lines.push(`… and ${edges.length - 50} more (--json for all)`);
+  if (stamp) lines.push(stamp);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Who points at this document, grouped by kind (D6). */
+function cmdBacklinks(projectDir, arg, options = {}) {
+  const records = readIndex(projectDir);
+  if (!records) {
+    if (options.json) out(`${JSON.stringify({ backlinks: [], notIndexed: true })}\n`);
+    else out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const resolved = resolveTarget(records, arg);
+  if (!resolved.path) {
+    if (resolved.error === "ambiguous") {
+      note(`kb-index: "${resolved.value}" matches several documents:\n`);
+      for (const candidate of resolved.candidates || []) note(`kb-index:   ${candidate}\n`);
+    } else {
+      note(`kb-index: no document for "${resolved.value}"\n`);
+    }
+    process.exit(1);
+  }
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  const path = canonicalPath(resolved.path, byPath);
+  const graph = buildGraph(records, { canonical: true });
+  const backlinks = graph.edges
+    .filter((edge) => edge.to === path)
+    .map(({ from, kind, key }) => ({ from, kind, key }))
+    .sort((a, b) =>
+      a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0,
+    );
+  const byKind = { link: 0, mention: 0, ref: 0 };
+  for (const entry of backlinks) byKind[entry.kind] = (byKind[entry.kind] || 0) + 1;
+  const { stamp, divergence } = indexStamp(projectDir, "these backlinks may lag the files");
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        path,
+        backlinks,
+        byKind,
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
+      })}\n`,
+    );
+    return;
+  }
+
+  const lines = [`${path} — backlinks: ${backlinks.length} (link ${byKind.link}, mention ${byKind.mention}, ref ${byKind.ref})`];
+  for (const kind of ["link", "ref", "mention"]) {
+    const group = backlinks.filter((entry) => entry.kind === kind);
+    if (!group.length) continue;
+    lines.push(`  ${kind}:`);
+    for (const entry of group) {
+      const key = entry.kind === "ref" ? ` (${entry.key})` : "";
+      lines.push(`    ${entry.from}${key}`);
+    }
+  }
+  if (!backlinks.length) lines.push("  (nothing points at this document)");
+  if (stamp) lines.push(stamp);
+  out(`${lines.join("\n")}\n`);
+}
+
 function cmdPath(projectDir, argA, argB, options = {}) {
   const records = recordsOf(projectDir);
   const from = targetOf(records, argA);
@@ -1294,6 +1440,18 @@ function main(argv) {
         orphans: args.orphans,
       });
       break;
+    case "graph":
+      cmdGraph(args.project, { json: args.json, kind: args.kind, mirrors: args.mirrors });
+      break;
+    case "backlinks": {
+      const target = args._[1];
+      if (!target) {
+        note("kb-index: backlinks needs a document path or an id\n");
+        process.exit(2);
+      }
+      cmdBacklinks(args.project, target, { json: args.json });
+      break;
+    }
     case "audit":
       cmdAudit(args.project, { json: args.json });
       break;
