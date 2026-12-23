@@ -525,13 +525,35 @@ test("audit: a dependency cycle is reported", () => {
   assert.match(out, /unclassified: docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
 });
 
-test("audit: hub documents are listed with their in-degree", () => {
+test("audit: hub documents are listed with their in-degree by kind", () => {
   const hub = ["---", "id: HUB-1", "---", "", "## S", "hub gist"].join("\n");
   const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-1", "---", "", "## S", "text"].join("\n");
-  const dir = project({ "docs/hub.md": hub, "docs/p1.md": pointed("P-1"), "docs/p2.md": pointed("P-2") });
+  const mentioning = (id) => ["---", `id: ${id}`, "---", "", "## S", "see `docs/hub.md`"].join("\n");
+  const dir = project({
+    "docs/hub.md": hub,
+    "docs/p1.md": pointed("P-1"),
+    "docs/p2.md": pointed("P-2"),
+    "docs/m1.md": mentioning("M-1"),
+  });
   const out = kb(dir, "audit");
   assert.match(out, /hub documents \(most pointed at/);
-  assert.match(out, /docs\/hub\.md — 2 links in/);
+  assert.match(out, /docs\/hub\.md — 0 links in, 2 relations in, 1 mentions in/);
+});
+
+test("audit: a mention does not end an orphan — the weak list names it", () => {
+  const doc = (id, body) => ["---", `id: ${id}`, "---", "", "## S", body].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1", "see `docs/b.md`"),
+    "docs/b.md": doc("B-1", "text"),
+    "docs/c.md": doc("C-1", "text"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans, ["docs/a.md", "docs/b.md", "docs/c.md"]); // the structural list is untouched
+  assert.deepEqual(parsed.weakOrphans, ["docs/b.md"]);
+  const out = kb(dir, "audit");
+  assert.match(out, /orphan documents \(nothing points at them — no link and no relation resolves to them\): 3/);
+  assert.match(out, /weak orphans \(strict orphans that only a mention reaches — a mention is not a relation\): 1/);
+  assert.match(out, /orphans when mentions are counted \(strict orphans minus the weak ones\): 2/);
 });
 
 test("audit: a declared hierarchy cycle stays on the counter, not in the rows", () => {
@@ -783,7 +805,7 @@ test("audit: load-bearing documents are listed; a hub carries the mark", () => {
   assert.deepEqual(parsed.loadBearing, ["docs/hub.md"]); // the false verdict is not listed
   const out = kb(dir, "audit");
   assert.match(out, /load-bearing documents \(marked load-bearing in the frontmatter\): 1/);
-  assert.match(out, /docs\/hub\.md — 2 links in \[load-bearing\]/); // the mark, the in-degree order kept
+  assert.match(out, /docs\/hub\.md — 0 links in, 2 relations in, 0 mentions in \[load-bearing\]/); // the mark, the in-degree order kept
 });
 
 test("digest: the four verdict wordings", () => {

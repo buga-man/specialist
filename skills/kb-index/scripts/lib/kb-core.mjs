@@ -20,6 +20,7 @@
  */
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
+import { extractMentions } from "./kb-mentions.mjs";
 
 /** Strips a trailing CR so CRLF files compare equal to LF files. */
 function stripCr(line) {
@@ -203,9 +204,10 @@ const RULE = /^[-*_](?:\s*[-*_]){2,}$/;
 /**
  * Marks every line that belongs to a fenced code block, fence markers
  * included. A "# comment" inside a shell snippet is not a heading, and a
- * code line is not prose.
+ * code line is not prose. Exported for kb-mentions.mjs, which must agree with
+ * the core about what a code line is.
  */
-function fencedLines(lines) {
+export function fencedLines(lines) {
   const inside = new Array(lines.length).fill(false);
   let fence = null;
   for (let i = 0; i < lines.length; i++) {
@@ -600,6 +602,9 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     bodyHash: computeHash(body),
     digestIssues: excluded ? [] : digestIssues(parseDigest(data), body),
     links: excluded ? [] : extractLinks(body, path, knownPaths),
+    // The implicit edges: the `.md` paths named in backticks. A weaker statement
+    // than a link, so its own kind in the graph and in every report (kb-mentions.mjs).
+    mentions: excluded ? [] : extractMentions(body, path, knownPaths),
     refs: [],
     hash: computeHash(content),
     bytes: Buffer.byteLength(String(content ?? ""), "utf8"),
@@ -1044,7 +1049,7 @@ function wordWeight(record, word) {
  *  4 — link targets decode before they resolve; the `links` of a corpus with
  *      percent-escaped links change.
  *  5 — the record carries the load-bearing verdict (`loadBearing`). */
-export const INDEX_SHAPE_VERSION = 5;
+export const INDEX_SHAPE_VERSION = 6;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1345,7 +1350,9 @@ export function searchWithBody(records, stats, query) {
   return { face, body };
 }
 
-/** The directed edges of the corpus: markdown links and resolved relations. */
+/** The directed edges of the corpus: markdown links, resolved relations and
+ *  mentions. A mention is its own kind — a report that counts edges says which
+ *  kind it counted, and a mention never stands in for a link. */
 export function buildGraph(records) {
   const byPath = new Map(records.map((record) => [record.path, record]));
   const edges = [];
@@ -1356,6 +1363,9 @@ export function buildGraph(records) {
     }
     for (const ref of record.refs || []) {
       if (ref.resolved) edges.push({ from: record.path, to: ref.resolved, kind: "ref", key: ref.key });
+    }
+    for (const target of record.mentions || []) {
+      edges.push({ from: record.path, to: target, kind: "mention", key: "mention" });
     }
   }
   const unique = [];
@@ -1861,19 +1871,33 @@ export function classifyCycle(records, cycle) {
  * The documents most pointed at — the entry points of the corpus. A new agent
  * (or a human) starts from the hubs, not from the orphans.
  *
+ * The in-degree is split by kind, and only the typed edges rank a document: a
+ * mention is shown beside them but never makes a hub, because "the file most
+ * often named in a plan's scope line" is not an entry point.
+ *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {number} limit — how many hubs to return.
- * @returns {Array<{ path: string, links: number }>} by in-degree, ties alphabetical.
+ * @returns {Array<{ path: string, links: number, refs: number, mentions: number }>}
+ *   by typed in-degree (markdown links plus resolved relations), ties alphabetical.
  */
 export function hubDocuments(records, limit = 10) {
   const graph = buildGraph(records);
-  const inDegree = new Map();
-  for (const edge of graph.edges) inDegree.set(edge.to, (inDegree.get(edge.to) || 0) + 1);
-  return [...inDegree.entries()]
-    .filter(([, links]) => links > 0)
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+  const counts = new Map();
+  for (const edge of graph.edges) {
+    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, mentions: 0 };
+    if (edge.kind === "link") entry.links += 1;
+    else if (edge.kind === "ref") entry.refs += 1;
+    else entry.mentions += 1;
+    counts.set(edge.to, entry);
+  }
+  return [...counts.entries()]
+    .filter(([, entry]) => entry.links + entry.refs > 0)
+    .sort(
+      (a, b) =>
+        b[1].links + b[1].refs - (a[1].links + a[1].refs) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+    )
     .slice(0, limit)
-    .map(([path, links]) => ({ path, links }));
+    .map(([path, entry]) => ({ path, ...entry }));
 }
 
 /**

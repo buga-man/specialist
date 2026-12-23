@@ -157,6 +157,22 @@ test("links: an upward path is normalized", () => {
   assert.deepEqual(extractLinks("[a](../a.md)", "docs/sub/x.md", known), ["docs/a.md"]);
 });
 
+test("record: mentions are the backticked paths of the body, beside the links", () => {
+  const content = ["---", "id: REQ-016", "---", "", "## S", "see `docs/a.md` and [b](sub/b.md)"].join("\n");
+  const known = new Set(["docs/a.md", "docs/sub/b.md", "docs/REQ-016.md"]);
+  const r = buildRecord({ path: "docs/REQ-016.md", content, knownPaths: known, mtime: 1 });
+  assert.deepEqual(r.mentions, ["docs/a.md"]);
+  assert.deepEqual(r.links, ["docs/sub/b.md"]);
+});
+
+test("record: an excluded document records no mention, like it records no link", () => {
+  const content = ["---", "id: REQ-017", "---", "", "## S", "see `docs/a.md`"].join("\n");
+  const known = new Set(["docs/a.md", "docs/REQ-017.md"]);
+  const r = buildRecord({ path: "docs/REQ-017.md", content, knownPaths: known, mtime: 1, excluded: true });
+  assert.deepEqual(r.mentions, []);
+  assert.deepEqual(r.links, []);
+});
+
 test("record: fields from frontmatter, the gist and an anchor with an absolute line", () => {
   const content = [
     "---", "id: REQ-015", "title: Point", "status: draft", "doc-type: br", "service: qc",
@@ -1028,21 +1044,45 @@ test("cycles: an acyclic chain reports nothing", () => {
   assert.deepEqual(dependencyCycles(records), []);
 });
 
-test("hubs: in-degree over links and refs, ties alphabetical", () => {
+test("hubs: in-degree over links and refs, split by kind, ties alphabetical", () => {
   const records = [
-    { path: "docs/hub.md", id: "H", refs: [], links: [] },
-    { path: "docs/other.md", id: "O", refs: [], links: [] },
-    { path: "docs/x.md", id: "X", refs: [ref("parent", "docs/hub.md")], links: ["docs/hub.md"] },
-    { path: "docs/y.md", id: "Y", refs: [ref("parent", "docs/hub.md")], links: ["docs/other.md"] },
+    { path: "docs/hub.md", id: "H", refs: [], links: [], mentions: [] },
+    { path: "docs/other.md", id: "O", refs: [], links: [], mentions: [] },
+    { path: "docs/x.md", id: "X", refs: [ref("parent", "docs/hub.md")], links: ["docs/hub.md"], mentions: ["docs/hub.md"] },
+    { path: "docs/y.md", id: "Y", refs: [ref("parent", "docs/hub.md")], links: ["docs/other.md"], mentions: [] },
   ];
   const hubs = hubDocuments(records);
   assert.deepEqual(
-    hubs.map((hub) => [hub.path, hub.links]),
+    hubs.map((hub) => [hub.path, hub.links, hub.refs, hub.mentions]),
     [
-      ["docs/hub.md", 3], // two refs and a link
-      ["docs/other.md", 1],
+      ["docs/hub.md", 1, 2, 1], // two refs, a link and a mention — ranked by the typed two
+      ["docs/other.md", 1, 0, 0],
     ],
   );
+});
+
+test("hubs: a mention alone makes no hub", () => {
+  const records = [
+    { path: "docs/only-mentioned.md", id: "M", refs: [], links: [], mentions: [] },
+    { path: "docs/x.md", id: "X", refs: [], links: [], mentions: ["docs/only-mentioned.md"] },
+  ];
+  assert.deepEqual(hubDocuments(records), []);
+});
+
+test("graph: a mention is its own edge kind, never a link", () => {
+  const records = [
+    { path: "docs/a.md", id: "A", links: [], refs: [], mentions: ["docs/b.md"] },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: [] },
+  ];
+  const graph = buildGraph(records);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind, edge.key]),
+    [["docs/a.md", "docs/b.md", "mention", "mention"]],
+  );
+  const related = relatedOf("docs/b.md", graph);
+  assert.deepEqual(related.map((n) => [n.path, n.relations.map((r) => `${r.dir} ${r.key}`)]), [
+    ["docs/a.md", ["in mention"]],
+  ]);
 });
 
 test("negation: a word with a leading - strikes the document off the face", () => {
