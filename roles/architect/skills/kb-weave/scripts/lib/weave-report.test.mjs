@@ -1,0 +1,121 @@
+/**
+ * Tests for weave-report.mjs — the wave report under the report core.
+ * Run: node --test skills/kb-weave/scripts/lib/weave-report.test.mjs
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderWeaveReport } from "./weave-report.mjs";
+
+const ledger = () => [
+  {
+    path: "docs/a.md",
+    hash: "h1",
+    accepted: [
+      { target: "docs/b.md", type: "related", reason: "shared pallet terms" },
+      { target: "B-1", type: "depends_on", reason: "waits for the spec" },
+    ],
+    rejected: [{ target: "docs/c.md", reason: "only lexical overlap" }],
+    metadata: { "doc-type": "spec", status: "approved" },
+    bodyEdits: [{ kind: "related-block", summary: "added the Related block" }],
+    proposals: [{ kind: "split", target: "docs/a.md", reason: "two unrelated sections" }],
+    digests: { authored: true },
+  },
+];
+
+const diff = "diff --git a/docs/a.md b/docs/a.md\n@@ -1,1 +1,3 @@\n+<!-- kb-weave:related -->\n+## Related\n+x\n-y\n";
+
+const audit = () => ({
+  documents: 10,
+  canonicalDocuments: 8,
+  brokenLinks: [],
+  orphans: ["docs/a.md"],
+  closureCandidates: [],
+});
+
+const coverage = () => ({ documents: 8, unprocessed: 0, stale: 0, pending: 1, linked: 2, mentioned: 1, noSuggestions: 4, verdict: "pass" });
+
+const lint = () => ({ findings: [{ path: "docs/a.md", rule: "no-id", detail: "x" }] });
+
+test("report: rendered under the report core with edges by type, metadata, digests, body edits, rejections, proposals", () => {
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 1, excluded: 1 },
+  });
+  assert.match(md, /^## Summary/m);
+  assert.match(md, /^## Findings/m);
+  assert.match(md, /^## Verdict/m);
+  assert.match(md, /^## Next actions/m);
+  assert.match(md, /edges by type: depends_on 1, related 1/); // count desc, ties by type name
+  assert.match(md, /metadata written: 2 field\(s\) in 1 document\(s\)/);
+  assert.match(md, /digests authored: 1/);
+  assert.match(md, /body edits: 1/);
+  assert.match(md, /related-block: added the Related block/);
+  assert.match(md, /rejections: 1/);
+  assert.match(md, /docs\/c\.md — only lexical overlap/);
+  assert.match(md, /proposals awaiting a human: 1/);
+  assert.match(md, /split — docs\/a\.md: two unrelated sections/);
+  assert.match(md, /skipped: 1 mirror\(s\), 1 excluded document\(s\)/);
+});
+
+test("report: a body edit quotes at most two removed and two added lines from the diff", () => {
+  const long = [
+    "diff --git a/docs/a.md b/docs/a.md",
+    "@@ -1,1 +1,5 @@",
+    "-old one",
+    "-old two",
+    "-old three",
+    "+new one",
+    "+new two",
+    "+new three",
+  ].join("\n");
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff: long,
+    skipped: { mirrors: 0, excluded: 0 },
+  });
+  assert.match(md, /before: old one \/ old two/);
+  assert.match(md, /after: new one \/ new two/);
+  assert.ok(!md.includes("old three"));
+  assert.ok(!md.includes("new three"));
+});
+
+test("report: verdict is pass only when coverage passes and no broken edge exists", () => {
+  const pass = renderWeaveReport({ ledgerEntries: ledger(), audit: audit(), coverage: coverage(), lint: lint(), diff, skipped: { mirrors: 0, excluded: 0 } });
+  assert.match(pass, /^## Verdict\n\npass —/m);
+
+  const broken = { ...audit(), brokenLinks: [{ path: "docs/a.md", target: "docs/gone.md" }] };
+  const failed = renderWeaveReport({ ledgerEntries: ledger(), audit: broken, coverage: coverage(), lint: lint(), diff, skipped: { mirrors: 0, excluded: 0 } });
+  assert.match(failed, /^## Verdict\n\nfail —/m);
+  assert.match(failed, /broken link/);
+
+  const badCoverage = { ...coverage(), verdict: "fail", stale: 1 };
+  const failed2 = renderWeaveReport({ ledgerEntries: ledger(), audit: audit(), coverage: badCoverage, lint: lint(), diff, skipped: { mirrors: 0, excluded: 0 } });
+  assert.match(failed2, /^## Verdict\n\nfail —/m);
+  assert.match(failed2, /coverage/);
+});
+
+test("report: an unknown coverage verdict is reported as unknown, never as pass", () => {
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: { ...coverage(), verdict: "unknown" },
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 0, excluded: 0 },
+  });
+  assert.match(md, /^## Verdict\n\nunknown —/m);
+  assert.doesNotMatch(md, /^## Verdict\n\npass/m);
+});
+
+test("report: an empty wave still renders the core and says so", () => {
+  const md = renderWeaveReport({ ledgerEntries: [], audit: audit(), coverage: coverage(), lint: lint(), diff: "", skipped: { mirrors: 0, excluded: 0 } });
+  assert.match(md, /edges by type: none/);
+  assert.match(md, /^## Verdict\n\npass/m);
+});

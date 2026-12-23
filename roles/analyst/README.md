@@ -24,6 +24,7 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `sh-contracts`
 - `kb-index`
 - `test-design`
+- `kb-weave`
 
 ## Install
 

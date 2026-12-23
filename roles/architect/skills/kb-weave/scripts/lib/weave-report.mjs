@@ -1,0 +1,179 @@
+/**
+ * weave-report.mjs — the wave report, rendered under the report core (D10, D11).
+ *
+ * Summary, Findings, Verdict, Next actions: edges by type, metadata written,
+ * digests authored, body edits with before/after quotes of at most two lines
+ * each — taken from the wave's `git diff`, because the ledger keeps one-line
+ * summaries and never the prose — rejections with their reasons, the split/
+ * merge/rename/move proposals awaiting a human, and the records the wave
+ * skipped (mirrors, excluded documents).
+ *
+ * The verdict never hides a failing half: `pass` requires coverage `pass` and
+ * no broken edge; an unknown coverage verdict stays `unknown`, never `pass`.
+ *
+ * Pure: no file system, no git, no process access — the command outputs, the
+ * ledger, the diff text and the skipped counts are handed in.
+ */
+
+/** The accepted edges grouped by their type, sorted by count then name. */
+function edgeCounts(entries) {
+  const counts = new Map();
+  for (const entry of entries) {
+    for (const accepted of entry.accepted || []) {
+      counts.set(accepted.type, (counts.get(accepted.type) || 0) + 1);
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+}
+
+/** The first two removed and first two added lines of a file in a unified diff. */
+function quotesOf(diff, path) {
+  const lines = String(diff ?? "").split("\n");
+  let active = false;
+  const before = [];
+  const after = [];
+  for (const line of lines) {
+    if (line.startsWith("diff --git ")) {
+      active = line.includes(` b/${path}`);
+      continue;
+    }
+    if (!active) continue;
+    if (line.startsWith("---") || line.startsWith("+++") || line.startsWith("@@")) continue;
+    if (line.startsWith("-") && before.length < 2) before.push(line.slice(1).trim());
+    else if (line.startsWith("+") && after.length < 2) after.push(line.slice(1).trim());
+  }
+  return { before, after };
+}
+
+/**
+ * The wave verdict: `pass` only when coverage passes and no broken edge exists;
+ * `unknown` when coverage answered unknown — never `pass`; `fail` names the
+ * failing half in its reason.
+ *
+ * @param {{ coverage?: object, audit?: object, lint?: object }} input
+ * @returns {{ verdict: "pass" | "fail" | "unknown", reason: string }}
+ */
+export function waveVerdict({ coverage = {}, audit = {}, lint = {} } = {}) {
+  const coverageVerdict = coverage.verdict || "unknown";
+  const brokenLinks = Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
+  const lintFindings = Array.isArray(lint.findings) ? lint.findings : [];
+  if (coverageVerdict === "unknown") {
+    return { verdict: "unknown", reason: "coverage answered unknown — the index lags the files until it is rebuilt" };
+  }
+  if (coverageVerdict !== "pass") {
+    return {
+      verdict: "fail",
+      reason: `coverage is ${coverageVerdict} (${coverage.unprocessed ?? 0} unprocessed, ${coverage.stale ?? 0} stale)`,
+    };
+  }
+  if (brokenLinks.length) {
+    return {
+      verdict: "fail",
+      reason: `broken link${brokenLinks.length === 1 ? "" : "s"}: ${brokenLinks
+        .slice(0, 5)
+        .map((entry) => `${entry.path} → ${entry.target}`)
+        .join(", ")}`,
+    };
+  }
+  return {
+    verdict: "pass",
+    reason: `coverage pass, no broken edge${lintFindings.length ? `, ${lintFindings.length} lint finding(s) reported` : ""}`,
+  };
+}
+
+/**
+ * Renders the wave report.
+ *
+ * @param {{ ledgerEntries?: object[], audit?: object, coverage?: object, lint?: object,
+ *   diff?: string, skipped?: { mirrors?: number, excluded?: number } }} input
+ * @returns {string} the markdown report.
+ */
+export function renderWeaveReport({
+  ledgerEntries = [],
+  audit = {},
+  coverage = {},
+  lint = {},
+  diff = "",
+  skipped = {},
+} = {}) {
+  const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
+  const accepted = entries.flatMap((entry) => entry.accepted || []);
+  const rejected = entries.flatMap((entry) => (entry.rejected || []).map((item) => ({ path: entry.path, ...item })));
+  const bodyEdits = entries.flatMap((entry) => (entry.bodyEdits || []).map((item) => ({ path: entry.path, ...item })));
+  const proposals = entries.flatMap((entry) => (entry.proposals || []).map((item) => ({ path: entry.path, ...item })));
+  const metadataDocs = entries.filter((entry) => entry.metadata && Object.keys(entry.metadata).length > 0);
+  const metadataFields = metadataDocs.reduce((total, entry) => total + Object.keys(entry.metadata).length, 0);
+  const digestsAuthored = entries.filter((entry) => entry.digests && entry.digests.authored).length;
+  const brokenLinks = Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
+  const lintFindings = Array.isArray(lint.findings) ? lint.findings : [];
+  const coverageVerdict = coverage.verdict || "unknown";
+  const edges = edgeCounts(entries);
+
+  const { verdict, reason: verdictReason } = waveVerdict({ coverage, audit, lint });
+
+  const lines = [];
+  lines.push("## Summary");
+  lines.push("");
+  lines.push(
+    `Wave over ${entries.length} judged document(s): ${accepted.length} accepted edge(s), ${metadataFields} metadata field(s) written to ${metadataDocs.length} document(s), ${digestsAuthored} digest(s) authored, ${bodyEdits.length} body edit(s), ${rejected.length} rejection(s), ${proposals.length} proposal(s) awaiting a human.`,
+  );
+  lines.push("");
+
+  lines.push("## Findings");
+  lines.push("");
+  lines.push(
+    edges.length
+      ? `- edges by type: ${edges.map(([type, count]) => `${type} ${count}`).join(", ")}`
+      : "- edges by type: none",
+  );
+  for (const entry of entries) {
+    for (const edge of entry.accepted || []) {
+      lines.push(`  - ${entry.path} → ${edge.target} (${edge.type}) — ${edge.reason}`);
+    }
+  }
+  lines.push(`- metadata written: ${metadataFields} field(s) in ${metadataDocs.length} document(s)`);
+  for (const entry of metadataDocs) {
+    lines.push(`  - ${entry.path}: ${Object.keys(entry.metadata).sort().join(", ")}`);
+  }
+  lines.push(`- digests authored: ${digestsAuthored}`);
+  lines.push(`- body edits: ${bodyEdits.length}`);
+  for (const edit of bodyEdits) {
+    lines.push(`  - ${edit.path} — ${edit.kind}: ${edit.summary}`);
+    const quote = quotesOf(diff, edit.path);
+    if (quote.before.length) lines.push(`    before: ${quote.before.join(" / ")}`);
+    if (quote.after.length) lines.push(`    after: ${quote.after.join(" / ")}`);
+  }
+  lines.push(`- rejections: ${rejected.length}`);
+  for (const rejection of rejected) lines.push(`  - ${rejection.path} → ${rejection.target} — ${rejection.reason}`);
+  lines.push(`- proposals awaiting a human: ${proposals.length}`);
+  for (const proposal of proposals) {
+    lines.push(`  - ${proposal.kind} — ${proposal.target}: ${proposal.reason}`);
+  }
+  lines.push(
+    `- skipped: ${skipped.mirrors ?? Math.max(0, (audit.documents ?? 0) - (audit.canonicalDocuments ?? audit.documents ?? 0))} mirror(s), ${skipped.excluded ?? 0} excluded document(s)`,
+  );
+  lines.push(`- coverage: unprocessed ${coverage.unprocessed ?? 0}, stale ${coverage.stale ?? 0}, pending ${coverage.pending ?? 0}, linked ${coverage.linked ?? 0}, mentioned ${coverage.mentioned ?? 0}, no-suggestions ${coverage.noSuggestions ?? 0}`);
+  lines.push(`- audit: broken links ${brokenLinks.length}, strict orphans ${(audit.orphans || []).length}, closure candidates ${(audit.closureCandidates || []).length}`);
+  lines.push(`- lint findings: ${lintFindings.length}`);
+  lines.push("");
+
+  lines.push("## Verdict");
+  lines.push("");
+  lines.push(`${verdict} — ${verdictReason}`);
+  lines.push("");
+
+  lines.push("## Next actions");
+  lines.push("");
+  if (verdict === "pass") {
+    lines.push("- Commit the wave as one commit; the diff is the review surface.");
+  } else if (verdict === "unknown") {
+    lines.push("- Rebuild the index (`kb.mjs build`), rerun `pass`, then `verify` again.");
+  } else {
+    lines.push(`- Resolve the failing half (${verdictReason.split(":")[0]}), then rerun \`verify\`.`);
+  }
+  if (proposals.length) lines.push("- The owner decides the proposals above; nothing was split, merged, moved or renamed.");
+  if (lintFindings.length) lines.push("- Read the lint findings (`kb.mjs lint`); they are a report, not a gate.");
+  lines.push("- Record the decisions at the post-apply hash, then stop.");
+
+  return `${lines.join("\n")}\n`;
+}

@@ -1,0 +1,64 @@
+# Edits — what may be written, what becomes a finding
+
+## Without asking (the tool writes it)
+
+`weave.mjs apply --write` writes only:
+
+- **frontmatter fields** absent from the document — merged into the frontmatter,
+  preserving key order, quoting style, nested maps, line endings (a CRLF document stays
+  CRLF); the body is byte-identical;
+- **the `## Related` region** — inserted at the end of the body, or replaced between
+  `<!-- kb-weave:related -->` and `<!-- /kb-weave:related -->`; each line a markdown link
+  to the target (id or path as the text, a path relative to the document's directory as
+  the href) followed by the one-line reason; grouped and sorted.
+
+Dry-run is the default: without `--write` the command prints the diff and changes nothing.
+A second apply over the same state writes nothing (idempotent).
+
+## Without asking (you write it, in your own edit)
+
+- a **lead paragraph** where the gist is empty or boilerplate (the kb-index convention);
+- a **cross-reference sentence** that names the target's id — additive prose;
+- a **digest** for a document in a `digestRequired` namespace, or where the owner asked
+  (the stamp comes from `kb.mjs digest`).
+
+## Never, without the owner's word — a finding instead
+
+- deleting, rewording or reordering an existing claim;
+- changing a number, a status or a decision;
+- renaming a heading (every digest citing its anchor breaks);
+- overwriting an existing frontmatter value — a conflict is a finding, never an overwrite;
+- giving frontmatter to a document that has none — refused, reported;
+- touching a hand-written `## Related` section without the markers — left alone, reported;
+- broken or unbalanced markers — refused, reported.
+
+## The gate's contract — hard refusals
+
+Never written, at all:
+
+- the frontmatter of any document under `docs/plans/**` or `docs/chains/**` — `status:`
+  there is what spec-gate reads to decide whether a task is open;
+- `status` or `docType` on those documents, even when their frontmatter is otherwise
+  writable;
+- a body line matching `- Files:`, `- Done:`, `- Файлы:` or `- Сделано:` — those lines
+  are the gate's scope and closure contract.
+
+## Split, merge, rename, move — proposals only
+
+The report names them with evidence and records them as `proposals` (kind, target,
+one-line reason):
+
+- `split — docs/x.md: one document holding unrelated sections (<the two headings>)`;
+- `merge — docs/x.md: same element as docs/y.md (<what overlaps>)`;
+- `rename — docs/x.md: the name contradicts the content (<why>)`;
+- `move — docs/x.md → docs/reviews/: the title says review, the directory says spec`.
+
+Nothing is split, merged, renamed or moved by the skill. The owner decides; a
+follow-up wave applies.
+
+## Mirrors and excluded documents
+
+- A mirror (`roles/**` mirroring `skills/**`) is never judged and never edited — it
+  follows through `compliance --fix`; the wave report says how many were skipped.
+- An excluded document (`exclude` globs) is never read beyond its metadata; it never
+  enters a batch, never appears as `unprocessed`.

@@ -1,0 +1,137 @@
+---
+name: kb-weave
+description: Weave the documentation corpus into a typed network — judge the narrowed working set, record typed edges with reasons, apply accepted metadata and a marked Related block, and verify the wave. Use for linking scattered documents, structuring frontmatter, or writing digests.
+---
+
+# kb-weave
+
+Turn scattered documents into one knowledge space. The deterministic layer narrows and
+computes; **you judge**; the script applies the mechanical parts; you apply the prose
+parts through your own edits. Nothing runs without an explicit command, and every wave
+ends with a verification.
+
+The CLI is `<skill-dir>/scripts/weave.mjs`; the index it reads is built by the kb-index
+skill — `<kb-index-skill-dir>/scripts/kb.mjs`, where each `<*-skill-dir>` is the directory
+of that skill's SKILL.md (the host reports it when the skill loads).
+
+## Flow
+
+```
+1 prepare → 2 plan → 3 ask the grant once → 4 judge per batch → 5 apply (dry-run → --write)
+→ 6 verify → 7 record at the post-apply hash → 8 report
+```
+
+## 1. Prepare
+
+```bash
+node "<kb-index-skill-dir>/scripts/kb.mjs" build
+node "<kb-index-skill-dir>/scripts/kb.mjs" pass
+node "<kb-index-skill-dir>/scripts/kb.mjs" coverage --json
+```
+
+`coverage` answers `verdict: pass | fail | unknown`. `unknown` means the index lags the
+files — rebuild before planning. `pending` and `mentioned` never fail the verdict.
+
+## 2. Plan
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" plan --limit 20 --json
+```
+
+The working set is the canonical documents `coverage` reports `unprocessed` or `stale`,
+minus the ones with recorded decisions at their current hash; mirrors and excluded
+documents never enter. Batches hold 10 to 20 documents by directory affinity, ordered by
+value: strict orphans, then hubs, then documents without a fresh digest, then the rest.
+Each document carries its face, its digest (when fresh), its candidate neighbours with
+reasons and its existing edges. Details: [references/waves.md](references/waves.md).
+
+A missing or stale index plans nothing — `build` first.
+
+## 3. Ask the scout grant once
+
+For a wave wider than one batch, ask the owner once: may scouts fan out, and how many?
+No answer → work sequentially in this context, and say so in the report. The grant
+question and the fallback are in [references/waves.md](references/waves.md).
+
+## 4. Judge per batch
+
+Read the **face and the digest first** — the gist, the anchor, the frontmatter, the
+digest facts when fresh. Open the body **at the anchor**, never a linear read. A
+similarity score is a candidate, never an edge: pick from the closed vocabulary — `related`,
+`depends_on`, `supersedes`, `parent`/`children`, `decisions` — and write a one-line reason
+for every accepted edge and every rejected candidate. Typed tokens: the target's `id`
+when it has one, else its path. The closed vocabulary, the reason rule and the digests
+are in [references/decisions.md](references/decisions.md).
+
+You may edit prose yourself (a lead paragraph where the gist is empty, a cross-reference
+sentence, a digest) — never a claim, a number, a status or a heading, and never the
+frontmatter of a plan or chain document. Those become findings. What may be written
+without asking, the hard refusals and the split/merge/rename proposal format are in
+[references/edits.md](references/edits.md).
+
+## 5. Apply
+
+Collect the decisions of the batch into a JSON file and record them — `record` takes the
+hash from the index, so record **after** applying (step 7); for the metadata and the
+`## Related` block the dry-run shows the exact diff:
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" apply
+node "<skill-dir>/scripts/weave.mjs" apply --write
+```
+
+Dry-run is the default and changes nothing. `--write` merges accepted metadata into the
+frontmatter (key order, quoting, CRLF and the body preserved; a conflicting value is a
+finding, never an overwrite) and inserts or replaces the marked `## Related` region —
+markdown links relative to the document's directory, one line per accepted edge with its
+reason. A document under `docs/plans/**` or `docs/chains/**` is refused for every field,
+and a hand-written `## Related` section is left alone and reported.
+
+## 6. Verify
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" verify
+```
+
+Runs `build` → `pass` → `audit` → `coverage` → `lint` in that order and renders the report
+under the report core (report contract v2 — `sh-contracts`'s `references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+`pass` requires coverage `pass` and no broken edge; an unknown coverage verdict stays
+unknown, never pass. The report names each half's result, quotes every body edit (before
+and after, at most two lines each, from the wave's `git diff`), lists the rejections and
+the proposals awaiting a human, and states how many records were skipped as mirrors or
+excluded documents. `verify` writes no document.
+
+## 7. Record at the post-apply hash
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" record decisions.json --json
+node "<skill-dir>/scripts/weave.mjs" decisions
+```
+
+Recording before `apply` would leave every woven document `stale` in both ledgers and
+make `verify`'s `pass` unreachable — the stored hash is the index hash at record time.
+The ledger is `.kbindex/weave-ledger.json` (derived, never committed, `clean` removes it
+with the store): accepted edges, rejected candidates, metadata, body-edit summaries,
+proposals and the digest flag — one-line reasons only, never prose.
+
+## 8. Report
+
+The `verify` output is the wave report: Summary, Findings, Verdict, Next actions. One
+wave is one commit — the diff is the review surface, the report is its description. A
+wave that touched a digest refreshes it in the same commit: the stamp comes from
+`kb.mjs digest <document>`, never invented.
+
+## Rules that outrank convenience
+
+- **Never silent.** No existing claim is deleted, reworded or reordered; the need becomes
+  a finding with both sides quoted — the owner's call.
+- **The taxonomy is the owner's.** `docTypes` and `statuses` in `.kbindex.json` are the
+  only writable vocabulary; a value outside them is a finding, never an invention. The
+  written key is `doc-type`.
+- **Mirrors are never edited** (`roles/**` mirrors `skills/**`, regenerated by
+  `compliance --fix`); an excluded document is never read beyond its metadata.
+- **Split, merge, rename and move are proposals** — recorded, reported, never performed.
+- **Anchors are headings** — a heading is never renamed without the owner's word.
