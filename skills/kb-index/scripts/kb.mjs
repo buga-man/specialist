@@ -11,6 +11,8 @@
  *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
  *   node kb.mjs health  [--project <dir>] [--json]
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
+ *   node kb.mjs suggest <path|id> [--limit <n>] [--project <dir>] [--json]
+ *   node kb.mjs suggest --orphans|--all [--limit <n>] [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
  *   node kb.mjs delta   [--project <dir>] [--json]
@@ -33,6 +35,7 @@ import { join } from "node:path";
 import process from "node:process";
 import {
   buildGraph,
+  canonicalPath,
   buildMaps,
   buildRecord,
   buildSections,
@@ -79,6 +82,7 @@ import {
   writeSections,
 } from "./lib/kb-fs.mjs";
 import { markMirrors } from "./lib/kb-mirrors.mjs";
+import { documentTermMaps, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
 
 /** The frontmatter fields that hold relations between documents. */
@@ -91,7 +95,7 @@ const BOILERPLATE = ["status:", "date:", "owner:", "source:", "slug:", "role:", 
 const SHORT_GIST = 40;
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: 10, help: false, json: false, face: {}, error: null };
+  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, face: {}, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -101,7 +105,14 @@ export function parseArgs(argv) {
     } else if (arg === "--limit") {
       const value = Number(argv[++i]);
       if (!Number.isFinite(value) || value <= 0) args.error = "--limit needs a positive number";
-      else args.limit = Math.floor(value);
+      else {
+        args.limit = Math.floor(value);
+        args.limitSet = true;
+      }
+    } else if (arg === "--all") {
+      args.all = true;
+    } else if (arg === "--orphans") {
+      args.orphans = true;
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "--updated-since") {
@@ -708,6 +719,96 @@ function cmdRelated(projectDir, arg, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** Lexical neighbours of a document, from the section term statistics. Read-only:
+ *  reads the index and `sections.json` as held, never builds, never writes. A
+ *  suggestion is a candidate for a human to judge, never a link (D5). */
+function cmdSuggest(projectDir, arg, options = {}) {
+  const index = readIndex(projectDir);
+  const sections = readSections(projectDir);
+  const notIndexed = "kb-index: not indexed — run build\n";
+  if (!index || !sections || !Array.isArray(sections.docs) || sections.docs.length === 0) {
+    if (options.json) out(`${JSON.stringify({ entries: [], notIndexed: true })}\n`);
+    else out(notIndexed);
+    return;
+  }
+
+  const canonical = index.filter((record) => !record.mirrorOf);
+  const canonicalPaths = new Set(canonical.map((record) => record.path));
+  const allMaps = documentTermMaps(sections);
+  const termMaps = new Map([...allMaps].filter(([path]) => canonicalPaths.has(path)));
+  const limit = options.limitSet ? options.limit : undefined;
+
+  let targets;
+  if (options.all) {
+    targets = [...termMaps.keys()].sort();
+  } else if (options.orphans) {
+    const graph = buildGraph(index, { canonical: true });
+    const referenced = new Set();
+    for (const edge of graph.edges) if (edge.kind !== "mention") referenced.add(edge.to);
+    targets = canonical
+      .filter((record) => !referenced.has(record.path))
+      .map((record) => record.path)
+      .sort();
+  } else {
+    const resolved = resolveTarget(index, arg);
+    if (!resolved.path) {
+      if (resolved.error === "ambiguous") {
+        note(`kb-index: "${resolved.value}" matches several documents:\n`);
+        for (const candidate of resolved.candidates || []) note(`kb-index:   ${candidate}\n`);
+      } else {
+        note(`kb-index: no document for "${resolved.value}"\n`);
+      }
+      process.exit(1);
+    }
+    targets = [canonicalPath(resolved.path, new Map(index.map((record) => [record.path, record])))];
+  }
+
+  const entries = targets.map((path) => ({
+    path,
+    suggestions: termMaps.has(path) ? suggestFor(termMaps, path, { ...(limit ? { limit } : {}) }) : [],
+  }));
+
+  const divergence = indexDivergence(
+    projectDir,
+    selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir)),
+  );
+  const stamp = divergence
+    ? `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — these suggestions may lag the files; kb.mjs delta lists them`
+    : null;
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        entries,
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
+      })}\n`,
+    );
+    return;
+  }
+
+  const lines = [];
+  for (const entry of entries) {
+    lines.push(entry.path);
+    if (!entry.suggestions.length) lines.push("  (no suggestions)");
+    for (const suggestion of entry.suggestions) {
+      lines.push(
+        `  ${suggestion.score.toFixed(3)}  ${suggestion.path} — shared: ${suggestion.shared.join(", ")}`,
+      );
+    }
+  }
+  if (!entries.length) lines.push("kb-index: no documents to suggest for");
+  if (stamp) lines.push(stamp);
+  out(`${lines.join("\n")}\n`);
+}
+
 function cmdPath(projectDir, argA, argB, options = {}) {
   const records = recordsOf(projectDir);
   const from = targetOf(records, argA);
@@ -1184,6 +1285,15 @@ function main(argv) {
       cmdPath(args.project, a, b, { json: args.json });
       break;
     }
+    case "suggest":
+      cmdSuggest(args.project, args._[1], {
+        json: args.json,
+        limit: args.limit,
+        limitSet: args.limitSet,
+        all: args.all,
+        orphans: args.orphans,
+      });
+      break;
     case "audit":
       cmdAudit(args.project, { json: args.json });
       break;

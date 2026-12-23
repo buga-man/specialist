@@ -1214,3 +1214,85 @@ test("audit: orphans and hubs count canonical documents only", () => {
   assert.deepEqual(parsed.orphans, ["docs/p.md"]); // the mirror is not a document of its own
   assert.deepEqual(parsed.hubs.map((hub) => hub.path), ["skills/a.md"]);
 });
+
+// ---- suggest: lexical neighbours, read-only ----
+
+const SUGGEST_DOCS = {
+  "docs/a.md": ["---", "id: A-1", "title: Pallet intake", "---", "", "## S", "pallet dock warehouse receiving\n"].join("\n"),
+  "docs/b.md": ["---", "id: B-1", "title: Pallet storage", "---", "", "## S", "pallet dock storage capacity\n"].join("\n"),
+  "docs/c.md": ["---", "id: C-1", "title: Invoice ledger", "---", "", "## S", "invoice tax ledger posting\n"].join("\n"),
+};
+
+test("suggest: without an index it answers not indexed and builds nothing", () => {
+  const dir = project(SUGGEST_DOCS);
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+});
+
+test("suggest: the closest document by shared terms is ranked first; --json carries paths, scores, reasons and no body text", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /docs\/b\.md/);
+  assert.match(out, /pallet/);
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/a.md", "--json"));
+  assert.equal(parsed.entries.length, 1);
+  assert.equal(parsed.entries[0].path, "docs/a.md");
+  assert.equal(parsed.entries[0].suggestions[0].path, "docs/b.md");
+  assert.ok(parsed.entries[0].suggestions[0].shared.includes("pallet"));
+  assert.ok(!JSON.stringify(parsed).includes("receiving")); // no body text copied
+});
+
+test("suggest: --limit bounds the list", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/a.md", "--limit", "1", "--json"));
+  assert.equal(parsed.entries[0].suggestions.length, 1);
+});
+
+test("suggest: --all returns one entry per canonical document sorted by path and writes nothing", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const parsed = JSON.parse(kb(dir, "suggest", "--all", "--json"));
+  assert.deepEqual(parsed.entries.map((entry) => entry.path), ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before);
+});
+
+test("suggest: --orphans suggests for every canonical orphan", () => {
+  const dir = project({
+    ...SUGGEST_DOCS,
+    "docs/hub.md": ["---", "id: HUB-1", "---", "", "## S", "hub gist text\n"].join("\n"),
+    "docs/pointer.md": ["---", "id: P-1", "parent: HUB-1", "---", "", "## S", "points at the hub\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "--orphans", "--json"));
+  const paths = parsed.entries.map((entry) => entry.path);
+  assert.ok(!paths.includes("docs/hub.md")); // the hub is referenced
+  assert.ok(paths.includes("docs/a.md"));
+});
+
+test("suggest: a mirror is never suggested — its canonical document is", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse\n"].join("\n");
+  const other = ["---", "id: B-1", "---", "", "## S", "pallet dock storage\n"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "docs/b.md": other,
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/b.md", "--json"));
+  const paths = parsed.entries[0].suggestions.map((entry) => entry.path);
+  assert.ok(paths.includes("skills/a.md"));
+  assert.ok(!paths.some((p) => p.startsWith("roles/")));
+});
+
+test("suggest: a stale index prints the same stamp search prints", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nextra line\n");
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
