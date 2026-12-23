@@ -276,7 +276,7 @@ test("apply: accepted edges render a Related block with markdown links; dry-run 
   assert.ok(after.startsWith(docA)); // the existing body is untouched
   assert.match(after, /<!-- kb-weave:related -->/);
   assert.match(after, /## Related/);
-  assert.match(after, /- related: \[B-1\]\(docs\/b\.md\) — shared pallet terms/);
+  assert.match(after, /- related: \[B-1\]\(b\.md\) — shared pallet terms/); // href relative to docs/
   assert.ok(after.trimEnd().endsWith("<!-- /kb-weave:related -->"));
 
   const second = JSON.parse(weave(dir, "apply", "--write", "--json"));
@@ -299,4 +299,56 @@ test("apply: a hand-written Related section is reported and left alone", () => {
   assert.deepEqual(parsed.changes, []);
   assert.equal(parsed.findings.filter((f) => f.rule === "manual-related").length, 1);
   assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+});
+
+// ---- verify: the wave report ----
+
+test("verify: runs the deterministic chain, renders the report core and writes no document", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const docB = ["---", "id: B-1", "---", "", "## S", "pallet storage", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }],
+          rejected: [{ target: "docs/z.md", reason: "noise" }],
+        },
+      ],
+    }),
+  );
+  weave(dir, "record", decisions);
+  weave(dir, "apply", "--write", "--json");
+  const before = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  const report = weave(dir, "verify");
+  assert.match(report, /^## Summary/m);
+  assert.match(report, /^## Findings/m);
+  assert.match(report, /^## Verdict\n\npass/m);
+  assert.match(report, /^## Next actions/m);
+  assert.match(report, /edges by type: related 1/);
+  assert.match(report, /rejections: 1/);
+  assert.match(report, /docs\/z\.md — noise/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), before); // no document touched
+
+  const parsed = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(parsed.verdict, "pass");
+  assert.equal(parsed.ledger.documents, 1);
+  assert.equal(parsed.skipped.mirrors, 0);
+});
+
+test("verify: a broken edge fails the verdict and names the edge", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
+  const dir = project({ "docs/a.md": docA });
+  kb(dir, "build");
+  const report = weave(dir, "verify");
+  assert.match(report, /^## Verdict\n\nfail/m);
+  assert.match(report, /broken link/);
+  assert.match(report, /docs\/a\.md → docs\/missing\.md/);
+  const parsed = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(parsed.verdict, "fail");
+  assert.match(parsed.reason, /broken link/);
 });

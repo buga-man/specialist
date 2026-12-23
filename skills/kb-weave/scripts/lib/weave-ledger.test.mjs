@@ -13,6 +13,7 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
     rejected: [{ target: "docs/c.md", reason: "unrelated" }],
     metadata: { status: "approved", docType: "spec" },
     bodyEdits: [{ kind: "related-block", summary: "added two links" }],
+    proposals: [{ kind: "split", target: "docs/a.md", reason: "two unrelated sections" }],
     digests: { authored: true },
     prose: "this field must not survive",
   });
@@ -20,9 +21,19 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
   assert.equal(entry.prose, undefined);
   assert.equal(entry.accepted[0].reason, "pallet dock shared"); // one line
   assert.deepEqual(entry.accepted[0], { target: "docs/b.md", type: "related", reason: "pallet dock shared" });
-  assert.deepEqual(Object.keys(entry), ["path", "hash", "accepted", "rejected", "metadata", "bodyEdits", "digests"]);
+  assert.deepEqual(Object.keys(entry), [
+    "path",
+    "hash",
+    "accepted",
+    "rejected",
+    "metadata",
+    "bodyEdits",
+    "proposals",
+    "digests",
+  ]);
   assert.deepEqual(entry.digests, { authored: true });
   assert.deepEqual(entry.metadata, { docType: "spec", status: "approved" });
+  assert.deepEqual(entry.proposals, [{ kind: "split", target: "docs/a.md", reason: "two unrelated sections" }]);
 });
 
 test("ledger: a decision at the current hash is kept, the hash always comes from the index", () => {

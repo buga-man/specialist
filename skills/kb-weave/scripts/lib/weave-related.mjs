@@ -16,6 +16,8 @@
  * `apply`, behind the same dry-run default.
  */
 
+import { posix } from "node:path";
+
 /** The markers that own the region. */
 export const RELATED_START = "<!-- kb-weave:related -->";
 export const RELATED_END = "<!-- /kb-weave:related -->";
@@ -30,16 +32,25 @@ const RELATED_HEADING = /^#{1,6}\s+Related\s*$/m;
  * @param {(target: string) => { path: string, label: string }} resolve
  *   maps a ledger target (path, id or slug) to its corpus path and link label;
  *   a target that resolves to nothing falls back to itself.
+ * @param {string} [fromPath] — the document the block is written into: the href
+ *   is relative to its directory, so the markdown link resolves the way the
+ *   corpus's own links do.
  * @returns {string} the block, markers included, ending without a trailing newline.
  */
-export function renderRelatedBlock(accepted = [], resolve = (target) => ({ path: target, label: target })) {
+export function renderRelatedBlock(
+  accepted = [],
+  resolve = (target) => ({ path: target, label: target }),
+  fromPath = "",
+) {
   const entries = (Array.isArray(accepted) ? accepted : [])
     .map((edge) => {
       const target = String(edge.target ?? "");
       const type = String(edge.type ?? "");
       if (!target || !type) return null;
       const where = resolve(target) || { path: target, label: target };
-      return { type, path: where.path, label: where.label || where.path, reason: String(edge.reason ?? "").trim() };
+      const dir = fromPath ? posix.dirname(fromPath) : ".";
+      const href = dir === "." ? where.path : posix.relative(dir, where.path) || where.path;
+      return { type, path: where.path, href, label: where.label || where.path, reason: String(edge.reason ?? "").trim() };
     })
     .filter(Boolean)
     .sort((a, b) =>
@@ -50,7 +61,7 @@ export function renderRelatedBlock(accepted = [], resolve = (target) => ({ path:
 
   const lines = [RELATED_START, "## Related", ""];
   for (const entry of entries) {
-    lines.push(`- ${entry.type}: [${entry.label}](${entry.path}) — ${entry.reason}`);
+    lines.push(`- ${entry.type}: [${entry.label}](${entry.href}) — ${entry.reason}`);
   }
   lines.push(RELATED_END);
   return lines.join("\n");

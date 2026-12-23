@@ -3,8 +3,9 @@
  *
  * One entry per judged document: the hash it was judged at, the accepted edges
  * (target, type, one-line reason), the rejected candidates (target, one-line
- * reason), the accepted metadata, the body-edit summaries and the digest flag —
- * never document prose and never digest facts. A rejection is remembered, so a
+ * reason), the accepted metadata, the body-edit summaries, the split/merge/
+ * rename/move proposals and the digest flag — never document prose and never
+ * digest facts. A rejection is remembered, so a
  * re-run over an unchanged corpus proposes nothing and pays nothing twice.
  *
  * Its own file, `.kbindex/weave-ledger.json` — never a section of the link-pass
@@ -86,6 +87,21 @@ function normalizeBodyEdits(list) {
   );
 }
 
+/** Sorted split/merge/rename/move proposals — one line each, never performed. */
+function normalizeProposals(list) {
+  const out = [];
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== "object") continue;
+    const kind = String(item.kind ?? "");
+    const target = String(item.target ?? "");
+    if (!kind || !target) continue;
+    out.push({ kind, target, reason: oneLine(item.reason) });
+  }
+  return out.sort((a, b) =>
+    a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.target < b.target ? -1 : a.target > b.target ? 1 : 0,
+  );
+}
+
 /** The digest flag — whether a digest was authored, never its facts. */
 function normalizeDigests(digests) {
   return { authored: Boolean(digests && digests.authored === true) };
@@ -107,6 +123,7 @@ export function normalizeEntry(input = {}) {
     rejected: normalizeRejected(input.rejected),
     metadata: normalizeMetadata(input.metadata),
     bodyEdits: normalizeBodyEdits(input.bodyEdits),
+    proposals: normalizeProposals(input.proposals),
     digests: normalizeDigests(input.digests),
   };
 }

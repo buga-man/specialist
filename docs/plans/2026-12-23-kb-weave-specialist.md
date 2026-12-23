@@ -334,10 +334,10 @@ Failure modes this plan implies and no task tests:
 
 ### Task 6: verification and the wave report
 - Source: D10, D11
-- Files: `skills/kb-weave/scripts/lib/weave-report.mjs`, `skills/kb-weave/scripts/lib/weave-report.test.mjs`, `skills/kb-weave/scripts/weave.mjs`, `skills/kb-weave/scripts/weave.mjs.test.mjs`
+- Files: `skills/kb-weave/scripts/lib/weave-report.mjs`, `skills/kb-weave/scripts/lib/weave-report.test.mjs`, `skills/kb-weave/scripts/lib/weave-ledger.mjs`, `skills/kb-weave/scripts/lib/weave-ledger.test.mjs`, `skills/kb-weave/scripts/lib/weave-related.mjs`, `skills/kb-weave/scripts/lib/weave-related.test.mjs`, `skills/kb-weave/scripts/weave.mjs`, `skills/kb-weave/scripts/weave.mjs.test.mjs`
 - Do:
   1. Write the failing tests first: `verify` runs build, **`pass`**, audit, coverage and lint **in that order** (D10 — without `pass` before `coverage` every woven document reads `stale` and `pass` is unreachable) and renders the report under the report core — Summary, Findings, Verdict, Next actions; the findings carry edges by type, metadata written, digests authored, every body edit with a before/after quote of at most two lines each **taken from the wave's `git diff`** (the ledger holds one-line summaries, never prose), rejections with their reasons, and the proposals awaiting a human (split, merge, rename, move); the verdict is `pass` only when coverage passes and no broken edge exists, and says which of the two failed otherwise; a `verdict: unknown` from coverage is reported as unknown, never as `pass`; the report states how many records were skipped as mirrors or excluded documents; `verify` writes no document.
-  2. Add the pure renderer `weave-report.mjs` over the command outputs.
+  2. Add the pure renderer `weave-report.mjs` over the command outputs. Two shapes settled here: the ledger gained an optional `proposals` list (split/merge/rename/move, one line each, never performed) so the report has a source for the proposals awaiting a human; and the `## Related` href is rendered relative to the document's directory (`docs/a.md` → `b.md`, `docs/plans/p.md` → `../sub/c.md`) — a corpus-root path inside `docs/` resolved to `docs/docs/…` and the verify's broken-edge half caught it.
   3. Wire `weave.mjs verify [--json]`.
 - Interfaces: consumes every task above; produces the artifact the owner reviews with the diff.
 - Risk: a verdict that hides a failing half is worse than no verdict — the report names each half and its result.

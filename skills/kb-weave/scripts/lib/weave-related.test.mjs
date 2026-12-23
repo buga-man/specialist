@@ -36,6 +36,13 @@ test("related: the block is rendered from accepted edges grouped by type, as mar
   ]);
 });
 
+test("related: the href is relative to the document's directory when the from-path is given", () => {
+  const block = renderRelatedBlock(ACCEPTED, resolve, "docs/a.md");
+  assert.match(block, /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
+  const nested = renderRelatedBlock([{ target: "docs/sub/c.md", type: "related", reason: "r" }], resolve, "docs/plans/p.md");
+  assert.match(nested, /- related: \[docs\/sub\/c\.md\]\(\.\.\/sub\/c\.md\)/);
+});
+
 test("related: a document without the block gets one appended at the end of the body", () => {
   const content = "---\nid: A-1\n---\n\n## Section\ntext\n";
   const block = renderRelatedBlock(ACCEPTED, resolve);

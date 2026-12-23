@@ -8,6 +8,7 @@
  *   node weave.mjs record <decisions.json|-> [--project <dir>] [--json]
  *   node weave.mjs decisions [--project <dir>] [--json]
  *   node weave.mjs apply [--write] [--project <dir>] [--json]
+ *   node weave.mjs verify [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -17,8 +18,10 @@
  * Exit codes: 0 success, 2 usage, 1 runtime.
  * Dependencies: only Node (no npm packages).
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import process from "node:process";
 import {
   listMarkdownFiles,
@@ -35,6 +38,8 @@ import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { resolveTarget } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { applyMetadata } from "./lib/weave-apply.mjs";
 import { applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
+import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
+import { isExcluded } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { mergeDecisions, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
@@ -176,7 +181,7 @@ function cmdApply(projectDir, options = {}) {
       }
     }
     if (hasEdges) {
-      const block = renderRelatedBlock(entry.accepted, resolve);
+      const block = renderRelatedBlock(entry.accepted, resolve, entry.path);
       const result = applyRelatedBlock(content, block, { path: entry.path });
       findings.push(...result.findings);
       if (result.changed) {
@@ -229,6 +234,92 @@ function cmdApply(projectDir, options = {}) {
     );
   }
   out(`${lines.join("\n")}\n`);
+}
+
+/** The kb.mjs CLI next door — the wave verification drives the deterministic
+ *  layer through it (the protocol says `build` → `pass` → `audit` → `coverage` →
+ *  `lint`), never a second copy of it. */
+const KB_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "kb-index", "scripts", "kb.mjs");
+
+/** Runs a kb.mjs command against the project and returns its stdout. */
+function runKb(projectDir, args) {
+  const result = spawnSync(process.execPath, [KB_CLI, ...args, "--project", projectDir], {
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0) {
+    throw new Error(`kb.mjs ${args.join(" ")} failed: ${(result.stderr || result.error?.message || "").trim()}`);
+  }
+  return result.stdout;
+}
+
+/** The `git diff` of the wave's files — the before/after quotes of the report.
+ *  A directory without git answers with empty diff; the report simply has no
+ *  quotes. */
+function waveDiff(projectDir, paths) {
+  if (!paths.length) return "";
+  const result = spawnSync(
+    "git",
+    ["diff", "--no-color", "-U0", "--", ...paths],
+    { cwd: projectDir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
+  if (result.error || result.status !== 0) return "";
+  return result.stdout || "";
+}
+
+/** Verifies a wave (D10): build → pass → audit → coverage → lint, then the
+ *  report. Writes no document — only the store the commands own. */
+function cmdVerify(projectDir, options = {}) {
+  runKb(projectDir, ["build"]);
+  runKb(projectDir, ["pass"]);
+  const audit = JSON.parse(runKb(projectDir, ["audit", "--json"]));
+  const coverage = JSON.parse(runKb(projectDir, ["coverage", "--json"]));
+  const lint = JSON.parse(runKb(projectDir, ["lint", "--json"]));
+
+  const ledger = readWeaveLedger(projectDir);
+  const editedPaths = [...new Set(ledger.entries.flatMap((entry) => (entry.bodyEdits || []).map(() => entry.path)))];
+  const diff = waveDiff(projectDir, editedPaths);
+
+  const records = readIndex(projectDir) || [];
+  const config = readConfig(projectDir);
+  const skipped = {
+    mirrors: records.filter((record) => record.mirrorOf).length,
+    excluded: records.filter((record) => isExcluded(record.path, config)).length,
+  };
+  const verdict = waveVerdict({ coverage, audit, lint });
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        verdict: verdict.verdict,
+        reason: verdict.reason,
+        coverage,
+        audit: {
+          documents: audit.documents,
+          canonicalDocuments: audit.canonicalDocuments,
+          brokenLinks: audit.brokenLinks,
+          orphans: audit.orphans.length,
+          weakOrphans: audit.weakOrphans.length,
+          closureCandidates: audit.closureCandidates.length,
+        },
+        lint: { findings: lint.findings.length },
+        skipped,
+        ledger: { documents: ledger.entries.length, corrupt: ledger.corrupt },
+        ...(ledger.corrupt ? { ledgerCorrupt: true } : {}),
+      })}\n`,
+    );
+    return;
+  }
+
+  out(
+    renderWeaveReport({
+      ledgerEntries: ledger.entries,
+      audit,
+      coverage,
+      lint,
+      diff,
+      skipped,
+    }),
+  );
 }
 
 /** Prints the decision ledger back. */
@@ -325,7 +416,8 @@ function main(argv) {
         "usage: node weave.mjs plan [--limit <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs record <decisions.json|-> [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
-        "       node weave.mjs apply [--write] [--project <dir>] [--json]\n",
+        "       node weave.mjs apply [--write] [--project <dir>] [--json]\n" +
+        "       node weave.mjs verify [--project <dir>] [--json]\n",
     );
     return;
   }
@@ -342,6 +434,9 @@ function main(argv) {
       break;
     case "apply":
       cmdApply(args.project, { json: args.json, write: args.write });
+      break;
+    case "verify":
+      cmdVerify(args.project, { json: args.json });
       break;
     default:
       note(`kb-weave: unknown command "${command}"\n`);
