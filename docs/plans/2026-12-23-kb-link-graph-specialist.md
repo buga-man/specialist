@@ -500,7 +500,7 @@ Failure modes this plan implies and no task tests:
 
 ### Task 10: `pass` and `coverage` — the link-pass ledger and its verdict
 - Source: D10
-- Files: `skills/kb-index/scripts/lib/kb-pass.mjs`, `skills/kb-index/scripts/lib/kb-pass.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`
+- Files: `skills/kb-index/scripts/lib/kb-pass.mjs`, `skills/kb-index/scripts/lib/kb-pass.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `skills/kb-index/scripts/lib/kb-suggest.mjs`
 - Do:
   1. Write the failing tests first: `pass` writes `.kbindex/link-pass.json` with one entry per canonical document (`path`, `hash`, `proposals`) and nothing else — no prose, no scores, entries sorted by path, proposals sorted, no timestamps; a second `pass` over an unchanged corpus leaves the file byte-identical; a document whose hash changed is recomputed, an unchanged one is reused; a corpus without an index answers "not indexed" and writes nothing; `coverage` derives `unprocessed`, `stale`, `pending`, `linked`, `mentioned` and `no-suggestions` from the ledger and the live records, and a proposal that became a **typed** edge counts as accepted with no ledger change; **a document whose only edges are mentions is `mentioned`, never `linked`** (review ruling 5); `pending` and `mentioned` never fail the verdict; `verdict: pass` exactly when no canonical document is `unprocessed` or `stale`; **`coverage` on an index that diverges from disk answers `verdict: unknown` and prints the stamp `search` prints — never `pass`** (D10); `coverage --json` carries the counts and the verdict and exits 0; a mirror and an excluded document never appear as `unprocessed`; `clean` removes the ledger with the store.
   2. Add the pure module `kb-pass.mjs` — state derivation over ledger plus records — and the thin read/write beside the other store readers in `kb-fs.mjs`. The divergence probe is the one `status` already runs (`kb-staleness.mjs`); `coverage` reuses it, it does not re-implement it.
@@ -511,6 +511,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-pass.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-index/scripts/lib/kb-pass.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs pass && node skills/kb-index/scripts/kb.mjs coverage` → `unprocessed 0 · stale 0` and `verdict: pass`, with non-zero `pending` and `mentioned` counts reported and not failing; after editing one document without a `build`, `coverage` → `verdict: unknown` with the stale-index stamp.
 - Commit: `feat(kb-index): record the link pass and report coverage`
+- Done: 1b25574
 
 ### Task 11: the gate's third half — an incomplete link pass on base branches
 - Source: D11 (Stop gate)
