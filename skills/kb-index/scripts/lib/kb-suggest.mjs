@@ -155,3 +155,38 @@ export function suggestAll(termMaps, overrides = {}) {
     .sort()
     .map((path) => ({ path, suggestions: suggestFor(termMaps, path, overrides) }));
 }
+
+/**
+ * The ready-to-paste patch of one document's suggestions (Task 9): a
+ * `related:` frontmatter line and a `## Related` markdown variant, one line per
+ * target with the shared terms as the reason. Text only — the caller prints it,
+ * nothing here touches a file; a target the document already declares is
+ * dropped, and an empty set answers `null`.
+ *
+ * @param {{ path: string, suggestions?: Array<{ path: string, score: number, shared: string[] }>,
+ *   existing?: Set<string>, idOf?: (path: string) => string }} input
+ * @returns {string | null} the block, or null when nothing remains to propose.
+ */
+export function renderSuggestPatch({ path, suggestions = [], existing = new Set(), idOf = () => "" } = {}) {
+  const fresh = suggestions.filter((suggestion) => !existing.has(suggestion.path));
+  if (!fresh.length) return null;
+  const targets = fresh.map((suggestion) => {
+    const id = typeof idOf(suggestion.path) === "string" ? idOf(suggestion.path) : "";
+    return { ...suggestion, label: id || suggestion.path };
+  });
+  const lines = [
+    `# Proposal for ${path} — suggestions to review, never an edit: kb.mjs never edits a document; paste the block yourself.`,
+    "",
+    `related: [${targets.map((target) => target.label).join(", ")}]`,
+    "",
+    "## Related",
+    "",
+  ];
+  for (const target of targets) {
+    lines.push(
+      `- [${target.label}](${target.path}) — shared: ${target.shared.join(", ")} (score ${target.score.toFixed(2)})`,
+    );
+  }
+  lines.push("");
+  return lines.join("\n");
+}

@@ -1566,3 +1566,36 @@ test("audit: relation-field spellings and unread candidates are printed", () => 
   assert.match(out, /relation field spellings \(a hyphenated relation key read under its canonical name\): 1/);
   assert.match(out, /relation field candidates \(a frontmatter key the resolver does not read whose value names a document\): 1/);
 });
+
+// ---- suggest --emit-patch: a ready block, never a write ----
+
+test("suggest --emit-patch: prints a frontmatter block and a Related block, never writes", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.match(out, /related: \[/);
+  assert.match(out, /## Related/);
+  assert.match(out, /proposal/i);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), before); // bytes unchanged
+});
+
+test("suggest --emit-patch: a target already declared is not proposed again", () => {
+  const dir = project({
+    "docs/a.md": ["---", "id: A-1", "related: [B-1]", "---", "", "## S", "pallet dock warehouse receiving\n"].join("\n"),
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "pallet dock storage capacity\n"].join("\n"),
+    "docs/c.md": ["---", "id: C-1", "---", "", "## S", "invoice tax ledger posting\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.doesNotMatch(out, /related: \[.*B-1/);
+});
+
+test("suggest --emit-patch: an empty suggestion set prints an explicit nothing-to-suggest line", () => {
+  const dir = project({
+    "docs/only.md": ["---", "id: O-1", "---", "", "## S", "pallet dock warehouse\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/only.md", "--emit-patch");
+  assert.match(out, /nothing to suggest/i);
+});

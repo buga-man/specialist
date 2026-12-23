@@ -94,7 +94,7 @@ import { buildIndex, collectBrokenLinks, mtimeOf, sizeOf } from "./lib/kb-build.
 import { renderKnowledgeMap } from "./lib/kb-export.mjs";
 import { markMirrors } from "./lib/kb-mirrors.mjs";
 import { lintCorpus } from "./lib/kb-lint.mjs";
-import { documentTermMaps, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
+import { documentTermMaps, renderSuggestPatch, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
 
 /** The frontmatter fields that hold relations between documents. */
@@ -107,7 +107,7 @@ const BOILERPLATE = ["status:", "date:", "owner:", "source:", "slug:", "role:", 
 const SHORT_GIST = 40;
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, mirrors: false, write: false, face: {}, error: null };
+  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, mirrors: false, write: false, emitPatch: false, face: {}, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -129,6 +129,8 @@ export function parseArgs(argv) {
       args.mirrors = true;
     } else if (arg === "--write") {
       args.write = true;
+    } else if (arg === "--emit-patch") {
+      args.emitPatch = true;
     } else if (arg === "--kind") {
       const value = argv[++i];
       if (!value) args.error = "--kind needs a value (link, mention or ref)";
@@ -679,6 +681,28 @@ function cmdSuggest(projectDir, arg, options = {}) {
     path,
     suggestions: termMaps.has(path) ? suggestFor(termMaps, path, { ...(limit ? { limit } : {}) }) : [],
   }));
+
+  if (options.emitPatch) {
+    if (options.all || options.orphans) {
+      note("kb-index: suggest --emit-patch needs one document, not --all or --orphans\n");
+      process.exit(2);
+    }
+    const entry = entries[0];
+    const record = index.find((item) => item.path === entry.path);
+    const existing = new Set([
+      ...((record && record.links) || []),
+      ...((record && record.refs) || []).map((ref) => ref.resolved).filter(Boolean),
+    ]);
+    const byPath = new Map(index.map((item) => [item.path, item]));
+    const patch = renderSuggestPatch({
+      path: entry.path,
+      suggestions: entry.suggestions,
+      existing,
+      idOf: (target) => byPath.get(target)?.id || "",
+    });
+    out(patch ?? `kb-index: nothing to suggest for ${entry.path}\n`);
+    return;
+  }
 
   const divergence = indexDivergence(
     projectDir,
@@ -1449,6 +1473,7 @@ function main(argv) {
         limitSet: args.limitSet,
         all: args.all,
         orphans: args.orphans,
+        emitPatch: args.emitPatch,
       });
       break;
     case "graph":

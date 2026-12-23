@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentTermMaps, suggestFor, suggestAll } from "./kb-suggest.mjs";
+import { documentTermMaps, renderSuggestPatch, suggestFor, suggestAll } from "./kb-suggest.mjs";
 
 const stats = (docs) => ({
   schema: 1,
@@ -123,4 +123,42 @@ test("suggest: the order is deterministic — score desc, then path asc", () => 
       previous.score > current.score || (previous.score === current.score && previous.path < current.path),
     );
   }
+});
+
+// ---- the emitted patch: a ready block, never a write ----
+
+test("emit: the patch renders a frontmatter block and a ## Related variant, with reasons", () => {
+  const patch = renderSuggestPatch({
+    path: "docs/a.md",
+    suggestions: [
+      { path: "docs/b.md", score: 0.43, shared: ["pallet", "dock"] },
+      { path: "docs/c.md", score: 0.31, shared: ["invoice"] },
+    ],
+    idOf: (path) => (path === "docs/b.md" ? "B-1" : ""),
+  });
+  assert.match(patch, /related: \[B-1, docs\/c\.md\]/);
+  assert.match(patch, /## Related/);
+  assert.match(patch, /\[B-1\]\(docs\/b\.md\) — shared: pallet, dock \(score 0\.43\)/);
+  assert.match(patch, /\[docs\/c\.md\]\(docs\/c\.md\) — shared: invoice/);
+  assert.match(patch, /proposal/i); // the block says it is a proposal to paste
+  assert.match(patch, /never edits/i);
+});
+
+test("emit: an already declared target is not proposed again", () => {
+  const patch = renderSuggestPatch({
+    path: "docs/a.md",
+    suggestions: [
+      { path: "docs/b.md", score: 0.43, shared: ["pallet"] },
+      { path: "docs/c.md", score: 0.31, shared: ["invoice"] },
+    ],
+    existing: new Set(["docs/b.md"]),
+    idOf: () => "",
+  });
+  assert.doesNotMatch(patch, /docs\/b\.md/);
+  assert.match(patch, /related: \[docs\/c\.md\]/);
+});
+
+test("emit: nothing to suggest renders null — the CLI prints its own line", () => {
+  assert.equal(renderSuggestPatch({ path: "docs/a.md", suggestions: [] }), null);
+  assert.equal(renderSuggestPatch({ path: "docs/a.md", suggestions: [{ path: "docs/b.md", score: 0.4, shared: [] }], existing: new Set(["docs/b.md"]) }), null);
 });
