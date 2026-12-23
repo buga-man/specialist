@@ -485,7 +485,7 @@ Failure modes this plan implies and no task tests:
 
 ### Task 9: `suggest --emit-patch` — a ready block, never a write
 - Source: D5, owner ruling (propose only)
-- Files: `skills/kb-index/scripts/lib/kb-suggest.mjs`, `skills/kb-index/scripts/lib/kb-suggest.test.mjs`, `skills/kb-index/scripts/kb.mjs`
+- Files: `skills/kb-index/scripts/lib/kb-suggest.mjs`, `skills/kb-index/scripts/lib/kb-suggest.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
   1. Write the failing tests first: `suggest <doc> --emit-patch` prints a frontmatter block (`related:` with the suggested ids or paths, in rank order, above a score threshold) and a `## Related` markdown variant; it never touches the filesystem (assert the document's bytes are unchanged after the command); a document that already declares a suggested target does not get it again; an empty suggestion set prints an explicit "nothing to suggest" line.
   2. Implement the rendering in the pure module; the CLI only prints.
@@ -496,6 +496,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-suggest.test.mjs --test-name-pattern "emit"` → fails.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-suggest.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs suggest docs/docs-sanity-design.md --emit-patch` → a block is printed and `git status --porcelain` stays empty.
 - Commit: `feat(kb-index): emit a ready-to-paste related block from suggestions`
+- Done: 87c0f8f
 
 ### Task 10: `pass` and `coverage` — the link-pass ledger and its verdict
 - Source: D10
