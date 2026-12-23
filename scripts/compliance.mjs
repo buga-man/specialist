@@ -61,6 +61,9 @@ import {
   validateRoleMap,
 } from "./roles.mjs";
 import { VALIDATOR_EXEMPTIONS } from "./validator-exemptions.mjs";
+import { buildIndex, collectBrokenLinks } from "../skills/kb-index/scripts/lib/kb-build.mjs";
+import { renderKnowledgeMap } from "../skills/kb-index/scripts/lib/kb-export.mjs";
+import { INDEX_SHAPE_VERSION } from "../skills/kb-index/scripts/lib/kb-core.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file sits in <root>/scripts/
 
@@ -1650,6 +1653,14 @@ function main() {
     }
   }
 
+  // The knowledge map is a committed derived artifact like the catalog: compared
+  // with a fresh in-process render, never regenerated here.
+  {
+    const mapRel = "docs/KNOWLEDGE-MAP.md";
+    const committed = existsSync(join(REPO_ROOT, mapRel)) ? read(mapRel) : null;
+    if (committed !== null) findings.push(...knowledgeMapFindings({ committed, rendered: renderRepositoryKnowledgeMap(), mapRel }));
+  }
+
   // The roles trees are derived artifacts like the catalog: committed, and flagged
   // when they drift from the map + skills/ + version. --fix rebuilds them wholesale.
   const version = JSON.parse(read("package.json")).version;
@@ -1711,6 +1722,38 @@ function main() {
       "utf8",
     ),
   );
+}
+
+/**
+ * The committed knowledge map must match a fresh in-process render of the corpus
+ * (D7/docs parity): a stale map is worse than no map. Pure and newline-insensitive
+ * — a Windows checkout with core.autocrlf rewrites the file to CRLF, and the
+ * content, not the line endings, is the contract. A project that never exported
+ * has no map — the check is silent there, not a failure.
+ *
+ * @param {{ committed: string | null, rendered: string, mapRel?: string }} input
+ * @returns {string[]} findings; [] when the map is current or absent.
+ */
+export function knowledgeMapFindings({ committed, rendered, mapRel = "docs/KNOWLEDGE-MAP.md" }) {
+  if (committed === null || committed === undefined) return [];
+  const normalize = (text) => String(text ?? "").replace(/\r\n/g, "\n");
+  if (normalize(committed) === normalize(rendered)) return [];
+  return [
+    `${mapRel} is stale — rebuild with: node skills/kb-index/scripts/kb.mjs export --write`,
+  ];
+}
+
+/** Renders the knowledge map of this repository in process: the same fresh build
+ *  `kb.mjs export` renders from, no store write and no CLI spawn. */
+function renderRepositoryKnowledgeMap() {
+  const built = buildIndex(REPO_ROOT);
+  const broken = collectBrokenLinks(REPO_ROOT, built.records);
+  return renderKnowledgeMap({
+    records: built.records,
+    brokenLinks: broken,
+    shapeVersion: INDEX_SHAPE_VERSION,
+    config: built.config,
+  });
 }
 
 // The script runs both as a CLI and as an import in tests — main() only when executed.

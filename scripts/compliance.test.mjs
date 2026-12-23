@@ -803,3 +803,16 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },
   ], ["old-skill"]), []);
 });
+
+// ---- the committed knowledge map matches a fresh in-process render ----
+
+test("knowledge map parity: a stale committed map is a finding naming the export command", async () => {
+  const { knowledgeMapFindings } = await import("./compliance.mjs");
+  const stale = knowledgeMapFindings({ committed: "# old\n", rendered: "# new\n" });
+  assert.equal(stale.length, 1);
+  assert.match(stale[0], /docs\/KNOWLEDGE-MAP\.md is stale/);
+  assert.match(stale[0], /node skills\/kb-index\/scripts\/kb\.mjs export --write/);
+  assert.deepEqual(knowledgeMapFindings({ committed: "# same\n", rendered: "# same\n" }), []);
+  assert.deepEqual(knowledgeMapFindings({ committed: null, rendered: "# new\n" }), []); // never exported — silent
+  assert.deepEqual(knowledgeMapFindings({ committed: "# same\r\n", rendered: "# same\n" }), []); // CRLF checkout
+});

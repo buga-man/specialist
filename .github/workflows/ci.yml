@@ -21,6 +21,29 @@ jobs:
       # roles/ trees are derived artifacts: the suite tests them at their source,
       # and the compliance gate checks them byte for byte.
       - run: npm test
+      # The index contract on a fresh clone, where no link-pass ledger exists: the
+      # pass runs to completion and coverage reports pass after it (a malfunction
+      # check, not a coverage check), broken edges and mirror groups without a
+      # canonical fail, everything else — orphans, pending, mentioned, closure
+      # candidates — is printed, never failed. Everything written lands in the
+      # self-ignoring .kbindex/, so the tree-untouched step below stays green.
+      - name: the knowledge index contract
+        run: |
+          node skills/kb-index/scripts/kb.mjs build
+          node skills/kb-index/scripts/kb.mjs pass
+          node skills/kb-index/scripts/kb.mjs coverage --json > "$RUNNER_TEMP/coverage.json"
+          node skills/kb-index/scripts/kb.mjs audit --json > "$RUNNER_TEMP/audit.json"
+          node -e '
+          const fs = require("node:fs");
+          const read = (name) => JSON.parse(fs.readFileSync(process.argv[1] + "/" + name, "utf8"));
+          const coverage = read("coverage.json");
+          console.log(`coverage: verdict ${coverage.verdict} — unprocessed ${coverage.unprocessed}, stale ${coverage.stale}, pending ${coverage.pending}, linked ${coverage.linked}, mentioned ${coverage.mentioned}, no-suggestions ${coverage.noSuggestions}`);
+          if (coverage.verdict !== "pass") { console.error(`coverage verdict is ${coverage.verdict} — a fresh build and pass must answer pass`); process.exit(1); }
+          const audit = read("audit.json");
+          console.log(`audit: orphans ${audit.orphans.length}, weak orphans ${audit.weakOrphans.length}, closure candidates ${audit.closureCandidates.length}, relation spellings ${audit.relationSpellings.length}, relation candidates ${audit.relationCandidates.length}`);
+          if (audit.brokenLinks.length) { console.error(`broken links: ${audit.brokenLinks.length}`); for (const entry of audit.brokenLinks.slice(0, 20)) console.error(`  ${entry.path} → ${entry.target}`); process.exit(1); }
+          if (audit.mirrorFindings.length) { console.error(`mirror groups without a canonical: ${audit.mirrorFindings.length}`); process.exit(1); }
+          ' "$RUNNER_TEMP"
       # The gates are read-only. A gate that rewrote the tree would hide its own
       # finding behind a dirty checkout.
       - name: the gates leave the tree untouched

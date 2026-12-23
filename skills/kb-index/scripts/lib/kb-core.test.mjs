@@ -1684,7 +1684,7 @@ test("hubs: the canonical view counts canonical documents only", () => {
 });
 
 test("shape: the mirror mark joined the record shape — the version guards incremental reuse", () => {
-  assert.ok(INDEX_SHAPE_VERSION >= 8);
+  assert.ok(INDEX_SHAPE_VERSION >= 9);
 });
 
 test("resolver: a mirror's id and slug do not make a token ambiguous", () => {
@@ -1770,4 +1770,19 @@ test("planClosureFindings: the header form is a candidate too", () => {
   assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, dates), [
     { path: "docs/plans/p.md", cited: 1, moved: 1 },
   ]);
+});
+
+test("links: a link inside a fenced code block is neither a link nor a broken one", () => {
+  const known = new Set(["docs/a.md"]);
+  const body = [
+    "real: [a](a.md)",
+    "```markdown",
+    "[template](docs/product/roadmap.md)",
+    "```",
+    "~~~",
+    "[tpl](gone.md)",
+    "~~~",
+  ].join("\n");
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/a.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
 });

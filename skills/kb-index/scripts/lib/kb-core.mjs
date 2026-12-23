@@ -472,24 +472,33 @@ function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
   const broken = new Set();
-  const text = String(body ?? "");
+  // A fenced code block is not prose: a template example inside it
+  // (`[<label>](docs/product/roadmap.md)` in a skill reference) is neither a
+  // link nor a broken one — the same rule the mention extractor follows.
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
   const pattern = /\[[^\]]*\]\(([^)]+)\)/g;
 
-  let match = pattern.exec(text);
-  while (match !== null) {
-    let target = match[1].trim();
-    if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1).trim();
-    target = target.split("#")[0].trim();
-    if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-      const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
-      if (knownPaths && knownPaths.has(path)) resolved.add(path);
-      else {
-        const decoded = decodePath(path);
-        if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
-        else broken.add(path);
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const text = lines[i];
+    pattern.lastIndex = 0;
+    let match = pattern.exec(text);
+    while (match !== null) {
+      let target = match[1].trim();
+      if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1).trim();
+      target = target.split("#")[0].trim();
+      if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+        const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
+        if (knownPaths && knownPaths.has(path)) resolved.add(path);
+        else {
+          const decoded = decodePath(path);
+          if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
+          else broken.add(path);
+        }
       }
+      match = pattern.exec(text);
     }
-    match = pattern.exec(text);
   }
 
   return { resolved: [...resolved].sort(), broken: [...broken].sort() };
@@ -1285,8 +1294,10 @@ function wordWeight(record, word) {
  *      `decisions`) and the hyphenated spelling (`depends-on`): a record
  *      without them would resolve no edge of those fields, and an incremental
  *      rebuild must not reuse it.
- *  8 — the record carries the mirror mark (`mirrorOf`). */
-export const INDEX_SHAPE_VERSION = 8;
+ *  8 — the record carries the mirror mark (`mirrorOf`).
+ *  9 — links are extracted outside fenced code only; the `links` and the broken
+ *      targets of a document with a fenced example change. */
+export const INDEX_SHAPE_VERSION = 9;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
