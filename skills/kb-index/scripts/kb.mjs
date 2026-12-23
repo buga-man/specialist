@@ -1479,8 +1479,11 @@ function main(argv) {
     note(
       [
         "usage: kb.mjs build|search|map|digest|health|related|path|status|delta|audit|clean [--project <dir>] [--limit <n>]",
+        "        suggest <path|id>|--orphans|--all [--limit <n>] [--emit-patch] [--json]",
+        "        graph [--kind <k>] [--mirrors] [--json]  ·  backlinks <path|id> [--json]",
+        "        export [--write]  ·  lint [<prefix>]  ·  pass  ·  coverage",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|digest|health|related|path|delta|audit [--json]",
+        "        map|digest|health|related|path|delta|audit|suggest|graph|backlinks|coverage|lint|export [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
@@ -1495,6 +1498,11 @@ function main(argv) {
         "  status             — the index-vs-disk divergence, without the gate",
         "  delta              — the documents the index does not describe: changed, added, removed, with their live faces",
         "  audit              — report on the quality of the data",
+        "  suggest            — lexical neighbours from shared rare terms, read-only; --emit-patch prints a block to paste",
+        "  graph · backlinks  — the typed edge list (link, mention, ref) and who points at a document",
+        "  export [--write]   — print or write the committed knowledge map (docs/KNOWLEDGE-MAP.md)",
+        "  lint [<prefix>]    — the frontmatter contract as a report (never edits, exit 0)",
+        "  pass · coverage    — record the link pass (.kbindex/link-pass.json) and derive its coverage verdict",
         "  clean              — remove .kbindex",
       ].join("\n") + "\n",
     );
