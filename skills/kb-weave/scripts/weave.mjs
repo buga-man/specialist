@@ -7,6 +7,7 @@
  *   node weave.mjs plan  [--limit <n>] [--project <dir>] [--json]
  *   node weave.mjs record <decisions.json|-> [--project <dir>] [--json]
  *   node weave.mjs decisions [--project <dir>] [--json]
+ *   node weave.mjs apply [--write] [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -22,6 +23,7 @@ import process from "node:process";
 import {
   listMarkdownFiles,
   readConfig,
+  readDoc,
   readIndex,
   readLinkPass,
   readSections,
@@ -30,6 +32,7 @@ import { selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { deriveCoverage } from "../../kb-index/scripts/lib/kb-pass.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
+import { applyMetadata } from "./lib/weave-apply.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { mergeDecisions, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
@@ -44,7 +47,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, json: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, json: false, write: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -55,6 +58,8 @@ export function parseArgs(argv) {
       const value = Number(argv[++i]);
       if (!Number.isFinite(value) || value <= 0) args.error = "--limit needs a positive number";
       else args.limit = Math.floor(value);
+    } else if (arg === "--write") {
+      args.write = true;
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "-h" || arg === "--help") {
@@ -129,6 +134,62 @@ function cmdRecord(projectDir, source, options = {}) {
   const lines = [`kb-weave record: ${incoming.length} decision(s) recorded, ${merged.entries.length} in the ledger`];
   if (merged.skipped.length) lines.push(`  skipped (not in the index): ${merged.skipped.join(", ")}`);
   if (previous.corrupt) lines.push("  the previous ledger was unreadable and was rebuilt");
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Applies the ledger's accepted metadata to the frontmatter. Dry-run is the
+ *  default: without `--write` it prints the diff and changes nothing. */
+function cmdApply(projectDir, options = {}) {
+  const index = readIndex(projectDir);
+  if (!index) {
+    if (options.json) out(`${JSON.stringify({ changes: [], notIndexed: true })}\n`);
+    else out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  const ledger = readWeaveLedger(projectDir);
+  const changes = [];
+  const findings = [];
+  for (const entry of ledger.entries) {
+    if (!entry.metadata || Object.keys(entry.metadata).length === 0) continue;
+    const content = readDoc(projectDir, entry.path);
+    const result = applyMetadata(content, entry.metadata, { path: entry.path });
+    findings.push(...result.findings);
+    if (!result.changed) continue;
+    changes.push({ path: entry.path, added: result.added });
+    if (options.write) writeFileSync(join(projectDir, ...entry.path.split("/")), result.content, { encoding: "utf8" });
+  }
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        changes,
+        findings,
+        written: options.write ? changes.length : 0,
+        dryRun: !options.write,
+        ...(ledger.corrupt ? { ledger: "corrupt" } : {}),
+      })}\n`,
+    );
+    return;
+  }
+  const lines = [];
+  if (ledger.corrupt) lines.push("kb-weave: the decision ledger is unreadable — no metadata read");
+  if (!changes.length && !findings.length) lines.push("kb-weave apply: nothing to apply");
+  for (const change of changes) {
+    lines.push(change.path);
+    for (const field of Object.keys(change.added).sort()) {
+      lines.push(`  + ${field}: ${JSON.stringify(change.added[field])}`);
+    }
+  }
+  for (const finding of findings) {
+    lines.push(`  ! ${finding.path} — ${finding.rule}: ${finding.detail}`);
+  }
+  if (changes.length) {
+    lines.push(
+      options.write
+        ? `kb-weave apply: ${changes.length} document(s) written`
+        : "dry-run — no file changed; pass --write to apply",
+    );
+  }
   out(`${lines.join("\n")}\n`);
 }
 
@@ -225,7 +286,8 @@ function main(argv) {
     out(
         "usage: node weave.mjs plan [--limit <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs record <decisions.json|-> [--project <dir>] [--json]\n" +
-        "       node weave.mjs decisions [--project <dir>] [--json]\n",
+        "       node weave.mjs decisions [--project <dir>] [--json]\n" +
+        "       node weave.mjs apply [--write] [--project <dir>] [--json]\n",
     );
     return;
   }
@@ -239,6 +301,9 @@ function main(argv) {
       break;
     case "decisions":
       cmdDecisions(args.project, { json: args.json });
+      break;
+    case "apply":
+      cmdApply(args.project, { json: args.json, write: args.write });
       break;
     default:
       note(`kb-weave: unknown command "${command}"\n`);

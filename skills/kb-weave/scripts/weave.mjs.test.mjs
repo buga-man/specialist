@@ -184,3 +184,70 @@ test("record and decisions: a corrupt ledger reads as empty and is reported; unk
   assert.equal(out.previousLedger, "corrupt");
   assert.equal(out.entries, 1);
 });
+
+// ---- the frontmatter applier: dry-run by default ----
+
+test("apply: without --write prints the diff and changes nothing; with --write edits frontmatter only", () => {
+  const docA = ["---", "id: A-1", "status: draft", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", metadata: { "doc-type": "spec" } }] }));
+  weave(dir, "record", decisions);
+
+  const dry = weave(dir, "apply");
+  assert.match(dry, /\+ doc-type: "spec"/);
+  assert.match(dry, /dry-run/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA); // nothing changed
+
+  const parsed = JSON.parse(weave(dir, "apply", "--json"));
+  assert.equal(parsed.dryRun, true);
+  assert.equal(parsed.written, 0);
+  assert.deepEqual(parsed.changes.map((c) => c.path), ["docs/a.md"]);
+
+  weave(dir, "apply", "--write");
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.equal(after, ["---", "id: A-1", "status: draft", "doc-type: spec", "---", "", "## S", "pallet dock warehouse", ""].join("\n"));
+  assert.ok(after.endsWith("## S\npallet dock warehouse\n")); // the body did not move
+
+  const second = JSON.parse(weave(dir, "apply", "--write", "--json"));
+  assert.equal(second.changes.length, 0); // idempotent
+  assert.equal(second.written, 0);
+});
+
+test("apply: a conflicting value is a finding, and a plan document is refused for every field", () => {
+  const docA = ["---", "id: A-1", "status: draft", "---", "", "## S", "text", ""].join("\n");
+  const plan = ["---", "id: PLAN-1", "status: draft", "---", "", "## S", "text", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/plans/p.md": plan });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        { path: "docs/a.md", metadata: { status: "approved" } },
+        { path: "docs/plans/p.md", metadata: { status: "approved", owner: "me" } },
+      ],
+    }),
+  );
+  weave(dir, "record", decisions);
+  const parsed = JSON.parse(weave(dir, "apply", "--json"));
+  assert.deepEqual(parsed.changes, []);
+  assert.equal(parsed.findings.filter((f) => f.rule === "conflict").length, 1);
+  assert.equal(parsed.findings.filter((f) => f.rule === "gate-document").length, 2);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+  assert.equal(readFileSync(join(dir, "docs", "plans", "p.md"), "utf8"), plan);
+});
+
+test("apply: a document without frontmatter is refused and reported", () => {
+  const plain = "# A plain document\n\ntext\n";
+  const dir = project({ "docs/a.md": plain });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", metadata: { status: "approved" } }] }));
+  weave(dir, "record", decisions);
+  const parsed = JSON.parse(weave(dir, "apply", "--json"));
+  assert.deepEqual(parsed.changes, []);
+  assert.equal(parsed.findings[0].rule, "no-frontmatter");
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), plain);
+});
