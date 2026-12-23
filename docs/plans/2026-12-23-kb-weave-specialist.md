@@ -330,6 +330,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-weave/scripts/lib/weave-related.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-related.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; two consecutive applies over a fixture leave it byte-identical.
 - Commit: `feat(kb-weave): render the related block as one marked region`
+- Done: e19ae05
 
 ### Task 6: verification and the wave report
 - Source: D10, D11
