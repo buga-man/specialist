@@ -135,6 +135,44 @@ test("gitInvocations: compound commands and wrappers, one invocation per git wor
   assert.deepEqual(gitInvocations("VAR= git push").map((i) => i.subcommands), [["push"]]);
 });
 
+test("env wrappers: flags, -u pairs, assignments and -- are stripped", () => {
+  const cases = [
+    ["env FOO=1 git push", "git push"],
+    ["env -i git push", "git push"],
+    ["env -u HOME A=1 git push", "git push"],
+    ["env -- FOO=1 git push", "git push"],
+    ["env FOO=1 command git push", "git push"],
+    ["VAR=x env A=1 git push", "git push"],
+    ["env -p git push", "git push"],
+    ["env -uHOME A=1 git push", "git push"],
+    ["env -C /tmp git push", "git push"],
+    ["env -C/tmp git push", "git push"],
+    ["env FOO=1 ls", "ls"],
+    ["env", ""],
+  ];
+  for (const [input, expected] of cases) assert.equal(unwrapSegment(input), expected, input);
+  // a name-less -u consumes the remainder — no invocation results (fail-safe)
+  assert.equal(parseGitSegment(unwrapSegment("env -u")), null);
+  assert.equal(parseGitSegment(unwrapSegment("env -u git push")), null);
+  // the same rows through the git parser: wrapped git rows yield an invocation, the rest null
+  assert.deepEqual(parseGitSegment(unwrapSegment("env FOO=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -i git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -u HOME A=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -- FOO=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env FOO=1 command git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("VAR=x env A=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -p git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -uHOME A=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -C /tmp git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -C/tmp git push")).subcommands, ["push"]);
+  assert.equal(parseGitSegment(unwrapSegment("env -u git push")), null);
+  assert.equal(parseGitSegment(unwrapSegment("env FOO=1 ls")), null);
+  assert.equal(parseGitSegment(unwrapSegment("env")), null);
+  // quoted -u name and git global options after the env wrapper
+  assert.equal(unwrapSegment('env -u "MY VAR" git push'), "git push");
+  assert.equal(canonicalGitCommand("env FOO=1 git -C sub push"), "git push");
+});
+
 test("stripHead: env assignments and the command builtin, empty values included", () => {
   assert.equal(stripHead("git push"), "git push");
   assert.equal(stripHead("VAR= git push"), "git push");

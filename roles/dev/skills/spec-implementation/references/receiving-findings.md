@@ -1,7 +1,7 @@
 # Receiving review findings
 
 The receiving side of `spec-implementation`'s loop — read when the first findings
-arrive from spec-review, code-review, or bug-hunt. Receiving them is its own
+arrive from spec-review, review-code, or review-code (hunt mode). Receiving them is its own
 discipline, not a to-do dump:
 
 - **Verify before implementing**: read the finding's `file:line` at the current revision

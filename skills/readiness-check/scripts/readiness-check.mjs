@@ -274,7 +274,10 @@ function checkBrief(lines, findings) {
     ["Stakeholders", /^(?:stakeholders|стейкхолдеры|заинтересованные\s+стороны)$/i],
     ["Constraints", /^(?:constraints|ограничения)$/i],
     ["Sources", /^(?:sources|источники)$/i],
-    ["Handoff to product-discovery", /^(?:handoff(?:\s+to\s+product-discovery)?|передача.*product-discovery.*)$/i],
+    [
+      "Handoff to the initiatives mode",
+      /^(?:handoff(?:\s+to\s+(?:the\s+initiatives\s+mode|product-discovery))?|передача.*(?:initiatives\s+mode|product-discovery).*)$/i,
+    ],
   ];
   for (const [name, re] of sections) requireHeading(lines, re, name, findings);
   checkMetricsTable(lines, /^(?:goals\s+and\s+metrics|цели\s+и\s+метрики)$/i, findings, "Goals and metrics");
@@ -305,7 +308,12 @@ export function detectKind(text, file = "") {
   const hasSuccessMetrics = /^#{1,6}\s*(?:\d+[.\s]*)?\s*(?:success\s+metrics|метрик[а-яё]*)/im.test(text);
   if (hasAcceptance || hasSuccessMetrics) return "spec";
   if (/one-pager|одностраничник/i.test(text) || /^#{1,6}\s*(?:value\s+hypothesis|гипотеза\s+ценности)\b/im.test(text)) return "initiative";
-  if (/handoff\s+to\s+product-discovery|передача.*product-discovery/i.test(text) || (/stakeholders|стейкхолдеры/i.test(text) && /constraints|ограничения/i.test(text))) return "brief";
+  if (
+    /handoff\s+to\s+(?:the\s+initiatives\s+mode|product-discovery)|передача.*(?:initiatives\s+mode|product-discovery)/i.test(text) ||
+    (/stakeholders|стейкхолдеры/i.test(text) && /constraints|ограничения/i.test(text))
+  ) {
+    return "brief";
+  }
   return null;
 }
 

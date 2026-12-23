@@ -13,7 +13,7 @@ Rules of the ledger:
 - **The reason must stay true**: "we're busy now", "not this release" — those are
   deferrals, and a deferral does not live here; it stays open where the work is tracked.
 - **Already-built behavior is never recorded here** — a wontfix "already implemented"
-  cites where the behavior lives; it was built, not refused (defect-triage §6).
+  cites where the behavior lives; it was built, not refused (`triage` queue mode §6).
 - New rows land with the mining pass, release, or review that raised them; the source
   columns name releases, not people.
 
@@ -21,7 +21,7 @@ Rules of the ledger:
 |---|---|---|
 | Session memory / instincts / continuous learning | A state file for session state is §9's anti-pattern: agent edits and `git pull` are indistinguishable to a file; the spec chain in `docs/specs/` is the memory | 0.33.x review; the 0.32.0/0.37.0 mining |
 | A gate guarding the gates (meta-enforcement layer) | Enforcement that audits enforcement recurses; the hooks are held by compliance, the tests, and this document | 0.33.x review |
-| A verification-loop skill re-running checks until green | Duplicates the convergence contracts spec-review and code-review already terminate on (`Converged: pass/hunt N` — zero findings is terminal, nothing is written to look busy) | 0.37.0 mining |
+| A verification-loop skill re-running checks until green | Duplicates the convergence contracts spec-review and review-code already terminate on (`Converged: pass/hunt N` — zero findings is terminal, nothing is written to look busy) | 0.37.0 mining |
 | Coverage-percentage targets | A coverage number rewards covering lines, not criteria; the contract is criterion ↔ case coverage in both directions (`cases.mjs check`) | 0.37.0 mining |
 | Framework/language packs (per-stack test or review bundles) | Not this repository's layer: the skills hold domain process, the stack belongs to the target repo | 0.37.0 mining |
 | A distribution platform (catalogs, bundles, presets over the manifests) | Five hosts already ship through their native manifests; a second distribution layer is permanent surface with no new capability | 0.39.0 mining |
@@ -38,7 +38,7 @@ Rules of the ledger:
 | A user-facing router skill over all flows | dispatch routes by role; the roles map and the compliance router-check keep it honest — a second router lies twice | 0.41.0 mining |
 | A multi-session decision-map skill | The spec chain in `docs/specs/` is the cross-session state and plan-context orients at session start; decision areas ride the Open questions table (brainstorm's fog rule) | 0.41.0 mining |
 | A session-handoff skill | The plan and spec artifacts are the handoff; a compaction summary duplicating them is a second ledger | 0.41.0 mining |
-| Wizard generation for human-only steps | stand-acceptance's charter and test-analysis's manual grader cover the human-in-the-loop steps; a generator for them is a niche inside a niche | 0.41.0 mining |
+| Wizard generation for human-only steps | the spec-review stand mode's charter and the test-design analysis mode's manual grader cover the human-in-the-loop steps; a generator for them is a niche inside a niche | 0.41.0 mining |
 | Removing question budgets (caps conflate under-specification with prompt quality) | The budget is measured here and enforced mechanically; the assumption-below-the-line rule handles the low-value-question problem the cap gets blamed for | 0.41.0 mining |
 | Removing the recursion guard from skill prose ("the harness's job") | One line, fails safe, costs nothing; hosts differ and the budget lives with the lead | 0.41.0 mining |
 | Writing-craft skills (beats, shape, fragments, teaching workspaces) | tech-writer owns the docs surface; genre craft is not framework surface | 0.41.0 mining |

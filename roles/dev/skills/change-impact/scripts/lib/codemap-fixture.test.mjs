@@ -100,3 +100,19 @@ test("rebuilds over the untouched corpus are byte-identical", () => {
   const second = readFileSync(join(dir, ".codemap", "index.json"));
   assert.deepEqual(first, second);
 });
+
+test("fixture edge: buildCorpus creates missing nested parents and returns the sorted list", () => {
+  const root = mkdtempSync(join(tmpdir(), "codemap-fixture-edge-"));
+  try {
+    const dir = join(root, "missing", "corpus");
+    const res = buildCorpus(dir);
+    assert.equal(res.root, dir);
+    assert.equal(res.files.length, answerKey().files);
+    assert.deepEqual([...res.files], [...res.files].sort());
+    for (const rel of res.files) {
+      assert.ok(readFileSync(join(dir, ...rel.split("/")), "utf8").length > 0, rel);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -63,7 +63,7 @@ Two pre-declarations the executor must expect:
   as failed, with the diff that caused it.
 - **Scope guard.** Anything found along the way — a bug, a better name elsewhere, an
   unrelated red test — is reported, never absorbed.
-- `lazy` governs each move: the smallest diff that achieves the approved change; the
+- The lazy discipline in `spec-implementation` governs each move: the smallest diff that achieves the approved change; the
   reuse ladder before any extraction — is the form already in the repo? It does not
   govern the decision to move — the approved proposal does.
 - Why-comments travel with their code (CODESTYLE §10); a refactor is not a license to

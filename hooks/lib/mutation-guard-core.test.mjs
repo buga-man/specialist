@@ -60,6 +60,32 @@ test("the outward and history shapes are blocked", () => {
   blocked("git restore src/index.ts");
 });
 
+test("history-rewrite shapes are blocked", () => {
+  blocked("git filter-branch --tree-filter 'rm -f x' HEAD");
+  blocked("git update-ref -d refs/heads/topic");
+  blocked("git reflog expire --expire=now --all");
+  blocked("git gc --prune=now");
+  // must-not: ordinary maintenance stays invisible
+  allowed("git gc");
+  allowed("git reflog expire --expire=30d");
+  allowed("git gc --prune=7.days.ago");
+});
+
+test("git checkout of a path or with -f is blocked", () => {
+  blocked("git checkout src/index.ts");
+  blocked("git checkout index.ts");
+  blocked("git checkout -f");
+  blocked("git checkout --force main");
+  blocked('git checkout "src/index.ts"');
+  blocked("git checkout v1.2"); // dot rule — documented tag false positive
+  blocked("git checkout feature/x"); // slash rule — documented branch false positive
+  allowed("git checkout main");
+  allowed("git checkout -b feature/x");
+  allowed("git checkout -");
+  allowed("git checkout HEAD");
+  allowed("git checkout Makefile"); // extensionless root file — documented limitation
+});
+
 test("git -C <dir> prefixes are seen through", () => {
   blocked("git -C ../other push");
   blocked("git -C src reset --hard HEAD");
@@ -186,6 +212,13 @@ test("branch forms that are not force deletes stay invisible", () => {
   allowed("git branch -f fresh-name"); // force-create, no delete — unchanged semantics
   allowed("git branch --force feature/x");
   allowed("git branch -d feat/a -d feat/b"); // deletes, but no force anywhere
+});
+
+test("env-wrapped mutations are blocked like the unwrapped form", () => {
+  blocked("env FOO=1 git push");
+  blockedBypass("env A=1 git commit --no-verify -m x");
+  allowed("git status");
+  allowed("env FOO=1 ls");
 });
 
 test("wrapped ordinary work stays invisible", () => {

@@ -3,13 +3,13 @@
 The value loop has stages that rely on memory: a metric's measurement date arrives and
 nobody opens `value-review`; a decision's review date passes; an initiative sits in
 `Now` for months. This mode turns the portfolio artifacts into one factual review — a
-generated measurement calendar and an agenda for the next `product-discovery` pass. It
+generated measurement calendar and an agenda for the next `discovery` (initiatives mode) pass. It
 reads evidence and changes only its own two outputs.
 
 ## Input
 
 - The product root: walk up for `.product/product.json`, else the git repository root,
-  else the docs-only workspace folder from `project-brief`.
+  else the docs-only workspace folder from `discovery` (brief mode).
 - `docs/product/` — brief, initiatives, roadmap, value reviews, decisions, assumptions
   register, opportunity scans.
 - `docs/chains/<slug>/spec.md` — the business specs whose §6 success metrics feed the
@@ -36,12 +36,12 @@ success-metrics table are listed separately, not hidden. The script builds the c
 from `docs/product/*-value.md` as the record of a completed review; it never invents a
 value.
 
-2. **Check the roadmap** — run the roadmap check from `product-discovery` over
+2. **Check the roadmap** — run the roadmap check from `discovery` (initiatives mode) over
    `docs/product/roadmap.md`; list every initiative whose horizon is `Now` but that has
    no spec, and every not-doing decision without a reason.
 3. **Collect what is waiting on people** — open decisions and assumptions past their
    review date from `docs/product/decisions/` and `docs/product/assumptions.md` (the
-   artifacts of `decision-log`); opportunity candidates still marked "requires
+   artifacts of `decision-record` (product mode)); opportunity candidates still marked "requires
    confirmation from owner"; findings for the next discovery from recent value reviews;
    overdue open questions from initiatives.
 4. **Write the review agenda** to
@@ -49,7 +49,7 @@ value.
    `references/review-contract.md`. Every line cites its artifact path; nothing is
    inferred as progress.
 5. **Ask the user to decide** only the items that need a decision: re-run
-   `product-discovery` for new candidates, schedule a value review for overdue metrics,
+   `discovery` (initiatives mode) for new candidates, schedule a value review for overdue metrics,
    close or re-date an assumption, supersede a decision, drop a stale initiative into
    "consciously not doing".
 
@@ -69,8 +69,8 @@ value.
 ## Hard boundaries
 
 - **Read-only review.** The mode writes only `measurement-calendar.md` and the dated
-  review agenda; fixes go back to the owning skills (`product-discovery`,
-  `value-review`, `decision-log`).
+  review agenda; fixes go back to the owning skills (`discovery` (initiatives mode),
+  `value-review`, `decision-record` (product mode)).
 - **No invented progress** — status is derived mechanically from the calendar and
   artifact links, not from a guessed percentage.
 - **Not a project manager.** It does not assign work or create task plans; it names
@@ -78,6 +78,6 @@ value.
 
 ## Next
 
-The agenda feeds `product-discovery` (new candidates and re-ranked initiatives),
-`value-review` (metrics due or overdue), and `decision-log` (review dates and open
+The agenda feeds `discovery` (initiatives mode) (new candidates and re-ranked initiatives),
+`value-review` (metrics due or overdue), and `decision-record` (product mode) (review dates and open
 assumptions).

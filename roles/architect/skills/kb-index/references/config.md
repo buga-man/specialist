@@ -28,7 +28,7 @@ The project may hold a `.kbindex.json` in its root:
   stamp when the index lags the files. No git, a detached HEAD or a broken
   config → enforcement (fail-safe).
 - `conventions` — the convention-material globs: the audit keeps `orphans` complete
-  and names the exempt subset (`conventionOrphans`) the docs-sanity sweep reads;
+  and names the exempt subset (`conventionOrphans`) the docs-audit sanity sweep reads;
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the search
   stays face-only. On by default.

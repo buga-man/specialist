@@ -87,3 +87,16 @@ test("fixture: the generated corpus holds its answer key", () => {
   assert.deepEqual([...configured.conventionOrphans].sort(), [...key.conventionOrphans].sort());
   assert.deepEqual(configured.orphans, parsed.orphans);
 });
+
+test("fixture edge: the documents option still yields a consistent key and audit", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kb-fixture-small-"));
+  dirs.push(dir);
+  const key = buildCorpus(dir, { documents: 12 });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(parsed.documents, key.documents);
+  assert.equal(
+    key.documents,
+    key.freshnessSplit.edited.length + key.freshnessSplit.committed.length,
+  );
+  assert.ok(key.documents > 0);
+});

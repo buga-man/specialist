@@ -1,13 +1,13 @@
 {
   "name": "specialist",
-  "version": "0.65.0",
+  "version": "0.66.0",
   "description": "The specialist plugin: a full-cycle feature development framework (skills, hooks, extensions)",
   "keywords": [
     "pi-package"
   ],
   "private": true,
   "scripts": {
-    "test": "node scripts/test.mjs && node scripts/check-extensions.mjs && node scripts/skill-size.mjs && node scripts/compliance.mjs",
+    "test": "node scripts/test.mjs && node scripts/check-syntax.mjs && node scripts/check-extensions.mjs && node scripts/skill-size.mjs && node scripts/compliance.mjs",
     "compliance": "node scripts/compliance.mjs"
   },
   "pi": {
@@ -26,11 +26,6 @@
       "./extensions"
     ],
     "commands": [
-      "./omp/commands/role-analyst.ts",
-      "./omp/commands/role-architect.ts",
-      "./omp/commands/role-dev.ts",
-      "./omp/commands/role-writer.ts",
-      "./omp/commands/role-qa.ts",
       "./omp/commands/dispatch.ts"
     ]
   }

@@ -1,6 +1,6 @@
 ---
 name: readiness-check
-description: Run the readiness gate on a brief, initiative, or business spec before stakeholders see it — check that TBDs carry a validation path, metrics have owners and data sources, alternatives and cost of inaction exist, and open questions carry working assumptions — and prepare and check a business sign-off (UAT) checklist tied to the spec's acceptance criteria, leaving every verdict to the sign-off owner. Use when asked whether an artifact is ready to defend or hand off, or for user acceptance and a sign-off checklist. Readiness reports gaps and changes nothing; sign-off never invents a verdict or evidence.
+description: Run the readiness gate on a brief, initiative, or spec before stakeholders see it — TBDs carry a validation path, metrics have owners and data sources, and alternatives and cost of inaction exist — and prepare and check a business sign-off (UAT) checklist tied to acceptance criteria.
 ---
 
 # readiness-check — is the artifact ready to take to the business?
@@ -39,7 +39,7 @@ It exits 0 when the artifact is ready and 1 with a finding list when it is not.
      questions section exists and every question row has a working assumption.
    - **Brief:** problem, audience, goals and metrics (owner and data source on
      every metric row), stakeholders, constraints, sources, open questions,
-     handoff to `product-discovery` are present and non-empty.
+     handoff to `discovery` (initiatives mode) are present and non-empty.
    - **Initiative:** the one-pager carries problem, value hypothesis, cost of
      inaction, alternatives (at least two, including do nothing), an estimate
      marked as an estimate with its source, and what is asked from the
@@ -51,10 +51,10 @@ It exits 0 when the artifact is ready and 1 with a finding list when it is not.
      owner and a data source on every row; open questions are present.
 3. **Route each finding to its owner:**
    - a missing value or field → tell the user which question to answer; update
-     the artifact with the owning skill (`project-brief`,
-     `product-discovery`, or `brainstorm`).
+     the artifact with the owning skill (`discovery` (brief mode),
+     `discovery` (initiatives mode), or `brainstorm`).
    - an assumption that needs a home → add a row to the assumptions register
-     with `decision-log`.
+     with `decision-record` (product mode).
    - a blocking open question → do not proceed; bring it to the user, not to
      the stakeholder meeting.
 4. **Re-run** after fixes; a clean check is the handoff precondition. Report
@@ -77,8 +77,8 @@ reference), write `<product-root>/docs/product/signoff/YYYY-MM-DD-<feature>-sign
 (format in `references/signoff-format.md`), and validate it with
 `scripts/signoff-check.mjs`. Every verdict starts `not run`; only the sign-off owner or
 a witness records `pass` / `fail` / `blocked` with evidence. The agent never accepts
-work or invents evidence; a failed scenario routes to `defect-triage` or the
-`launch-plan` risks. The full protocol lives in `references/business-signoff.md`.
+work or invents evidence; a failed scenario routes to `triage` (queue mode) or the
+the `business-reports` launch mode's risks. The full protocol lives in `references/business-signoff.md`.
 
 ## Hard boundaries
 

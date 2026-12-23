@@ -2,7 +2,7 @@
 
 Two decisions belong to the business, not to the agent: whether the money adds up,
 and whether the delivered feature is accepted. These tools prepare the evidence for
-both: `business-case` turns user-supplied numbers with sources into a reproducible
+both: `business-reports` (case mode) turns user-supplied numbers with sources into a reproducible
 financial calculation, and `readiness-check` prepares and checks the user
 acceptance (UAT) checklist tied to the spec's acceptance criteria. The agent
 computes and prepares; the business owner decides and signs.
@@ -11,7 +11,7 @@ Full formats and rules: [the business layer reference](../business-layer.md).
 Related guides: [the analyst's toolkit](analyst-toolkit.md) and
 [from delivery to value](launch-and-portfolio.md).
 
-## 1. Business case: `business-case`
+## 1. Business case: `business-reports` (case mode)
 
 ### When to reach for it
 
@@ -125,9 +125,9 @@ Definitions the script uses:
 - The sensitivity exposes the bad case: point out any row where payback is not
   recovered inside the horizon or NPV goes negative. Do not soften it.
 - **A case is a decision aid, not an approval.** The approval stays with the business
-  owner; record the decision and its rationale with `decision-log`, and record
+  owner; record the decision and its rationale with `decision-record` (product mode), and record
   assumptions with their validation path. Later, `value-review` compares actual
-  measured values with the benefits claimed here; a mismatch feeds `decision-log`.
+  measured values with the benefits claimed here; a mismatch feeds `decision-record` (product mode).
 
 ## 2. Business sign-off: `readiness-check`
 
@@ -183,8 +183,8 @@ node "<skill-dir>/scripts/signoff-check.mjs" "docs/product/signoff/YYYY-MM-DD-<f
    if your layout differs.
 
 5. **Collect verdicts and evidence from the owner**, record them exactly as the
-   owner states, and re-run the check. A fail routes to `defect-triage` or to the
-   `launch-plan` risks, as the user directs.
+   owner states, and re-run the check. A fail routes to `triage` (queue mode) or to the
+   the `business-reports` launch mode's risks, as the user directs.
 
 ### Verdict vocabulary
 
@@ -222,28 +222,28 @@ must exist in spec §4.
   and records the owner's verdicts verbatim.
 - **Sign-off owner / witnesses:** run the scenarios, give verdicts, supply evidence,
   and make the acceptance decision.
-- **Not QA test design or bug triage.** `test-analysis` and `spec-review` cover test
+- **Not QA test design or bug triage.** `test-design` and `spec-review` cover test
   design against specs and technical acceptance; this checklist is the business
   side's acceptance, not a test plan.
-- **After sign-off:** failed scenarios feed `defect-triage`; launch risks and
-  rollback live in `launch-plan`; the acceptance outcome and date feed
-  `decision-log` and can be cited in `stakeholder-update`.
+- **After sign-off:** failed scenarios feed `triage` (queue mode); launch risks and
+  rollback live in the `business-reports` launch mode; the acceptance outcome and date feed
+  `decision-record` (product mode) and can be cited in `business-reports` (update mode).
 
 ## 3. When the two meet
 
 A feature often goes to the business with both artifacts at once: the
-`business-case` shows whether the investment pays back from sourced numbers, and
+`business-reports` (case mode) shows whether the investment pays back from sourced numbers, and
 the `readiness-check` checklist shows whether every spec criterion was observed
 and accepted. Keep the responsibilities separate:
 
 - The case is evidence for the business's cost/benefit judgment; the decision that
-  results (approved, rejected, re-scoped) is recorded with `decision-log`.
+  results (approved, rejected, re-scoped) is recorded with `decision-record` (product mode).
 - The sign-off checklist records criterion verdicts with evidence; it has no
   "budget rejected" verdict token — a business decision not to release is a
   product decision, not a criterion verdict.
 - After release, `value-review` compares actual measured values with the case's
-  claimed benefits and the launch plan's targets; a mismatch feeds `decision-log`
-  and the next `product-discovery` pass.
+  claimed benefits and the launch plan's targets; a mismatch feeds `decision-record` (product mode)
+  and the next `discovery` (initiatives mode) pass.
 
 ## Command summary
 
@@ -256,7 +256,7 @@ Both checkers exit 0 when clean, 1 on findings, and 2 on usage or unreadable inp
 
 ## Next steps
 
-- Record the decision and assumptions with `decision-log` — see
+- Record the decision and assumptions with `decision-record` (product mode) — see
   [the analyst's toolkit](analyst-toolkit.md).
 - Plan the release and the post-release measurement with
   [from delivery to value](launch-and-portfolio.md).

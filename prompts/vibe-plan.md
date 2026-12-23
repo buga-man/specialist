@@ -16,5 +16,5 @@ independent work packages and build them with vibe workers:
 4. Acceptance in the main session: run the plan's `Verify:` commands; anything red goes
    back to a worker or back to the plan — never silently green.
 
-Finish with the standard specialist acceptance (spec-review → stand-acceptance) before
-declaring done.
+Finish with the standard specialist acceptance (`spec-review`, with its stand mode for
+checks that need a live stand) before declaring done.

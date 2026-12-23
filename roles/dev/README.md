@@ -11,16 +11,14 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 - `change-impact`
 - `spec-implementation`
 - `codestyle`
-- `lazy`
 - `root-cause`
 - `refactor`
-- `role-dev`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`
-- `sh-traceability`
-- `sh-tracker`
+- `sh-contracts`
 - `kb-index`
 - `test-design`
 

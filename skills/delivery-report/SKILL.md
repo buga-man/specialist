@@ -1,6 +1,6 @@
 ---
 name: delivery-report
-description: Write the as-built record of a delivery from the git range after implementation lands — what each feature added, the impact it carries, and the completed work — and derive as-built test cases from the implemented code paths into the test-design cases artifact. Use when a release range, merged PR set, or finished feature run needs its factual report before the spec audit and release notes, or when delivered behavior needs cases after implementation. Blast radius is change-impact; docs audit tech-writer; regression scope is code-review's regression-scope mode.
+description: Write the as-built record of a delivery from the git range after it lands — what each feature added, its impact, and the completed work — and derive as-built test cases from code paths. Use when a release range, merged PR set, or finished feature needs its factual report.
 ---
 
 # Delivery report
@@ -11,6 +11,8 @@ file or commit evidence; the value judgment belongs to the readers (the spec aud
 acceptance review), the narrative belongs here.
 
 Report core: Summary / Findings / Verdict / Next actions.
+
+Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
 
 ## Flow
 
@@ -58,7 +60,7 @@ fix the range → list the features → per feature — adds + impact → assemb
 
 `docs/audits/YYYY-MM-DD-delivery-<topic>.md`, frontmatter `id: DELIVERY-<NNN>` — the
 next number after the last report already in `docs/audits/`. The skeleton is the report
-contract v2 (`references/report-contract.md`):
+contract v2 (`sh-contracts`'s `references/report-contract.md`):
 
 ```markdown
 # Delivery report — <topic or version>
@@ -82,7 +84,7 @@ The terminal fact, no scale: what was delivered and what was not —
 unverified" is a verdict, "mostly done" is not.
 
 ## Next actions
-- **Escalations** → their owners (the docs drift — `tech-writer`'s audit;
+- **Escalations** → their owners (the docs drift — `docs-audit`'s audit mode;
   the report-vs-specs check — `spec-review` §4)
 - **Deferred** → planned but not landed, with the reason
 Empty is written `Next actions: none`, never omitted.
@@ -93,11 +95,11 @@ times, commit counts) when the project wants them.
 
 ## 5. Route the report
 
-- `tech-writer` (audit mode) reads the Adds lines as its drift candidates — each is
+- `docs-audit` (audit mode) reads the Adds lines as its drift candidates — each is
   checked against the specs (undocumented / stale claim / unowned feature).
 - `spec-review` §4 treats this report as the writer's executor report: its claims
   against the specs, divergence in the standard gap classes.
-- `code-review` (regression-scope mode) works the same range's diff for the regression
+- `review-code` (regression-scope mode) works the same range's diff for the regression
   scope — the impact rows here name the surface, that mode names the tests.
 
 ## As-built cases (a mode of this skill)
@@ -107,7 +109,7 @@ which behaviors of the code are exercised, and how. Walk the real paths — happ
 branches, error paths, enforced boundaries, state transitions — derive one case row per
 path with an independent expected literal, and append it to the feature's existing
 `docs/chains/<slug>/tests/cases-<repo>.md` (or legacy `docs/tests/*-cases.md`) under `test-design`'s registry rules (no second format, no
-renumbering). Behavior no criterion names is a finding for `test-analysis`. The full
+renumbering). Behavior no criterion names is a finding for `test-design`'s analysis mode. The full
 protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 `scripts/cases.mjs`.
 
@@ -117,7 +119,7 @@ protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 - **Requires confirmation / will not do** — the report proposes nothing silently:
   escalations route, edits belong to the spec-owning skills. The blast-radius audit of
   one edit is `change-impact` (this skill aggregates, never re-audits); verdicts
-  against the specs are `tech-writer`; code quality is `code-review`; the user-facing
+  against the specs are `docs-audit`; code quality is `review-code`; the user-facing
   release notes themselves are the project's call, not this skill's.
 
 ## It's working if
@@ -126,5 +128,5 @@ protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
   in the contract's order.
 - Every "adds" claim names its evidence; every impact axis is grounded or explicitly
   "not touched".
-- The next `tech-writer` audit opens this report first — and every candidate it takes
+- The next `docs-audit` audit opens this report first — and every candidate it takes
   from it traces back to the diff.

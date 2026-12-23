@@ -1,6 +1,6 @@
 ---
 name: decompositor
-description: Turn a system spec into precise per-repository implementation specs — exact modules, files to add or change, repo conventions, repo-side contracts, and tests. Use when business and system specs exist and the user asks to decompose work per repository, prepare a repo-level spec, or define what changes in a named repo. Paths and short snippets allowed — no finished implementation.
+description: Turn a system spec into precise per-repository implementation specs — exact modules, files to add or change, repo conventions, repo-side contracts, and tests. Use when business and system specs exist and the user asks to decompose work per repository or define what changes in a named repo.
 ---
 
 # Decompositor
@@ -86,6 +86,8 @@ stay hypotheses until your check in the main context.
 The full template — frontmatter, the section skeleton, and the per-section rules
 (elements tables, `Verify:` on criterion-bearing changes, the amendments log) — lives
 in `references/spec-format.md`; read it at write time.
+
+Run `node scripts/check-repo-spec.mjs <repo-spec-path>` before handoff (exit 0 clean, 1 findings naming the heading).
 
 ## Rules
 

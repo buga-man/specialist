@@ -45,11 +45,11 @@ test("validateRoleMap: names the three defect classes", () => {
     unassigned.some((f) => f === "roles map: skills/delta is not assigned — add it to scripts/roles.mjs"),
   );
   // one skill in two roles — the map is module state: mutate, assert, restore
-  ROLE_MAP.roles.qa.push("lazy");
+  ROLE_MAP.roles.qa.push("spec-implementation");
   try {
     const doubled = validateRoleMap(diskSkills());
     assert.ok(
-      doubled.some((f) => f === 'roles map: "lazy" is assigned to both dev and qa'),
+      doubled.some((f) => f === 'roles map: "spec-implementation" is assigned to both dev and qa'),
     );
   } finally {
     ROLE_MAP.roles.qa.pop();
@@ -62,7 +62,6 @@ test("pluginSkills: the role's skills in cycle order + shared; unknown role → 
     for (const shared of ROLE_MAP.shared) {
       assert.ok(skills.includes(shared), `${role}: shared "${shared}" rides along`);
     }
-    assert.ok(skills.includes(`role-${role}`), `${role}: its own entry skill`);
     assert.deepEqual(skills.slice(-ROLE_MAP.shared.length), ROLE_MAP.shared, "shared appended last");
   }
   assert.equal(pluginSkills("nope"), null);
@@ -85,8 +84,9 @@ test("pluginSkills: no role ships another role's entry skill or its skills", () 
 
 test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
   assert.equal(roleOf("brainstorm"), "analyst");
-  assert.equal(roleOf("bug-hunt"), "qa");
+  assert.equal(roleOf("review-code"), "qa");
   assert.equal(roleOf("dispatch"), "shared");
+  assert.equal(roleOf("sh-contracts"), "shared");
   assert.equal(roleOf("scouts"), "shared");
   assert.equal(roleOf("some-other-skill"), null);
   assert.equal(knownSkills().includes("some-other-skill"), false);
@@ -94,12 +94,10 @@ test("roleOf: a role skill, a shared skill, and a third-party unknown", () => {
 
 test("roleOf: the writer role owns its own and the relocated skills", () => {
   assert.equal(roleOf("delivery-report"), "writer");
-  assert.equal(roleOf("role-writer"), "writer");
-  assert.equal(roleOf("tech-writer"), "writer");
-  assert.equal(roleOf("docs-sanity"), "writer");
-  assert.equal(roleOf("trace-audit"), "writer");
+  assert.equal(roleOf("role-writer"), null);
+  assert.equal(roleOf("docs-audit"), "writer");
   // the analyst role is now pure — nothing of the writer's set leaks back
-  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit"]) {
+  for (const skill of ["delivery-report", "docs-audit"]) {
     assert.notEqual(roleOf(skill), "analyst", skill);
   }
 });
@@ -149,10 +147,10 @@ test("the map: kb-index and test-design are shared — the CLIs the roles call",
 });
 
 test("the map: the role lists hold the expected counts", () => {
-  assert.equal(ROLE_MAP.roles.analyst.length, 15);
-  assert.equal(ROLE_MAP.roles.architect.length, 6);
-  assert.equal(ROLE_MAP.roles.dev.length, 8);
-  assert.equal(ROLE_MAP.roles.writer.length, 5);
-  assert.equal(ROLE_MAP.roles.qa.length, 14);
+  assert.equal(ROLE_MAP.roles.analyst.length, 9);
+  assert.equal(ROLE_MAP.roles.architect.length, 5);
+  assert.equal(ROLE_MAP.roles.dev.length, 6);
+  assert.equal(ROLE_MAP.roles.writer.length, 2);
+  assert.equal(ROLE_MAP.roles.qa.length, 5);
   assert.equal(ROLE_MAP.shared.length, 8);
 });

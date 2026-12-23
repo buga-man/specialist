@@ -3,7 +3,7 @@
 The section-by-section detail of the review report. The **shape** of the report —
 the fixed order of the sections, the summary and findings rules, the verdict scale,
 the 50-row cap — belongs to the report contract
-(`references/report-contract.md`); this file carries what is specific to a spec
+(`sh-contracts`'s `references/report-contract.md`); this file carries what is specific to a spec
 review: what each section holds, the amendment lifecycle, and the re-review deltas.
 
 ## Summary — the BLUF
@@ -11,7 +11,7 @@ review: what each section holds, the amendment lifecycle, and the re-review delt
 What was reviewed and the outcome in the overall verdict's words, then the cycle
 line `Cycle: plan YYYY-MM-DD → accepted YYYY-MM-DD (N days)` — the dates ride
 the file-name slugs, so no state is stored; aggregated across features it is
-tech-writer's cycle-times table.
+docs-audit's cycle-times table.
 
 ## Findings — the criterion table
 
@@ -48,7 +48,7 @@ radius, not just the wording.
 
 The changes-required items back into the plan as tasks; a plain bug (not a spec
 deviation) to root-cause (a known failing case — the dev role, if installed) or
-bug-hunt (a wider adversarial sweep); the questions for the user (the skill's §4)
+review-code (hunt mode) (a wider adversarial sweep); the questions for the user (the skill's §4)
 and what remains unverifiable — "check on a live environment" is a legitimate
 verdict, hand it over as a task, not a hope. Empty is written `Next actions: none`,
 never omitted.

@@ -1,6 +1,6 @@
 ---
 name: arch-prototyping
-description: Settle an architecture fork analysis cannot — build the smallest honest prototype of each surviving approach to the same depth, measure the deciding dimension against a losing condition set beforehand, and record the verdict where decisions live. Use when two real approaches remain, feasibility or cost is unknown, or the user asks for a spike. The prototype never merges.
+description: Settle an architecture fork analysis cannot — build the smallest honest prototype of each surviving approach, measure the deciding dimension beforehand, and record the verdict. Use when two real approaches remain, feasibility or cost is unknown, or the user asks for a spike.
 ---
 
 # Architecture prototyping
@@ -45,7 +45,7 @@ the decision corpus → 6 discard the prototype
 - State it the way `system-thinking` would: approach A vs approach B, what each buys,
   what each costs, why analysis cannot decide — the exact unknown, named.
 - Name where the verdict will land: the spec's decision section, or the decision corpus
-  (`adr`) when the choice outlives the feature. A verdict with no destination is a
+  (`decision-record` (technical mode)) when the choice outlives the feature. A verdict with no destination is a
   conversation, not a decision.
 
 ## 2. Define the question, the losing condition, the budget
@@ -88,7 +88,7 @@ the decision corpus → 6 discard the prototype
   the fork goes back to the user carrying it.
 - The verdict is written where stage 1 named: the spec's decision section (context →
   decision → alternatives rejected, each with the measured reason it lost →
-  consequences) or a decision record in `adr`. The prototype's numbers go into the
+  consequences) or a decision record in `decision-record` (technical mode). The prototype's numbers go into the
   record as the evidence; the record cites the measurement conditions, not the branch.
 - An architecture-class decision still goes through `system-thinking`'s hard rule — the
   measured verdict is discussed with the user before it is written down.
@@ -117,4 +117,4 @@ the decision corpus → 6 discard the prototype
 
 Back to `system-thinking` stage 6 — the spec is written when everything forms one
 picture, and the measured fork is no longer open. What outlives the feature graduates
-to `adr` at ship time, the record carrying the prototype's numbers.
+to `decision-record` (technical mode) at ship time, the record carrying the prototype's numbers.

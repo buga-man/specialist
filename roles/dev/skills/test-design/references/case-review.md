@@ -15,14 +15,14 @@ The next step on a phase-1 ✅ is phase 2.
   structural checks.
 - The artifact is not a test case (a business requirement, a spec, a decision
   record, product code) — outside this skill; the owning role reviews it
-  (spec-review, code-review, arch-review). Test **code** is `code-review`.
+  (spec-review, review-code, arch-review). Test **code** is `review-code`.
 
 ## Phase 1 — the author's self-check
 
 1. Read the TC (id, parent, ac, the scenarios), the parent spec, and the parent
    requirement (the full AC list).
 2. **Traceability** — the `parent`/`ac` fields and the two-way coverage follow
-   `sh-traceability` (the model is not restated here): the parent is valid, `ac`
+   `sh-contracts` (the model is not restated here): the parent is valid, `ac`
    matches the parent's AC — no more, no fewer, the coverage table is in sync
    with the actual sections.
 3. **Completeness** — for every AC in `ac` — a positive scenario; at least one

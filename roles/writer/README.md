@@ -8,16 +8,13 @@ hand; rebuild with `node scripts/compliance.mjs --fix`.
 ## Skills
 
 - `delivery-report`
-- `tech-writer`
-- `docs-sanity`
-- `trace-audit`
-- `role-writer`
+- `docs-audit`
 - `dispatch`
+- `decision-record`
 - `bootstrap`
 - `scouts`
 - `retro`
-- `sh-traceability`
-- `sh-tracker`
+- `sh-contracts`
 - `kb-index`
 - `test-design`
 

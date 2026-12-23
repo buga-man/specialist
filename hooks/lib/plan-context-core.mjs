@@ -118,7 +118,7 @@ function roleBlock(projectDir) {
   if (!role || !roleNames().includes(role)) return null;
   return (
     `Role pin: .spec-gate pins role: ${role} — this session works inside the ${role} ` +
-    "role (its skills, dispatch, and the role-* entries). Out-of-role skills are " +
+    "role (its own pack skills and dispatch). Out-of-role skills are " +
     "blocked by the skill-gate; switching needs the user's explicit consent (the " +
     "dispatch protocol)."
   );
@@ -184,7 +184,7 @@ function legacySpecChainEntry(projectDir) {
   // decompositor runs on a system spec, and a file with a chain of its own is that
   // chain's head, not someone's repo spec.
   const hasSystem = (T) => specs.some((s) => s.rest === `${T}-implementation`);
-  // Side review reports (code-review's -quality, bug-hunt's -audit, arch-review's
+  // Side review reports (review-code's -quality, review-code (hunt mode)'s -audit, arch-review's
   // -arch) are not chain links: only spec-review's -review closes a chain, and a report
   // is not a repo spec either — the repo/plans counts must not count it.
   const sideReport = (s) =>

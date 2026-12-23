@@ -47,9 +47,8 @@ does not run someone else's formatter where the project did not choose it.
 
 | Skill | Needed | Comment |
 |---|---|---|
-| `tech-writer` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
-| `stand-acceptance` | the docker compose stand of the specific project; the host's browser automation for the UI checks | A team-and-project skill (a deliberate exception to portability) |
-| the other 54 skills | only the agent itself and the repository | — |
+| `docs-audit` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
+| the other 34 skills | only the agent itself and the repository | — |
 
 ## Installing into Claude Code
 
@@ -58,9 +57,9 @@ does not run someone else's formatter where the project did not choose it.
 /plugin install specialist@specialist
 ```
 
-After installation the following register automatically: 56 skills (autoloaded by
-description — the eight shared ones plus each role's own set: analyst 15, architect 6,
-dev 8, writer 5, QA 14), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
+After installation the following register automatically: 35 skills (autoloaded by
+description — the eight shared ones plus each role's own set: analyst 9, architect 5,
+dev 6, writer 2, QA 5), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
 SessionStart; product-gate, kb-gate on Stop).
@@ -131,11 +130,9 @@ kb-gate block goes through omp's blocking `session_stop` stop hook
 names only omp scans from an installed plugin — the `pi` key and every other host stay
 base:
 
-- **Slash commands** — `/role-analyst`, `/role-architect`, `/role-dev`, `/role-writer`,
-  `/role-qa`, `/dispatch`
-  (`omp/commands/`, listed in the omp key's `commands`): role entry bells over the
-  role skills; a command is the explicit user consent the dispatch protocol needs for
-  a mid-session role switch.
+- **Slash command** — `/dispatch`
+  (`omp/commands/`, listed in the omp key's `commands`): the router entry point; pack
+  switches need the user's explicit consent in the session words.
 - **Rule** — `rules/specialist-plan-discipline.md` (omp loads `rules/` and `prompts/`
   conventionally; no other host scans those names): the plan protocol injected when
   docs/chains, docs/specs or docs/plans are edited — markers are classes, tasks close with an
@@ -143,7 +140,7 @@ base:
   a `.spec-gate` role pin holds until the user switches.
 - **Prompt templates** — `prompts/`, via the `/prompts:` menu: `vibe-plan` (slice the
   open plan into work packages and build them with vibe workers on the @task model),
-  `review-loop` (code-review → bug-hunt → @judge escalation), `advisor-roster` (draft a
+  `review-loop` (review-code → review-code (hunt mode) → @judge escalation), `advisor-roster` (draft a
   WATCHDOG.yml in the specialist style — continuous reviewers with reviewMode/syncBacklog
   tuned like the gates).
 - **Agent profiles** — canonical definitions in `omp/agents/`, installed by
@@ -186,10 +183,10 @@ The package lands at `~/.minimax/plugins/specialist/` (or under
 `node scripts/install-minimax.mjs --data-dir <dir>`):
 
 ```text
-.minimax-plugin/plugin.json   native manifest: version, the explicit 56-skill list,
+.minimax-plugin/plugin.json   native manifest: version, the explicit 35-skill list,
                               hooks/hooks-minimax.json, category, example queries
 icon.png / icon-dark.png      the package icons
-skills/                       the 56 skills with their scripts and references
+skills/                       the 35 skills with their scripts and references
 hooks/hooks-minimax.json      hook registration in the MiniMax plugin hook format
 hooks/lib/                    shared cores, Claude adapters, *-minimax bridge wrappers
 scripts/roles.mjs             the role map skill-gate and plan-context import
@@ -230,8 +227,8 @@ The framework installs as one full plugin or as five skills-only role plugins
 `specialist-qa`) —
 install one role and the session carries only that role's skills (the role sets do not
 overlap; every role also carries the eight shared skills — `dispatch`, the classifier/routing
-entry point, `bootstrap`, `scouts`, `retro`, `sh-traceability`, `sh-tracker`, `kb-index`,
-`test-design` — and its own `role-*` entry skill). Role switching mid-session is governed by
+entry point, `bootstrap`, `scouts`, `retro`, `sh-contracts`, `kb-index`,
+`test-design` — and its stage skills). Role switching mid-session is governed by
 `dispatch`: only with the user's explicit consent — switch here / a new session with the role /
 a role subagent / stay and record the task for the other role.
 

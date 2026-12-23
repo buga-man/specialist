@@ -1,6 +1,6 @@
 ---
 name: implementation-plan
-description: Turn a repository spec into an ordered, agent-executable implementation plan — exact files, single-action steps, runnable verification, commit points. Use when specs exist and the user asks to plan implementation, break a repo spec into tasks, or prepare a work plan. Makes no new decisions; each task must be executable by a fresh agent holding only it and the repo spec.
+description: Turn a repository spec into an ordered, agent-executable implementation plan — exact files, single-action steps, runnable verification, commit points. Use when specs exist and the user asks to plan implementation, break a repo spec into tasks, or prepare a work plan.
 ---
 
 # Implementation plan
@@ -101,6 +101,8 @@ The full template — frontmatter, the per-task line set (Source, Files, Do, Int
 Risk, Revert, Criteria, Verify, Verify (red), Commit), the `- Done:` caveat, and the
 plan-level `## Revert` + full-suite task — lives in `references/plan-format.md`; read
 it at write time. The machine-readable markers stay documented in the Rules below.
+
+Run `node scripts/check-plan.mjs <plan-path>` before handoff (exit 0 clean, 1 findings naming the heading).
 
 ## Rules
 

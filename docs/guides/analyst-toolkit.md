@@ -15,19 +15,19 @@ Companion guides: [from delivery to value](launch-and-portfolio.md) and
 
 | Your situation | Say in plain language | Skill | You get |
 |---|---|---|---|
-| A statement of work, tender, regulation, customer list, or exported backlog arrives | "Turn this document into a traceable requirements matrix" | `requirements-intake` | `docs/product/requirements/YYYY-MM-DD-<source>.md` |
-| Interview notes, survey exports, support tickets, or feedback threads pile up | "Synthesize these interviews into evidence-backed findings" (add "and a customer journey map" when needed) | `research-synthesis` | `docs/product/research/YYYY-MM-DD-<topic>.md` (and `...-journey.md`) |
+| A statement of work, tender, regulation, customer list, or exported backlog arrives | "Turn this document into a traceable requirements matrix" | `intake` (requirements mode) | `docs/product/requirements/YYYY-MM-DD-<source>.md` |
+| Interview notes, survey exports, support tickets, or feedback threads pile up | "Synthesize these interviews into evidence-backed findings" (add "and a customer journey map" when needed) | `intake` (research mode) | `docs/product/research/YYYY-MM-DD-<topic>.md` (and `...-journey.md`) |
 | The same term has two meanings, or a criterion depends on an undefined word | "Build a product glossary" or "Fix terminology across the artifacts" | `product-glossary` | `docs/product/glossary.md` |
-| A business decision was made, overturned, or an assumption needs a home | "Record this decision" or "Add this assumption to the register" | `decision-log` | `docs/product/decisions/YYYY-MM-DD-<topic>.md`, `docs/product/assumptions.md` |
+| A business decision was made, overturned, or an assumption needs a home | "Record this decision" or "Add this assumption to the register" | `decision-record` (product mode) | `docs/product/decisions/YYYY-MM-DD-<topic>.md`, `docs/product/assumptions.md` |
 | You are about to take a brief, initiative, or spec to stakeholders | "Is this spec ready to defend?" | `readiness-check` | a read-only findings list — the artifact is not edited |
 | You are about to save a spec and want sharper criteria | "Check the acceptance criteria for vague wording" or "Walk the NFR coverage checklist" | `brainstorm` additions | findings from `check-ambiguity.mjs` + `references/nfr-checklist.md` |
 
 Everything works in a docs-only folder with no repository. The product root is the
 folder holding `.product/product.json`, or the single repository root, or the
-docs-only workspace folder created by `project-brief`; all artifacts live under
+docs-only workspace folder created by `discovery` (brief mode); all artifacts live under
 `docs/product/` at that root.
 
-## 1. Incoming requirements: `requirements-intake`
+## 1. Incoming requirements: `intake` (requirements mode)
 
 ### When to reach for it
 
@@ -87,10 +87,10 @@ node "<skill-dir>/scripts/requirements-check.mjs" "docs/product/requirements/YYY
 Exit 0 is a clean matrix; exit 1 lists the findings (missing columns, bad IDs,
 missing quote/interpretation/priority/status, missing reason or clarification
 owner, a handler path that does not exist, a bare `TBD`). Fix the matrix and re-run.
-Then hand the file path to `product-discovery` (in-scope requirements become
+Then hand the file path to `discovery` (initiatives mode) (in-scope requirements become
 initiative candidates) or `brainstorm` (a selected row becomes spec input).
 
-## 2. Research notes → evidence: `research-synthesis`
+## 2. Research notes → evidence: `intake` (research mode)
 
 ### When to reach for it
 
@@ -151,8 +151,8 @@ node "<skill-dir>/scripts/research-check.mjs" "docs/product/research/YYYY-MM-DD-
 ```
 
 The script auto-detects synthesis versus journey (`-journey.md` suffix or a
-`## Stages` section). Feed opportunities to `product-discovery`; findings and open
-questions can land in the assumptions register with `decision-log`.
+`## Stages` section). Feed opportunities to `discovery` (initiatives mode); findings and open
+questions can land in the assumptions register with `decision-record` (product mode).
 
 ## 3. One vocabulary: `product-glossary`
 
@@ -189,14 +189,14 @@ things in two specs, or an acceptance criterion depends on a term nobody defined
 node "<skill-dir>/scripts/glossary-check.mjs" "docs/product/glossary.md"
 ```
 
-## 4. Decisions and assumptions: `decision-log`
+## 4. Decisions and assumptions: `decision-record` (product mode)
 
 ### When to reach for it
 
 A business choice was made (scope, priority, pricing, audience, launch, rejecting
 an initiative), a choice was overturned, or an assumption in a brief, initiative,
 spec, or process map needs one home. Technical decisions that outlive a feature
-belong to `adr` in the architect role, not here.
+belong to `decision-record` (technical mode) in the architect role, not here.
 
 ### Decision records
 
@@ -265,8 +265,8 @@ Without `--kind`, the script detects the kind from the path and content.
 
 1. Run it before you send the artifact to stakeholders or hand it to the next role.
 2. Route each finding to its owner: missing value → answer the question and update
-   the artifact with `project-brief`, `product-discovery`, or `brainstorm`; an
-   assumption without a home → add a row with `decision-log`; a blocking open
+   the artifact with `discovery` (brief mode), `discovery` (initiatives mode), or `brainstorm`; an
+   assumption without a home → add a row with `decision-record` (product mode); a blocking open
    question → bring it to the user, not to the stakeholder meeting.
 3. Re-run until clean, then walk the human checklist in the skill's
    `references/checklist.md`: is the problem real, are the numbers sourced, are the

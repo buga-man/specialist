@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Turn a raw task or feature request into a business specification before planning or implementation — research the request and system, ask up to 10 questions per round (two rounds at most), then write the spec with acceptance criteria and business cases. No code, only business meaning and verifiable criteria. Not for bug reports — root-cause owns those.
+description: Turn a raw task or feature request into a business specification before planning or implementation — research the request and system, ask up to 10 questions per round, then write the spec with acceptance criteria and business cases. No code, only business meaning and verifiable criteria.
 ---
 
 # Business brainstorm
@@ -159,5 +159,5 @@ lives in `references/spec-format.md`; read it at write time.
 The approved spec moves to `system-analysis` when its system picture is load-bearing — the
 as-is claims verified, the System context written back — then to `system-thinking` —
 which repositories change, which contracts
-connect them, what breaks — and, on a nontrivial feature, through `test-analysis` first
+connect them, what breaks — and, on a nontrivial feature, through `test-design`'s analysis mode first
 (holes, missed criteria, corner-case axes). Nothing downstream starts from an unaccepted spec.

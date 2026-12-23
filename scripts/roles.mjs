@@ -22,75 +22,55 @@ import { pathToFileURL } from "node:url";
 export const ROLE_MAP = {
   roles: {
     analyst: [
-      "project-brief",
-      "requirements-intake",
-      "product-discovery",
+      "discovery",
+      "intake",
       "brainstorm",
       "system-analysis",
-      "research-synthesis",
       "readiness-check",
-      "decision-log",
       "product-glossary",
       "value-review",
-      "launch-plan",
-      "business-case",
-      "stakeholder-update",
+      "business-reports",
       "product-index",
-      "role-analyst",
     ],
     architect: [
       "system-thinking",
       "arch-prototyping",
       "decompositor",
-      "adr",
       "arch-review",
-      "role-architect",
+      "api-contracts",
     ],
     dev: [
       "implementation-plan",
       "change-impact",
       "spec-implementation",
       "codestyle",
-      "lazy",
       "root-cause",
       "refactor",
-      "role-dev",
     ],
     writer: [
       "delivery-report",
-      "tech-writer",
-      "docs-sanity",
-      "trace-audit",
-      "role-writer",
+      "docs-audit",
     ],
     qa: [
-      "test-analysis",
       "spec-review",
-      "stand-acceptance",
-      "code-review",
-      "bug-hunt",
-      "defect-triage",
-      "role-qa",
-      "qa-analyze-test-run",
-      "qa-failure-triage",
-      "qa-test-healer",
-      "qa-test-writer",
-      "qa-manual-test-designer",
+      "review-code",
+      "test-code",
       "qa-nfr-analyst",
-      "qa-api-contract-curator",
+      "triage",
     ],
   },
-  // kb-index and test-design are shared: bootstrap (in every role) runs kb.mjs build,
-  // docs-sanity (writer) runs the kb-index audit, delivery-report (writer) runs cases.mjs
-  // check, and sh-traceability (shared) links the TEST-ID registry test-design owns.
+  // sh-contracts owns the shared traceability/tracker contracts; kb-index and
+  // test-design are shared: bootstrap (in every role) runs kb.mjs build,
+  // docs-audit (writer, sanity mode) runs the kb-index audit, delivery-report (writer) runs cases.mjs
+  // check, and sh-contracts (shared) links the TEST-ID registry test-design owns.
   // A CLI its role does not ship is an unrunnable step (the F-10 gate).
   shared: [
     "dispatch",
+    "decision-record",
     "bootstrap",
     "scouts",
     "retro",
-    "sh-traceability",
-    "sh-tracker",
+    "sh-contracts",
     "kb-index",
     "test-design",
   ],
@@ -100,14 +80,13 @@ export const ROLE_MAP = {
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace (project-brief), " +
-    "requirements intake from documents and correspondence (requirements-intake), a business goal to ranked product " +
-    "initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and " +
-    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps " +
-    "(research-synthesis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), " +
+    "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives, the roadmap and observable-product improvement candidates (discovery), " +
+    "requirements intake, research synthesis and journey maps (intake), a raw task to a business spec and " +
+    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), " +
+    "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption records (decision-record), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
-    "(value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates " +
-    "(stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's " +
+    "(value-review), launch plans, business cases, and stakeholder updates (business-reports), " +
+    "product-layer federation (product-index), and the knowledge index that keeps the project's " +
     "documentation navigable. " +
     "Skills-only plugin; the guards ship with the full specialist bundle.",
   writer:
@@ -121,7 +100,8 @@ export const ROLE_DESCRIPTIONS = {
     "The architect role of the specialist framework — the business spec to system truth: " +
     "implementation specs (repositories, contracts, blast radius), per-repository specs, " +
     "decision records for what outlives the feature, feasibility prototyping for the " +
-    "forks analysis cannot settle, and design-conformance review. The " +
+    "forks analysis cannot settle, design-conformance review, and API contract " +
+    "formalization into OpenAPI (api-contracts). The " +
     "business spec binds the architect; the system and repo specs bind dev; the plan is " +
     "its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
   dev:
@@ -136,7 +116,7 @@ export const ROLE_DESCRIPTIONS = {
     "quality review with test-code review and regression scope, adversarial bug and " +
     "security hunting, defect triage, run analysis with bug tickets, failing-test " +
     "healing, Python/Playwright test writing with visual regression and test data, " +
-    "manual test design, NFR analysis, and API contract curation. " +
+    "manual test design, and NFR analysis. " +
     "Skills-only plugin; the guards ship with the full specialist bundle.",
 };
 

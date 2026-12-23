@@ -13,9 +13,8 @@ and [money and acceptance](business-case-and-signoff.md).
 
 ## How a session picks a role
 
-`dispatch` is the entry point. It classifies the task, announces the verdict in one line
-and loads the role's entry skill (`role-analyst`, `role-architect`, `role-dev`,
-`role-writer`, `role-qa`). Signals:
+`dispatch` is the entry point. It classifies the task, announces the verdict in one
+line and routes the work to the role's stage skills. Signals:
 
 | Role | The task sounds like |
 |---|---|
@@ -26,7 +25,7 @@ and loads the role's entry skill (`role-analyst`, `role-architect`, `role-dev`,
 | qa | "review", "does it match the spec", "find bugs", "accept the feature", "find gaps in the spec", "write test cases", "triage these defects", "analyze this test run" |
 | outside the framework | ops, git chores, questions about the repo, plain chat — say so in one line and do the work |
 
-Unclear between two roles → one short question, never a guess. The role's entry skill not
+Unclear between two roles → one short question, never a guess. The role's skills not
 visible → that role is not installed; name the plugin to install instead of approximating
 the role's work.
 
@@ -41,20 +40,20 @@ out-of-role part as an artifact for the other role. No answer means stay.
 On hosts without the hook (pi, oh-my-pi, Codex CLI, OpenCode) `dispatch` is the only
 enforcement.
 
-**Installing.** The full `specialist` bundle carries all 56 skills and the guards; a role
+**Installing.** The full `specialist` bundle carries all 35 skills and the guards; a role
 plugin carries only that role's skills plus the eight shared ones and no hooks. Do not
 combine a role plugin with the bundle — the skill names collide. Several roles together are
 fine. Details: [docs/installation.md](../installation.md).
 
 ## The five roles at a glance
 
-| Role | Plugin | Mission | Entry skill | Own skills | Hands over |
-|---|---|---|---|---|---|
-| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | `role-analyst` | 15 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
-| architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance | `role-architect` | 6 | the system and repo specs, the decision corpus, the Review focus |
-| dev | `specialist-dev` | a repo spec to spec-driven code | `role-dev` | 8 | the branch, the plan's `Verify:` commands, the final report |
-| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | `role-writer` | 5 | the delivery report, the as-built cases, the audit and the manual |
-| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | `role-qa` | 14 | findings with trigger scenarios, verdicts with evidence |
+| Role | Plugin | Mission | Own skills | Hands over |
+|---|---|---|---|---|
+| analyst | `specialist-analyst` | an idea to a brief, requirements, ranked initiatives and roadmap, a verifiable business spec and the as-is picture behind it, business cases, launch plans, sign-off | 9 | the brief, requirements matrix, initiatives and roadmap, the business spec, process maps, research synthesis, decisions, glossary, portfolio review, launch plan, business case, sign-off checklist, stakeholder update |
+| architect | `specialist-architect` | business truth to system truth — specs, decisions, prototypes, conformance, API contracts | 5 | the system and repo specs, the decision corpus, the Review focus |
+| dev | `specialist-dev` | a repo spec to spec-driven code | 6 | the branch, the plan's `Verify:` commands, the final report |
+| writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | 2 | the delivery report, the as-built cases, the audit and the manual |
+| qa | `specialist-qa` | a verdict the reader can trust without re-running the work | 5 | findings with trigger scenarios, verdicts with evidence |
 
 Every role plugin also carries the eight shared skills listed at the end of this guide.
 
@@ -70,23 +69,23 @@ have closed.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| brief | `project-brief` | idea / project description → `docs/product/brief.md` and a docs-only workspace when there is no repository |
-| intake | `requirements-intake` | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/` |
-| discover | `product-discovery` | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
+| brief | `discovery` (brief mode) | idea / project description → `docs/product/brief.md` and a docs-only workspace when there is no repository |
+| intake | `intake` (requirements mode) | incoming documents, correspondence, tickets → requirement matrix `docs/product/requirements/` |
+| discover | `discovery` (initiatives mode) | business goal → up to 7 ranked initiatives and `docs/product/roadmap.md` |
 | specify | `brainstorm` | raw task (with the chosen initiative) → business spec |
 | model | `system-analysis` | the draft spec → the hardened as-is picture (System context) |
 | visualize (mode) | `system-analysis` | process + code/specs → evidence-backed process map and derived offline HTML |
-| synthesize | `research-synthesis` | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
+| synthesize | `intake` (research mode) | interviews, notes, analytics → research synthesis and journey map (`docs/product/research/`) |
 | ready | `readiness-check` | draft brief, initiative or spec → named gaps before handoff (read-only) |
-| decide | `decision-log` | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
+| decide | `decision-record` (product mode) | choices and assumptions → `docs/product/decisions/` and `docs/product/assumptions.md` |
 | glossary | `product-glossary` | domain terms → `docs/product/glossary.md` |
-| scan (mode) | `product-discovery` | observable product → improvement candidates, hypotheses with evidence |
+| scan (mode) | `discovery` (initiatives mode) | observable product → improvement candidates, hypotheses with evidence |
 | review value | `value-review` | spec §6 + delivery report + user metrics → value verdicts and next-discovery findings |
 | portfolio (mode) | `value-review` | portfolio and evidence → portfolio review and the measurement calendar |
-| launch | `launch-plan` | spec §6 + delivery report → launch plan with measurement rows and value review date |
-| money | `business-case` | user-supplied numbers with sources → payback, NPV, ROI, ±20% sensitivity |
+| launch | `business-reports` (launch mode) | spec §6 + delivery report → launch plan with measurement rows and value review date |
+| money | `business-reports` (case mode) | user-supplied numbers with sources → payback, NPV, ROI, ±20% sensitivity |
 | accept (mode) | `readiness-check` | spec §4 + owner verdicts → UAT checklist |
-| update | `stakeholder-update` | status and evidence → dated stakeholder update |
+| update | `business-reports` (update mode) | status and evidence → dated stakeholder update |
 | navigate | `kb-index` | the way into the project's documentation corpus |
 | federate | `product-index` | one search over every repository of the product folder, stamped fresh or stale |
 
@@ -103,26 +102,24 @@ Readiness gates, portfolio reviews, and sign-off checklists are read-only: the a
 gaps and prepares checklists, never fills acceptance verdicts; business-case numbers come
 from the user with a source.
 
-**Out of role:** system specs, decomposition, decision records (architect); code (dev);
-verdicts and bug hunting (qa).
+**Out of role:** system specs, decomposition (architect); code (dev); verdicts and bug
+hunting (qa). Technical ADRs are the architect's mission; the shared `decision-record`
+skill carries the product and technical modes everywhere.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `project-brief` | an idea or project description without code → `docs/product/brief.md` and a docs-only workspace | a PM/BA starts with an idea and no repository, task, or role |
-| `requirements-intake` | incoming documents, correspondence, tickets → traced requirement matrix with source, status, conflicts | "here are the requirements", a backlog dump, an RFP, meeting notes |
-| `product-discovery` | business goal → up to 7 ranked initiatives with one-pagers, and `docs/product/roadmap.md` with executive summary and "consciously not doing"; opportunity-scan mode: observable product → improvement candidates with `file:line` evidence, hypotheses marked requires confirmation from owner | "what should we do next", "is it worth doing", "where to grow", "evaluate an idea"; "what can be improved", "where is the duplication", "find opportunities"; the portfolio needs an update |
+| `discovery` (brief mode) | an idea or project description without code → `docs/product/brief.md` and a docs-only workspace | a PM/BA starts with an idea and no repository, task, or role |
+| `intake` (requirements mode) | incoming documents, correspondence, tickets → traced requirement matrix with source, status, conflicts | "here are the requirements", a backlog dump, an RFP, meeting notes |
+| `discovery` (initiatives mode) | business goal → up to 7 ranked initiatives with one-pagers, and `docs/product/roadmap.md` with executive summary and "consciously not doing"; opportunity-scan mode: observable product → improvement candidates with `file:line` evidence, hypotheses marked requires confirmation from owner | "what should we do next", "is it worth doing", "where to grow", "evaluate an idea"; "what can be improved", "where is the duplication", "find opportunities"; the portfolio needs an update |
 | `value-review` | spec §6 + delivery report + user metrics → achieved / not achieved / unmeasurable verdicts and findings for the next discovery; portfolio-review mode: the generated measurement calendar and the review agenda; never invents numbers | after release, "did the feature deliver its value", "review the metrics"; a periodic portfolio review, "what are we measuring and when" |
-| `research-synthesis` | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
+| `intake` (research mode) | interviews, notes, analytics → evidence-backed synthesis and journey map | research notes piled up, a journey map is needed |
 | `readiness-check` | draft brief, initiative or spec → read-only readiness gate with named gaps; business sign-off mode: spec §4 + owner verdicts → UAT checklist, the agent never fills verdicts | before a handoff, "is it ready", "what is missing here"; "prepare UAT", "business sign-off" |
-| `decision-log` | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
+| `decision-record` (product mode) | choices and assumptions → dated decision logs and `assumptions.md` with validation paths | a trade-off was decided, an assumption is load-bearing |
 | `product-glossary` | domain terms → `docs/product/glossary.md` with one meaning per term and rejected synonyms | terms collide, a criterion depends on an undefined word |
-| `launch-plan` | spec §6 + delivery report → launch plan with audience, enablement, rollout, measurement rows, risks and value review date | a feature is ready to launch, "rollout plan" |
-| `business-case` | user-supplied benefit and cost series with sources → payback, NPV, ROI, ±20% sensitivity | "make a business case", "is it worth the money" |
-| `stakeholder-update` | status and evidence → dated stakeholder update | "write a status update", a periodic report |
+| `business-reports` | spec §6 + delivery report → launch plan; user-supplied numbers → payback, NPV, ROI, ±20% sensitivity; status and evidence → dated stakeholder update | "rollout plan", "make a business case", "write a status update" |
 | `brainstorm` | raw task → business spec: the frontier interview, criteria with `Verify:` and `Must-not:`, value hypothesis/cost of inaction/alternatives and metric owner/data source (`check-value`), P1/P2/P3 slices | a new task, feature or change arrives — however briefly stated |
 | `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited; process-map mode: process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML (`process-map.mjs check` validates) | the spec bets on today's system — several subsystems, migration, integrations, NFRs; "visualize the business process", "how does the process really run", "process diagram from code and specs" |
 | `product-index` | the product layer: one manifest, one freshness catalog, one federated search | a task spans several repositories of one product folder |
-| `role-analyst` | the role's entry skill — mission, cycle, principles, switching | before analyst work, or to switch into the role |
 
 ## Architect
 
@@ -139,7 +136,7 @@ that no test covers yet.
 | design | `system-thinking` | business spec → system spec (repositories, contracts, blast radius) |
 | validate | `arch-prototyping` | a fork analysis cannot settle → a measured verdict |
 | decompose | `decompositor` | system spec → per-repository specs |
-| decide | `adr` | decisions that outlive the feature → the decision corpus |
+| decide | `decision-record` (technical mode) | decisions that outlive the feature → the decision corpus |
 | conform | `arch-review` | plan or branch vs system spec and decisions → findings |
 
 **Principles that shape the work.** The authority ladder is explicit: the business spec
@@ -160,9 +157,9 @@ conversation.
 | `system-thinking` | business spec → implementation spec: repositories, contracts, blast radius, rollout, invariants, Review focus | "how should we build this", "which repositories change", "define the contract" |
 | `arch-prototyping` | an unsettled fork → the smallest honest prototype of each approach, measured against a losing condition written before building | analysis stalls on two real approaches; feasibility or cost is unknown; a spike is wanted |
 | `decompositor` | system spec → per-repository specs: exact modules, file paths, repo conventions, repo-side contracts, tests | the system spec exists and the work must be split per repository |
-| `adr` | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
+| `decision-record` (technical mode) | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
 | `arch-review` | plan or branch vs system spec and decision corpus → design-conformance findings (`*-arch.md`) | "does the plan honor the architecture"; drift is suspected after landing |
-| `role-architect` | the role's entry skill | before architect work, or to switch into the role |
+| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## Developer
 
@@ -176,7 +173,7 @@ reviewers' checklists, and a diff a reviewer reads without surprises.
 |---|---|---|
 | plan | `implementation-plan` | repo spec → task plan (vertical slices, one task = one commit) |
 | implement | `spec-implementation` | plan → code (tests first, the spec as the oracle) |
-| discipline | `lazy` | always on — the smallest change that fully satisfies the spec |
+| discipline | `spec-implementation` (lazy discipline) | always on — the smallest change that fully satisfies the spec |
 | conventions | `codestyle` | a new or unfamiliar repo — extract CODESTYLE.md before writing |
 | debug | `root-cause` | a bug → reproduction → root cause → red test → minimal fix |
 | refactor | `refactor` | a standalone structural improvement → moves behind characterization tests |
@@ -199,10 +196,9 @@ hunting on finished work (qa).
 | `change-impact` | blast radius before the edit (code, data, interfaces, tests, docs, release) · the diff vs the promised scope after | a nontrivial edit is about to start, or has just finished |
 | `spec-implementation` | plan → code: tests first, the spec as the oracle, one task = one commit, deviations escalated; the fast lane for small tasks | "implement", "execute the plan", "implement per the spec", "a small fix" |
 | `codestyle` | the repo's real conventions → `CODESTYLE.md`, every rule with `file:line` evidence; generate and verify modes | a new or unfamiliar repo, or the session reminder says the document may be stale |
-| `lazy` | the smallest complete change, the reuse ladder, no deliberation loops | always on for coding; "be lazy", "simplest", "yagni", or a complaint about over-engineering |
+| `spec-implementation` (lazy discipline) | the smallest complete change, the reuse ladder, no deliberation loops | always on for coding; "be lazy", "simplest", "yagni", or a complaint about over-engineering |
 | `root-cause` | bug → triage → one red-capable reproduction → ranked hypotheses → red test → minimal fix → full suite | something does not work as intended — a crash, wrong output, a failing test, a regression |
 | `refactor` | standalone structural improvement behind characterization tests; behavior frozen | "refactor", "clean up the structure", "split this up" — with no plan and no spec |
-| `role-dev` | the role's entry skill | before dev work, or to switch into the role |
 
 ## Writer
 
@@ -216,9 +212,9 @@ reader who never saw the work reconstructing what happened from the artifacts al
 |---|---|---|
 | record | `delivery-report` | the delivery range → the as-built report (`docs/audits/`, `DELIVERY-<NNN>`) |
 | exercise (mode) | `delivery-report` | the implemented logic → case rows in the cases artifact (`docs/chains/<slug>/tests/`) |
-| audit | `tech-writer` | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
-| sweep | `docs-sanity` | the documentation corpus → the sanity report (`docs/kb/`) |
-| trace | `trace-audit` | the pipeline's own artifacts → the broken-promises report |
+| audit | `docs-audit` (audit mode) | code ↔ specs over a range → the doc-sync report; the specs → the user manual |
+| sweep | `docs-audit` (sanity mode) | the documentation corpus → the sanity report (`docs/kb/`) |
+| trace | `docs-audit` (trace mode) | the pipeline's own artifacts → the broken-promises report |
 
 The role runs after implementation: the delivery report comes first (the facts in one
 place), the spec audit reads it as its candidate list, the manual is built from specs the
@@ -228,7 +224,7 @@ audit left true.
 or commit; a claim without evidence is dropped, not softened. The writer reports and
 proposes, the user approves: amendments are proposals, corpus deletions are the user's
 command. The record precedes the judgment — whether the delivery matches the specs is
-`spec-review`'s and `tech-writer`'s question, never the writer's own verdict. Truth is a
+`spec-review`'s and `docs-audit`'s question, never the writer's own verdict. Truth is a
 maintenance loop: report, audit, manual after every merge.
 
 **Out of role:** specs (analyst, architect); code and fixes (dev); verdicts and acceptance
@@ -237,10 +233,9 @@ maintenance loop: report, audit, manual after every merge.
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `delivery-report` | the git range → the as-built record: what each feature added, what it touches, where it is verified; as-built cases mode: the implemented code paths → rows in the cases artifact | "what did this release add", "write the delivery report" — before the spec audit and the release notes; after implementation, when the delivered behavior needs its cases |
-| `tech-writer` | two modes: the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
-| `docs-sanity` | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
-| `trace-audit` | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
-| `role-writer` | the role's entry skill | before writer work, or to switch into the role |
+| `docs-audit` (audit mode) | the spec audit (code ↔ specs, amendments proposed, never applied silently) and the user manual (md → standalone html + pdf with stand screenshots) | "docs are stale", "sync specs with code", "build the user guide" |
+| `docs-audit` (sanity mode) | corpus-wide sweep for contradictions, outdated statements and noise — every finding quoted from both sides | "check the docs for contradictions", "what is outdated here", "sweep the documentation" |
+| `docs-audit` (trace mode) | the pipeline's own artifacts → the broken promises (`*-trace.md`): criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID reuse | "what's uncovered", "which specs never got reviewed", before a release |
 
 ## QA
 
@@ -252,13 +247,13 @@ check whether the reviewer actually checked.
 
 | Stage | Skill | Input → output |
 |---|---|---|
-| probe | `test-analysis` | spec → gaps report (`docs/chains/<slug>/reports/gaps.md`) — before implementation |
+| probe | `test-design` (analysis mode) | spec → gaps report (`docs/chains/<slug>/reports/gaps.md`) — before implementation |
 | design | `test-design` | accepted criteria → the cases artifact (`docs/chains/<slug>/tests/cases-<repo>.md`) |
 | accept | `spec-review` | implementation → criterion-by-criterion verdicts with evidence |
-| on the stand | `stand-acceptance` | criteria and cases unverifiable locally → live acceptance on the docker stand |
-| quality pass | `code-review` | diff → quality & logic report (`*-quality.md`) — on demand |
-| hunt | `bug-hunt` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
-| triage | `defect-triage` | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
+| on the stand | `spec-review` (stand mode) | criteria and cases unverifiable locally → live acceptance on the docker stand |
+| quality pass | `review-code` | diff → quality & logic report (`*-quality.md`) — on demand |
+| hunt | `review-code (hunt mode)` | diff/area → adversarial audit report (`*-audit.md`) — on demand |
+| triage | `triage` (queue mode) | the defect queue → verified, classified, routed rows (`docs/chains/<slug>/reports/triage.md`) |
 
 **Principles that shape the work.** A verdict without evidence is an opinion. Criterion by
 criterion — passed / failed / unverifiable-with-reason; never averaged, never "mostly
@@ -271,40 +266,38 @@ Critical findings are reported immediately, not batched.
 **Out of role:** fixing what was found (dev — `root-cause`); rewriting specs (amendments —
 the spec-owning role).
 
-### The core seven
+### The core six
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `test-analysis` | static verification of a spec or requirements package: Mode A — draft spec chain → gaps report (holes, missed criteria, corner-case axes, vague wording formalized, grader-typed proposals); Mode B — incoming requirements package → findings with citations and a ready-for-test-design verdict | "probe the requirements", "find gaps in the spec" — on a draft spec before planning; "verify these requirements" — before test design |
+| `test-design` (analysis mode) | static verification of a spec or requirements package: Analysis A — draft spec chain → gaps report (holes, missed criteria, corner-case axes, vague wording formalized, grader-typed proposals); Analysis B — incoming requirements package → findings with citations and a ready-for-test-design verdict | "probe the requirements", "find gaps in the spec" — on a draft spec before planning; "verify these requirements" — before test design |
 | `spec-review` | implementation → per-criterion verdicts with evidence, gap classes on failures, `Converged: pass N` | "review", "check", "accept the implementation" — best in a fresh session |
-| `stand-acceptance` | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; environment-readiness mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
-| `code-review` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
-| `bug-hunt` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
-| `defect-triage` | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
-| `role-qa` | the role's entry skill, including the toolkit map and the verdict scales | before QA work, or to switch into the role |
+| `spec-review` (stand mode) | what a local run cannot prove → live acceptance: login, token, API/UI in a browser, logs/DB, rebuild; PASS/FAIL lines, READY / NOT READY; the environment-readiness sub-mode checks services, databases, accounts, config, tools and ports before a run | "check on the stand", "accept on the stand"; before a run on a new or long-idle environment |
+| `review-code` | diff → quality & logic report (`*-quality.md`): readability, structure, needless work, the stale impact on the suite; test-code review mode; regression-scope mode (git diff and history → which tests to add, update or run) | "review code quality", "find suboptimal logic"; test code needs a review; a change needs a regression scope |
+| `review-code (hunt mode)` | diff/branch/area → adversarial audit (`*-audit.md`): boundaries, error paths, races, leaks; injection, authn/authz, secrets, crypto | "find bugs", "audit code security" |
+| `triage` (queue mode) | the defect queue → verified (SHA-scoped), deduped, classified, routed rows (`*-triage.md`) | "triage these defects", "assess this bug report" |
 
 ### Run triage
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-analyze-test-run` | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives; cluster-card mode (one cluster = one root = one decision, `docs/qa/clusters/C<N>.md`) and bug-ticket mode (a matured defect → a structured ticket, created only on the user's explicit command) | "analyze this test run", after the analysis "update the triage"; a new cluster comes out of a run analysis; a defect is ready to become a ticket |
-| `qa-failure-triage` | one failure vs requirements — the owner-question gate and the question lifecycle: file, answer protocol, close, unblock | one failed test or product-vs-spec mismatch needs a verdict; a cluster's root is a requirement, a scope boundary or a canon clash; an answer arrives |
+| `triage` (run mode) | any test run → metrics, pass rate, root-cause clusters, evidence grades, the dated run report, and the placement of every outcome where it lives; cluster-card mode (one cluster = one root = one decision, `docs/qa/clusters/C<N>.md`) and bug-ticket mode (a matured defect → a structured ticket, created only on the user's explicit command) | "analyze this test run", after the analysis "update the triage"; a new cluster comes out of a run analysis; a defect is ready to become a ticket |
+| `triage` (failure mode) | one failure vs requirements — the owner-question gate and the question lifecycle: file, answer protocol, close, unblock | one failed test or product-vs-spec mismatch needs a verdict; a cluster's root is a requirement, a scope boundary or a canon clash; an answer arrives |
 | `test-design` | test-case review mode: two phases — the author's self-check, then a fresh-context reviewer; QA plan mode (ten plan types on the eight-section skeleton); diagram mode (Mermaid diagrams of 14 types) | "check this TC", "review this TC"; a plan document is wanted; a diagram is wanted |
 
 ### Writers
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-test-writer` | Python test code in two modes (pytest unit/integration; Playwright E2E with POM and optional live record), plus visual regression mode (Playwright screenshots, Percy, BackstopJS, baseline management) and test-data mode (fixtures, factory patterns, faker seeds) | Python test code or browser E2E automation is wanted; layout-drift coverage is wanted; test data must be produced or refreshed |
+| `test-code` (write mode) | Python test code (pytest unit/integration; Playwright E2E with POM and optional live record), plus visual regression mode (Playwright screenshots, Percy, BackstopJS, baseline management) and test-data mode (fixtures, factory patterns, faker seeds) | Python test code or browser E2E automation is wanted; layout-drift coverage is wanted; test data must be produced or refreshed |
 | `qa-nfr-analyst` | NFR criteria per ISO/IEC 25010 with measurable criteria (Mode A), plus security tests (OWASP Top 10, WSTG, ZAP) and accessibility tests (WCAG 2.2, axe-core, Pa11y, Lighthouse) from those criteria (Mode B) | non-functional characteristics need testable criteria, or security or accessibility coverage is wanted |
-| `qa-manual-test-designer` | manual cases and exploratory charters (specification-based techniques, risk-based prioritization, personas; cases from screenshots, mockups and Figma exports); live-app collection mode through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | manual cases or charters are wanted, UI artifacts are the only source, or a live app must be explored before cases are written |
+| `test-design` (manual mode) | manual cases and exploratory charters (specification-based techniques, risk-based prioritization, personas; cases from screenshots, mockups and Figma exports); live-app collection mode through the Playwright MCP → page structure, fields, validation rules, endpoints, flows | manual cases or charters are wanted, UI artifacts are the only source, or a live app must be explored before cases are written |
 
 ### Utilities
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `qa-test-healer` | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
-| `qa-api-contract-curator` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
+| `test-code` (heal mode) | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
 
 ## The shared skills
 
@@ -312,12 +305,12 @@ These eight ride in every role plugin and in the full bundle.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
-| `dispatch` | classify the task by role, route to the entry skill, govern switching and context boundaries | a task starts and the role is unclear, or the work outgrew its role |
+| `dispatch` | classify the task by role, route to the role's stage skills, govern switching and context boundaries | a task starts and the role is unclear, or the work outgrew its role |
+| `decision-record` | decisions that outlive the conversation — technical mode (an ADR in `docs/decisions/`) and product mode (dated records + the assumptions register) | a hard-to-reverse decision is taken, or an assumption needs one home |
 | `bootstrap` | repository → framework-ready in one confirmed pass: `.spec-gate`, `docs/chains/`, `CODESTYLE.md`, the kb-index build, optional decisions corpus and `.suite-gate` | "set up", "initialize", "onboard this repository" |
 | `scouts` | the subagent protocol behind every fan-out: parallel read-only recon and verification under an explicit grant (one question asks permission and count; `.spec-gate`'s `scouts: <N>` answers it standing) | a skill's stage offers fan-out, or work splits into independent read-only missions |
 | `retro` | recurring friction → wired checks and conventions (mechanical → a check the repo runs; judgment → a CODESTYLE convention) | work ends and "what to improve", the same friction costs a second session |
-| `sh-traceability` | the shared traceability model: requirement → spec → test case → test, the `parent` field, RTM link statuses | building or maintaining traceability links |
-| `sh-tracker` | tracker discipline: read freely while the MCP/API is alive, write only on an explicit user command — commits and pushes follow the same rule | the session touches Jira, Linear, Azure DevOps or a customer tracker |
+| `sh-contracts` | the shared traceability and tracker contracts: requirement → spec → test case → test, the `parent` field, RTM link statuses, and tracker discipline (read freely, write only on an explicit user command) | building or maintaining traceability links, or the session touches Jira, Linear, Azure DevOps or a customer tracker |
 | `kb-index` | the documentation map: two-tier search, digests, health, the link graph, audit | "where is X documented", "what does this document know", "is the documentation up to date", "refresh the index" |
 | `test-design` | accepted criteria → the TEST-ID'd, grader-typed, executable cases artifact | "design test cases", "prepare acceptance material", "extend coverage" |
 

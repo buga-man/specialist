@@ -16,8 +16,8 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
 ## Brief (`docs/product/brief.md`)
 
 - Sections present and non-empty: Problem or opportunity, For whom, Goals and
-  metrics, Stakeholders, Constraints, Sources, Open questions, Handoff to
-  product-discovery.
+  metrics, Stakeholders, Constraints, Sources, Open questions, Handoff to the
+  initiatives mode.
 - Goals and metrics table names a metric owner and a data source column and
   every metric row fills both (a validated `TBD` is allowed).
 
@@ -62,6 +62,6 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
 
 - Clean readiness check → the initiative may be defended or the spec handed
   to the architect role.
-- Findings → fix with the owning skill (`project-brief`,
-  `product-discovery`, `brainstorm`), register assumptions via
-  `decision-log`, then re-run.
+- Findings → fix with the owning skill (`discovery` (brief mode),
+  `discovery` (initiatives mode), `brainstorm`), register assumptions via
+  `decision-record` (product mode), then re-run.

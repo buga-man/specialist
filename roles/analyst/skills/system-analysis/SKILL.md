@@ -1,6 +1,6 @@
 ---
 name: system-analysis
-description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, owned data, integrations, constraints) written back into its System context — and reconstruct a business process as an evidence-backed canonical Markdown map (passport, scenario, Mermaid actor-lane flowchart, sequence diagram, step table, as-is vs to-be divergences) plus an offline HTML view. Use when the spec bets on the present system, asks to analyze the system behind it, or asks for process visualization from code or specs. As-is only — repos and change placement belong to system-thinking; observable sources only.
+description: Check a drafted business spec against how the system behaves today — the as-is picture (actors, flows, data, integrations, constraints) written into its System context — and reconstruct a business process as an evidence-backed Markdown map (Mermaid flow, sequence, step table) plus offline HTML.
 ---
 
 # System analysis
@@ -161,7 +161,7 @@ bar). As-is still means observable sources only; unknown steps stay
 ## Next
 
 The hardened spec moves to `system-thinking` — repositories, contracts, blast radius —
-and, on a nontrivial feature, through `test-analysis` first (holes, missed criteria,
+and, on a nontrivial feature, through `test-design`'s analysis mode first (holes, missed criteria,
 corner-case axes). The architect re-verifies the as-is at repo level; a contradiction
 that survives to them comes back as an amendment proposal — that loop is the safety
 net, not a reason to skip this pass.

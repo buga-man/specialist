@@ -108,7 +108,7 @@ export const ARTIFACTS = [
   {
     kind: "quality-report",
     owner: "qa",
-    producer: "code-review",
+    producer: "review-code",
     scope: "chain",
     path: "reports/{repo}-quality.md",
     legacy: ["docs/specs/{slug}-{repo}-quality.md"],
@@ -116,7 +116,7 @@ export const ARTIFACTS = [
   {
     kind: "audit-report",
     owner: "qa",
-    producer: "bug-hunt",
+    producer: "review-code (hunt mode)",
     scope: "chain",
     path: "reports/{repo}-audit.md",
     legacy: ["docs/specs/{slug}-{repo}-audit.md"],
@@ -132,7 +132,7 @@ export const ARTIFACTS = [
   {
     kind: "gaps-report",
     owner: "qa",
-    producer: "test-analysis",
+    producer: "test-design",
     scope: "chain",
     path: "reports/gaps.md",
     legacy: ["docs/qa/{slug}-gaps.md"],
@@ -140,7 +140,7 @@ export const ARTIFACTS = [
   {
     kind: "triage-report",
     owner: "qa",
-    producer: "defect-triage",
+    producer: "triage",
     scope: "chain",
     path: "reports/triage.md",
     legacy: ["docs/qa/{slug}-triage.md"],
@@ -166,7 +166,7 @@ export const ARTIFACTS = [
   {
     kind: "adr",
     owner: "architect",
-    producer: "adr",
+    producer: "decision-record (technical mode)",
     scope: "global",
     path: "docs/decisions/{nnnn}-{slug}.md",
     legacy: [],
@@ -174,7 +174,7 @@ export const ARTIFACTS = [
   {
     kind: "trace-report",
     owner: "writer",
-    producer: "trace-audit",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/audits/{date}-pipeline-trace.md",
     legacy: ["docs/specs/{date}-pipeline-trace.md"],
@@ -190,7 +190,7 @@ export const ARTIFACTS = [
   {
     kind: "doc-sync-audit",
     owner: "writer",
-    producer: "tech-writer",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/audits/{date}-doc-sync.md",
     legacy: [],
@@ -198,7 +198,7 @@ export const ARTIFACTS = [
   {
     kind: "corpus-sanity",
     owner: "writer",
-    producer: "docs-sanity",
+    producer: "docs-audit",
     scope: "global",
     path: "docs/kb/{date}-corpus-sanity.md",
     legacy: [],

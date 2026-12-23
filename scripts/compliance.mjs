@@ -8,7 +8,7 @@
  *      pedantry: hosts (pi at least) parse the description with a real YAML parser, and
  *      a plain scalar with ": " inside is exactly the bug class that broke skill
  *      loading before (commit 86be51f). Also: name == directory (kebab-case, ≤64),
- *      description 1–1024 chars.
+ *      description 1–300 chars.
  *   2. Portability of SKILL.md bodies: no host variables (${…}), no machine-specific
  *      absolute paths, no leftover skill-template checklist comments, no invisible or
  *      deceptive Unicode — zero-width characters, bidi controls, the BOM — over the
@@ -16,7 +16,7 @@
  *   3. Docs parity: every skill is backticked in README and has a section in
  *      docs/skills.md; every hook adapter registered in hooks/hooks*.json is named in
  *      docs/hooks.md; every pi extension too. Documentation that drifted from the tree
- *      is the defect class the pipeline's own tech-writer flags in target repos.
+ *      is the defect class the pipeline's own docs audit flags in target repos.
  *   4. docs/skill-index.md — generated from the frontmatter (the catalog of what the
  *      hosts actually autoload). --fix rebuilds it; hand edits get overwritten.
  *   5. The roles map (scripts/roles.mjs): every skill in skills/ is assigned to exactly
@@ -32,7 +32,7 @@
  *      customer/project tokens (the de-identification norm, made mechanical after the
  *      merged pack carried both past every other gate); the frontmatter schema is
  *      name+description only, and the description — the autoload trigger surface —
- *      carries no ": " (the trap that bit a host before) and stays under the 1024
+ *      carries no ": " (the trap that bit a host before) and stays under the 300
  *      corpus cap; every family-prefixed name a SKILL.md mentions is a skill the
  *      roles map knows, and every backticked `references/<file>.md` target exists
  *      on some skill in the corpus — the corpus cannot lie.
@@ -60,6 +60,7 @@ import {
   ROLE_MAP,
   validateRoleMap,
 } from "./roles.mjs";
+import { VALIDATOR_EXEMPTIONS } from "./validator-exemptions.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file sits in <root>/scripts/
 
@@ -128,9 +129,67 @@ export function parseFrontmatterStrict(text) {
   return { data, errors };
 }
 
+export const RETIRED_SKILL_NAMES = [
+  "role-analyst",
+  "role-architect",
+  "role-dev",
+  "role-qa",
+  "role-writer",
+  "adr",
+  "decision-log",
+  "stand-acceptance",
+  "qa-api-contract-curator",
+  "launch-plan",
+  "business-case",
+  "stakeholder-update",
+  "sh-traceability",
+  "sh-tracker",
+  "lazy",
+  "test-analysis",
+  "qa-manual-test-designer",
+  "qa-test-writer",
+  "qa-test-healer",
+  "defect-triage",
+  "qa-analyze-test-run",
+  "qa-failure-triage",
+  "code-review",
+  "bug-hunt",
+  "tech-writer",
+  "docs-sanity",
+  "trace-audit",
+  "requirements-intake",
+  "research-synthesis",
+  "project-brief",
+  "product-discovery",
+];
+
+/** Findings for backticked names retired from the skill corpus. `texts` accepts
+ *  the corpus `{rel, text}` records (or a rel → text object for small fixtures);
+ *  unbackticked prose and live names are intentionally ignored. */
+export function retiredNameFindings(texts, retired) {
+  const retiredSet = new Set(retired);
+  const entries = Array.isArray(texts)
+    ? texts.map((entry, index) => typeof entry === "string"
+        ? { rel: `texts[${index}]`, text: entry }
+        : { rel: entry.rel ?? entry.file ?? `texts[${index}]`, text: entry.text ?? "" })
+    : typeof texts === "string"
+      ? [{ rel: "<text>", text: texts }]
+      : Object.entries(texts ?? {}).map(([rel, text]) => ({ rel, text }));
+  const findings = [];
+  for (const { rel, text } of entries) {
+    for (const match of String(text ?? "").matchAll(/`([^`]+)`/g)) {
+      const name = match[1];
+      if (retiredSet.has(name)) {
+        findings.push(rel + ": backticked `" + name + "` names a retired skill");
+      }
+    }
+  }
+  return findings;
+}
+
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
-const MAX_DESCRIPTION = 1024;
+const MAX_DESCRIPTION = 300;
 const TEMPLATE_MARKER = "Checklist for adding a new skill";
 
 /** Invisible or deceptive Unicode: zero-width characters, bidi controls, the BOM. They
@@ -329,10 +388,10 @@ function piExtensions() {
 }
 
 /** The router cannot lie: dispatch is the entry point every task starts from, so every
- *  skill it references must exist in the roles map, and every role's entry skill must be
- *  named — a router pointing at a phantom, or one that forgets a role, routes work
- *  nowhere. Backticked tokens outside the skill namespace (the `specialist*` plugin
- *  names, `.spec-gate`, host terms) are skipped by shape, not by an allowlist. */
+ *  skill it references must exist in the roles map. Roles are visibility packs, not
+ *  runtime entry skills, so no role-entry token is required. Backticked tokens outside
+ *  the skill namespace (the `specialist*` plugin names, `.spec-gate`, host terms) are
+ *  skipped by shape, not by an allowlist. */
 export function validateRouter(dispatchText, knownSkillNames) {
   const findings = [];
   const known = new Set(knownSkillNames);
@@ -340,11 +399,6 @@ export function validateRouter(dispatchText, knownSkillNames) {
     if (!/^[a-z][a-z0-9-]*$/.test(token) || token.startsWith("specialist")) continue;
     if (!known.has(token)) {
       findings.push(`dispatch references \`${token}\` — not a skill in the roles map (a router that lies)`);
-    }
-  }
-  for (const role of roleNames()) {
-    if (!dispatchText.includes(`role-${role}`)) {
-      findings.push(`dispatch does not name the role-entry skill \`role-${role}\``);
     }
   }
   return findings;
@@ -583,8 +637,9 @@ export function vagueContractFindings(aPath, aSource, bPath, bSource) {
 /** The real mirrors of the repository ({mirrorRel, sourceRel, label}): a skill
  *  ships a generated copy of another skill's reference so the doctrine travels
  *  with the role plugin that has no donor (spec-review carries the EARS bar
- *  without brainstorm; the report-class file reporters carry the
- *  findings-report contract without code-review). A mirror is a derived
+ *  without brainstorm). The report contract has one owner instead —
+ *  `sh-contracts` is shared, so every report-class skill cites it in the owner
+ *  form and no mirror is needed. A mirror is a derived
  *  artifact like the roles trees: mirrorText() builds it from the owner's
  *  verbatim text plus the generated header, compliance --fix rewrites it, and
  *  a hand edit is flagged as stale (compared newline-insensitively). The main
@@ -595,118 +650,31 @@ export const REAL_MIRRORS = [
     sourceRel: "skills/brainstorm/references/ears-patterns.md",
     label: "EARS",
   },
-  {
-    mirrorRel: "skills/bug-hunt/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/arch-review/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/docs-sanity/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/spec-review/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/trace-audit/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/defect-triage/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/test-analysis/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/retro/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/tech-writer/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/qa-analyze-test-run/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/delivery-report/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/bootstrap/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/scouts/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/spec-implementation/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/refactor/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
-  {
-    mirrorRel: "skills/root-cause/references/report-contract.md",
-    sourceRel: "skills/code-review/references/report-contract.md",
-    label: "report-contract",
-  },
 ];
 
 /** The report-class registry and the core marker (the report contract v2,
- *  `skills/code-review/references/report-contract.md`): every skill whose output
+ *  `skills/sh-contracts/references/report-contract.md`): every skill whose output
  *  is a Report-class artifact — a findings-or-verdict report, in a file or in
  *  chat — pins the unified report core in its SKILL.md with the marker line, the
  *  machine-checkable proof the skeleton did not drift back into per-skill
- *  templates. A skill that writes its report to a FILE also joins REAL_MIRRORS
- *  (chat reporters carry the core inline, no mirror). Sorted plain data; main()
- *  does the walking. */
+ *  templates. Every skill cites the one owner, `sh-contracts`'s
+ *  `references/report-contract.md`, in the owner form — no per-skill mirror.
+ *  Sorted plain data; main() does the walking. */
 export const REPORT_CORE_SKILLS = [
+  "api-contracts",
   "arch-review",
   "bootstrap",
-  "bug-hunt",
-  "code-review",
-  "defect-triage",
+  "review-code",
   "delivery-report",
-  "docs-sanity",
-  "lazy",
-  "qa-analyze-test-run",
-  "qa-api-contract-curator",
-  "qa-test-healer",
+  "docs-audit",
   "refactor",
   "retro",
   "root-cause",
   "scouts",
   "spec-implementation",
   "spec-review",
-  "stand-acceptance",
-  "tech-writer",
-  "test-analysis",
-  "trace-audit",
+  "test-code",
+  "triage",
 ];
 
 export const REPORT_CORE_MARKER =
@@ -740,7 +708,7 @@ export function reportCoreFindings(files) {
  *  collapsed rendering — two lines, Summary + Next actions (the report contract
  *  v2's micro-report clause) — so the full four-section structure check does not
  *  apply; the marker gate still does. */
-export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
+export const REPORT_CORE_MICRO_REPORTERS = [];
 
 /** The marker proves a skill PINS the core; this gate proves the skill
  *  PRESCRIBES it: across the skill's surface (SKILL.md plus its own
@@ -749,8 +717,12 @@ export const REPORT_CORE_MICRO_REPORTERS = ["lazy"];
  *  a fenced template, or a `- **Slot**` bullet) and in the contract's order —
  *  Summary before Findings before Verdict before Next actions. A structure that
  *  drifted back into per-skill templates fails here even with the marker
- *  intact. `surfaces` — [{skill, text}] with the concatenated text; built in
- *  main() from the corpus walk. Returns findings with skill identity. */
+ *  intact. A surface carrying the marker line itself prescribes the core in
+ *  one ordered line and cites the owner (`sh-contracts`'s
+ *  `references/report-contract.md`) for the full template — an absent own
+ *  template is not a finding then, but a present template is still checked for
+ *  drift and order. `surfaces` — [{skill, text}] with the concatenated text;
+ *  built in main() from the corpus walk. Returns findings with skill identity. */
 export function reportCoreStructureFindings(surfaces) {
   const findings = [];
   const core = ["Summary", "Findings", "Verdict", "Next actions"];
@@ -763,8 +735,13 @@ export function reportCoreStructureFindings(surfaces) {
   for (const { skill, text } of surfaces) {
     if (micro.has(skill)) continue;
     const body = String(text ?? "").replace(/\r\n/g, "\n");
+    // A surface carrying the marker line itself prescribes the ordered core in one
+    // line and cites the owner for the full template — an absent template is not a
+    // finding there. A template that IS present is still checked for drift/order.
+    const marked = body.includes(REPORT_CORE_MARKER);
     const pos = core.map((t) => body.search(tokenRe(t)));
     if (pos.some((p) => p === -1)) {
+      if (marked) continue;
       const missing = core.filter((_, i) => pos[i] === -1);
       findings.push(
         `skills/${skill}: the report surface never prescribes the core section${missing.length > 1 ? "s" : ""} ${missing.join(", ")} as headers or slot bullets (the report contract v2)`,
@@ -781,7 +758,7 @@ export function reportCoreStructureFindings(surfaces) {
 }
 
 /** The title of a mirror's generated header, per mirror label. */
-const MIRROR_TITLES = { EARS: "EARS patterns", "report-contract": "The report contract" };
+const MIRROR_TITLES = { EARS: "EARS patterns" };
 
 /** The deterministic text of a mirror: a generated header naming the owner,
  *  a `---` separator, then the owner's text verbatim. The owner is the only
@@ -1187,7 +1164,7 @@ function countOfSkills(text) {
 }
 
 /** How many skills the dependency table lists separately — the rows that name a
- *  skill ("tech-writer", "stand-acceptance"); the rest is "the other N skills".
+ *  skill ("docs-audit"); the rest is "the other N skills".
  *  Only the skill-dependency table counts: the other tables of the document
  *  name hooks and config files, not skills. */
 function countListedSkills(installationDoc) {
@@ -1297,6 +1274,123 @@ export function wipGuardFindings(fix, force, dirtyLines, watchPaths = WIP_WATCH_
   ];
 }
 
+/** The bootstrap proposal gate: the `.spec-gate` row of the bootstrap proposal
+ *  table must name `mutation-guard: on` for a new project (AC4). The confirmation
+ *  rule itself is not judged here. */
+export function bootstrapProposalFindings(text) {
+  const line = String(text ?? "")
+    .split(/\r?\n/)
+    .find((l) => /^\|\s*`\.spec-gate`\s*\|/.test(l));
+  if (!line) {
+    return ["skills/bootstrap/SKILL.md: .spec-gate proposal row not found"];
+  }
+  if (!line.includes("mutation-guard: on")) {
+    return ["skills/bootstrap/SKILL.md: .spec-gate proposal row does not name mutation-guard: on"];
+  }
+  return [];
+}
+
+/** The validator-presence gate: every skill carries a structural checker under
+ *  `skills/<name>/scripts/check-*.mjs` with a matching `*.test.mjs`, or an explicit
+ *  entry in `scripts/validator-exemptions.mjs`. An exemption is stale once a checker
+ *  exists; unknown skills and duplicates are findings too. Pure over the injected
+ *  predicates so tests can use fixtures. */
+export function validatorPresenceFindings(skillNames, exemptions, hasChecker, hasTest) {
+  const findings = [];
+  const known = new Set(skillNames);
+  const seen = new Set();
+  for (const entry of exemptions ?? []) {
+    const skill = entry && entry.skill;
+    if (!skill) {
+      findings.push("validator exemption without a skill name");
+      continue;
+    }
+    if (seen.has(skill)) {
+      findings.push(`duplicate validator exemption for "${skill}"`);
+      continue;
+    }
+    seen.add(skill);
+    if (!known.has(skill)) {
+      findings.push(`validator exemption names unknown skill "${skill}"`);
+      continue;
+    }
+    if (hasChecker(skill)) {
+      findings.push(`stale validator exemption for "${skill}" — a checker exists under scripts/`);
+    }
+  }
+  for (const skill of skillNames) {
+    if (seen.has(skill)) continue;
+    if (!hasChecker(skill)) {
+      findings.push(
+        `skill "${skill}" has no structural checker (scripts/check-*.mjs) and no entry in scripts/validator-exemptions.mjs`,
+      );
+    } else if (!hasTest(skill)) {
+      findings.push(`skill "${skill}" checker has no matching *.test.mjs`);
+    }
+  }
+  return findings;
+}
+
+/** Hook / gate names that legitimately appear backticked in a release entry next
+ *  to skill names (the CHANGELOG first-entry gate). Single-word tokens are never
+ *  treated as skill ids. */
+export const NON_SKILL_TOKENS = new Set([
+  "mutation-guard", "bash-policy", "skill-gate", "spec-gate", "suite-gate",
+  "kb-gate", "product-gate", "config-guard", "edit-guard", "secrets-guard",
+  "vuln-guard", "git-watch", "codestyle-reminder", "plan-context", "hook-kit",
+  "minimax-kit",
+]);
+
+/** The CHANGELOG honesty gate (AC6, C4): checks ONLY the first `## [` release
+ *  section. Every stated skill count — `N skills`, `N total`, and number-word
+ *  forms — must equal `skillNames.length`; every backticked hyphenated token must
+ *  be a current skill or a member of NON_SKILL_TOKENS. Lower sections are frozen
+ *  history and are never checked. A missing first section is a finding (the gate
+ *  cannot verify what it cannot find). */
+export function changelogFindings(changelogText, skillNames) {
+  const text = String(changelogText ?? "").replace(/\r\n/g, "\n");
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => /^## \[/.test(line));
+  if (start === -1) {
+    return ["CHANGELOG.md: no release section found (expected a ## [version] heading)"];
+  }
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^## /.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const section = lines.slice(start, end).join("\n");
+  const expected = (skillNames ?? []).length;
+  const known = new Set(skillNames ?? []);
+  const findings = [];
+
+  for (const m of section.matchAll(/(\d+)\s+(skills?|total)\b/gi)) {
+    const stated = Number(m[1]);
+    if (stated !== expected) {
+      findings.push(`CHANGELOG.md: first entry says ${stated} ${m[2]} — the tree has ${expected}`);
+    }
+  }
+  const numberWords = [...Object.keys(ENGLISH_UNITS), ...Object.keys(ENGLISH_TENS), "hundred"].join("|");
+  const wordCount = new RegExp(
+    `\\b((?:${numberWords})(?:[\\s-]+(?:${numberWords}))*)\\s+(?:skills?|total)\\b`,
+    "gi",
+  );
+  for (const m of section.matchAll(wordCount)) {
+    const stated = parseEnglishCount(m[1]);
+    if (stated !== null && stated !== expected) {
+      findings.push(`CHANGELOG.md: first entry says ${stated} ${m[0].split(/\s+/).pop()} — the tree has ${expected}`);
+    }
+  }
+  for (const m of section.matchAll(/`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)) {
+    const token = m[1];
+    if (known.has(token) || NON_SKILL_TOKENS.has(token)) continue;
+    findings.push(`CHANGELOG.md: first entry names \`${token}\` — not a skill in the tree and not an allowlisted hook/gate`);
+  }
+  return [...new Set(findings)];
+}
+
 /** The role-plugin citation context (F-09, F-10): what every role plugin ships,
  *  what every skill owns, and the citations of every markdown file of every
  *  shipped skill — once per role that ships it (a role skill in its own role,
@@ -1369,6 +1463,9 @@ function main() {
     findings.push(...freshContextFindings(name, read(join("skills", name, "SKILL.md"))));
   }
 
+  // The bootstrap proposal gate (AC4): the .spec-gate row names mutation-guard: on.
+  findings.push(...bootstrapProposalFindings(read(join("skills", "bootstrap", "SKILL.md"))));
+
   // The corpus language gate — see corpusLanguageFindings: English corpus, no
   // customer tokens, over every markdown file the plugin ships.
   const corpusFiles = corpusMarkdownFiles();
@@ -1382,6 +1479,13 @@ function main() {
   // `references/<file>.md` target exists on some skill in the corpus.
   findings.push(...corpusSkillNameFindings(corpusFiles, knownSkills()));
   findings.push(...corpusReferenceTargetFindings(corpusFiles, corpusReferenceBasenames()));
+
+  // Retired names are a corpus-wide lie only on the two agent-facing surfaces:
+  // skill entry points and their Markdown references.
+  const retiredNameFiles = corpusFiles.filter(
+    ({ rel }) => /(?:^|\/)SKILL\.md$/.test(rel) || /\/references\/[^/]+\.md$/.test(rel),
+  );
+  findings.push(...retiredNameFindings(retiredNameFiles, RETIRED_SKILL_NAMES));
 
   // The role-plugin contract (F-09, F-10): inside a role plugin a skill has only
   // its own tree — a reference it does not own and a CLI its role does not ship
@@ -1436,8 +1540,8 @@ function main() {
     ...vagueContractFindings(
       "skills/brainstorm/scripts/check-criteria.mjs",
       read(join("skills", "brainstorm", "scripts", "check-criteria.mjs")),
-      "skills/test-analysis/scripts/probe.mjs",
-      read(join("skills", "test-analysis", "scripts", "probe.mjs")),
+      "skills/test-design/scripts/probe.mjs",
+      read(join("skills", "test-design", "scripts", "probe.mjs")),
     ),
   );
 
@@ -1466,6 +1570,29 @@ function main() {
     ...documentedTablesFindings(
       { readme, skillsDoc, installationDoc: read("docs/installation.md") },
       { roleSkills: ROLE_MAP.roles, shared: ROLE_MAP.shared, skillCount: names.length },
+    ),
+  );
+
+  // The CHANGELOG honesty gate: only the first entry is live truth (AC6).
+  findings.push(...changelogFindings(read("CHANGELOG.md"), names));
+
+  // The validator-presence gate: every skill has a structural checker (with its
+  // test) or a recorded exemption; stale exemptions and duplicates are findings.
+  const checkerInfo = (skill) => {
+    const dir = join(REPO_ROOT, "skills", skill, "scripts");
+    if (!existsSync(dir)) return { checker: false, test: false };
+    const files = readdirSync(dir);
+    const checkers = files.filter((f) => /^check-.*\.mjs$/.test(f) && !f.endsWith(".test.mjs"));
+    const test = checkers.some((f) => files.includes(f.replace(/\.mjs$/, ".test.mjs")));
+    return { checker: checkers.length > 0, test };
+  };
+  const checkerMap = new Map(names.map((name) => [name, checkerInfo(name)]));
+  findings.push(
+    ...validatorPresenceFindings(
+      names,
+      VALIDATOR_EXEMPTIONS,
+      (skill) => checkerMap.get(skill)?.checker ?? false,
+      (skill) => checkerMap.get(skill)?.test ?? false,
     ),
   );
   for (const name of names) {

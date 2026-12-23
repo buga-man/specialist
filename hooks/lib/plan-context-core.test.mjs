@@ -94,6 +94,8 @@ test("role pin: announced with and without an open plan, and it survives mode of
   const noPlan = buildPlanContext(project({ ".spec-gate": "role: qa\n" }));
   assert.ok(noPlan.includes("Role pin:"), "the pin speaks before any plan exists");
   assert.ok(noPlan.includes("role: qa"));
+  assert.ok(noPlan.includes("its own pack skills and dispatch"));
+  assert.ok(!noPlan.includes("role-* entries"));
   assert.ok(noPlan.includes("dispatch protocol"));
   const withPlan = buildPlanContext(
     project({ ".spec-gate": "role: qa\n", "docs/plans/2026-01-01-t.md": PLAN }),
@@ -327,7 +329,7 @@ test("spec chain: -quality and -audit reports do not close the chain — only -r
   assert.match(
     text,
     /next: spec-review/,
-    "code-review's -quality and bug-hunt's -audit are side reports, not acceptance",
+    "review-code's -quality and review-code (hunt mode)'s -audit are side reports, not acceptance",
   );
 });
 

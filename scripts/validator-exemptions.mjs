@@ -1,0 +1,26 @@
+/**
+ * validator-exemptions.mjs — the explicit index of skills that carry no structural
+ * document checker under `skills/<name>/scripts/check-*.mjs` (with a matching
+ * `*.test.mjs`). The compliance presence gate (`validatorPresenceFindings`) requires
+ * every skill to have either a checker or an entry here, and every entry here to
+ * really lack a checker (no stale exemptions, no duplicates).
+ *
+ * Keep this list verified against the disk: a new checker removes its entry; a new
+ * skill without a checker adds one with its reason.
+ */
+export const VALIDATOR_EXEMPTIONS = [
+  { skill: "arch-prototyping", reason: "the verdict lands in the host spec/decision corpus; the prototype is code" },
+  { skill: "business-reports", reason: "pre-existing tool scripts (launch-check, business-case, update-check), not document-structure checkers" },
+  { skill: "change-impact", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "codestyle", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "dispatch", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "kb-index", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "product-glossary", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "product-index", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "qa-nfr-analyst", reason: "primary artifact is generated code/config; finding reports reuse the report core" },
+  { skill: "readiness-check", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "intake", reason: "pre-existing tool scripts, not a document-structure checker" },
+  { skill: "sh-contracts", reason: "shared model skill: no standalone document artifact" },
+  { skill: "system-analysis", reason: "pre-existing tool script, not a document-structure checker" },
+  { skill: "value-review", reason: "pre-existing tool script, not a document-structure checker" },
+];

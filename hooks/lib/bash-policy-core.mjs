@@ -32,8 +32,8 @@ export function splitSegments(command) {
 
 /** Tokens that disqualify the whole command regardless of the command head:
  *  redirection (< >), pipes (a bare | — || was already a split separator), command
- *  substitution (backticks, $(, ${), backgrounding. */
-const PLUMBING_RE = /[<>]|\||`|\$[\(\{]|&/;
+ *  substitution (backticks, $(, ${, or any bare $ expansion), backgrounding. */
+const PLUMBING_RE = /[<>]|\||`|\$|&/;
 
 /** git read-only commands: any arguments (they inspect, never mutate) — except an
  *  explicit --output=…, which writes a file. */

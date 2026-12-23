@@ -122,8 +122,8 @@ Suppliers and the support team.
 |---|---|---|
 | 1 | Which suppliers first? | Top 20 by volume |
 
-## Handoff to product-discovery
-Start discovery from this brief.
+## Handoff to the initiatives mode
+Start the initiatives mode from this brief.
 `;
 
 test("readiness-check: a complete initiative, spec and brief are ready (auto-detected)", () => {
@@ -171,11 +171,11 @@ test("readiness-check: spec gaps — missing owner, no do-nothing, empty criteri
 
 test("readiness-check: brief gaps and CLI exit codes", () => {
   const brokenBrief = BRIEF
-    .replace("## Handoff to product-discovery\nStart discovery from this brief.\n", "")
+    .replace("## Handoff to the initiatives mode\nStart the initiatives mode from this brief.\n", "")
     .replace("| Support lead | call system export |", "|  |  |");
   const r = checkReadiness(brokenBrief, { file: "brief.md" });
   const text = r.findings.join("\n");
-  assert.match(text, /missing Handoff to product-discovery section/);
+  assert.match(text, /missing Handoff to the initiatives mode section/);
   assert.match(text, /missing metric owner/);
   assert.match(text, /missing data source/);
 

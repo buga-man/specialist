@@ -15,6 +15,9 @@ import {
   REAL_MIRRORS,
   dirtyWatchedFiles,
   documentedTablesFindings,
+  changelogFindings,
+  bootstrapProposalFindings,
+  validatorPresenceFindings,
   extractCliCitations,
   extractConstStatement,
   extractReferenceCitations,
@@ -25,6 +28,8 @@ import {
   roleReferenceFindings,
   freshContextFindings,
   parseFrontmatterStrict,
+  retiredNameFindings,
+  RETIRED_SKILL_NAMES,
   validateRouter,
   vagueContractFindings,
   validateSkill,
@@ -42,16 +47,11 @@ import {
   REPORT_CORE_SKILLS,
   WIP_WATCH_PATHS,
 } from "./compliance.mjs";
-import { knownSkills, roleNames } from "./roles.mjs";
+import { knownSkills } from "./roles.mjs";
 
 const fm = (body) => `---\n${body}\n---\n\n# Title\n`;
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
-
-/** Every entry skill the real roles map knows, backtick-quoted — router-test fixtures
- *  track the map instead of hardcoding a role list that drifts on the next role. */
-const allEntrySkills = () => roleNames().map((r) => `\`role-${r}\``).join(", ");
-const allEntrySkillNames = () => roleNames().map((r) => `role-${r}`);
 
 /** Every reference basename that exists in this checkout's skills/ — reference-target
  *  fixtures track the real corpus instead of hardcoding filenames that drift. */
@@ -132,9 +132,9 @@ test("validateSkill: a clean skill passes", () => {
 test("validateSkill: name and description limits from the template are enforced", () => {
   const findings = validateSkill("beta", GOOD("alpha", "x"));
   assert.ok(findings.some((f) => f.includes('name "alpha" != directory name')));
-  const long = validateSkill("beta", GOOD("beta", "x".repeat(1025)));
-  assert.ok(long.some((f) => f.includes("1025 chars")));
-  assert.ok(long.some((f) => f.includes("limit is 1024")));
+  const long = validateSkill("beta", GOOD("beta", "x".repeat(301)));
+  assert.ok(long.some((f) => f.includes("301 chars")));
+  assert.ok(long.some((f) => f.includes("limit is 300")));
 });
 
 test("validateSkill: portability — host variables, absolute paths, template leftovers", () => {
@@ -183,9 +183,10 @@ test("buildCatalog: alphabetical rows, role column, links, pipes escaped", () =>
 });
 
 test("validateRouter: a backticked reference to a non-skill is a lie the router cannot tell", () => {
-  const text =
-    `Entries: ${allEntrySkills()}. Use \`spec-implementation\` and \`phantom-skill\`.`;
-  const findings = validateRouter(text, ["spec-implementation", ...allEntrySkillNames()]);
+  const findings = validateRouter(
+    "Use `spec-implementation` and `phantom-skill`.",
+    ["spec-implementation"],
+  );
   assert.equal(findings.length, 1);
   assert.match(findings[0], /phantom-skill/);
   assert.match(findings[0], /router that lies/);
@@ -193,18 +194,12 @@ test("validateRouter: a backticked reference to a non-skill is a lie the router 
 
 test("validateRouter: plugin names, host terms and non-kebab tokens are skipped by shape", () => {
   const text =
-    "Install `specialist-qa` or the full `specialist`; see `.spec-gate` and `feat/topic` — " +
-    `entries: ${allEntrySkills()}.`;
-  assert.deepEqual(validateRouter(text, allEntrySkillNames()), []);
+    "Install `specialist-qa` or the full `specialist`; see `.spec-gate` and `feat/topic`.";
+  assert.deepEqual(validateRouter(text, []), []);
 });
 
-test("validateRouter: a forgotten role-entry skill is named", () => {
-  const known = allEntrySkillNames();
-  const forgotten = known[known.length - 1];
-  const text = `Entries: ${allEntrySkills().replace(/,\s*`[^`]+`$/, "")}.`;
-  const findings = validateRouter(text, known);
-  assert.equal(findings.length, 1);
-  assert.match(findings[0], new RegExp(forgotten));
+test("validateRouter: role entries are not required", () => {
+  assert.deepEqual(validateRouter("Use `spec-implementation`.", ["spec-implementation"]), []);
 });
 
 test("freshContextFindings: a `scouts` dispatch without fresh is flagged — with fresh, a plain pin mention, or no scouts, it passes", () => {
@@ -254,8 +249,8 @@ test("the vague-word contract holds in the real repo pair", () => {
     vagueContractFindings(
       "skills/brainstorm/scripts/check-criteria.mjs",
       read("skills/brainstorm/scripts/check-criteria.mjs"),
-      "skills/test-analysis/scripts/probe.mjs",
-      read("skills/test-analysis/scripts/probe.mjs"),
+      "skills/test-design/scripts/probe.mjs",
+      read("skills/test-design/scripts/probe.mjs"),
     ),
     [],
   );
@@ -284,21 +279,21 @@ test("mirrorFindings: a generated mirror passes; missing and drifted mirrors are
   assert.match(missing[0], /the test mirror is missing/);
 });
 
-test("mirrorFindings: the real mirrors hold — EARS and every report-contract mirror", () => {
+test("mirrorFindings: the real mirrors hold — the EARS mirror", () => {
   // The same list the main run reads — a pair is listed once (REAL_MIRRORS).
   assert.deepEqual(mirrorFindings(REAL_MIRRORS), []);
 });
 
 test("reportCoreFindings: a Report-class skill without the marker is named; the marker passes; non-report skills are free", () => {
   const files = (skillText, extra = []) => [
-    { rel: "skills/stand-acceptance/SKILL.md", text: skillText, skill: true },
+    { rel: "skills/spec-review/SKILL.md", text: skillText, skill: true },
     { rel: "skills/brainstorm/SKILL.md", text: "no marker needed", skill: true },
-    { rel: "skills/stand-acceptance/references/x.md", text: REPORT_CORE_MARKER, skill: false },
+    { rel: "skills/spec-review/references/x.md", text: REPORT_CORE_MARKER, skill: false },
     ...extra,
   ];
   const missing = reportCoreFindings(files("# Test Review Report\n\nno core here\n"));
   assert.equal(missing.length, 1);
-  assert.match(missing[0], /skills\/stand-acceptance\/SKILL\.md: no report-core marker/);
+  assert.match(missing[0], /skills\/spec-review\/SKILL\.md: no report-core marker/);
   assert.deepEqual(
     reportCoreFindings(files(`## Verdict\n\n${REPORT_CORE_MARKER}\n`)),
     [],
@@ -344,6 +339,24 @@ test("reportCoreStructureFindings: ordered headers and slot bullets pass; missin
   for (const name of REPORT_CORE_MICRO_REPORTERS) {
     assert.deepEqual(reportCoreStructureFindings([{ skill: name, text: "two-line collapse only\n" }]), []);
   }
+
+  // The marker line prescribes the ordered core in one line and cites the owner
+  // for the template — no own contract file or header template is required.
+  const marked = reportCoreStructureFindings([
+    { skill: "qa-x", text: "Report core: Summary / Findings / Verdict / Next actions. See `sh-contracts`'s `references/report-contract.md`.\n" },
+  ]);
+  assert.deepEqual(marked, []);
+
+  // The marker excuses an absent template, not a drifted one: four headers that
+  // are present but out of order are still a finding.
+  const markedUnordered = reportCoreStructureFindings([
+    {
+      skill: "qa-x",
+      text: "Report core: Summary / Findings / Verdict / Next actions.\n\n## Findings\n\n## Summary\n\n## Verdict\n\n## Next actions\n",
+    },
+  ]);
+  assert.equal(markedUnordered.length, 1);
+  assert.match(markedUnordered[0], /out of order/);
 });
 
 test("reportCoreStructureFindings: every registered Report-class skill prescribes the ordered core on its real surface", () => {
@@ -464,13 +477,13 @@ test("description hygiene: Cyrillic in the description is the corpus gate's busi
   assert.deepEqual(findings, []);
 });
 
-test("description hygiene: a description over the 1024 corpus cap is flagged — under it passes", () => {
+test("description hygiene: a description over the 300 corpus cap is flagged — under it passes", () => {
   const long = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
-    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(1100))}\n`),
+    fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(600))}\n`),
   ));
   assert.equal(long.length, 1);
-  assert.match(long[0], /the description is 1100 chars/);
-  assert.match(long[0], /the corpus cap is 1024/);
+  assert.match(long[0], /the description is 600 chars/);
+  assert.match(long[0], /the corpus cap is 300/);
   const short = descriptionHygieneFindings("alpha", parseFrontmatterStrict(
     fm(`name: alpha\ndescription: ${JSON.stringify("x".repeat(200))}\n`),
   ));
@@ -481,7 +494,7 @@ test("corpus skill names: a fabricated family-prefixed token in a SKILL.md is fl
   const findings = corpusSkillNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Delegate to `qa-nonexistent-skill` for the second pass.\n", skill: true },
     { rel: "skills/alpha/references/notes.md", text: "a reference may name `qa-nonexistent-skill` — not this gate's surface\n", skill: false },
-  ], ["qa-test-writer", "role-qa"]);
+  ], ["test-code", "sh-contracts"]);
   assert.equal(findings.length, 1);
   assert.match(findings[0], /skills\/alpha\/SKILL\.md:1/);
   assert.match(findings[0], /`qa-nonexistent-skill`/);
@@ -492,8 +505,8 @@ test("corpus skill names: real family names resolve; pytest, wip, docs are not f
   const findings = corpusSkillNameFindings([
     {
       rel: "skills/alpha/SKILL.md",
-      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `qa-test-writer` " +
-        `(entries: ${roleNames().map((r) => `\`role-${r}\``).join(", ")}).\n`,
+      text: "Run `pytest`, keep `wip` notes in `docs`, hand the cluster to `test-code` " +
+        "(entries: `sh-contracts`, `kb-index`, `test-design`).\n",
       skill: true,
     },
   ], knownSkills());
@@ -673,4 +686,120 @@ test("parseCount: the docs spell the counts both ways — digits and English wor
   assert.equal(parseCount("the sixty-four does"), 64);
   assert.equal(parseEnglishCount("thirty-two"), 32);
   assert.equal(parseEnglishCount("no number here"), null);
+});
+
+test("validatorPresenceFindings: checker+test or exemption for every skill", () => {
+  const skills = ["alpha", "beta", "gamma"];
+  const exemptions = [{ skill: "gamma", reason: "generated artifact" }];
+  const hasChecker = (s) => s !== "gamma";
+  const hasTest = (s) => s !== "gamma";
+  assert.deepEqual(validatorPresenceFindings(skills, exemptions, hasChecker, hasTest), []);
+});
+
+test("validatorPresenceFindings: missing checker, missing test, stale/duplicate/unknown exemptions are findings", () => {
+  const skills = ["alpha", "beta", "gamma"];
+  const exemptions = [
+    { skill: "alpha", reason: "stale" },
+    { skill: "alpha", reason: "dup" },
+    { skill: "ghost", reason: "unknown" },
+  ];
+  const hasChecker = (s) => s === "alpha" || s === "beta";
+  const hasTest = (s) => s === "alpha";
+  const findings = validatorPresenceFindings(skills, exemptions, hasChecker, hasTest);
+  assert.ok(findings.some((f) => /stale validator exemption for "alpha"/.test(f)));
+  assert.ok(findings.some((f) => /duplicate validator exemption for "alpha"/.test(f)));
+  assert.ok(findings.some((f) => /unknown skill "ghost"/.test(f)));
+  assert.ok(findings.some((f) => /skill "beta" checker has no matching/.test(f)));
+  assert.ok(findings.some((f) => /skill "gamma" has no structural checker/.test(f)));
+});
+
+test("bootstrapProposalFindings: the .spec-gate row must name mutation-guard: on", () => {
+  const ok = "| `.spec-gate` | `mode: soft` plus `mutation-guard: on` for a new project |\n";
+  assert.deepEqual(bootstrapProposalFindings(ok), []);
+  const bad = "| `.spec-gate` | `mode: soft` unless the user picks otherwise; guards stay off |\n";
+  const findings = bootstrapProposalFindings(bad);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /does not name mutation-guard: on/);
+  const missing = bootstrapProposalFindings("| `.suite-gate` | proposed |\n");
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /proposal row not found/);
+});
+
+test("changelogFindings: correct first entry passes; counts and dead names fail; lower sections are frozen", () => {
+  const skills = ["alpha-one", "beta", "gamma"];
+  const good = [
+    "# Changelog",
+    "",
+    "## [0.66.0] — 2026-12-22",
+    "- Three skills (3 total), including `alpha-one` and `beta`, mention `mutation-guard` and `suite-gate`, and single-word `unknownword` is not checked.",
+    "",
+    "## [0.65.0] — 2026-12-15",
+    "- Old release with 79 skills and `dead-old-name`.",
+    "",
+  ].join("\n");
+  assert.deepEqual(changelogFindings(good, skills), []);
+
+  const wrongCount = good.replace("(3 total)", "(4 total)").replace("Three skills", "four skills");
+  const countFindings = changelogFindings(wrongCount, skills).join("\n");
+  assert.match(countFindings, /says 4 total/);
+  assert.match(countFindings, /says 4 skills/);
+
+  const dead = good.replace("`beta`", "`dead-skill`");
+  const deadFindings = changelogFindings(dead, skills);
+  assert.equal(deadFindings.length, 1);
+  assert.match(deadFindings[0], /dead-skill/);
+
+  const missing = changelogFindings("# Changelog\n\nNo release heading.\n", skills);
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /no release section/);
+});
+
+test("retired names: backticked retired skills are flagged in SKILL.md and references", () => {
+  const findings = retiredNameFindings([
+    { rel: "skills/alpha/SKILL.md", text: "See `old-skill` for the old flow.\n" },
+    { rel: "skills/alpha/references/old.md", text: "`old-skill` and old-skill\n" },
+  ], ["old-skill"]);
+  assert.equal(findings.length, 2);
+  assert.ok(findings.every((finding) => finding.includes("backticked `old-skill` names a retired skill")));
+  assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/SKILL.md:")));
+  assert.ok(findings.some((finding) => finding.startsWith("skills/alpha/references/old.md:")));
+});
+
+test("retired names: live names and unbackticked mentions pass; retired names are registered", () => {
+  assert.deepEqual(RETIRED_SKILL_NAMES, [
+    "role-analyst",
+    "role-architect",
+    "role-dev",
+    "role-qa",
+    "role-writer",
+    "adr",
+    "decision-log",
+    "stand-acceptance",
+    "qa-api-contract-curator",
+    "launch-plan",
+    "business-case",
+    "stakeholder-update",
+    "sh-traceability",
+    "sh-tracker",
+    "lazy",
+    "test-analysis",
+    "qa-manual-test-designer",
+    "qa-test-writer",
+    "qa-test-healer",
+    "defect-triage",
+    "qa-analyze-test-run",
+    "qa-failure-triage",
+    "code-review",
+    "bug-hunt",
+    "tech-writer",
+    "docs-sanity",
+    "trace-audit",
+    "requirements-intake",
+    "research-synthesis",
+    "project-brief",
+    "product-discovery",
+  ]);
+  assert.deepEqual(retiredNameFindings([
+    { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },
+  ], ["old-skill"]), []);
 });
