@@ -393,18 +393,20 @@ Failure modes this plan implies and no task tests:
 
 ### Task 3: mirrors — a canonical document per content hash
 - Source: D4
-- Files: `skills/kb-index/scripts/lib/kb-mirrors.mjs`, `skills/kb-index/scripts/lib/kb-mirrors.test.mjs`, `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `.kbindex.json`
+- Files: `skills/kb-index/scripts/lib/kb-mirrors.mjs`, `skills/kb-index/scripts/lib/kb-mirrors.test.mjs`, `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `.kbindex.json`
 - Do:
   1. Write the failing tests first: records sharing a content hash form one group; with `derived: ["roles/**"]` the canonical member is the one outside the globs and every other member carries `mirrorOf`; a group with no member outside the globs, or several, yields no `mirrorOf` and one finding; an empty `derived` list yields no `mirrorOf` at all (a portable default — nothing is guessed); an excluded document keeps its metadata and still participates by hash; **an edge (link, mention or ref) whose endpoint is a mirror is remapped to its canonical document in the canonical view** (D4).
   2. Add the pure module `kb-mirrors.mjs` — grouping by hash, canonical pick, findings. No I/O.
-  3. Read the `derived` field in `readConfig` (default `[]`, same fail-safe as every other list, and the field must be part of the config fingerprint — see Constraints) and apply the pass in the build pipeline after records exist and before the index is written. `mirrorOf` is a record field: bump `INDEX_SHAPE_VERSION` by one (the second and last bump of this plan) in `kb-core.mjs`.
+  a group of one record is not a group — five `roles/<role>/README.md` have unique content and no source, so they are canonical documents, not findings.
+  3. Read the `derived` field in `readConfig` (default `[]`, same fail-safe as every other list, and the field must be part of the config fingerprint — see Constraints) and apply the pass **before `resolveRefs`**, so a mirror's duplicate id and slug never make a token ambiguous (the canonical view, D4). `mirrorOf` is a record field: bump `INDEX_SHAPE_VERSION` by one (8).
   4. Set `derived: ["roles/**"]` in this repository's `.kbindex.json`; leave every other key untouched.
 - Interfaces: produces `mirrorOf` and the canonical-document view — Task 4 (suggest), Task 5 (graph), Task 6 (export) consume it.
 - Risk: a wrong canonical pick hides the live document behind a stale mirror — the finding list for ambiguous groups is the guard, and `audit` must print it.
 - Revert: `git revert` the commit and drop the `derived` key from `.kbindex.json`.
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-mirrors.test.mjs` → fails (module absent).
-- Verify: `node --test skills/kb-index/scripts/lib/kb-mirrors.test.mjs skills/kb-index/scripts/lib/kb-core.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs build` → the build report names the mirror groups; the corpus counts **270 canonical documents against 662 records** (275 hash groups, 5 of them `roles/<role>/README.md` with no canonical — each one finding; a deviation is a finding to explain).
+- Verify: `node --test skills/kb-index/scripts/lib/kb-mirrors.test.mjs skills/kb-index/scripts/lib/kb-core.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs build` → the build report names the mirror groups; the corpus counts **275 canonical documents against 662 records** (187 mirror groups, 387 mirror records, 0 findings — the 275 unique hashes re-measured during review; a deviation is a finding to explain).
 - Commit: `feat(kb-index): mark derived mirrors and count canonical documents`
+- Done: 384f70d
 
 ### Task 4: `suggest` — lexical neighbours, read-only
 - Source: D5
