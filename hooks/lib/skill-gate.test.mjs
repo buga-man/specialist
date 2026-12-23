@@ -51,13 +51,12 @@ test("hook: no .spec-gate (soft) — brainstorm is allowed, silence", () => {
   assert.equal(r.stderr, "");
 });
 
-test("hook: fast — the seven stage skills are blocked with instructions", () => {
+test("hook: fast — the six stage skills are blocked with instructions", () => {
   for (const skill of [
     "brainstorm",
     "system-analysis",
     "system-thinking",
     "decompositor",
-    "test-analysis",
     "test-design",
     "implementation-plan",
   ]) {
@@ -95,7 +94,7 @@ test("hook: fast — the name is normalized: a leading slash and a plugin prefix
 
 test("hook: fast — an unknown skill is allowed", () => {
   const dir = project({ ".spec-gate": "fast\n" });
-  const r = runHook({ tool_name: "Skill", tool_input: { skill: "lazy" }, cwd: dir }, dir);
+  const r = runHook({ tool_name: "Skill", tool_input: { skill: "some-other-skill" }, cwd: dir }, dir);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, "");
 });
@@ -135,13 +134,22 @@ test("hook: role qa — brainstorm is blocked with the dispatch protocol", () =>
   assert.match(r.stderr, /dispatch options/);
 });
 
-test("hook: role qa — its own skills, dispatch and the role-* entries pass", () => {
+test("hook: role qa — its own skills and dispatch pass", () => {
   const dir = project({ ".spec-gate": "role: qa\n" });
-  for (const skill of ["bug-hunt", "spec-review", "dispatch", "role-dev"]) {
+  for (const skill of ["review-code (hunt mode)", "spec-review", "dispatch"]) {
     const r = runHook({ tool_name: "Skill", tool_input: { skill }, cwd: dir }, dir);
     assert.equal(r.status, 0, skill);
     assert.equal(r.stderr, "", skill);
   }
+});
+
+test("hook: role qa — a foreign skill is blocked without consent", () => {
+  const dir = project({ ".spec-gate": "role: qa\n" });
+  const r = runHook({ tool_name: "Skill", tool_input: { skill: "delivery-report" }, cwd: dir }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /belongs to the writer role/);
+  assert.match(r.stderr, /role: qa/);
+  assert.match(r.stderr, /dispatch options/);
 });
 
 test("hook: role with mode — both profiles read from one file", () => {
@@ -149,9 +157,9 @@ test("hook: role with mode — both profiles read from one file", () => {
   const stage = runHook({ tool_name: "Skill", tool_input: { skill: "brainstorm" }, cwd: dir }, dir);
   assert.equal(stage.status, 2);
   assert.match(stage.stderr, /fast` SDD profile/);
-  const outOfRole = runHook({ tool_name: "Skill", tool_input: { skill: "code-review" }, cwd: dir }, dir);
+  const outOfRole = runHook({ tool_name: "Skill", tool_input: { skill: "review-code" }, cwd: dir }, dir);
   assert.equal(outOfRole.status, 2);
   assert.match(outOfRole.stderr, /belongs to the qa role/);
-  const inRole = runHook({ tool_name: "Skill", tool_input: { skill: "lazy" }, cwd: dir }, dir);
+  const inRole = runHook({ tool_name: "Skill", tool_input: { skill: "spec-implementation" }, cwd: dir }, dir);
   assert.equal(inRole.status, 0);
 });

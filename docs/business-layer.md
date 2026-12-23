@@ -21,17 +21,17 @@ walkthroughs live in the guides:
 
 | Skill | Answers | Writes | Checker |
 |---|---|---|---|
-| `requirements-intake` | What does this external document actually require, and what handles it? | `docs/product/requirements/YYYY-MM-DD-<source>.md` | `requirements-check.mjs <matrix.md> [--root <root>]` |
-| `research-synthesis` | What does the research evidence say, and what is still interpretation? | `docs/product/research/YYYY-MM-DD-<topic>.md` and optional `...-journey.md` | `research-check.mjs <file>` |
+| `intake` (requirements mode) | What does this external document actually require, and what handles it? | `docs/product/requirements/YYYY-MM-DD-<source>.md` | `requirements-check.mjs <matrix.md> [--root <root>]` |
+| `intake` (research mode) | What does the research evidence say, and what is still interpretation? | `docs/product/research/YYYY-MM-DD-<topic>.md` and optional `...-journey.md` | `research-check.mjs <file>` |
 | `product-glossary` | What does each domain term mean across the product? | `docs/product/glossary.md` | `glossary-check.mjs <glossary.md>` |
-| `decision-log` | Why did we decide this, and which assumptions are still open? | `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` | `decision-check.mjs <product-root>/docs/product` |
+| `decision-record` (product mode) | Why did we decide this, and which assumptions are still open? | `docs/product/decisions/YYYY-MM-DD-<topic>.md` and `docs/product/assumptions.md` | `decision-check.mjs <product-root>/docs/product` |
 | `readiness-check` | Is this brief, initiative, or spec ready to defend? | no artifact — read-only findings report | `readiness-check.mjs <artifact> [--kind brief\|initiative\|spec]` |
 | `readiness-check` (business-signoff mode) | Did the business accept every acceptance criterion with evidence? | `docs/product/signoff/YYYY-MM-DD-<feature>-signoff.md` | `signoff-check.mjs <signoff.md> [--root <root>]` |
 | `brainstorm` additions | Are the acceptance criteria free of vague wording, and were the NFR classes considered? | the business spec, plus `references/nfr-checklist.md` | `check-ambiguity.mjs <spec.md>` |
 | `value-review` | Did the feature deliver its value, and what needs attention across the portfolio? | `docs/product/YYYY-MM-DD-<topic>-value.md`; portfolio-review mode: `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` and generated `docs/product/measurement-calendar.md` | `measurement-calendar.mjs <root> [--today YYYY-MM-DD] [--specs <dir>]... [--write] [--json]` |
-| `launch-plan` | Who hears about the release, how does access open, who measures which metric and when? | `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` | `launch-check.mjs <launch.md> [--root <root>]` |
-| `business-case` | Do the sourced benefit and cost numbers pay back, and how sensitive are they? | `docs/product/business-cases/YYYY-MM-DD-<topic>.inputs.json` and `...-business-case.md` | `business-case.mjs <inputs.json> [--out <case.md>]` |
-| `stakeholder-update` | What can we tell stakeholders today, with a source on every claim? | `docs/product/updates/YYYY-MM-DD-status.md` | `update-check.mjs <update.md> [--root <root>]` |
+| `business-reports` (launch mode) | Who hears about the release, how does access open, who measures which metric and when? | `docs/product/launches/YYYY-MM-DD-<initiative>-launch.md` | `launch-check.mjs <launch.md> [--root <root>]` |
+| `business-reports` (case mode) | Do the sourced benefit and cost numbers pay back, and how sensitive are they? | `docs/product/business-cases/YYYY-MM-DD-<topic>.inputs.json` and `...-business-case.md` | `business-case.mjs <inputs.json> [--out <case.md>]` |
+| `business-reports` (update mode) | What can we tell stakeholders today, with a source on every claim? | `docs/product/updates/YYYY-MM-DD-status.md` | `update-check.mjs <update.md> [--root <root>]` |
 
 ## Shared conventions
 
@@ -40,7 +40,7 @@ walkthroughs live in the guides:
 All product artifacts live under `docs/product/` at the product root, never inside
 a member repository of a multi-repository product. Find the product root by walking
 up for `.product/product.json`; if there is none, the git repository root; if there
-is no repository (a docs-only workspace from `project-brief`), the product folder
+is no repository (a docs-only workspace from `discovery` brief mode), the product folder
 itself. To find related artifacts across a product folder, use `product-index` or
 `kb-index` when available. The skills work without code or indexes — links the
 skill cannot resolve stay `TBD — needs validation via <how>`.
@@ -73,7 +73,7 @@ skills that generate their own output: `measurement-calendar.mjs --write` writes
 `docs/product/measurement-calendar.md` and `business-case.mjs --out` writes the
 business-case markdown.
 
-## requirements-intake — external requirements → a traceable matrix
+## intake (requirements mode) — external requirements → a traceable matrix
 
 **Question it answers:** what does this statement of work, tender, regulation,
 customer list, or exported backlog actually require, and what in the product
@@ -129,11 +129,11 @@ stated, otherwise proposed as `[assumption: why]`); status `in-scope`,
 node "<skill-dir>/scripts/requirements-check.mjs" "docs/product/requirements/YYYY-MM-DD-<source>.md" --root .
 ```
 
-**Handoffs:** `product-discovery` weighs in-scope requirements as initiative
+**Handoffs:** `discovery` (initiatives mode) weighs in-scope requirements as initiative
 candidates; `brainstorm` turns the selected one into a business spec; the chosen
 matrix row becomes spec input by file path.
 
-## research-synthesis — raw notes → evidence-backed synthesis and journey
+## intake (research mode) — raw notes → evidence-backed synthesis and journey
 
 **Question it answers:** what do the interviews, surveys, support tickets, and
 feedback actually say — and what is our interpretation rather than evidence?
@@ -179,8 +179,8 @@ node "<skill-dir>/scripts/research-check.mjs" "docs/product/research/YYYY-MM-DD-
 node "<skill-dir>/scripts/research-check.mjs" "docs/product/research/YYYY-MM-DD-<topic>-journey.md"
 ```
 
-**Handoffs:** `product-discovery` uses the evidence in opportunity candidates;
-findings and open questions may seed the assumptions register through `decision-log`.
+**Handoffs:** `discovery` (initiatives mode) uses the evidence in opportunity candidates;
+findings and open questions may seed the assumptions register through `decision-record` (product mode).
 
 ## product-glossary — one product, one shared vocabulary
 
@@ -229,7 +229,7 @@ last-updated: YYYY-MM-DD
 node "<skill-dir>/scripts/glossary-check.mjs" "docs/product/glossary.md"
 ```
 
-## decision-log — the memory of business decisions and assumptions
+## decision-record (product mode) — the memory of business decisions and assumptions
 
 **Question it answers:** why was this decided, what alternatives were weighed, and
 which assumptions is the business still betting on?
@@ -253,7 +253,7 @@ artifacts.
 - Overturning a decision writes a new record; the old record becomes `superseded`
   and names the new one. Accepted history is never rewritten.
 - Product decisions only. Technical decisions that outlive a feature belong to
-  `adr` in the architect role.
+  `decision-record` (technical mode) in the architect role.
 
 **Artifact — assumptions register:** `docs/product/assumptions.md`:
 
@@ -275,7 +275,7 @@ The same command checks every decision record under `docs/product/decisions/` an
 the assumptions register when present.
 
 **Handoffs:** `readiness-check` verifies that blocking assumptions are owned;
-`value-review` surfaces review dates that passed; `product-discovery` reads
+`value-review` surfaces review dates that passed; `discovery` (initiatives mode) reads
 decisions and supersessions.
 
 ## readiness-check — is the artifact ready to take to the business?
@@ -295,7 +295,7 @@ nothing, and never invents a missing value.
   questions section exists and every row names a working assumption.
 - **Brief:** sections present and non-empty — Problem or opportunity, For whom,
   Goals and metrics, Stakeholders, Constraints, Sources, Open questions, Handoff
-  to product-discovery; every metric row fills metric owner and data source.
+  to the initiatives mode; every metric row fills metric owner and data source.
 - **Initiative:** one-pager blocks (problem and whose it is, value hypothesis, cost
   of inaction, at least two alternatives including do nothing, estimate marked as
   an estimate with its source, what we ask from the business) and the sections
@@ -321,8 +321,8 @@ node "<skill-dir>/scripts/readiness-check.mjs" "<artifact.md>" --kind spec
 ```
 
 **How to use the findings:** route each finding to its owner — update the artifact
-with `project-brief`, `product-discovery`, or `brainstorm`; record a home for an
-assumption with `decision-log`; bring a blocking open question to the user before
+with `discovery` (brief or initiatives mode), or `brainstorm`; record a home for an
+assumption with `decision-record` (product mode); bring a blocking open question to the user before
 the stakeholder meeting — then re-run. A clean check is the handoff precondition.
 
 ## brainstorm additions — ambiguity lint and NFR coverage
@@ -367,7 +367,7 @@ ambiguity lint covers the wording.
 
 **Question it answers:** which value reviews are due or overdue, what does the
 roadmap need, which decisions and assumptions passed their review date, and what
-should the next `product-discovery` pass consider?
+should the next `discovery` (initiatives mode) pass consider?
 
 **Inputs:** the product root; `docs/product/` (brief, initiatives, roadmap, value
 reviews, decisions, assumptions register, opportunity scans); the spec chains
@@ -420,10 +420,10 @@ value review, close or re-date an assumption, supersede a decision, drop a stale
 initiative to "consciously not doing"). The skill writes only
 `measurement-calendar.md` and the review agenda; fixes go back to the owning skills.
 
-**Handoffs:** the agenda feeds `product-discovery`, `value-review`, and
-`decision-log`.
+**Handoffs:** the agenda feeds `discovery` (initiatives mode), `value-review`, and
+`decision-record` (product mode).
 
-## launch-plan — from delivery to a measured release
+## business-reports (launch mode) — from delivery to a measured release
 
 **Question it answers:** after code ships, who hears about the change, who is
 trained to support it, when access opens, who measures which spec metric and when,
@@ -465,7 +465,7 @@ messages, flip flags, or open access. A plan is not a spec and not a value revie
 the value review date arrives, `value-review` compares actual data with the targets
 named here. `value-review` surfaces the date in the measurement calendar.
 
-## business-case — a defensible money argument from real inputs
+## business-reports (case mode) — a defensible money argument from real inputs
 
 **Question it answers:** from benefits and costs supplied with sources, does the
 investment pay back, what is its NPV and ROI, and how sensitive is the result?
@@ -534,7 +534,7 @@ one period unit per case. A business case is a decision aid, not an approval.
 
 **Handoffs:** `readiness-check` cites the case when the business weighs the
 release; `value-review` later compares actual measured values with the benefits
-claimed here, and a mismatch feeds `decision-log`.
+claimed here, and a mismatch feeds `decision-record` (product mode).
 
 ## readiness-check (business-signoff mode) — the business accepts, with evidence
 
@@ -580,10 +580,10 @@ result, unknown verdicts, pass/fail/blocked without evidence, or a bare `TBD`.
 **Rules and boundaries:** spec §4 is the criterion authority — no new criteria, no
 reworded criteria, no skipped criteria. The agent never accepts work and never
 invents evidence. This is the business side's acceptance, not QA test design or
-bug triage. Failed scenarios feed `defect-triage` or the `launch-plan` risks; the
-acceptance outcome and date feed `decision-log` and `stakeholder-update`.
+bug triage. Failed scenarios feed `triage` (queue mode) or the `business-reports` launch mode's risks; the
+acceptance outcome and date feed `decision-record` (product mode) and `business-reports` (update mode).
 
-## stakeholder-update — a factual status update from existing artifacts
+## business-reports (update mode) — a factual status update from existing artifacts
 
 **Question it answers:** where are we, what is next, what is blocked, and which
 decision is needed — with a source on every claim and no invented progress?
@@ -617,20 +617,20 @@ percentages, velocity, or averages: a number appears only as it exists in an
 artifact with its source and date. "No data in the artifacts" is written instead of
 "on track". The markdown is meant to be copied into Confluence, Notion, an email,
 or a slide; sending is the user's action. Follow-up priorities go to
-`product-discovery`; a decision taken is recorded with `decision-log`.
+`discovery` (initiatives mode); a decision taken is recorded with `decision-record`.
 
 ## How the skills connect
 
 ```
-external documents → requirements-intake ─┐
-research notes     → research-synthesis  ─┼→ product-discovery / brainstorm → business spec
-decisions + assumptions → decision-log   ─┤                    ↓
+external documents → intake (requirements) ─┐
+research notes     → intake (research)     ─┼→ discovery / brainstorm → business spec
+decisions + assumptions → decision-record  ─┤                    ↓
 domain terms       → product-glossary    ─┘              readiness-check (gate)
                                                               ↓
-delivery report + spec §6 → launch-plan → value-review → portfolio-review mode → measurement calendar
+delivery report + spec §6 → business-reports (launch) → value-review → portfolio-review mode → measurement calendar
 spec §4 + owner verdicts → readiness-check (business-signoff mode, UAT)            ↑
-user numbers with sources → business-case ───────────────────┘
-artifacts → stakeholder-update → stakeholders
+user numbers with sources → business-reports (case) ──────┘
+artifacts → business-reports (update) → stakeholders
 ```
 
 ## See also

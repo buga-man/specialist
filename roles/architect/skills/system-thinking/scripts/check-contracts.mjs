@@ -157,7 +157,7 @@ export function auditContracts(text) {
 }
 
 /** The spec does not look like an implementation spec — not an error, an
- *  honest "nothing to check" (the same bar trace-audit's walk holds). */
+ *  honest "nothing to check" (the same bar docs-audit's trace walk holds). */
 export function looksLikeImplementationSpec(fileName, text) {
   return /-implementation\b/.test(String(fileName ?? "")) || contractBlocks(text) !== null;
 }

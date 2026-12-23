@@ -4,9 +4,9 @@ After a feature ships, three questions decide whether the value loop keeps movin
 how does the release actually happen and get measured, what across the portfolio
 needs attention now, and what can we truthfully tell stakeholders today?
 
-This guide covers the analyst tools for those questions: `launch-plan`,
+This guide covers the analyst tools for those questions: `business-reports`
 `value-review` with its generated measurement calendar, and
-`stakeholder-update`. They sit around `value-review`, where you bring the actual
+modes (launch, case, update). They sit around `value-review`, where you bring the actual
 metric data after release. Full formats and rules:
 [the business layer reference](../business-layer.md). Related guides:
 [the analyst's toolkit](analyst-toolkit.md) and
@@ -15,23 +15,23 @@ metric data after release. Full formats and rules:
 ## Where these fit
 
 ```
-delivery report (docs/audits/) + spec §6 → launch-plan → launch → value-review (your actual metrics)
+delivery report (docs/audits/) + spec §6 → business-reports (launch mode) → launch → value-review (your actual metrics)
                                                                         ↓
-portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → product-discovery decisions
+portfolio artifacts → value-review (portfolio-review mode) → review agenda + measurement-calendar.md → discovery (initiatives mode) decisions
 
-roadmap, delivery reports, value reviews, decisions → stakeholder-update → dated status update
+roadmap, delivery reports, value reviews, decisions → business-reports (update mode) → dated status update
 ```
 
-- **`launch-plan`** runs after delivery is visible and before release is due; it
+- **`business-reports` (launch mode)** runs after delivery is visible and before release is due; it
   names who hears about the change, who is trained, when access opens, which spec
   metrics are measured and by whom, the value-review date, and the rollback plan.
 - **`value-review`** runs on a cadence; it regenerates the measurement calendar
   from specs and value reviews, collects what is waiting on people, and writes a
-  dated agenda for the next `product-discovery` pass.
-- **`stakeholder-update`** runs whenever stakeholders ask "where are we?"; it
+  dated agenda for the next `discovery` (initiatives mode) pass.
+- **`business-reports` (update mode)** runs whenever stakeholders ask "where are we?"; it
   assembles a factual update from existing artifacts with a source on every claim.
 
-## 1. Launch plan: `launch-plan`
+## 1. Launch plan: `business-reports` (launch mode)
 
 ### When to reach for it
 
@@ -168,16 +168,16 @@ Rules that matter:
 
 ### Step 2 — check the roadmap
 
-Run the roadmap check from `product-discovery` over `docs/product/roadmap.md`.
+Run the roadmap check from `discovery` (initiatives mode) over `docs/product/roadmap.md`.
 List initiatives whose horizon is `Now` but that have no spec, and any
-"consciously not doing" row without a reason. Fix those with `product-discovery`,
+"consciously not doing" row without a reason. Fix those with `discovery` (initiatives mode),
 not by hand-editing the agenda.
 
 ### Step 3 — collect what is waiting on people
 
 - Open decisions and assumptions past their review date from
   `docs/product/decisions/` and `docs/product/assumptions.md` (owned by
-  `decision-log`).
+  `decision-record` (product mode)).
 - Opportunity-scan candidates still marked "requires confirmation from owner".
 - Findings for the next discovery from recent value reviews.
 - Overdue open questions from initiatives.
@@ -203,10 +203,10 @@ calendar; nothing is recomputed, and no progress percentage is inferred.
 
 ### Step 5 — decide, record, route
 
-The review asks you only what needs a decision: re-run `product-discovery` for new
+The review asks you only what needs a decision: re-run `discovery` (initiatives mode) for new
 candidates, schedule a `value-review` for due or overdue metrics, close or re-date
 an assumption, supersede a decision, move a stale initiative into "consciously not
-doing". Record decisions with `decision-log`. The skill writes only the calendar
+doing". Record decisions with `decision-record` (product mode). The skill writes only the calendar
 and the agenda; fixes go back to the owning skills.
 
 ### A monthly routine you can copy
@@ -216,8 +216,8 @@ and the agenda; fixes go back to the owning skills.
 3. List open decisions, assumptions, candidates, value-review findings, overdue
    open questions.
 4. Ask the agent to write the portfolio review agenda for that date.
-5. Hold the review; record each decision with `decision-log`.
-6. Route follow-ups: new candidates → `product-discovery`; due metrics →
+5. Hold the review; record each decision with `decision-record` (product mode).
+6. Route follow-ups: new candidates → `discovery` (initiatives mode); due metrics →
    `value-review`; assumption owners → re-date or validate.
 
 ### Troubleshooting
@@ -231,7 +231,7 @@ and the agenda; fixes go back to the owning skills.
 | member repositories are absent | Pass `--specs <dir>` once per member repository (`docs/chains/` or legacy `docs/specs/`) |
 | the file did not change | Run with `--write`; without it the calendar is only printed |
 
-## 3. Stakeholder update: `stakeholder-update`
+## 3. Stakeholder update: `business-reports` (update mode)
 
 ### When to reach for it
 
@@ -309,8 +309,8 @@ node "<skill-dir>/scripts/update-check.mjs" "docs/product/updates/YYYY-MM-DD-sta
 ### Handoff
 
 If the update surfaces follow-up actions or new priorities, send them to
-`product-discovery`. If a decision is taken in the conversation, record it with
-`decision-log` so the next update can cite it.
+`discovery` (initiatives mode). If a decision is taken in the conversation, record it with
+`decision-record` (product mode) so the next update can cite it.
 
 ## Command summary
 

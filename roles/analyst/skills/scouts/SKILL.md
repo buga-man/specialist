@@ -1,6 +1,6 @@
 ---
 name: scouts
-description: The framework's subagent protocol — parallel read-only recon and verification by scout subagents under an explicit user grant. Use when a stage offers fan-out, work splits into independent read-only missions, or the user asks to parallelize research. One question asks permission and the count; no answer or host support runs the missions sequentially. Scouts read, never edit.
+description: The framework's subagent protocol — parallel read-only recon and verification by scout subagents under an explicit user grant. Use when a stage offers fan-out, work splits into independent read-only missions, or the user asks to parallelize research. Scouts read, never edit.
 ---
 
 # Scouts — subagents under an explicit grant
@@ -103,7 +103,7 @@ its missions to name), ask exactly one question:
   gathers, never what the report must contain.
 
 The scout report is a Report-class artifact in the report contract v2
-(`references/report-contract.md`):
+(`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -130,7 +130,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
   across the whole session, a role subagent's dispatches included. A
   worker-spawned helper or reviewer is a duplicate seat, not extra assurance.
 - One task at a time stays one task at a time (spec-implementation); one charter
-  per session stays one charter (stand-acceptance); nothing already verified by
+  per session stays one charter (the spec-review stand mode); nothing already verified by
   a passing test is re-verified for the sake of parallelism (lazy). Mutating
   stages never fan out — only reading and verifying do.
 

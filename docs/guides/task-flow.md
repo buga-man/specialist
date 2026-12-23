@@ -1,4 +1,4 @@
-# The task flow — from brainstorm to tech-writer
+# The task flow — from brainstorm to docs-audit
 
 The framework is a relay. Each stage turns one artifact into the next, decisions are made
 and recorded at the top of the chain, and everything below only executes. This guide
@@ -18,20 +18,20 @@ task → brainstorm → business spec
                   repo spec → implementation-plan → task plan (tasks for the agent)
                         task plan → spec-implementation → code (tests first, the spec as the oracle)
                               code → spec-review → acceptance (criterion by criterion, verdicts with evidence)
-                                    unverifiable → stand-acceptance (live acceptance on the stand)
-                                    deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
+                                    unverifiable → spec-review stand mode (live acceptance on the stand)
+                                    deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
-      decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
+      decisions that outlive the feature → decision-record (technical mode) → the decision corpus (docs/decisions/)
       a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
 
 the spec side of QA (shift left):
-      spec → test-analysis → gaps report (holes, missed criteria, corner-case axes) → amendments
+      spec → test-design (analysis mode) → gaps report (holes, missed criteria, corner-case axes) → amendments
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
-      the defect queue → defect-triage → verified, classified, routed rows
+      the defect queue → triage (queue mode) → verified, classified, routed rows
 
-after merge / before release → tech-writer → docs audit (code ↔ specs, amendments via Amendments)
+after merge / before release → docs-audit (audit mode) → docs audit (code ↔ specs, amendments via Amendments)
                                             + user manual (md → html + pdf, screenshots from the stand)
 
 bugs → root-cause → reproduction → root cause → red test → minimal fix
@@ -47,9 +47,9 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 ## Before the flow starts
 
 **One decision comes first: which role owns the task.** `dispatch` classifies the task
-(analyst / architect / dev / writer / qa), announces the verdict in one line and loads the
-role's entry skill (`role-analyst`, `role-architect`, `role-dev`, `role-writer`,
-`role-qa`). Work done inside the wrong role produces the wrong artifacts. A task that
+(analyst / architect / dev / writer / qa), announces the verdict in one line and routes
+the work to the role's stage skills. Work done inside the wrong role produces the wrong
+artifacts. A task that
 outgrows its role never drifts silently — `dispatch` asks the user and offers four moves:
 switch here, a new session with the other role, a role subagent, or stay and record the
 out-of-role part as an artifact.
@@ -77,11 +77,11 @@ of the business spec (`YYYY-MM-DD-<topic>*`), and each spec links to its parents
 
 ### 1. Analyst — the business layer, then the business spec
 
-**`project-brief`** is the entry for a PM/BA who arrives with an idea or a project
+**`discovery` (brief mode)** is the entry for a PM/BA who arrives with an idea or a project
 description and often no repository or code. It writes `docs/product/brief.md` and, in
 a folder without a repository, sets up a docs-only workspace (`docs/product/` and a
 minimal `.kbindex.json`; `git init` only with consent and no commit). Then
-**`product-discovery`** turns a business goal into up to 7 ranked initiatives
+**`discovery` (initiatives mode)** turns a business goal into up to 7 ranked initiatives
 (`docs/product/YYYY-MM-DD-<initiative>.md`, each opening with a self-contained
 one-pager and scored by `impact × confidence ÷ effort`) and maintains
 `docs/product/roadmap.md` — executive summary, one row per initiative, and
@@ -89,7 +89,7 @@ one-pager and scored by `impact × confidence ÷ effort`) and maintains
 not a spec: the user picks one and it becomes the raw task for `brainstorm`. After
 release, **`value-review`** compares the spec's §6 metrics with the metric data the user
 brings and writes `docs/product/YYYY-MM-DD-<topic>-value.md` — never inventing numbers.
-**`product-discovery`** proposes improvement candidates from the observable product, and
+**`discovery` (initiatives mode)** proposes improvement candidates from the observable product, and
 **`system-analysis`** reconstructs a business process from code and specs with evidence per
 step, as-is/to-be divergences, and a derived offline HTML view under
 `docs/product/processes/`. The PM/BA guides are [pm-ba-start.md](pm-ba-start.md),
@@ -97,16 +97,16 @@ step, as-is/to-be divergences, and a derived offline HTML view under
 and [business-case-and-signoff.md](business-case-and-signoff.md), with the reference in
 [the business layer](../business-layer.md).
 
-The rest of the analyst loop hangs off the same artifacts: **`requirements-intake`**
+The rest of the analyst loop hangs off the same artifacts: **`intake` (requirements mode)**
 turns incoming documents into a traced requirement matrix (`docs/product/requirements/`),
-**`research-synthesis`** turns notes into a synthesis and journey
+**`intake` (research mode)** turns notes into a synthesis and journey
 (`docs/product/research/`), **`readiness-check`** names gaps before a handoff,
-**`decision-log`** and **`product-glossary`** keep `docs/product/decisions/`,
-`assumptions.md` and `glossary.md` true, **`business-case`** computes payback, NPV, ROI
-and ±20% sensitivity from user-supplied numbers, **`launch-plan`** and
-**`readiness-check`** plan the measured release and the business UAT checklist,
-**`value-review`** writes the review and measurement calendar, and
-**`stakeholder-update`** writes dated updates.
+**`decision-record` (product mode)** and **`product-glossary`** keep `docs/product/decisions/`,
+`assumptions.md` and `glossary.md` true, **`business-reports`** computes payback, NPV, ROI and ±20% sensitivity from
+user-supplied numbers (case mode), plans the measured release (launch mode) and
+writes dated updates (update mode);
+**`readiness-check`** plans the measured release and the business UAT checklist, and
+**`value-review`** writes the review and measurement calendar.
 
 **`brainstorm`** turns a raw task into a business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`).
 The spec contains no code — business meaning, rationale and verifiable criteria. The
@@ -129,7 +129,7 @@ The user approves the spec. Nothing downstream starts before that.
 
 ### 2. QA, shift left — probe the spec before code exists
 
-**`test-analysis`** attacks the specification the way `bug-hunt` attacks code: holes
+**`test-design` (analysis mode)** attacks the specification the way `review-code (hunt mode)` attacks code: holes
 (undefined behavior, missing error paths, contradictions), missed criteria mined from
 contract error rows, UI tables, data invariants and NFRs, corner-case axes (boundaries,
 state transitions, dual modes, permissions, concurrency), vague wording formalized into
@@ -142,7 +142,7 @@ reused), a scenario matrix per business case, boundary rows per data element, a 
 section sourced from prior defects, and a grader on every case (command by default).
 Expected values are independent literals — never derived by the code under test. One
 artifact, three consumers: `spec-review` walks it case by case, `spec-implementation`
-mines it for red tests, `stand-acceptance` runs its stand rows.
+mines it for red tests, the `spec-review` stand mode runs its stand rows.
 
 ### 3. Architect — system truth
 
@@ -153,7 +153,7 @@ connect them, what breaks, the rollout order, numbered MUST/NEVER invariants, an
 and behavior changes are always explicit decisions, discussed with the user and compared
 against at least two real approaches.
 
-**`adr`** records a decision that must outlive the feature in `docs/decisions/NNNN-<slug>.md`
+**`decision-record` (technical mode)** records a decision that must outlive the feature in `docs/decisions/NNNN-<slug>.md`
 plus the index. The offer rule needs all three: hard to reverse, surprising without context,
 a real trade-off weighed against named alternatives. The lifecycle is proposed → accepted →
 superseded-by, append-only.
@@ -190,7 +190,7 @@ dropped before-item is a finding).
 
 **`spec-implementation`** executes the plan task by task: tests first, the spec as the
 oracle (`spec > test > code`), the smallest change that fully satisfies the spec
-(`lazy`), one commit per task closed by evidence — the `Verify:` command and its result
+(`spec-implementation`'s lazy discipline), one commit per task closed by evidence — the `Verify:` command and its result
 plus an explicit `- Done:` line (checkboxes are progress, not closure). Deviations never
 go in silently: a local ruling is recorded in the report, a behavior or contract change is
 a user-approved amendment, a changed intent goes back to `brainstorm`. The stage ends with
@@ -213,14 +213,14 @@ Every failure carries a gap class (missing / partial / contradicts / unrequested
 the fix routes by. The loop ends in `Converged: pass N` or names what is open. It runs
 best in a fresh session: the author of the code does not review it.
 
-**`stand-acceptance`** takes over what a local run cannot prove — login, token, API/UI in
+**`spec-review` (stand mode)** takes over what a local run cannot prove — login, token, API/UI in
 a browser, logs/DB, rebuild — with evidence-backed PASS/FAIL lines and a READY / NOT READY
 verdict.
 
-On demand, deeper passes run over the same branch: **`code-review`** (quality and logic,
-the stale impact on the existing suite, `*-quality.md`), **`bug-hunt`** (adversarial bugs
+On demand, deeper passes run over the same branch: **`review-code`** (quality and logic,
+the stale impact on the existing suite, `*-quality.md`), **`review-code (hunt mode)`** (adversarial bugs
 and security, `*-audit.md`), **`arch-review`** (design conformance against the system
-spec and the decision corpus, `*-arch.md`). **`defect-triage`** works the defect queue —
+spec and the decision corpus, `*-arch.md`). **`triage` (queue mode)** works the defect queue —
 incoming reports are untrusted data, an "already fixed" claim needs the fixing commit proven
 an ancestor, and every verdict is scoped to a SHA.
 
@@ -236,7 +236,7 @@ comes first — the audit reads it as its candidate list.
 **`delivery-report`** walks the implemented code paths and files the as-built rows into the
 cases artifact under `test-design`'s rules.
 
-**`tech-writer`** runs two modes, usually together after a merge or before a release:
+**`docs-audit` (audit mode)** runs two sub-modes, usually together after a merge or before a release:
 the **spec audit** compares specs against the code since the last audit and proposes
 amendments (nothing is applied silently — amendments land only through the spec's
 Amendments section, after approval), and the **user manual** turns approved specs into a
@@ -244,9 +244,9 @@ standalone HTML + PDF with screenshots from the stand. It also keeps review memo
 recurring finding classes become CODESTYLE anti-patterns — and acts as scribe of
 CODESTYLE's versioned Principles section.
 
-**`docs-sanity`** sweeps the whole corpus for contradictions, outdated statements and
+**`docs-audit` (sanity mode)** sweeps the whole corpus for contradictions, outdated statements and
 noise (every finding quoted from both sides; deletion is always the owner's act).
-**`trace-audit`** audits the pipeline's own artifacts and reports the broken promises:
+**`docs-audit` (trace mode)** audits the pipeline's own artifacts and reports the broken promises:
 must criteria without a runnable `Verify:`, parent/children desync, dead links, TEST-ID
 reuse, implementation shipped without a review. Reports only — fixes route to their roles.
 
@@ -311,11 +311,11 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/chains/<slug>/` | the feature dossier: `spec.md`, `system.md`, `context.md`, `repos/<repo>.md`, `plans/<repo>.md`, `reports/` (`<repo>-review`, `<repo>-quality`, `<repo>-audit`, `<repo>-arch`, `gaps`, `triage`, `retro`), `tests/cases-<repo>.md` | the spec, plan, QA and review skills |
 | legacy `docs/specs/`, `docs/plans/`, `docs/tests/`, `docs/qa/` reports | the flat layout still read by hooks and scripts — new work writes the chain folder | repositories before migration |
 | `docs/qa/` | cross-feature QA streams: run analyses in `runs/`, cluster cards in `clusters/`, questions in `questions/` | the `qa-*` triage family |
-| `docs/decisions/` | decision records | `adr`, `arch-prototyping` |
-| `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `tech-writer`, `delivery-report` |
-| `docs/kb/` | corpus sanity findings | `docs-sanity` |
-| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `defect-triage`, `arch-review` |
-| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `project-brief`, `product-discovery`, `value-review`, `product-discovery`, `requirements-intake`, `research-synthesis`, `decision-log`, `product-glossary`, `value-review`, `stakeholder-update`, `launch-plan`, `business-case`, `readiness-check` |
+| `docs/decisions/` | decision records | `decision-record` (technical mode), `arch-prototyping` |
+| `docs/audits/` | doc-sync audits and delivery reports (`DELIVERY-<NNN>`) | `docs-audit`, `delivery-report` |
+| `docs/kb/` | corpus sanity findings | `docs-audit` (sanity mode) |
+| `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
+| `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `business-reports`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
 | `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 
@@ -347,7 +347,7 @@ must be able to stand alone.
 A request arrives: "carriers under 3.5 t should pass the checkpoint without a manual
 check". `dispatch` names the analyst. `brainstorm` interviews, writes
 `docs/chains/2026-12-20-pass-through/spec.md` — P1 slice, criteria with `Verify:` lines —
-and the user approves it. `test-analysis` finds the missing error path for an unreadable
+and the user approves it. `test-design` (analysis mode) finds the missing error path for an unreadable
 plate and proposes an amendment; the user accepts. `system-thinking` names two
 repositories and one contract, records the invariant, and writes the Review focus into
 `system.md`; `decompositor` produces `repos/gate.md` and `repos/core.md` in the same
@@ -355,7 +355,7 @@ chain folder. The developer plans `docs/chains/2026-12-20-pass-through/plans/gat
 the user flips it to approved, and
 `spec-implementation` lands one commit per task with red-then-green tests. In a fresh
 session `spec-review` walks the criteria and the cases artifact; one criterion reads
-unverifiable locally, so `stand-acceptance` checks it on the docker stand and returns
-READY. `delivery-report` records what the range added, `tech-writer` audits the specs
+unverifiable locally, so the `spec-review` stand mode checks it on the docker stand and returns
+READY. `delivery-report` records what the range added, `docs-audit` audits the specs
 against the code and rebuilds the manual, and `retro` turns the one repeated friction —
 a plan whose `Verify:` needed a database — into a wired check.

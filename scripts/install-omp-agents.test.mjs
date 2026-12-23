@@ -23,6 +23,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("./install-omp-agents.sh", import.meta.url));
+const AGENTS_DIR = fileURLToPath(new URL("../omp/agents", import.meta.url));
+const SKILLS_DIR = fileURLToPath(new URL("../skills", import.meta.url));
 const MANIFEST = ".specialist-omp-agents.manifest";
 const dirs = [];
 
@@ -78,6 +80,33 @@ function manifestEntries(target) {
 function markdownFiles(target) {
   if (!existsSync(target)) return [];
   return readdirSync(target).filter((name) => name.endsWith(".md")).sort();
+}
+
+/** The YAML frontmatter between the opening and closing `---` markers. */
+function frontmatterBlock(text) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  assert.ok(match, "profile must carry YAML frontmatter");
+  return match[1];
+}
+
+/** A scalar frontmatter field (`key: value`) or null when absent. */
+function scalarField(frontmatter, key) {
+  const match = new RegExp(`^${key}:\\s*(.*)$`, "m").exec(frontmatter);
+  return match ? match[1].trim() : null;
+}
+
+/** A frontmatter block list (`key:` followed by indented `- item` lines). */
+function blockListField(frontmatter, key) {
+  const lines = frontmatter.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.startsWith(`${key}:`));
+  if (start === -1) return null;
+  const items = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const item = /^\s+-\s+(.*)$/.exec(lines[i]);
+    if (!item) break;
+    items.push(item[1].trim());
+  }
+  return items;
 }
 
 function assertNoProfilesDiagnosis(result) {
@@ -143,4 +172,34 @@ test("install: empty source directory fails with a diagnosis and installs no bog
 
   assertNoProfilesDiagnosis(result);
   assert.deepEqual(markdownFiles(layout.target), []);
+});
+
+test("shipped profiles: every omp/agents profile carries the narrow-profile contract", () => {
+  const profiles = readdirSync(AGENTS_DIR).filter((name) => name.endsWith(".md")).sort();
+  assert.ok(profiles.length > 0, "no shipped profiles found in omp/agents");
+
+  for (const file of profiles) {
+    const frontmatter = frontmatterBlock(readFileSync(join(AGENTS_DIR, file), "utf8"));
+    assert.equal(
+      scalarField(frontmatter, "name"),
+      file.replace(/\.md$/, ""),
+      `${file}: name must equal the filename`,
+    );
+    assert.equal(scalarField(frontmatter, "mcp"), "none", `${file}: mcp must be none`);
+    assert.equal(scalarField(frontmatter, "memory"), "false", `${file}: memory must be false`);
+    assert.equal(
+      scalarField(frontmatter, "skills"),
+      "[]",
+      `${file}: skills must be [] so the profile does not inherit the parent catalog`,
+    );
+
+    const autoload = blockListField(frontmatter, "autoloadSkills") ?? [];
+    for (const skill of autoload) {
+      assert.equal(
+        existsSync(join(SKILLS_DIR, skill, "SKILL.md")),
+        true,
+        `${file}: autoloadSkills names "${skill}", which is not a shipped skill`,
+      );
+    }
+  }
 });

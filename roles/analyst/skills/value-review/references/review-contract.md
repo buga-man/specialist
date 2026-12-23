@@ -47,5 +47,5 @@ last-updated: YYYY-MM-DD
   `TBD — needs validation via <how>`.
 - Items without a decision requested are listed for awareness; items with a
   decision requested appear in the final table with options and a recommendation.
-- The review records decisions through `decision-log`; it does not edit the
+- The review records decisions through `decision-record` (product mode); it does not edit the
   roadmap, specs, or value reviews itself.

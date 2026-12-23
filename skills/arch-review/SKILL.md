@@ -1,6 +1,6 @@
 ---
 name: arch-review
-description: Check an implementation plan or landed branch against the system spec and decision corpus for design conformance. Use when a plan is ready, a branch lands, or contracts, invariants, or decisions need checking. Verdicts are findings for qa and dev, never a merge verdict; spec acceptance is spec-review, code quality is code-review.
+description: Check an implementation plan or landed branch against the system spec and decision corpus for design conformance. Use when a plan is ready, a branch lands, or contracts, invariants, or decisions need checking. Verdicts are findings for qa and dev, never a merge verdict.
 ---
 
 # Arch review — the design side of the gate
@@ -45,12 +45,12 @@ before Task 1; a **small** spec runs the contract-and-decisions rows only; a
    a boundary crossed that the spec did not open; an Invariant the code violates as
    written.
 3. Undocumented decisions: behavior changes that are architectural and carry no ADR —
-   each becomes a finding naming the record that must exist (the `adr` skill writes it;
+   each becomes a finding naming the record that must exist (the `decision-record` (technical mode) skill writes it;
    this skill never edits the corpus).
 4. The spec's `Verified by:` promises: each contract has the test it named, in the repo
    that owns it.
 5. The promotion walk: each hard-to-reverse decision the system spec records carries
-   its ADR link — a record with none is named for promotion (`adr` graduates it; this
+   its ADR link — a record with none is named for promotion (`decision-record` (technical mode) graduates it; this
    skill never writes the corpus).
 
 ## Findings, not verdicts
@@ -66,7 +66,7 @@ Report core: Summary / Findings / Verdict / Next actions.
 
 Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
 
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
   - `## Summary` — the BLUF: what was walked (the plan or the branch, against which
     spec and corpus) and how it came out, named in the severity scale below. When an
     earlier `-arch` report for the same plan exists, the **verdict deltas** against
@@ -95,7 +95,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
     the report answers with its findings and the conformance risks that remain —
     the go/no-go itself is named as qa's and the user's, never claimed here.
   - `## Next actions` — findings go to dev for fixes or fold into qa's acceptance
-    run; the records the findings name go to `adr`; a plan-level finding list
+    run; the records the findings name go to `decision-record` (technical mode); a plan-level finding list
     returns to `implementation-plan` for restatement before any task executes.
     Empty is written `Next actions: none`, never omitted.
   - `## Set aside` (when something was declined) — the divergences considered and
@@ -112,12 +112,12 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 - **Can do autonomously** — read specs, plans, diffs, and the corpus; write the findings
   report.
 - **Requires confirmation / will not do** — no merge verdict (spec-review and the user
-  decide acceptance); no code fixes (dev executes them); no ADR writes (adr owns the
-  corpus — this skill only names the records needed); no repo-spec amendments (the
+  decide acceptance); no code fixes (dev executes them); no ADR writes (`decision-record`
+  technical mode owns the corpus — this skill only names the records needed); no repo-spec amendments (the
   system spec is updated upstream, by its own skills).
 
 ## Next
 
 Findings go to dev for fixes or fold into qa's acceptance run; the records the findings
-name go to `adr`; a plan-level finding list returns to `implementation-plan` for
+name go to `decision-record` (technical mode); a plan-level finding list returns to `implementation-plan` for
 restatement before any task executes.

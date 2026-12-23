@@ -1,6 +1,6 @@
 ---
 name: change-impact
-description: Assess a nontrivial edit before it starts (the blast radius — what it will touch across code, data, interfaces, tests, docs, release) or check the actual diff against promised scope after. Use before planning or to catch scope drift; full system specification is system-thinking, code quality is code-review.
+description: Assess a nontrivial edit before it starts (the blast radius — what it will touch across code, data, interfaces, tests, docs, release) or check the actual diff against promised scope after. Use before planning or to catch scope drift.
 ---
 
 # Change impact
@@ -84,10 +84,10 @@ language in mind: `lib.rs → mod a; → a.rs → use crate::…` is idiomatic, 
   write the before-list and the alignment report.
 - **Requires confirmation / will not do** — changes no code: assessment, not editing
   (the edit is spec-implementation / root-cause / refactor work); cross-repo blast radius —
-  system-thinking; the quality of the written code — code-review.
+  system-thinking; the quality of the written code — review-code.
 
 ## Next
 
 With the before-list written, the edit runs in its executing skill — `spec-implementation`
 for features, `root-cause` for defects, `refactor` for standalone structure work. The
-after-report, with the before-list, becomes the promised-scope map for `code-review`.
+after-report, with the before-list, becomes the promised-scope map for `review-code`.

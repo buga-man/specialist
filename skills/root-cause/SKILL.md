@@ -1,6 +1,6 @@
 ---
 name: root-cause
-description: Diagnose and fix a bug — triage the failure (product defect, wrong test, environment-data mismatch, spec mismatch), reproduce it with a red command, trace the root cause, and prove the fix with a red-then-green test. Use when something crashes, returns wrong output, or regresses. Not for new features; deliberate behavior nobody wants belongs to brainstorm.
+description: Diagnose and fix a bug — triage the failure (product defect, wrong test, environment-data mismatch, spec mismatch), reproduce it with a red command, trace the root cause, and prove the fix with a red-then-green test. Use when something crashes, returns wrong output, or regresses.
 ---
 
 # Root cause
@@ -100,7 +100,7 @@ a guess wearing a noun.
 
 ## 5. Minimal fix
 
-- Fix the root cause and nothing else. The lazy rules apply in full: the reuse ladder,
+- Fix the root cause and nothing else. The lazy discipline in `spec-implementation` applies in full: the reuse ladder,
   no drive-by refactoring, shortest working diff.
 - Run the red test — green. Then the full suite — a fix that breaks its neighbors is not
   a fix; any failure is reported by name before moving on.
@@ -118,7 +118,7 @@ a guess wearing a noun.
 ## 6. Report
 
 Chat-only, and it runs the report core (the report contract v2,
-`references/report-contract.md`):
+`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

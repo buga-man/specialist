@@ -93,7 +93,7 @@ test("install bundle: a clean native MiniMax package lands at <data-dir>/plugins
     .map((d) => `skills/${d.name}/SKILL.md`)
     .sort();
   assert.deepEqual(manifest.skills, skillDirs);
-  assert.ok(manifest.skills.length >= 56, "the full bundle ships");
+  assert.ok(manifest.skills.length >= 35, "the consolidated bundle ships");
 
   // Hook registration + bridge + shared cores + role map.
   const hooks = JSON.parse(readFileSync(join(root, "hooks", "hooks-minimax.json"), "utf8"));

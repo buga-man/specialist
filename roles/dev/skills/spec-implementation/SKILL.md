@@ -1,12 +1,16 @@
 ---
 name: spec-implementation
-description: Execute an implementation plan or spec task by task — tests first, the spec as the oracle. Use when a plan or spec exists and the user asks to implement it, do it quickly, or make a small fix; covers the feature/fix path and the in-task refactor path. Fast lane — one repo, ≤5 files, 1–3 criteria — writes a mini-spec and one-task plan. Not for bugs — root-cause owns those.
+description: Execute an implementation plan or spec task by task — tests first, the spec as the oracle. Carries the lazy senior developer discipline for any coding task — smallest change, reuse, no deliberation loops. Fast lane — one repo, ≤5 files — writes a mini-spec and one-task plan.
 ---
 
 # Spec implementation
 
 Execute the plan task by task. **The spec is the oracle**: the test comes from the spec,
 the code comes from the test. When they disagree, the priority is **spec > test > code**.
+
+Lazy discipline — the smallest change that fully satisfies the spec, the reuse ladder,
+no deliberation loops — applies to every task (user says be lazy / simplest / yagni):
+[references/lazy.md](references/lazy.md).
 
 ## Inputs
 
@@ -108,6 +112,7 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 
 ## Plan-level rules
 
+- **Role boundary**: implementation does not write business or system specs, and does not issue acceptance verdicts; those belong to the analyst, architect, and qa packs respectively.
 - One task at a time, in plan order; do not start a task whose prerequisites are not done.
 - **Stop and ask the user** before destructive operations, security-sensitive changes, or
   outward side effects (push, deploy, migrations on shared environments) — and when a task
@@ -143,8 +148,8 @@ Shapes that survive the break and still test nothing — rewrite or delete on si
 ## Self-review (after the last task)
 
 The diff is about to meet a fresh-session reviewer — spend ten minutes in its shoes
-first. Walk the whole branch diff against the reviewers' checklists: bug-hunt's
-(boundaries, error paths, concurrency, resources, injection, authz) and code-review's
+first. Walk the whole branch diff against the reviewers' checklists: review-code (hunt mode)'s
+(boundaries, error paths, concurrency, resources, injection, authz) and review-code's
 (naming, duplication, needless work) — both are the qa role's skills; where they are
 not installed, the classes named here are the checklist. The classes reviewers keep
 finding are the classes authors keep missing. Fix the trivial on the spot as a fresh commit; what you
@@ -154,14 +159,14 @@ surface.
 
 ## Receiving review findings
 
-Findings arrive from spec-review, code-review, and bug-hunt — receiving them is its own
+Findings arrive from spec-review, review-code, and review-code (hunt mode) — receiving them is its own
 discipline, not a to-do dump. The protocol lives in `references/receiving-findings.md`;
 read it when the first findings arrive: verify before implementing, unclear stops all.
 
 ## Final report
 
 The report travels with the branch (chat) and runs the report core (the report
-contract v2, `references/report-contract.md`):
+contract v2, `sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 

@@ -3,15 +3,15 @@
  *
  * Two .spec-gate profiles gate Skill calls here:
  *   - mode "fast" — the full-pipeline stage skills (brainstorm, system-analysis,
- *     system-thinking, decompositor, test-analysis, test-design, implementation-plan)
+ *     system-thinking, decompositor, test-design, implementation-plan)
  *     are blocked from autonomous runs: the block message says how to
  *     run the fast lane instead (the user can still invoke them explicitly);
  *   - role <analyst|architect|dev|writer|qa> — the session is pinned to one role plugin: the other
  *     roles' skills are blocked until the user consents to a switch (the message
  *     points to the dispatch protocol). Always allowed: the active role's skills,
- *     `dispatch` (shared, rides in every plugin), every `role-*` entry skill —
- *     switching roles means loading the new role's entry — and skills the roles map
- *     does not know (third-party: not ours to gate).
+ *     `dispatch` (shared, rides in every plugin), and skills the roles map does not
+ *     know (third-party: not ours to gate). There is no role-entry bypass — a
+ *     switch is consent first, then the pin moves.
  *
  * The role lists come from scripts/roles.mjs — the same map the role plugins are
  * generated from; there is no second list to drift.
@@ -27,7 +27,6 @@ export const STAGE_SKILLS = [
   "system-analysis",
   "system-thinking",
   "decompositor",
-  "test-analysis",
   "test-design",
   "implementation-plan",
 ];
@@ -41,10 +40,6 @@ export function normalizeSkillName(raw) {
   if (i !== -1) s = s.slice(i + 1);
   return s.toLowerCase();
 }
-
-/** The `role-*` entry skills — always allowed: switching roles is loading the new
- *  role's entry skill, with the user's consent from the dispatch protocol. */
-const ROLE_ENTRY_RE = /^role-/;
 
 /** Decide whether invoking a skill is allowed under the given .spec-gate profiles.
  *  Returns { action: "allow" } or { action: "block", reason }.
@@ -67,7 +62,7 @@ export function decide({ mode, role, skill }) {
   const pinned = role && roleNames().includes(role) ? role : null;
   if (pinned) {
     const home = roleOf(name);
-    if (home && home !== "shared" && home !== pinned && !ROLE_ENTRY_RE.test(name)) {
+    if (home && home !== "shared" && home !== pinned) {
       return {
         action: "block",
         reason:

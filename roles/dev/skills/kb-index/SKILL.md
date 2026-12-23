@@ -1,6 +1,6 @@
 ---
 name: kb-index
-description: Find documentation fast in a large corpus — search document faces, then section bodies (BM25), walk links and relations, read grounded digests (3 to 8 facts), check freshness and digest health, and refresh the index. Use for where or what a document says, related documents, or index maintenance. Never reads whole documents to decide relevance.
+description: Find documentation fast in a large corpus — search document faces, then section bodies (BM25), walk links and relations, read grounded digests (3 to 8 facts), check freshness, and refresh the index. Use for where or what a document says, related documents, or index maintenance.
 ---
 
 # kb-index

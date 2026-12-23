@@ -10,7 +10,7 @@ accepted on their behalf.
 ## Input
 
 - The product root: walk up for `.product/product.json`, else the git repository root,
-  else the docs-only workspace folder from `project-brief`.
+  else the docs-only workspace folder from `discovery` (brief mode).
 - The business spec (`docs/chains/YYYY-MM-DD-<topic>/spec.md`) — its section 4 Acceptance
   criteria is the authoritative criterion list.
 - The implemented feature or initiative, the process map
@@ -45,7 +45,7 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
    a bare TBD.
 5. **Ask the owner for verdicts and evidence**, then re-run the check. Record `pass`,
    `fail`, `blocked`, or `not run` exactly as the owner states; a fail goes to
-   `defect-triage` or the `launch-plan` risks as the user directs.
+   `triage` (queue mode) or the `business-reports` launch mode's risks as the user directs.
 
 ## Hard boundaries
 
@@ -55,14 +55,14 @@ node "<skill-dir>/scripts/signoff-check.mjs" "<signoff.md>"
   missing evidence stays empty and the verdict stays `not run`.
 - **Spec section 4 is the criterion authority.** No new criteria, no reworded
   criteria, no skipped criteria. A gap is reported, not patched here.
-- **Not QA test design or bug triage.** `test-analysis` and `spec-review` cover test
+- **Not QA test design or bug triage.** `test-design` and `spec-review` cover test
   design against specs; this checklist is the business side's acceptance, not a test
   plan.
 
 ## Handoff
 
-Failed scenarios feed `defect-triage`; launch risks and rollback live in
-`launch-plan`; the acceptance outcome and the date feed `decision-log` and
-`stakeholder-update`.
+Failed scenarios feed `triage` (queue mode); launch risks and rollback live in
+the `business-reports` launch mode; the acceptance outcome and the date feed `decision-record` (product mode) and
+`business-reports` (update mode).
 
 References: `references/signoff-format.md`.

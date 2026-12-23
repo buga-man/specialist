@@ -196,7 +196,7 @@ comparing alternatives"; "does not amend old ADRs retroactively").
 
 ## Wave 3 — backlog (no version assigned)
 
-- **`trace-audit` skill (analyst).** A mechanical audit over `docs/specs/`: must-criteria
+- **`docs-audit` skill (trace mode).** A mechanical audit over `docs/specs/`: must-criteria
   without a runnable `Verify:`, parent/children desync beyond the index kb-gate checks,
   findings open across consecutive reports, specs that never received a review. Joins
   `scripts/roles.mjs`, README, `docs/skills.md`.

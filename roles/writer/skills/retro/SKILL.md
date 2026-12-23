@@ -1,13 +1,13 @@
 ---
 name: retro
-description: Improve the agent's environment after real work — a retrospective over a session, feature run, or release that turns recurring friction into wired checks and documented conventions, not resolutions. Use when work ends, the same friction costs a second session, or a Recurring finding keeps returning. The output is wired, not written. Not for fixing product code.
+description: Improve the agent's environment after real work — a retrospective over a session, feature run, or release that turns recurring friction into wired checks and documented conventions, not resolutions. Use when work ends, the same friction costs a second session, or a finding keeps returning.
 ---
 
 # Retro — the environment, not the code
 
 A retro looks at how the work went and changes the **environment** the next session
 works in: checks, conventions, navigation, configuration. The code itself is other
-skills' territory (root-cause, code-review); the point here is that the mistake cannot
+skills' territory (root-cause, review-code); the point here is that the mistake cannot
 happen the same way again. The output is wired, not written — a retro that ends in
 advice ("remember to…") has produced a wish list, not a retro.
 
@@ -93,7 +93,7 @@ say-so.**
 ## 5. Record
 
 - Save as `docs/chains/YYYY-MM-DD-<topic>/reports/retro.md`. The report follows the report
-  contract v2 (`references/report-contract.md`) — the core sections in order, domain
+  contract v2 (`sh-contracts`'s `references/report-contract.md`) — the core sections in order, domain
   sections in the two zones only:
   - **Summary** — the BLUF plus the count of what got wired.
   - **Findings** — the candidates with their session evidence and the
@@ -110,7 +110,7 @@ say-so.**
   re-raised by name before new candidates are collected.
 - The report's last line is `Recurring: <class>[, <class>…]` (`Recurring: none` when
   empty) — the friction classes this retro shares with the previous one; report-scale
-  classes still flow through tech-writer's review memory.
+  classes still flow through docs-audit's review memory.
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -156,5 +156,5 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 Wired checks join the repository's own gates (docs/hooks.md holds the contract);
 CODESTYLE rules go through `codestyle`; report-scale recurring classes still flow
-through tech-writer's review memory — the retro is the session-scale complement to that
+through docs-audit's review memory — the retro is the session-scale complement to that
 report-scale loop.

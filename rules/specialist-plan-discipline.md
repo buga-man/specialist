@@ -24,5 +24,5 @@ same rules are blocking hooks; here they are discipline):
 - Edit only the files the open task's `- Files:` line declares (the spec-gate extension
   blocks the rest on this host too); if the work outgrew the scope, amend the plan first,
   code second.
-- If `.spec-gate` pins `role: <name>`, stay in that role; a switch needs the user's
-  explicit consent (the `/role-*` commands are that consent on this host).
+- If `.spec-gate` pins `role: <name>`, stay in that pack; a switch needs the user's
+  explicit consent in the session words. Slash commands are not a consent mechanism.

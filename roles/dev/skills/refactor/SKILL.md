@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings of a quality report. The current behavior is the oracle. Not for new behavior, bugs, or review.
+description: Improve existing code structure without changing behavior — a standalone refactoring with no plan or spec — recon, candidates, questions, then move-by-move execution behind characterization tests. Use when asked to refactor, split, simplify, or act on structural findings.
 ---
 
 # Refactor
@@ -25,7 +25,7 @@ piece of work of its own. The in-task refactor path of a planned feature stays i
 
 | Entry | What arrives | The pin | The analysis |
 |---|---|---|---|
-| a branch | the diff just implemented | almost ready — the branch's tests plus `code-review`'s re-run list | self-analysis of the diff |
+| a branch | the diff just implemented | almost ready — the branch's tests plus `review-code`'s re-run list | self-analysis of the diff |
 | a file or module | a path | unknown; there may be none | full recon — callers and contracts |
 | a `*-quality` report | findings with `file:line` | per finding | done by the reviewer; a finding becomes a candidate only after re-verification — verify before implementing, unclear stops all |
 
@@ -95,7 +95,7 @@ and why each fell.
   reported as failed.
 - **Scope guard.** Anything found along the way — a bug, a better name elsewhere, an
   unrelated red test — is reported, never absorbed.
-- `lazy` governs each move (the smallest diff; the reuse ladder before any extraction —
+- The lazy discipline in `spec-implementation` governs each move (the smallest diff; the reuse ladder before any extraction —
   is the form already in the repo?), not the decision to move.
 - Why-comments travel with their code. A wide mechanical change follows expand–contract
   (`implementation-plan`).
@@ -104,7 +104,7 @@ and why each fell.
 
 The full suite, then the after-pass: the actual diff against the approved move list,
 everything outside it justified or reverted. The report rides with the branch (chat) and
-runs the report core (the report contract v2, `references/report-contract.md`):
+runs the report core (the report contract v2, `sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -165,5 +165,5 @@ note) live in `references/execution.md`.
 
 The report rides with the branch. Bugs and out-of-scope findings go to `root-cause` or
 the next session; declined candidates stay in the report's set-aside list — a future
-session starts from them, not from zero. `code-review`'s structural findings can come
+session starts from them, not from zero. `review-code`'s structural findings can come
 here without a plan; with a plan open, the moves join it as tasks.

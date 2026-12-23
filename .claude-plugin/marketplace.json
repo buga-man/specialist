@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Plugin marketplace (skills, hooks, extensions)",
-    "version": "0.66.0"
+    "version": "0.66.1"
   },
   "plugins": [
     {
       "name": "specialist",
       "source": "./",
       "description": "Full-cycle feature development skills: business spec → system architecture → per-repository decomposition → work plan → spec-driven implementation → acceptance → documentation",
-      "version": "0.66.0",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
@@ -20,8 +20,8 @@
     {
       "name": "specialist-analyst",
       "source": "./roles/analyst",
-      "description": "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace (project-brief), requirements intake from documents and correspondence (requirements-intake), a business goal to ranked product initiatives, the roadmap and observable-product improvement candidates (product-discovery), a raw task to a business spec and the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (research-synthesis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption logs (decision-log), the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar (value-review), launch plans (launch-plan), business cases (business-case), stakeholder updates (stakeholder-update), product-layer federation (product-index), and the knowledge index that keeps the project's documentation navigable. Skills-only plugin; the guards ship with the full specialist bundle.",
-      "version": "0.66.0",
+      "description": "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives, the roadmap and observable-product improvement candidates (discovery), requirements intake, research synthesis and journey maps (intake), a raw task to a business spec and the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption records (decision-record), the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar (value-review), launch plans, business cases, and stakeholder updates (business-reports), product-layer federation (product-index), and the knowledge index that keeps the project's documentation navigable. Skills-only plugin; the guards ship with the full specialist bundle.",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
@@ -29,8 +29,8 @@
     {
       "name": "specialist-architect",
       "source": "./roles/architect",
-      "description": "The architect role of the specialist framework — the business spec to system truth: implementation specs (repositories, contracts, blast radius), per-repository specs, decision records for what outlives the feature, feasibility prototyping for the forks analysis cannot settle, and design-conformance review. The business spec binds the architect; the system and repo specs bind dev; the plan is its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
-      "version": "0.66.0",
+      "description": "The architect role of the specialist framework — the business spec to system truth: implementation specs (repositories, contracts, blast radius), per-repository specs, decision records for what outlives the feature, feasibility prototyping for the forks analysis cannot settle, design-conformance review, and API contract formalization into OpenAPI (api-contracts). The business spec binds the architect; the system and repo specs bind dev; the plan is its argument. Skills-only plugin; the guards ship with the full specialist bundle.",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
@@ -39,7 +39,7 @@
       "name": "specialist-dev",
       "source": "./roles/dev",
       "description": "The developer role of the specialist framework — a repo spec to spec-driven code: implementation plans, tests-first minimal implementation, conventions, bug root-causing, and standalone behavior-preserving refactoring. Skills-only plugin; the guards ship with the full specialist bundle.",
-      "version": "0.66.0",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
@@ -48,7 +48,7 @@
       "name": "specialist-writer",
       "source": "./roles/writer",
       "description": "The writer role of the specialist framework — after the implementation lands: the as-built delivery report (what each feature added, the impact it carries) with test cases derived from the implemented logic, the docs audit and the end-user manual, corpus hygiene sweeps, and the traceability audit. The delivery report feeds the spec audit; acceptance stays with qa. Skills-only plugin; the guards ship with the full specialist bundle.",
-      "version": "0.66.0",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
@@ -56,12 +56,12 @@
     {
       "name": "specialist-qa",
       "source": "./roles/qa",
-      "description": "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, NFR analysis, and API contract curation. Skills-only plugin; the guards ship with the full specialist bundle.",
-      "version": "0.66.0",
+      "description": "The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, and NFR analysis. Skills-only plugin; the guards ship with the full specialist bundle.",
+      "version": "0.66.1",
       "author": {
         "name": "Specialist"
       }
     }
   ],
-  "version": "0.66.0"
+  "version": "0.66.1"
 }

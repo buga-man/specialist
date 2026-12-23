@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence and a deviations list. Use when a branch or diff is ready for acceptance. Design conformance is arch-review; bugs are root-cause and bug-hunt. Best in a fresh session — the author should not review.
+description: Review an implementation against its specs criterion by criterion — read specs, plan, diff, and executor report; produce passed / failed / unverifiable verdicts with evidence; the stand mode runs live acceptance on the project's local docker stand for what a local run cannot prove.
 ---
 
 # Spec review
@@ -84,7 +84,8 @@ Every criterion yields its own evidence-backed verdict, and the cases spine runs
 TEST-ID by TEST-ID — independent rows. A wide spec (many criteria, a long cases
 artifact) may fan the walk out read-only through the `scouts` skill (grant first;
 no grant — sequential): one scout per criterion group or per cases section, each
-producing verdict rows with their evidence. What stays central regardless: the
+producing verdict rows with their evidence — every scout starts with a fresh
+context, so each row must carry its own evidence. What stays central regardless: the
 verdict table, the amendment lifecycle (the user approves — never a scout),
 questions for the user, and the "attack the criteria" pass (it judges the set,
 not the rows).
@@ -119,7 +120,7 @@ not the rows).
   schema, a migration, or a documented boundary is checked against the decision corpus
   (`docs/decisions/`, when the project keeps one) and the system spec's hard-to-reverse
   list. An architectural change with no record behind it is a finding naming the record
-  that must exist — the `adr` skill writes it, this review never edits the corpus; the
+  that must exist — the `decision-record` (technical mode) skill writes it, this review never edits the corpus; the
   design-conformance pass itself is `arch-review`'s — this line only catches the
   missing record.
 
@@ -146,8 +147,8 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 - Persist the report as `docs/chains/YYYY-MM-DD-<topic>/reports/<repo>-review.md` (legacy flat name: `docs/specs/YYYY-MM-DD-<topic>-<repo>-review.md`), next to the
   spec it reviews — verdicts, proposed amendments, and open items must stay navigable,
   not live in chat.
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
-- The sections, in the report contract's fixed order (`references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
+- The sections, in the report contract's fixed order (`sh-contracts`'s `references/report-contract.md`):
   `## Summary` (the BLUF and the cycle line) → `## Findings` (the per-criterion
   table, then the deviations with their gap class) → `## Verdict` (accepted /
   accepted with notes / changes required, and the convergence marker) → the
@@ -157,6 +158,14 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 - What each section carries — the amendment lifecycle, the re-review delta lines,
   the routing of the next actions — is
   [references/report-sections.md](references/report-sections.md).
+
+## Stand mode
+
+When criteria are unverifiable locally, apply `references/stand.md` — live
+acceptance on the project's docker stand: evidence-backed PASS/FAIL lines,
+READY / NOT READY verdict, exploratory charters. The environment-readiness
+sub-mode (`references/environment-readiness.md`) checks services, databases,
+accounts, config, tools and ports before a run.
 
 ## Rules
 
@@ -169,6 +178,6 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 
 ## Next
 
-Passed → merge is the user's call. Unverifiable criteria → `stand-acceptance` on the
-stand; a deeper quality pass → `code-review`; bugs and security → `bug-hunt`. Failed
+Passed → merge is the user's call. Unverifiable criteria → the stand mode on the
+stand; a deeper quality pass → `review-code`; bugs and security → `review-code (hunt mode)`. Failed
 findings return to the plan and the executor.

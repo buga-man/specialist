@@ -25,7 +25,7 @@ test("isTestFile: the node naming conventions count, the others do not", () => {
   assert.ok(!isTestFile("scripts/check-extensions.mjs"));
   assert.ok(isTestFile("scripts/foo.spec.mjs"));
   assert.ok(!isTestFile("skills/kb-index/scripts/kb.mjs"));
-  assert.ok(!isTestFile("skills/test-analysis/scripts/probe.mjs")); // a test-prefixed directory is not a test file
+  assert.ok(!isTestFile("skills/test-design/scripts/probe.mjs")); // a test-prefixed directory is not a test file
   assert.ok(!isTestFile("skills/decompositor/scripts/check-repo-spec.mjs")); // checker CLI, not a -spec test
   assert.ok(isTestFile("skills/decompositor/scripts/check-repo-spec.test.mjs"));
   assert.ok(!isTestFile("docs/reviews/2026-12-11-plugin-review.md"));

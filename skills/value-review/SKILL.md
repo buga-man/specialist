@@ -1,6 +1,6 @@
 ---
 name: value-review
-description: Close the value loop after release — compare an approved spec's metrics with the user's actual numbers, verdict per metric achieved / not achieved / unmeasurable, and name what product discovery must change — plus the portfolio review, measurement calendar, stale initiatives, open decisions, assumptions, and the next discovery agenda. Use when asked whether a feature delivered its value, to write a value review, or for a portfolio review. Never invents numbers; missing data means unmeasurable.
+description: Close the value loop after release — compare an approved spec's success metrics with actual numbers the user brings, give an achieved / not achieved / unmeasurable verdict per metric, and name what product discovery must change — plus the portfolio review and the generated measurement calendar.
 ---
 
 # value-review — did the feature deliver its value?
@@ -27,8 +27,8 @@ its own.
 ## Output
 
 `<product-root>/docs/product/YYYY-MM-DD-<topic>-value.md` — the report format is
-in `references/report-contract.md`. Find the product root the same way as
-`product-discovery`: a `.product/product.json` walk-up, else the repository
+in `sh-contracts`'s `references/report-contract.md`. Find the product root the same way as
+`discovery` (initiatives mode): a `.product/product.json` walk-up, else the repository
 root, else the docs-only workspace folder.
 
 The report contains, in order:
@@ -42,7 +42,7 @@ The report contains, in order:
      data, the measurement date has not arrived, or an input field is missing
      (name the exact missing field).
 3. **Findings for the next discovery** — a mandatory block, never empty: what
-   the hypothesis got wrong and what to change in the next `product-discovery`
+   the hypothesis got wrong and what to change in the next `discovery` (initiatives mode)
    pass, each finding linked to the initiative or hypothesis it corrects
    (artifact path). An unmeasurable metric is a finding about the **spec** —
    the metric should have been defined differently — not a verdict about the
@@ -75,21 +75,21 @@ The report contains, in order:
    the metric, or the data collection; link the source initiative or hypothesis.
 5. Write the report to `docs/product/YYYY-MM-DD-<topic>-value.md` and check that
    every metric number is either from the spec or from the user's record.
-6. Hand the report to `product-discovery` — the file is the relay artifact
-   (`value-review → product-discovery`), never chat memory.
+6. Hand the report to `discovery` (initiatives mode) — the file is the relay artifact
+   (`value-review → discovery`), never chat memory.
 
 ## Portfolio review mode
 
 When asked what needs attention across the portfolio, what to measure now, or which
 value reviews are overdue, turn the portfolio artifacts into one factual review:
 refresh `docs/product/measurement-calendar.md` (generated, never hand-edited, via
-`scripts/measurement-calendar.mjs`), run `product-discovery`'s roadmap check, collect
+`scripts/measurement-calendar.mjs`), run `discovery` (initiatives mode)'s roadmap check, collect
 open decisions and assumptions past their review date, unconfirmed opportunity
 candidates, and findings from recent value reviews, and write the agenda to
 `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` (format in
 `references/review-contract.md`). Read-only: it writes only the calendar and the
-agenda, never invents values or progress; the agenda feeds `product-discovery`,
-`value-review`, and `decision-log`. The full protocol lives in
+agenda, never invents values or progress; the agenda feeds `discovery` (initiatives mode),
+`value-review`, and `decision-record` (product mode). The full protocol lives in
 `references/portfolio-review.md`.
 
 ## Rules

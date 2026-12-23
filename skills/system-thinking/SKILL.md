@@ -1,6 +1,6 @@
 ---
 name: system-thinking
-description: Turn an approved business spec into an implementation spec — which repositories change, which contracts connect them, what breaks. Use when specs exist and the user asks how to implement them, wants a repo-by-repo breakdown, or needs API contracts defined. Verify against docs and code, hunt omitted work, and settle behavior-affecting decisions with the user. No code.
+description: Turn an approved business spec into an implementation spec — which repositories change, which contracts connect them, what breaks. Use when specs exist and the user asks how to implement them, wants a repo-by-repo breakdown, or needs API contracts defined. Verify against docs and code. No code.
 ---
 
 # System thinking
@@ -123,7 +123,7 @@ keep the analysis (stage 4) in the main context. The specifics:
 - Save as `docs/chains/YYYY-MM-DD-<topic>/system.md` in the business spec's chain folder (legacy flat name: `<slug>-implementation.md`); cross-link them.
 - This skill ends with the approved implementation spec. Planning and coding are separate work.
 - At ship time, the spec's hard-to-reverse decision records that the feature outlives
-  graduate into the decision corpus (`adr`) — offer the promotion; the spec keeps the
+  graduate into the decision corpus (`decision-record` (technical mode)) — offer the promotion; the spec keeps the
   record and gains an ADR link.
 
 ## Spec format
@@ -135,6 +135,8 @@ The full template — frontmatter, the section skeleton, and the rules annotated
 ## Rules
 
 - **No code**: contracts, boundaries, and data semantics — not implementations. Contract-level field lists are fine when they carry meaning.
+- **Authority ladder**: the business spec binds the architect; system and repository specs bind dev; the plan is its argument. Contradictions return as amendment proposals, never silent rewrites.
+- **Invariants are written**: numbered MUST/NEVER statements a reviewer can check mechanically belong in the system spec.
 - **Architecture and behavior changes are always explicit**: discussed with the user and listed in Impact, never slipped into a changes list.
 - **Traceability**: every change cites its source (`[spec]`, `[found]`, `[assumption: why]`, `[answer]`); a change with no source is a new decision — surface it as such. Certainty is part of the citation: `[found]` carries `file:line`, an inference carries its reason, an unresolved point stays `[ambiguous]` and visible.
 - **Dependencies are typed**: when this spec needs an output of a sibling spec, record it in `depends-on` (`<id>#<section>`) with a reason — a silent cross-spec need is how integration surprises happen.

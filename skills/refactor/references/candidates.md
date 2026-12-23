@@ -6,7 +6,7 @@
 nesting; extract a local function; rename to intent. Proposed as one batch with one
 question; the worst outcome is that nothing improved. This is the default direction —
 the canon already grades "abstractions with one caller" and "premature optimization" as
-findings (`code-review` §3) and holds "deletion beats addition" (`lazy`).
+findings (`review-code` §3) and holds "deletion beats addition" (the lazy discipline in `spec-implementation`).
 
 **Tier B — structure.** A new abstraction, layer, or pattern; a signature change; a move
 across modules. Each move is its own question. Patterns come last: the tiering turns the
@@ -22,7 +22,7 @@ structural gate.
 | reader-pain | a function a reader cannot hold — length, nesting, mixed abstraction levels |
 | duplication | the grep that finds the twin |
 
-No proof, no candidate. The senior test (`code-review` §5): would a senior here
+No proof, no candidate. The senior test (`review-code` §5): would a senior here
 actually change this? No → drop it. A pattern's name labels a move already justified by
 pain; "this could be Strategy" is a label, not a proof.
 
@@ -55,4 +55,4 @@ change (a signature, an export) only ever goes through this gate.
 
 Everything considered but not proposed — and every move the user declined — lands in
 the report's set-aside list: the candidate, the reason, the date. A future session
-starts from it instead of re-deriving the analysis (the `code-review` §5 analog).
+starts from it instead of re-deriving the analysis (the `review-code` §5 analog).

@@ -1,6 +1,6 @@
 ---
 name: decompositor
-description: Turn a system spec into precise per-repository implementation specs — exact modules, files to add or change, repo conventions, repo-side contracts, and tests. Use when business and system specs exist and the user asks to decompose work per repository, prepare a repo-level spec, or define what changes in a named repo. Paths and short snippets allowed — no finished implementation.
+description: Turn a system spec into precise per-repository implementation specs — exact modules, files to add or change, repo conventions, repo-side contracts, and tests. Use when business and system specs exist and the user asks to decompose work per repository or define what changes in a named repo.
 ---
 
 # Decompositor

@@ -5,7 +5,7 @@
  * Usage: node check-repo-spec.mjs <artifact-path>
  * Exit codes: 0 — clean, 1 — findings, 2 — usage/IO.
  */
-import { validateDocument, main } from "../../code-review/scripts/report-core.mjs";
+import { validateDocument, main } from "../../review-code/scripts/report-core.mjs";
 
 export const REQUIRED_HEADINGS = ["Role in the feature", "Changes", "Repo-side contracts", "Tests", "Order and dependencies", "Open questions", "Decisions and rationale", "Amendments"];
 
