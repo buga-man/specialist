@@ -48,7 +48,7 @@ does not run someone else's formatter where the project did not choose it.
 | Skill | Needed | Comment |
 |---|---|---|
 | `docs-audit` (manual build) | Node + **Chrome or Edge** (headless PDF printing); for screenshots — the host's browser automation and a live dev stand | HTML is built without a browser; the browser is needed only for the PDF. Chrome/Edge is present on any Windows machine; on Linux/macOS it installs the standard way |
-| the other 34 skills | only the agent itself and the repository | — |
+| the other 35 skills | only the agent itself and the repository | — |
 
 ## Installing into Claude Code
 
@@ -57,8 +57,8 @@ does not run someone else's formatter where the project did not choose it.
 /plugin install specialist@specialist
 ```
 
-After installation the following register automatically: 35 skills (autoloaded by
-description — the eight shared ones plus each role's own set: analyst 9, architect 5,
+After installation the following register automatically: 36 skills (autoloaded by
+description — the nine shared ones plus each role's own set: analyst 9, architect 5,
 dev 6, writer 2, QA 5), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
 git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
@@ -186,10 +186,10 @@ The package lands at `~/.minimax/plugins/specialist/` (or under
 `node scripts/install-minimax.mjs --data-dir <dir>`):
 
 ```text
-.minimax-plugin/plugin.json   native manifest: version, the explicit 35-skill list,
+.minimax-plugin/plugin.json   native manifest: version, the explicit 36-skill list,
                               hooks/hooks-minimax.json, category, example queries
 icon.png / icon-dark.png      the package icons
-skills/                       the 35 skills with their scripts and references
+skills/                       the 36 skills with their scripts and references
 hooks/hooks-minimax.json      hook registration in the MiniMax plugin hook format
 hooks/lib/                    shared cores, Claude adapters, *-minimax bridge wrappers
 scripts/roles.mjs             the role map skill-gate and plan-context import
@@ -211,7 +211,7 @@ every hook handler at 10 seconds (15 seconds total per ordinary event), so:
   surfaced by the MiniMax Stop wire (observation only).
 
 One role, skills-only: `node scripts/install-minimax.mjs --role qa` installs
-`specialist-qa` (the role's skills + the shared eight, no hooks) instead of the
+`specialist-qa` (the role's skills + the shared nine, no hooks) instead of the
 bundle — do not install a role together with the bundle (skill names collide).
 Updating: `git pull` and rerun the installer; the new package is staged outside
 `plugins/` and swapped in atomically. Removal:
@@ -229,7 +229,7 @@ The framework installs as one full plugin or as five skills-only role plugins
 (`specialist-analyst`, `specialist-architect`, `specialist-dev`, `specialist-writer`,
 `specialist-qa`) —
 install one role and the session carries only that role's skills (the role sets do not
-overlap; every role also carries the eight shared skills — `dispatch`, the classifier/routing
+overlap; every role also carries the nine shared skills — `dispatch`, the classifier/routing
 entry point, `bootstrap`, `scouts`, `retro`, `sh-contracts`, `kb-index`,
 `test-design` — and its stage skills). Role switching mid-session is governed by
 `dispatch`: only with the user's explicit consent — switch here / a new session with the role /

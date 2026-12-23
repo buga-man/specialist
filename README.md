@@ -16,7 +16,7 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   `docs-audit`: every stage, the artifact it produces, the point where the user decides,
   the side flows (bugs, refactors, the fast lane) and the gates along the way.
 - [Roles and skills](docs/guides/roles-and-skills.md) — the five roles and their working
-  cycles, the eight shared skills, and what every one of the 35 skills is for and when to
+  cycles, the nine shared skills, and what every one of the 36 skills is for and when to
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
@@ -92,6 +92,7 @@ small tasks → fast lane → mini-spec + one-task plan (one artifact) → code 
 | `root-cause` | bug report → root cause (triage first — product defect / wrong test / environment-data mismatch / spec mismatch; the loop is the deliverable — one named, deterministic, red-capable command showing the user's exact symptom before any theory, 3–5 ranked falsifiable hypotheses; red test, minimal fix, then the bug made impossible at every layer; full suite; the report names the class) |
 | `refactor` | standalone structural improvement → moves behind characterization tests (the current behavior is the oracle, the structure is the suspect; recon → candidates with proof of pain → questions → one move per commit; behavior frozen always — bugs and behavioral deltas route out to `root-cause` / `spec-implementation`; a `*-quality` report's structural findings enter after re-verification; no safe pin → the analysis is delivered and execution stops with named exits; zero candidates is a valid verdict) |
 | `kb-index` | documentation corpus → `.kbindex/`: an index of document faces + directory maps, two-tier `kb.mjs search` (the "face" first, then BM25 over section bodies) with the `§<heading>:<line>` anchor, a `related`/`path` graph over links and relations; `digest` reads what a document knows — 3–8 facts stamped against the body (a fresh hit carries a `digest` tag), `health` judges the `digestRequired` namespaces (coverage, freshness, grounding); the gates in Claude Code, Codex, pi, and oh-my-pi do not release a turn with a stale index or with required digests below the contract; `audit` reports broken links, supersedes findings, orphans, and stale drafts |
+| `kb-weave` *(cross-cutting)* | documentation corpus → one typed network: `weave.mjs plan` narrows the working set (unprocessed or stale canonical documents, ordered orphans → hubs → no-digest, batched 10–20 by directory affinity), the agent judges from faces and digests and records typed edges with one-line reasons, `apply [--write]` merges accepted metadata and the marked `## Related` block (dry-run by default, conflicts are findings), `verify` runs build → pass → audit → coverage → lint under the report core; the taxonomy (`docTypes`, `statuses`) is the owner's, split/merge/rename/move stay proposals |
 | `product-index` | the product layer over one product folder: a manifest declares the member repositories, a freshness catalog stamps each member's commit, and a federated `product search` fans out over every member's kb-index and codemap with commit-stamped fresh/stale hits; `product init` analyzes the root, bootstraps or refreshes the members by question-free subagent waves of two, and builds the catalog and the root-documents index; the Stop gate never blocks — it updates the member stamp silently |
 | `value-review` | approved spec §6 + delivery report + metrics the user brings (value, period, measurement date, source, provided by) → `docs/product/YYYY-MM-DD-<topic>-value.md`: achieved / not achieved / unmeasurable per metric, a mandatory findings block for the next `discovery` (initiatives mode), no invented numbers — a missing field makes the metric unmeasurable and a finding about the spec; portfolio-review mode builds the generated `docs/product/measurement-calendar.md` (reviewed / scheduled / due / overdue / no date, explicit dates only) and the agenda `docs/product/reviews/YYYY-MM-DD-portfolio-review.md` from open decisions, assumptions and pending items |
 | `intake` | external requirements document → traceable requirements matrix `docs/product/requirements/` (source quotes, interpretation, priority, open questions); research notes → evidence-backed synthesis `docs/product/research/` and journey map (`requirements-check.mjs`, `research-check.mjs`) | a statement of work, tender, or regulation arrived; research notes ask what customers need |
@@ -141,7 +142,7 @@ traceability defect — spec-review and docs-audit (trace mode) check for it.
 .claude-plugin/marketplace.json  marketplace wrapper: the full plugin (source "./") + the five role plugins (source "roles/<role>") — what /plugin install lists
 plugin.json                      Codex agent-plugin manifest (Agent Plugins v1): points Codex at skills/ and hooks/hooks-codex.json
 .zcode-plugin/plugin.json        ZCode plugin manifest: points ZCode at skills/ and hooks/hooks.json (ZCode speaks the Claude Code hook protocol, so the Claude Code adapters run unchanged)
-.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 35-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
+.minimax-plugin/plugin.json      MiniMax Code native manifest: the explicit 36-skill list, hooks/hooks-minimax.json, the package icons (assembled into a local plugin by scripts/install-minimax.mjs)
 icon.png + icon-dark.png         the MiniMax Code package icons the native manifest names
 package.json                     pi package manifest (pi.skills / pi.extensions); the omp twin for oh-my-pi (its extensions field registers the guards — skills/ omp scans conventionally; its commands list also registers the omp-only slash commands)
 roles/                           the five role plugins (specialist-analyst / specialist-architect / specialist-dev / specialist-writer / specialist-qa): skills-only, generated from scripts/roles.mjs + skills/ and committed; compliance --fix rebuilds them on drift
@@ -225,7 +226,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   artifacts, formats, checks, and boundaries of the ten business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
-- [Skills](docs/skills.md) — a human-readable description of all thirty-five skills: why they exist,
+- [Skills](docs/skills.md) — a human-readable description of all thirty-six skills: why they exist,
   input → output, when they trigger, key rules.
 - [Hooks](docs/hooks.md) — all fourteen hooks: events, what they block,
   configuration, boundaries, and fail-safe behavior.
@@ -334,7 +335,7 @@ node scripts/install-minimax.mjs
 ```
 
 It lands at `~/.minimax/plugins/specialist/` (`--data-dir <dir>` for another
-data-dir): the native manifest with all 35 skills, the package icons, the skills, and
+data-dir): the native manifest with all 36 skills, the package icons, the skills, and
 `hooks/hooks-minimax.json` with the bridge adapters. MiniMax Code enables a newly
 discovered local plugin by default. Updating: `git pull` and rerun the script (the
 install is swapped atomically); removal: `node scripts/install-minimax.mjs --uninstall`.
@@ -362,14 +363,14 @@ one role and the session carries only that role's skills:
 | `specialist-writer` | the as-built record after implementation — the delivery report with its as-built cases mode, true documentation | `delivery-report`, `docs-audit` |
 | `specialist-qa` | probe the specs, design the cases, prove the work, triage the queue | `spec-review`, `review-code`, `qa-nfr-analyst`, `test-code`, `triage` |
 
-Every role plugin also carries the eight shared skills — `dispatch` (the entry point
+Every role plugin also carries the nine shared skills — `dispatch` (the entry point
 that classifies a task by role before any work starts and governs switching: roles are
 switched only with the user's explicit consent (switch here / a new session with the
 role / a role subagent / stay and record the task for the other role)), `scouts` (the
 subagent protocol behind every fan-out), `bootstrap` (the cross-cutting repository
 primer), `retro` (the environment-improving retrospective), `sh-contracts` (the shared traceability and tracker contracts), `decision-record` (technical ADRs and product decisions), `kb-index` (the
-documentation map), and `test-design` (the cases artifact). The role rows above name
-each role's own skills; the eight shared ones ride in every plugin.
+documentation map), `kb-weave` (the typed documentation network), and `test-design` (the cases artifact). The role rows above name
+each role's own skills; the nine shared ones ride in every plugin.
 
 - **Claude Code / ZCode** — the same marketplace, another plugin:
   `/plugin install specialist-qa@specialist`; the ZCode marketplace page lists all six.

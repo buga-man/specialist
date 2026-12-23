@@ -363,7 +363,7 @@ Failure modes this plan implies and no task tests:
 
 ### Task 8: docs parity and the role mirrors
 - Source: F-16 docs parity
-- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `roles/**`, `docs/skill-index.md`
+- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/kb-weave/references/decisions.md`, `roles/**`, `docs/skill-index.md`, `docs/KNOWLEDGE-MAP.md`
 - Do:
   1. Add the backticked mention and the shared-skills entry to `README.md`, a `## kb-weave` section and a bumped total to `docs/skills.md`, and the bumped autoload counts to `docs/installation.md`.
   2. After the source commits: `node scripts/compliance.mjs --fix` to regenerate `roles/**` and `docs/skill-index.md`, then `node skills/kb-index/scripts/kb.mjs build`.

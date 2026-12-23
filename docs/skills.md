@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-five does
+# Skills: what each of the thirty-six does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -70,7 +70,7 @@ install a role and the session carries only that role's skills. Eight skills rid
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
-real work), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the documentation map), and `test-design` (the cases
+real work), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the documentation map), `kb-weave` (the typed documentation network), and `test-design` (the cases
 artifact). Dispatch routes to each pack's stage skills; packs switch only with the user's
 explicit consent — the options live in `dispatch`.
 
@@ -673,6 +673,33 @@ not the whole file.
   add an intro paragraph to the document, not to the index; the plugin's gates (Stop in
   Claude Code and Codex, a settle-time follow-up in pi) do not let a turn finish with a
   stale index — in hosts without a gate, run `build` by hand after editing documentation.
+
+## kb-weave — the documentation corpus as one typed network
+
+**Why:** scattered documents answer a question one file at a time; a network of typed
+edges — this spec governs that plan, this review covers that design — is what an agent
+can walk. The deterministic layer narrows and computes; the agent judges; the script
+applies the mechanical parts.
+
+- **Input → output:** the canonical documents `coverage` reports `unprocessed` or
+  `stale` → typed frontmatter edges (`related`, `depends_on`, `supersedes`,
+  `parent`/`children`, `decisions`), accepted metadata (`doc-type`, `status`), a marked
+  `## Related` block, authored digests where the project asks; the decision ledger
+  `.kbindex/weave-ledger.json` (derived, never committed).
+- **How:** `weave.mjs plan` batches 10–20 documents by directory affinity, ordered
+  orphans → hubs → documents without a digest; the agent reads faces and digests first
+  and bodies at anchors, never a linear read; `apply` prints a diff (dry-run by default,
+  `--write` applies); `verify` runs `build → pass → audit → coverage → lint` and renders
+  the wave report under the report core; `record` stores accepted and rejected decisions
+  at the post-apply hash so a re-run over an unchanged corpus proposes nothing.
+- **When:** "link these documents", "structure the documentation corpus", "add typed
+  edges between specs, plans and reviews", "write digests for the corpus", "weave the
+  documentation".
+- **Key rules:** the tool proposes and never edits a document on its own (`export
+  --write` of kb-index is the one exception); a conflicting value is a finding, never an
+  overwrite; the frontmatter of `docs/plans/**` and `docs/chains/**` is never written
+  (the gate's contract); the taxonomy (`docTypes`, `statuses`) belongs to the owner;
+  split/merge/rename/move stay proposals; mirrors are never edited.
 
 ## product-index — the product layer over one product folder
 

@@ -35,9 +35,8 @@ in the `## Related` block. A reason that only repeats the score is not a reason.
 
 `.kbindex.json` carries the approved lists:
 
-- `docTypes`: `spec`, `design`, `plan`, `adr`, `guide`, `arch-review`, `spec-review`,
-  `quality-review`;
-- `statuses`: `draft`, `proposed`, `approved`, `active`, `done`, `superseded`.
+- `docTypes`: spec, design, plan, adr, guide, arch-review, spec-review, quality-review;
+- `statuses`: draft, proposed, approved, active, done, superseded.
 
 A document's `docType` or `status` outside the list is a `lint` finding
 (`unknown-doc-type`, `unknown-status`), never a value the skill writes. An unapproved
