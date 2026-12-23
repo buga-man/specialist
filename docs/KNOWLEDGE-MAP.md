@@ -7,7 +7,7 @@ Index state: 686 records, 279 canonical documents, shape 9.
 
 ## Edges
 
-Typed edges over canonical documents: 670 (link 127, mention 530, ref 13).
+Typed edges over canonical documents: 681 (link 138, mention 530, ref 13).
 
 ## Documents by directory
 
@@ -519,6 +519,30 @@ Typed edges over canonical documents: 670 (link 127, mention 530, ref 13).
   - ← CHANGELOG.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
   - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
+- docs/hooks.md — 5 link in, 0 relation in, 18 mention in
+  - ← README.md (link)
+  - ← docs/guides/task-flow.md (link)
+  - ← docs/installation.md (link)
+  - ← docs/specs/2026-11-23-omp-specialist-quality.md (link)
+  - ← hooks/README.md (link)
+  - ← README.md (mention)
+  - ← docs/chains/2026-12-21-hardening-audit-findings/plans/specialist.md (mention)
+  - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (mention)
+  - ← docs/chains/2026-12-21-hardening-audit-findings/spec.md (mention)
+  - ← docs/chains/2026-12-21-hardening-audit-findings/system.md (mention)
+  - ← docs/codestyle-design.md (mention)
+  - ← docs/kb-index-design.md (mention)
+  - ← docs/plans/2026-12-07-knowledge-control-specialist.md (mention)
+  - ← docs/plans/2026-12-10-product-layer-062.md (mention)
+  - ← docs/plans/2026-12-10-review-fixes-0611.md (mention)
+  - ← docs/plans/2026-12-10-writer-role.md (mention)
+  - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (mention)
+  - ← docs/plans/2026-12-13-kb-base-branch-scope.md (mention)
+  - ← docs/review-discipline.md (mention)
+  - ← docs/reviews/2026-12-11-plugin-review.md (mention)
+  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
+  - ← docs/specs/2026-11-23-omp-specialist-quality.md (mention)
+  - ← extensions/README.md (mention)
 - docs/chains/2026-12-21-hardening-audit-findings/spec.md — 3 link in, 1 relation in, 1 mention in
   - ← docs/chains/2026-12-21-hardening-audit-findings/plans/specialist.md (link)
   - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (link)
@@ -544,29 +568,6 @@ Typed edges over canonical documents: 670 (link 127, mention 530, ref 13).
   - ← docs/guides/roles-and-skills.md (link)
   - ← docs/plans/2026-12-14-business-layer.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
-- docs/hooks.md — 4 link in, 0 relation in, 18 mention in
-  - ← README.md (link)
-  - ← docs/guides/task-flow.md (link)
-  - ← docs/installation.md (link)
-  - ← hooks/README.md (link)
-  - ← README.md (mention)
-  - ← docs/chains/2026-12-21-hardening-audit-findings/plans/specialist.md (mention)
-  - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (mention)
-  - ← docs/chains/2026-12-21-hardening-audit-findings/spec.md (mention)
-  - ← docs/chains/2026-12-21-hardening-audit-findings/system.md (mention)
-  - ← docs/codestyle-design.md (mention)
-  - ← docs/kb-index-design.md (mention)
-  - ← docs/plans/2026-12-07-knowledge-control-specialist.md (mention)
-  - ← docs/plans/2026-12-10-product-layer-062.md (mention)
-  - ← docs/plans/2026-12-10-review-fixes-0611.md (mention)
-  - ← docs/plans/2026-12-10-writer-role.md (mention)
-  - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (mention)
-  - ← docs/plans/2026-12-13-kb-base-branch-scope.md (mention)
-  - ← docs/review-discipline.md (mention)
-  - ← docs/reviews/2026-12-11-plugin-review.md (mention)
-  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
-  - ← docs/specs/2026-11-23-omp-specialist-quality.md (mention)
-  - ← extensions/README.md (mention)
 - docs/skills.md — 4 link in, 0 relation in, 29 mention in
   - ← README.md (link)
   - ← docs/business-layer.md (link)
@@ -638,6 +639,14 @@ Typed edges over canonical documents: 670 (link 127, mention 530, ref 13).
   - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (ref:related)
   - ← docs/chains/2026-12-21-hardening-audit-findings/spec.md (ref:related)
   - ← docs/chains/2026-12-21-hardening-audit-findings/system.md (ref:related)
+- docs/docs-sanity-design.md — 2 link in, 0 relation in, 5 mention in
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
+  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
+  - ← docs/plans/2026-12-08-docs-sanity-specialist.md (mention)
+  - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
+  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
 - docs/examples/pm-ba-sample-initiative.md — 2 link in, 0 relation in, 0 mention in
   - ← docs/examples/pm-ba-sample-roadmap.md (link)
   - ← docs/guides/pm-ba-start.md (link)
@@ -652,20 +661,24 @@ Typed edges over canonical documents: 670 (link 127, mention 530, ref 13).
   - ← skills/dispatch/references/geography.md (mention)
   - ← skills/retro/SKILL.md (mention)
   - ← skills/triage/references/queue.md (mention)
+- docs/plans/2026-12-08-docs-sanity-specialist.md — 2 link in, 0 relation in, 6 mention in
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
+  - ← docs/docs-sanity-design.md (mention)
+  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
+  - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
+  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
 - docs/specs/2026-12-11-kb-search-adoption-implementation.md — 0 link in, 2 relation in, 2 mention in
   - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (mention)
   - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
   - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (ref:parent)
   - ← docs/specs/2026-12-11-kb-search-adoption.md (ref:children)
-- docs/chains/2026-12-21-hardening-audit-findings/plans/specialist.md — 0 link in, 1 relation in, 0 mention in
-  - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (ref:children)
-- docs/codestyle-design.md — 1 link in, 0 relation in, 1 mention in
-  - ← README.md (link)
-  - ← docs/plans/2026-12-07-knowledge-control-specialist.md (mention)
 
 ## Orphans
 
-Strict orphans (nothing links to them or names them in a relation): 198
+Strict orphans (nothing links to them or names them in a relation): 190
 - docs/chains/2026-12-21-hardening-audit-findings/reports/gaps.md
 - docs/plans/2026-12-09-qa-pack-optimization.md
 - docs/plans/2026-12-09-report-unification.md
@@ -736,31 +749,23 @@ Strict orphans (nothing links to them or names them in a relation): 198
 - skills/triage/references/triage-placement.md
 - skills/triage/templates/bug-ticket-template.md
 
-Weak orphans (strict orphans that only a mention reaches): 129
+Weak orphans (strict orphans that only a mention reaches): 121
 - CHANGELOG.md
 - CODESTYLE.md
 - README.md
 - docs/chains/2026-12-21-hardening-audit-findings/reports/live-host-validation.md
 - docs/decisions/README.md
-- docs/docs-sanity-design.md
-- docs/plans/2026-12-07-knowledge-control-specialist.md
 - docs/plans/2026-12-08-codemap-deterministic.md
 - docs/plans/2026-12-08-docs-sanity-followup-quick.md
-- docs/plans/2026-12-08-docs-sanity-specialist.md
-- docs/plans/2026-12-09-merge-skill-pack-rework.md
 - docs/plans/2026-12-10-codemap-python-rust.md
-- docs/plans/2026-12-10-product-layer-062.md
 - docs/plans/2026-12-13-kb-base-branch-scope.md
 - docs/plans/2026-12-15-codemap-changes-trace-coverage.md
 - docs/plans/2026-12-23-kb-link-graph-specialist.md
 - docs/plans/2026-12-23-kb-weave-specialist.md
-- docs/product-layer-design.md
-- docs/review-discipline.md
 - docs/reviews/2026-12-23-kb-weave-pilot.md
 - docs/specs/2026-11-19-review-discipline-specialist-quality.md
 - docs/specs/2026-11-22-frontier.md
 - docs/specs/2026-11-23-omp-specialist-quality.md
-- docs/specs/2026-12-08-docs-sanity-specialist-arch.md
 - docs/specs/2026-12-08-docs-sanity-specialist-review.md
 - docs/specs/2026-12-08-knowledge-control-specialist-quality.md
 - docs/specs/2026-12-08-merge-skill-pack-specialist-quality.md
