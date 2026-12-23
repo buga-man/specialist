@@ -251,3 +251,52 @@ test("apply: a document without frontmatter is refused and reported", () => {
   assert.equal(parsed.findings[0].rule, "no-frontmatter");
   assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), plain);
 });
+
+// ---- the Related block: one marked region, idempotent ----
+
+test("apply: accepted edges render a Related block with markdown links; dry-run writes nothing, --write appends it once", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const docB = ["---", "id: B-1", "title: Pallet storage", "---", "", "## S", "pallet storage", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+  );
+  weave(dir, "record", decisions);
+
+  const dry = weave(dir, "apply");
+  assert.match(dry, /related block \(inserted\)/);
+  assert.match(dry, /dry-run/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+
+  weave(dir, "apply", "--write");
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.ok(after.startsWith(docA)); // the existing body is untouched
+  assert.match(after, /<!-- kb-weave:related -->/);
+  assert.match(after, /## Related/);
+  assert.match(after, /- related: \[B-1\]\(docs\/b\.md\) — shared pallet terms/);
+  assert.ok(after.trimEnd().endsWith("<!-- /kb-weave:related -->"));
+
+  const second = JSON.parse(weave(dir, "apply", "--write", "--json"));
+  assert.equal(second.changes.length, 0); // idempotent
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), after);
+});
+
+test("apply: a hand-written Related section is reported and left alone", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "text", "", "## Related", "", "- hand written", ""].join("\n");
+  const docB = ["---", "id: B-1", "---", "", "## S", "pallet", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "same topic" }] }] }),
+  );
+  weave(dir, "record", decisions);
+  const parsed = JSON.parse(weave(dir, "apply", "--json"));
+  assert.deepEqual(parsed.changes, []);
+  assert.equal(parsed.findings.filter((f) => f.rule === "manual-related").length, 1);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+});

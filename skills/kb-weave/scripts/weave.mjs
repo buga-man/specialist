@@ -32,7 +32,9 @@ import { selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { deriveCoverage } from "../../kb-index/scripts/lib/kb-pass.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
+import { resolveTarget } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { applyMetadata } from "./lib/weave-apply.mjs";
+import { applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { mergeDecisions, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
@@ -147,16 +149,49 @@ function cmdApply(projectDir, options = {}) {
     return;
   }
   const ledger = readWeaveLedger(projectDir);
+  const byPath = new Map(index.map((record) => [record.path, record]));
+  const resolve = (target) => {
+    const resolved = resolveTarget(index, target);
+    const path = resolved.path || String(target);
+    const record = byPath.get(path);
+    return { path, label: (record && (record.id || record.title)) || path };
+  };
   const changes = [];
   const findings = [];
   for (const entry of ledger.entries) {
-    if (!entry.metadata || Object.keys(entry.metadata).length === 0) continue;
-    const content = readDoc(projectDir, entry.path);
-    const result = applyMetadata(content, entry.metadata, { path: entry.path });
-    findings.push(...result.findings);
-    if (!result.changed) continue;
-    changes.push({ path: entry.path, added: result.added });
-    if (options.write) writeFileSync(join(projectDir, ...entry.path.split("/")), result.content, { encoding: "utf8" });
+    const hasMetadata = entry.metadata && Object.keys(entry.metadata).length > 0;
+    const hasEdges = Array.isArray(entry.accepted) && entry.accepted.length > 0;
+    if (!hasMetadata && !hasEdges) continue;
+    let content = readDoc(projectDir, entry.path);
+    let changed = false;
+    let added = null;
+    let relatedAction = null;
+    if (hasMetadata) {
+      const result = applyMetadata(content, entry.metadata, { path: entry.path });
+      findings.push(...result.findings);
+      if (result.changed) {
+        content = result.content;
+        changed = true;
+        added = result.added;
+      }
+    }
+    if (hasEdges) {
+      const block = renderRelatedBlock(entry.accepted, resolve);
+      const result = applyRelatedBlock(content, block, { path: entry.path });
+      findings.push(...result.findings);
+      if (result.changed) {
+        content = result.content;
+        changed = true;
+        relatedAction = result.action;
+      }
+    }
+    if (!changed) continue;
+    changes.push({
+      path: entry.path,
+      ...(added ? { added } : {}),
+      ...(relatedAction ? { related: relatedAction } : {}),
+    });
+    if (options.write) writeFileSync(join(projectDir, ...entry.path.split("/")), content, { encoding: "utf8" });
   }
 
   if (options.json) {
@@ -176,9 +211,12 @@ function cmdApply(projectDir, options = {}) {
   if (!changes.length && !findings.length) lines.push("kb-weave apply: nothing to apply");
   for (const change of changes) {
     lines.push(change.path);
-    for (const field of Object.keys(change.added).sort()) {
-      lines.push(`  + ${field}: ${JSON.stringify(change.added[field])}`);
+    if (change.added) {
+      for (const field of Object.keys(change.added).sort()) {
+        lines.push(`  + ${field}: ${JSON.stringify(change.added[field])}`);
+      }
     }
+    if (change.related) lines.push(`  + related block (${change.related})`);
   }
   for (const finding of findings) {
     lines.push(`  ! ${finding.path} — ${finding.rule}: ${finding.detail}`);
