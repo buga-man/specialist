@@ -74,14 +74,17 @@ function dirOf(path) {
  * Builds the index, the maps and the section statistics of a project in memory.
  *
  * @param {string} projectDir — the project root.
+ * @param {{ trackedOnly?: boolean }} [options] — `trackedOnly` builds from the
+ *   tracked corpus only (no untracked drafts): the committed knowledge map and
+ *   the parity check use it, so the map is reproducible from a clean clone.
  * @returns {{ records: object[], maps: Map<string, string>, refs: object,
  *   mirrors: { groups: object[], findings: object[] }, dirs: number,
  *   sections: object[], sectionCount: number, reused: number,
  *   configFingerprint: string, config: object }}
  */
-export function buildIndex(projectDir) {
+export function buildIndex(projectDir, options = {}) {
   const config = readConfig(projectDir);
-  const files = selectPaths(listMarkdownFiles(projectDir), config);
+  const files = selectPaths(listMarkdownFiles(projectDir, options), config);
   const knownPaths = new Set(files);
   // The record shape rides in the fingerprint: after a shape bump (aliases,
   // stop-words) the incremental path refuses the previous index and rebuilds.

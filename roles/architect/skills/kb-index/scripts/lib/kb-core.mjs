@@ -472,16 +472,16 @@ function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
   const broken = new Set();
-  // A fenced code block is not prose: a template example inside it
-  // (`[<label>](docs/product/roadmap.md)` in a skill reference) is neither a
-  // link nor a broken one — the same rule the mention extractor follows.
+  // Code is not prose: a fenced block or an inline code span holding a template
+  // example (`[<label>](docs/product/roadmap.md)`, `[text](path.md)`) is neither
+  // a link nor a broken one — the same rule the mention extractor follows.
   const lines = String(body ?? "").split("\n");
   const inside = fencedLines(lines);
   const pattern = /\[[^\]]*\]\(([^)]+)\)/g;
 
   for (let i = 0; i < lines.length; i++) {
     if (inside[i]) continue;
-    const text = lines[i];
+    const text = lines[i].replace(/(`+)[^`]*?\1/g, " ");
     pattern.lastIndex = 0;
     let match = pattern.exec(text);
     while (match !== null) {
@@ -1295,8 +1295,9 @@ function wordWeight(record, word) {
  *      without them would resolve no edge of those fields, and an incremental
  *      rebuild must not reuse it.
  *  8 — the record carries the mirror mark (`mirrorOf`).
- *  9 — links are extracted outside fenced code only; the `links` and the broken
- *      targets of a document with a fenced example change. */
+ *  9 — links are extracted outside fenced code and inline code spans only; the
+ *      `links` and the broken targets of a document with a template example
+ *      change. */
 export const INDEX_SHAPE_VERSION = 9;
 
 export function searchIndex(records, query) {

@@ -1782,6 +1782,7 @@ test("links: a link inside a fenced code block is neither a link nor a broken on
     "~~~",
     "[tpl](gone.md)",
     "~~~",
+    "inline `[code](gone.md)` is not a link",
   ].join("\n");
   assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/a.md"]);
   assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);

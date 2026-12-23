@@ -898,7 +898,9 @@ function cmdExport(projectDir, options = {}) {
     out("kb-index: not indexed — run build\n");
     return;
   }
-  const built = buildIndex(projectDir);
+  // The committed map is reproducible from a clean clone: the tracked corpus
+  // only, so an untracked draft on this machine cannot change the render.
+  const built = buildIndex(projectDir, { trackedOnly: true });
   const brokenLinks = collectBrokenLinks(projectDir, built.records);
   const map = renderKnowledgeMap({
     records: built.records,
