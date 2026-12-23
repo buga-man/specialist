@@ -71,7 +71,7 @@ status: approved
 
 ### Task W7 — Тесты
 
-- Files: `hooks/lib/hooks-manifest.test.mjs`, `scripts/check-extensions.test.mjs`, `scripts/roles.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`
+- Files: `hooks/lib/hooks-manifest.test.mjs`, `scripts/check-extensions.test.mjs`, `scripts/roles.test.mjs`, `hooks/lib/skill-gate-core.test.mjs`, `scripts/install-omp-agents.test.mjs`
 - hooks-manifest: roles-массив += writer (два места), сообщение five role plugins.
   check-extensions: 15 → 16 (six omp commands). roles.test: roleOf writer-ассерты.
   skill-gate-core.test: кейс пина writer (block чужого, allow своих + role-writer).
