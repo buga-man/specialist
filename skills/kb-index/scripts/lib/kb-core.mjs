@@ -546,7 +546,41 @@ function daysBetween(a, b) {
 }
 
 /** The frontmatter fields that hold relations between documents. */
-export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", "supersedes"];
+export const RELATION_FIELDS = [
+  "parent",
+  "depends_on",
+  "children",
+  "br",
+  "us",
+  "supersedes",
+  "related",
+  "decisions",
+];
+
+/**
+ * The relation fields written with a hyphen. The shipped spec templates teach
+ * `depends-on:` while the resolver reads `depends_on`, so the alias is read and
+ * resolved under the **canonical key** — `statusChainFindings` and
+ * `classifyCycle` compare `entry.key === "depends_on"`, and an alias that
+ * emitted its own key would drop those documents out of both checks. The raw
+ * field stays on the record; the audit names the spelling as a finding.
+ */
+export const RELATION_ALIASES = { "depends-on": "depends_on" };
+
+/**
+ * The relation fields that are symmetric by nature: two documents naming each
+ * other through `related` is not a cycle, and an in-force document pointing at a
+ * draft through `related` or `decisions` is not a broken chain. They resolve into
+ * the graph like any relation and stay out of the two hierarchy checks.
+ */
+export const SYMMETRIC_RELATION_FIELDS = ["related", "decisions"];
+
+/** The canonical relation field → the hyphenated spellings that alias it. */
+const ALIASES_OF = Object.entries(RELATION_ALIASES).reduce((map, [alias, canonical]) => {
+  if (!map[canonical]) map[canonical] = [];
+  map[canonical].push(alias);
+  return map;
+}, {});
 
 /**
  * Builds the index record of a document.
@@ -613,6 +647,11 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
 
   for (const field of RELATION_FIELDS) {
     if (data[field] !== undefined) record[field] = data[field];
+  }
+  // A hyphenated spelling is kept as written; the resolver reads it under the
+  // canonical key (RELATION_ALIASES).
+  for (const alias of Object.keys(RELATION_ALIASES)) {
+    if (data[alias] !== undefined) record[alias] = data[alias];
   }
 
   return record;
@@ -739,52 +778,60 @@ export function resolveRefs(records, keys) {
 
   for (const record of records) {
     for (const key of keys) {
-      const raw = record[key];
-      if (raw === undefined || raw === null) continue;
-      const values = Array.isArray(raw) ? raw : [raw];
+      // The canonical field first, then its hyphenated spellings: an alias names
+      // the same relation and must not resolve a token twice.
+      const seen = new Set();
+      const sources = [record[key], ...(ALIASES_OF[key] ?? []).map((alias) => record[alias])];
 
-      for (const value of values) {
-        if (typeof value !== "string") continue;
-        if (!refs[record.path]) refs[record.path] = [];
-        const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
+      for (const raw of sources) {
+        if (raw === undefined || raw === null) continue;
+        const values = Array.isArray(raw) ? raw : [raw];
 
-        for (const token of tokens) {
-          // Free-text noise is not a slug: bare numbers ("72") and very short tokens
-          // ("us", "br") resolve by accident into real documents and pollute the graph.
-          if (/^\d+$/.test(token) || token.length < 3) continue;
-          const hits = new Set([...(byId.get(token) || []), ...(bySlug.get(token) || [])]);
-          const candidates = [...hits];
-          if (candidates.length === 0) {
-            freeText++;
-            continue;
-          }
-          const dir = dirOf(record.path);
-          const here = candidates.filter((candidate) => dirOf(candidate) === dir);
-          // Domain scoping (2026-12-01): two product domains (okk-documentation,
-          // r&d-documentation) number their BR/UC/SPEC ids independently, so a
-          // bare "BR-014" yields one candidate per domain. Prefer the candidate
-          // from the referrer's own top-level domain before falling back to the
-          // global single-candidate case.
-          const domain = record.path.split(/[\\/]/)[0];
-          const sameDomain = candidates.filter((candidate) => candidate.split(/[\\/]/)[0] === domain);
-          let pool = here.length > 0 ? here : candidates;
-          if (pool.length > 1 && sameDomain.length === 1) pool = sameDomain;
-          const winner = pool.length === 1 ? pool[0] : null;
+        for (const value of values) {
+          if (typeof value !== "string") continue;
+          if (!refs[record.path]) refs[record.path] = [];
+          const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
 
-          if (winner) {
-            resolved++;
-            if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
-          } else {
-            ambiguous++;
-            if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({
-              key,
-              value,
-              token,
-              resolved: null,
-              candidates: pool.sort(),
-            });
+          for (const token of tokens) {
+            // Free-text noise is not a slug: bare numbers ("72") and very short tokens
+            // ("us", "br") resolve by accident into real documents and pollute the graph.
+            if (/^\d+$/.test(token) || token.length < 3) continue;
+            if (seen.has(token)) continue;
+            seen.add(token);
+            const hits = new Set([...(byId.get(token) || []), ...(bySlug.get(token) || [])]);
+            const candidates = [...hits];
+            if (candidates.length === 0) {
+              freeText++;
+              continue;
+            }
+            const dir = dirOf(record.path);
+            const here = candidates.filter((candidate) => dirOf(candidate) === dir);
+            // Domain scoping (2026-12-01): two product domains (okk-documentation,
+            // r&d-documentation) number their BR/UC/SPEC ids independently, so a
+            // bare "BR-014" yields one candidate per domain. Prefer the candidate
+            // from the referrer's own top-level domain before falling back to the
+            // global single-candidate case.
+            const domain = record.path.split(/[\\/]/)[0];
+            const sameDomain = candidates.filter((candidate) => candidate.split(/[\\/]/)[0] === domain);
+            let pool = here.length > 0 ? here : candidates;
+            if (pool.length > 1 && sameDomain.length === 1) pool = sameDomain;
+            const winner = pool.length === 1 ? pool[0] : null;
+
+            if (winner) {
+              resolved++;
+              if (!refs[record.path]) refs[record.path] = [];
+              refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
+            } else {
+              ambiguous++;
+              if (!refs[record.path]) refs[record.path] = [];
+              refs[record.path].push({
+                key,
+                value,
+                token,
+                resolved: null,
+                candidates: pool.sort(),
+              });
+            }
           }
         }
       }
@@ -792,6 +839,82 @@ export function resolveRefs(records, keys) {
   }
 
   return { resolved, ambiguous, freeText, refs };
+}
+
+/**
+ * The frontmatter keys `buildRecord` reads as the face of a document — never a
+ * relation field, so never a candidate.
+ */
+const FACE_FIELDS = new Set([
+  "id",
+  "title",
+  "status",
+  "owner",
+  "service",
+  "doc-type",
+  "type",
+  "aliases",
+  "created",
+  "last-updated",
+  "load-bearing",
+  "description",
+  "summary",
+  "digest",
+  "digest-of",
+  "tags",
+  "keywords",
+]);
+
+/**
+ * The two relation-field findings the audit prints, both report-only.
+ *
+ * A **spelling** is a frontmatter key the resolver reads only under another name
+ * (`depends-on` for `depends_on`) — the edge works, the spelling is still worth
+ * naming. A **candidate** is a key the resolver does not read at all whose value
+ * is a string or a list holding, as a whole item, an existing id or slug (an
+ * `<id>#<section>` item counts); it is printed as a candidate, never as a defect.
+ *
+ * @param {Record<string, unknown>[]} records — every record of the corpus.
+ * @param {Record<string, Record<string, unknown>>} frontmatter — the raw
+ *   frontmatter map per path, as `parseFrontmatter` returns it.
+ * @returns {{ spellings: Array<{ path: string, field: string, canonical: string }>,
+ *   candidates: Array<{ path: string, field: string, token: string }> }}
+ */
+export function relationFieldFindings(records, frontmatter = {}) {
+  const known = new Set();
+  for (const record of records) {
+    if (typeof record.id === "string" && record.id) known.add(record.id);
+    known.add(slugOf(record.path));
+  }
+
+  const spellings = [];
+  const candidates = [];
+  const paths = records.map((record) => record.path).sort();
+
+  for (const path of paths) {
+    const data = frontmatter[path];
+    if (!data || typeof data !== "object") continue;
+    for (const field of Object.keys(data).sort()) {
+      if (RELATION_FIELDS.includes(field)) continue;
+      const canonical = field.replace(/-/g, "_");
+      if (canonical !== field && RELATION_FIELDS.includes(canonical)) {
+        spellings.push({ path, field, canonical });
+        continue;
+      }
+      if (FACE_FIELDS.has(field)) continue;
+      const values = Array.isArray(data[field]) ? data[field] : [data[field]];
+      for (const value of values) {
+        if (typeof value !== "string") continue;
+        const token = value.trim().split("#")[0].trim();
+        if (token && known.has(token)) {
+          candidates.push({ path, field, token });
+          break;
+        }
+      }
+    }
+  }
+
+  return { spellings, candidates };
 }
 
 /**
@@ -1048,8 +1171,13 @@ function wordWeight(record, word) {
  *      the ref entries carry their token.
  *  4 — link targets decode before they resolve; the `links` of a corpus with
  *      percent-escaped links change.
- *  5 — the record carries the load-bearing verdict (`loadBearing`). */
-export const INDEX_SHAPE_VERSION = 6;
+ *  5 — the record carries the load-bearing verdict (`loadBearing`).
+ *  6 — the record carries the mention edges (`mentions`).
+ *  7 — the record carries every relation field the corpus uses (`related`,
+ *      `decisions`) and the hyphenated spelling (`depends-on`): a record
+ *      without them would resolve no edge of those fields, and an incremental
+ *      rebuild must not reuse it. */
+export const INDEX_SHAPE_VERSION = 7;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1731,6 +1859,9 @@ export function statusChainFindings(records) {
       byKey.get(entry.key).push(entry);
     }
     for (const [key, list] of byKey) {
+      // A symmetric relation is not a hierarchy: `related` and `decisions` never
+      // raise a status chain (SYMMETRIC_RELATION_FIELDS).
+      if (SYMMETRIC_RELATION_FIELDS.includes(key)) continue;
       // `depends_on` carries a finding only when the field names one token.
       if (key === "depends_on" && list.length !== 1) continue;
       for (const entry of list) {
@@ -1798,6 +1929,8 @@ export function dependencyCycles(records) {
   const adjacency = new Map();
   for (const edge of graph.edges) {
     if (edge.kind !== "ref") continue;
+    // A mutual `related` pair is not a cycle (SYMMETRIC_RELATION_FIELDS).
+    if (SYMMETRIC_RELATION_FIELDS.includes(edge.key)) continue;
     if (!adjacency.has(edge.from)) adjacency.set(edge.from, new Set());
     adjacency.get(edge.from).add(edge.to);
   }

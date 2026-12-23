@@ -1156,3 +1156,33 @@ test("search --json: stale carries the counts, absent when in sync", () => {
   writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
   assert.deepEqual(JSON.parse(kb(dir, "search", "complaints", "--json")).stale, { changed: 0, added: 1, missing: 0 });
 });
+
+test("build: an index without the relation fields is not reused", () => {
+  const doc = (id, extra = []) => ["---", `id: ${id}`, ...extra, "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1"),
+    "docs/b.md": doc("B-1", ["related: [A-1]", "depends-on: [A-1]"]),
+  });
+  kb(dir, "build");
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config; // the older fingerprint — gone
+  for (const record of stale.records) {
+    delete record.related;
+    delete record["depends-on"];
+  }
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  const b = rebuilt.records.find((record) => record.path === "docs/b.md");
+  assert.deepEqual(b.related, ["A-1"]);
+  assert.deepEqual(b["depends-on"], ["A-1"]);
+  assert.deepEqual(
+    b.refs.map((entry) => [entry.key, entry.resolved]),
+    [
+      ["depends_on", "docs/a.md"],
+      ["related", "docs/a.md"],
+    ],
+  );
+});

@@ -26,6 +26,7 @@ import {
   extractGist,
   brokenLinks,
   hubDocuments,
+  INDEX_SHAPE_VERSION,
   extractLinks,
   extractSections,
   freshnessFindings,
@@ -36,6 +37,7 @@ import {
   RELATION_FIELDS,
   renderMap,
   resolveRefs,
+  relationFieldFindings,
   resolveTarget,
   searchIndex,
   searchWithBody,
@@ -1484,4 +1486,131 @@ test("renderMap: the Changed column appears only when the dates are known", () =
   const dated = renderMap("docs", records, [], 120, new Map([["docs/a.md", "2026-11-15"]]));
   assert.match(dated, /\| Changed \|/);
   assert.match(dated, /\| 2026-11-15 \|/);
+});
+
+// ---- every relation field the corpus uses; depends-on aliases to depends_on ----
+
+test("relations: related and decisions resolve into refs with their own keys", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002" },
+    { path: "docs/c.md", id: "REQ-003", related: ["REQ-001"], decisions: "REQ-002" },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(
+    out.refs["docs/c.md"].map((entry) => [entry.key, entry.token, entry.resolved]),
+    [
+      ["related", "REQ-001", "docs/a.md"],
+      ["decisions", "REQ-002", "docs/b.md"],
+    ],
+  );
+});
+
+test("relations: depends-on resolves as depends_on and emits the canonical key", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002", "depends-on": ["REQ-001"] },
+    { path: "docs/c.md", id: "REQ-003", depends_on: ["REQ-001"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(out.refs["docs/b.md"].map((entry) => [entry.key, entry.resolved]), [["depends_on", "docs/a.md"]]);
+  assert.deepEqual(out.refs["docs/c.md"].map((entry) => [entry.key, entry.resolved]), [["depends_on", "docs/a.md"]]);
+  // The raw spelling stays on the record — nothing is lost.
+  assert.deepEqual(records[1]["depends-on"], ["REQ-001"]);
+});
+
+test("relations: a record carrying both spellings of one token is resolved once", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002", depends_on: ["REQ-001"], "depends-on": ["REQ-001"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 1);
+  assert.equal(out.refs["docs/b.md"].length, 1);
+});
+
+test("relations: an ambiguous related token is never guessed", () => {
+  const records = [
+    { path: "x/a.md", id: "SPEC-003" },
+    { path: "y/b.md", id: "SPEC-003" },
+    { path: "docs/c.md", id: "REQ-009", related: ["SPEC-003"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.ambiguous, 1);
+  assert.equal(out.refs["docs/c.md"][0].resolved, null);
+  assert.deepEqual(out.refs["docs/c.md"][0].candidates.sort(), ["x/a.md", "y/b.md"]);
+});
+
+test("relations: buildRecord keeps the raw fields and copies no other frontmatter key", () => {
+  const content = [
+    "---", "id: REQ-020", "related: [REQ-001]", "decisions: [ADR-1]", "depends-on: [REQ-002]",
+    "reviewer: REQ-001", "---", "", "## S", "text",
+  ].join("\n");
+  const record = buildRecord({ path: "docs/REQ-020.md", content, knownPaths: new Set(), mtime: 1 });
+  assert.deepEqual(record.related, ["REQ-001"]);
+  assert.deepEqual(record.decisions, ["ADR-1"]);
+  assert.deepEqual(record["depends-on"], ["REQ-002"]);
+  assert.equal(record.reviewer, undefined);
+});
+
+test("relations: a mutual related pair is not a cycle and raises no status chain", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1", status: "approved", related: ["B-1"] },
+    { path: "docs/b.md", id: "B-1", status: "draft", related: ["A-1"] },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(dependencyCycles(records), []);
+  assert.deepEqual(statusChainFindings(records), []);
+});
+
+test("relations: a decisions edge onto a draft raises no status chain", () => {
+  const records = [
+    { path: "docs/spec.md", id: "SPEC-1", status: "approved", decisions: ["ADR-1"] },
+    { path: "docs/adr.md", id: "ADR-1", status: "draft" },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(statusChainFindings(records), []);
+});
+
+test("relations: a depends-on edge still enters the cycle and status-chain checks", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1", status: "approved", "depends-on": ["B-1"] },
+    { path: "docs/b.md", id: "B-1", status: "proposed", "depends-on": ["A-1"] },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(dependencyCycles(records), [["docs/a.md", "docs/b.md"]]);
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/a.md", key: "depends_on", target: "docs/b.md", status: "approved", targetStatus: "proposed" },
+  ]);
+});
+
+test("relationFieldFindings: a hyphenated spelling and an unread candidate, nothing else", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002" },
+  ];
+  const frontmatter = {
+    "docs/a.md": { id: "REQ-001", title: "REQ-002 — the intake rule", "depends-on": ["REQ-002"], parent: "REQ-002" },
+    "docs/b.md": { id: "REQ-002", reviewers: ["REQ-001"], note: "see REQ-001 for the rule", tags: ["REQ-001"] },
+  };
+  const findings = relationFieldFindings(records, frontmatter);
+  assert.deepEqual(findings.spellings, [{ path: "docs/a.md", field: "depends-on", canonical: "depends_on" }]);
+  assert.deepEqual(findings.candidates, [{ path: "docs/b.md", field: "reviewers", token: "REQ-001" }]);
+});
+
+test("relationFieldFindings: no frontmatter and no records answer with nothing", () => {
+  assert.deepEqual(relationFieldFindings([], {}), { spellings: [], candidates: [] });
+  assert.deepEqual(relationFieldFindings([{ path: "docs/a.md", id: "A" }], {}), { spellings: [], candidates: [] });
+});
+
+test("shape: the relation fields joined the record shape — the version guards incremental reuse", () => {
+  // buildRecord copies related, decisions and the hyphenated alias onto the
+  // record; an index written before that resolves no edge of those fields, and
+  // the shape version is what makes the fingerprint refuse it.
+  assert.ok(INDEX_SHAPE_VERSION >= 7);
 });
