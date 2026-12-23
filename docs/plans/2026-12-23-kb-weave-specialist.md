@@ -372,7 +372,8 @@ Failure modes this plan implies and no task tests:
 - Risk: `--fix` refuses a dirty `skills/` tree — run it after the sources are committed, in its own commit.
 - Revert: `git revert` both commits, then `node scripts/compliance.mjs --fix`.
 - Verify: `npm test` → exit 0.
-- Commit: `docs(kb-weave): register the skill in the docs and regenerate the mirrors`
+- Commit: `docs(kb-weave): register the skill in the docs` + `docs(kb-weave): regenerate the role mirrors, catalog and knowledge map` + `chore(kb-weave): add the skill to the minimax manifest`
+- Done: 114143c, f2f9c15, 9e6de65, 79e8969
 
 ### Task 9: the first tooled wave on `docs/specs/**`
 - Source: D9, Decision 9
