@@ -18,6 +18,7 @@
  *   node kb.mjs delta   [--project <dir>] [--json]
  *   node kb.mjs graph   [--kind <k>] [--mirrors] [--project <dir>] [--json]
  *   node kb.mjs backlinks <path|id> [--project <dir>] [--json]
+ *   node kb.mjs export  [--write] [--project <dir>]
  *   node kb.mjs audit   [--project <dir>] [--json]
  *   node kb.mjs clean   [--project <dir>]
  *
@@ -32,8 +33,8 @@
  * Exit codes: 0 — success; 1 — error (no map, directory not found); 2 — invocation error.
  * Dependencies: only Node (no npm packages).
  */
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import process from "node:process";
 import {
   buildGraph,
@@ -83,6 +84,8 @@ import {
   writeMaps,
   writeSections,
 } from "./lib/kb-fs.mjs";
+import { buildIndex, collectBrokenLinks, mtimeOf, sizeOf } from "./lib/kb-build.mjs";
+import { renderKnowledgeMap } from "./lib/kb-export.mjs";
 import { markMirrors } from "./lib/kb-mirrors.mjs";
 import { documentTermMaps, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
@@ -97,7 +100,7 @@ const BOILERPLATE = ["status:", "date:", "owner:", "source:", "slug:", "role:", 
 const SHORT_GIST = 40;
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, mirrors: false, face: {}, error: null };
+  const args = { _: [], project: process.cwd(), limit: 10, limitSet: false, help: false, json: false, all: false, orphans: false, mirrors: false, write: false, face: {}, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -117,6 +120,8 @@ export function parseArgs(argv) {
       args.orphans = true;
     } else if (arg === "--mirrors") {
       args.mirrors = true;
+    } else if (arg === "--write") {
+      args.write = true;
     } else if (arg === "--kind") {
       const value = argv[++i];
       if (!value) args.error = "--kind needs a value (link, mention or ref)";
@@ -152,115 +157,6 @@ function note(text) {
 function dirOf(path) {
   const cut = path.lastIndexOf("/");
   return cut === -1 ? "" : path.slice(0, cut);
-}
-
-/** The modification time of a file, 0 when it cannot be read. */
-function mtimeOf(projectDir, relPath) {
-  try {
-    return statSync(join(projectDir, ...relPath.split("/"))).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
-/** Builds the index, the maps and the section statistics of a project in memory.
- *
- *  Incremental by default: a document whose mtime and size still match the previous
- *  index record is reused without re-reading the file (the sections artifact is reused
- *  with it). A full re-extract happens when the corpus file set changed, the index
- *  configuration changed (fingerprint mismatch), or a record predates the mtime/bytes
- *  fields — those also change every derived value, so nothing may be trusted. */
-function buildIndex(projectDir) {
-  const config = readConfig(projectDir);
-  const files = selectPaths(listMarkdownFiles(projectDir), config);
-  const knownPaths = new Set(files);
-  // The record shape rides in the fingerprint: after a shape bump (aliases,
-  // stop-words) the incremental path refuses the previous index and rebuilds.
-  const fingerprint = computeHash(JSON.stringify({ ...config, shape: INDEX_SHAPE_VERSION }));
-  const previousMeta = readIndexMeta(projectDir);
-  const previous = new Map((previousMeta?.records ?? []).map((record) => [record.path, record]));
-  const prevSections = new Map((readSections(projectDir)?.docs ?? []).map((entry) => [entry.path, entry]));
-  const reuseAllowed =
-    previousMeta?.config === fingerprint && previousMeta?.records?.length !== undefined;
-  const corpusChanged =
-    previous.size !== knownPaths.size || [...knownPaths].some((path) => !previous.has(path));
-  const reusable = reuseAllowed && !corpusChanged;
-
-  const records = [];
-  const sections = [];
-  let sectionCount = 0;
-  let reused = 0;
-
-  for (const path of files) {
-    const prev = reusable ? previous.get(path) : null;
-    const mtime = mtimeOf(projectDir, path);
-    const excluded = isExcluded(path, config);
-    const prevExcludedShape = Boolean(prev) && !prev.gist && !prev.anchor && !(prev.links || []).length;
-    const stateMatches = Boolean(prev) && excluded === prevExcludedShape;
-
-    if (prev && stateMatches && prev.mtime === mtime && prev.bytes === sizeOf(projectDir, path)) {
-      records.push({ ...prev, refs: [] }); // refs are recomputed for every record below
-      if (config.bodySearch && !excluded) {
-        const sec = prevSections.get(path);
-        if (sec) {
-          sections.push(sec);
-          sectionCount += sec.sections.length;
-        } else {
-          const entry = buildSections(path, readDoc(projectDir, path));
-          if (entry) {
-            sections.push(entry);
-            sectionCount += entry.sections.length;
-          }
-        }
-      }
-      reused++;
-      continue;
-    }
-
-    const content = readDoc(projectDir, path);
-    records.push(buildRecord({ path, content, knownPaths, mtime, excluded }));
-    if (config.bodySearch && !excluded) {
-      const entry = buildSections(path, content);
-      if (entry) {
-        sections.push(entry);
-        sectionCount += entry.sections.length;
-      }
-    }
-  }
-
-  // The mirror pass runs before the refs: a mirror repeats its canonical
-  // document's id and slug, and resolving before the mark would make every
-  // token that names the source ambiguous.
-  const mirrors = markMirrors(records, config.derived);
-  const refs = resolveRefs(records, REF_KEYS);
-  for (const record of records) record.refs = refs.refs[record.path] || [];
-
-  const dirs = new Set(records.map((record) => dirOf(record.path))).size;
-  // The stored maps carry the change dates — the comparison signal of the
-  // time-weight-edge doctrine; one helper call per build, silent when git
-  // cannot answer (the maps keep today's shape).
-  const freshness = gitChangeDates(projectDir, records.map((record) => record.path));
-  return {
-    records,
-    maps: buildMaps(records, config.gistMaxChars, freshness.source === "git" ? freshness.dates : null),
-    refs,
-    mirrors,
-    dirs,
-    sections,
-    sectionCount,
-    reused,
-    configFingerprint: fingerprint,
-  };
-}
-
-/** The size of a file on disk — the second half of the stat gate (with mtime); a stat
- *  is cheap, reading the content is what the gate exists to avoid. */
-function sizeOf(projectDir, path) {
-  try {
-    return statSync(join(projectDir, ...path.split("/"))).size;
-  } catch {
-    return -1;
-  }
 }
 
 /** Which kind of gist a document has. */
@@ -955,6 +851,35 @@ function cmdBacklinks(projectDir, arg, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** The knowledge map as a generated document (D7). Prints by default; `--write`
+ *  writes exactly the configured path. Rendered from a fresh in-memory build —
+ *  the same build compliance parity renders from — so the committed map never
+ *  disagrees with the check because one side read a stale index. */
+function cmdExport(projectDir, options = {}) {
+  const index = readIndex(projectDir);
+  if (!index) {
+    out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const built = buildIndex(projectDir);
+  const brokenLinks = collectBrokenLinks(projectDir, built.records);
+  const map = renderKnowledgeMap({
+    records: built.records,
+    brokenLinks,
+    shapeVersion: INDEX_SHAPE_VERSION,
+    config: built.config,
+  });
+  if (!options.write) {
+    out(map);
+    return;
+  }
+  const rel = built.config.knowledgeMap;
+  const abs = join(projectDir, ...rel.split("/"));
+  mkdirSync(dirname(abs), { recursive: true });
+  writeFileSync(abs, map, { encoding: "utf8" });
+  out(`kb-index: knowledge map written to ${rel}\n`);
+}
+
 function cmdPath(projectDir, argA, argB, options = {}) {
   const records = recordsOf(projectDir);
   const from = targetOf(records, argA);
@@ -1452,6 +1377,9 @@ function main(argv) {
       cmdBacklinks(args.project, target, { json: args.json });
       break;
     }
+    case "export":
+      cmdExport(args.project, { write: args.write });
+      break;
     case "audit":
       cmdAudit(args.project, { json: args.json });
       break;

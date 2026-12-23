@@ -7,5 +7,12 @@
   ],
   "derived": [
     "roles/**"
-  ]
+  ],
+  "exclude": [
+    "docs/KNOWLEDGE-MAP.md"
+  ],
+  "conventions": [
+    "docs/KNOWLEDGE-MAP.md"
+  ],
+  "knowledgeMap": "docs/KNOWLEDGE-MAP.md"
 }

@@ -176,6 +176,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     baseBranches: [],
     derived: [],
     gistMaxChars: 120,
+    knowledgeMap: "docs/KNOWLEDGE-MAP.md",
     bodySearch: true,
   });
   writeFileSync(
@@ -420,4 +421,15 @@ test("config: an unknown key warns once per project, a known one does not", () =
   }
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /linkPassh/);
+});
+
+test("config: knowledgeMap defaults to docs/KNOWLEDGE-MAP.md; a malformed value keeps the default", () => {
+  const dir = project();
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "docs/MAP.md" }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: 42 }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "" }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
 });
