@@ -15,5 +15,23 @@
     "docs/KNOWLEDGE-MAP.md"
   ],
   "knowledgeMap": "docs/KNOWLEDGE-MAP.md",
-  "linkPass": "enforce"
+  "linkPass": "enforce",
+  "docTypes": [
+    "spec",
+    "design",
+    "plan",
+    "adr",
+    "guide",
+    "arch-review",
+    "spec-review",
+    "quality-review"
+  ],
+  "statuses": [
+    "draft",
+    "proposed",
+    "approved",
+    "active",
+    "done",
+    "superseded"
+  ]
 }
