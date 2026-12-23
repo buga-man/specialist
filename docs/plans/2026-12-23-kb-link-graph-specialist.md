@@ -526,6 +526,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test hooks/lib/kb-gate-core.test.mjs --test-name-pattern "link pass"` → fails.
 - Verify: `node --test hooks/lib/kb-gate-core.test.mjs hooks/lib/kb-gate.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs pass` on a clean tree → the gate reports nothing to block.
 - Commit: `feat(kb-gate): block on an incomplete link pass on base branches`
+- Done: 59b7a3c
 
 ### Task 12: the same half in the Codex and MiniMax twins
 - Source: D11 (Stop gate, the other two hosts)
