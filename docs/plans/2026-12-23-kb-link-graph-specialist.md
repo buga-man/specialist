@@ -533,13 +533,14 @@ Failure modes this plan implies and no task tests:
 - Files: `hooks/lib/kb-gate-codex.mjs`, `hooks/lib/kb-gate-codex.test.mjs`, `hooks/lib/kb-gate-minimax.mjs`, `hooks/lib/kb-gate-minimax.test.mjs`
 - Do:
   1. Write the failing tests first: each twin blocks with the same message on an incomplete pass under `linkPass: "enforce"` on a base branch, and stays silent in every fail-safe case the Claude adapter covers. The MiniMax twin gains the test file it does not have today, modelled on the Codex one.
-  2. Wire the verdict into both adapters — the core owns the logic, the adapters only pass it through.
+  2. Wire the verdict into both adapters — the core owns the logic, the adapters only pass it through. (The MiniMax twin is the bridge to the Claude adapter, so it inherits the half with no code change; what it lacked was the test file, which this task adds.)
 - Interfaces: consumes Task 11's core function; nothing downstream consumes it.
 - Risk: three near-identical adapters drifting apart — the tests assert the same message from all three.
 - Revert: `git revert` the commit.
 - Verify (red): `node --test hooks/lib/kb-gate-codex.test.mjs --test-name-pattern "link pass"` → fails.
 - Verify: `node --test hooks/lib/kb-gate-codex.test.mjs hooks/lib/kb-gate-minimax.test.mjs` → pass.
 - Commit: `feat(kb-gate): carry the link-pass verdict in the codex and minimax twins`
+- Done: 3f4f6dd
 
 ### Task 13: CI and docs parity — the cross-session proof
 - Source: D11 (CI, docs parity)
