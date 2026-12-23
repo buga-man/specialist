@@ -73,6 +73,7 @@ export const ROLE_MAP = {
     "sh-contracts",
     "kb-index",
     "test-design",
+    "kb-weave",
   ],
 };
 

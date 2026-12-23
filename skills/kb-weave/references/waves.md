@@ -1,0 +1,60 @@
+# Waves — batching, priority, budget, resumability
+
+## The working set
+
+The planner reads the index, the link-pass ledger and the section statistics as held
+(never builds). The working set is exactly the canonical documents `coverage` reports
+`unprocessed` or `stale` — minus the ones with a recorded decision at their current hash.
+A mirror (`mirrorOf`) and an excluded document never enter a batch.
+
+`coverage` answering `unknown` (the index lags the files) or a missing index plans
+nothing; the command says so and prints nothing else.
+
+## Order and batches
+
+Ordered by value, then by directory affinity (directory, then path):
+
+1. **orphans** — strict orphans: no markdown link and no resolved relation reaches them;
+2. **hubs** — documents two or more typed edges point at;
+3. **no-digest** — documents without a fresh digest (`digestState !== fresh`);
+4. **rest** — everything else.
+
+Batches hold **10 to 20** documents by directory affinity: the ordered list is split into
+the fewest balanced batches that respect the maximum (a corpus smaller than ten is one
+batch). No document lands in two batches, none is dropped.
+
+`--limit N` bounds the run over the ordered working set: the first N documents are planned.
+
+## What a batch carries
+
+Per document:
+
+- **face** — `id`, `title`, `status`, `docType`, `gist`, `anchor`, `lastUpdated`;
+- **digest** — the facts when the digest is fresh, else `null` (read the face, then the
+  digest, then the body at the anchor — never a linear read);
+- **candidates** — the lexical suggestions for that document: path, score and the shared
+  terms that produced the match (a candidate, never an edge);
+- **edges** — links, resolved refs and mentions the document already has.
+
+## Budget and resumability
+
+- **Resume from the ledger.** A document with a decision entry at its current hash is not
+  in the working set; a changed hash makes the entry stale and brings the document back.
+- **`--limit` per run** keeps one session affordable; the next `plan` picks up what is
+  left.
+- **Rejections are stored.** Without them every run re-proposes the same noise and pays
+  for it twice.
+- **Scope by prefix.** A working set can be confined to a subtree by the documents
+  chosen for the wave; the plan prints every batch with its size so the owner sees the
+  coverage before anything is judged.
+
+## The scout grant
+
+For a wave wider than one batch, ask the owner **once**, when the missions are known:
+may scouts fan out over the batches, and how many? One question, with the count.
+
+- An answer with a count → the `scouts` protocol: one read-only scout per batch, the
+  grant is the count.
+- No answer (or no fan-out support) → work sequentially in this context, and say so in
+  the report.
+- A scout judges; it never edits — recording and applying stay in this session.

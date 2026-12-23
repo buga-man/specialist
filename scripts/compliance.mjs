@@ -670,6 +670,7 @@ export const REPORT_CORE_SKILLS = [
   "review-code",
   "delivery-report",
   "docs-audit",
+  "kb-weave",
   "refactor",
   "retro",
   "root-cause",
