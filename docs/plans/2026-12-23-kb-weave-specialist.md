@@ -359,6 +359,7 @@ Failure modes this plan implies and no task tests:
 - Revert: `git revert` the commit; the skill directory disappears.
 - Verify: `node scripts/skill-size.mjs` → no finding for `kb-weave`; `node scripts/compliance.mjs` → the only findings are the docs-parity ones Task 8 owns.
 - Commit: `feat(kb-weave): the skill protocol, vocabulary and edit rules`
+- Done: a4dc675
 
 ### Task 8: docs parity and the role mirrors
 - Source: F-16 docs parity
