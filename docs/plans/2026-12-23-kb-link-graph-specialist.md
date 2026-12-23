@@ -44,6 +44,11 @@ records hash-identical to their `skills/**` source (the other 5 are `roles/<role
 which have no source). The Verify steps below quote these numbers; a further drift is a finding
 to explain, not a silent pass.
 
+**Re-measured again after the review amendments** (the amendments themselves added backticked
+paths to both plans): 493 non-mirror mention edges from 95 documents, orphans **195 → 72**. Task 1's
+Verify quotes 72 for that reason; the shipped extractor resolves an upward path (`../docs/hooks.md`)
+exactly as `linkTargets` does, which the review's one-off scan did not.
+
 Three mechanical gaps behind those numbers:
 
 1. **Implicit edges are invisible.** Plans, specs, `CHANGELOG.md` and `README.md` reference each
@@ -363,8 +368,9 @@ Failure modes this plan implies and no task tests:
 - Risk: touching `buildRecord` and `buildGraph` changes what every hook reads — the shape bump plus a full rebuild is the guard.
 - Revert: `git revert` the commit; a rebuild drops the field.
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-mentions.test.mjs` → fails (module absent).
-- Verify: `node --test skills/kb-index/scripts/lib/kb-mentions.test.mjs skills/kb-index/scripts/lib/kb-core.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs build && node skills/kb-index/scripts/kb.mjs audit` → the non-mirror orphan count falls from 195 to **73** when mentions are counted, and the audit prints the strict and the weak number separately (the re-measured target; a deviation is a finding to explain, not a silent pass).
+- Verify: `node --test skills/kb-index/scripts/lib/kb-mentions.test.mjs skills/kb-index/scripts/lib/kb-core.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs build && node skills/kb-index/scripts/kb.mjs audit` → the non-mirror orphan count falls from 195 to **72** when mentions are counted, and the audit prints the strict and the weak number separately (the re-measured target; a deviation is a finding to explain, not a silent pass).
 - Commit: `feat(kb-index): harvest backticked document paths as mention edges`
+- Done: f01bc9d
 
 ### Task 2: every relation field the corpus uses is read; `depends-on` aliases to `depends_on`
 - Source: D2
