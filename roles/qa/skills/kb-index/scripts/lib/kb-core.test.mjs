@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildGraph,
+  canonicalPath,
   buildMaps,
   buildRecord,
   buildSections,
@@ -16,6 +17,7 @@ import {
   classifyCycle,
   dependencyCycles,
   duplicateIds,
+  driftStamps,
   digestIssues,
   digestState,
   DIGEST_LIMITS,
@@ -26,16 +28,20 @@ import {
   extractGist,
   brokenLinks,
   hubDocuments,
+  INDEX_SHAPE_VERSION,
   extractLinks,
   extractSections,
   freshnessFindings,
   isExcluded,
   parseDigest,
   parseFrontmatter,
+  planClosureFindings,
+  planCitedPaths,
   relatedOf,
   RELATION_FIELDS,
   renderMap,
   resolveRefs,
+  relationFieldFindings,
   resolveTarget,
   searchIndex,
   searchWithBody,
@@ -155,6 +161,22 @@ test("links: only existing ones, broken ones are dropped", () => {
 test("links: an upward path is normalized", () => {
   const known = new Set(["docs/a.md"]);
   assert.deepEqual(extractLinks("[a](../a.md)", "docs/sub/x.md", known), ["docs/a.md"]);
+});
+
+test("record: mentions are the backticked paths of the body, beside the links", () => {
+  const content = ["---", "id: REQ-016", "---", "", "## S", "see `docs/a.md` and [b](sub/b.md)"].join("\n");
+  const known = new Set(["docs/a.md", "docs/sub/b.md", "docs/REQ-016.md"]);
+  const r = buildRecord({ path: "docs/REQ-016.md", content, knownPaths: known, mtime: 1 });
+  assert.deepEqual(r.mentions, ["docs/a.md"]);
+  assert.deepEqual(r.links, ["docs/sub/b.md"]);
+});
+
+test("record: an excluded document records no mention, like it records no link", () => {
+  const content = ["---", "id: REQ-017", "---", "", "## S", "see `docs/a.md`"].join("\n");
+  const known = new Set(["docs/a.md", "docs/REQ-017.md"]);
+  const r = buildRecord({ path: "docs/REQ-017.md", content, knownPaths: known, mtime: 1, excluded: true });
+  assert.deepEqual(r.mentions, []);
+  assert.deepEqual(r.links, []);
 });
 
 test("record: fields from frontmatter, the gist and an anchor with an absolute line", () => {
@@ -1028,21 +1050,45 @@ test("cycles: an acyclic chain reports nothing", () => {
   assert.deepEqual(dependencyCycles(records), []);
 });
 
-test("hubs: in-degree over links and refs, ties alphabetical", () => {
+test("hubs: in-degree over links and refs, split by kind, ties alphabetical", () => {
   const records = [
-    { path: "docs/hub.md", id: "H", refs: [], links: [] },
-    { path: "docs/other.md", id: "O", refs: [], links: [] },
-    { path: "docs/x.md", id: "X", refs: [ref("parent", "docs/hub.md")], links: ["docs/hub.md"] },
-    { path: "docs/y.md", id: "Y", refs: [ref("parent", "docs/hub.md")], links: ["docs/other.md"] },
+    { path: "docs/hub.md", id: "H", refs: [], links: [], mentions: [] },
+    { path: "docs/other.md", id: "O", refs: [], links: [], mentions: [] },
+    { path: "docs/x.md", id: "X", refs: [ref("parent", "docs/hub.md")], links: ["docs/hub.md"], mentions: ["docs/hub.md"] },
+    { path: "docs/y.md", id: "Y", refs: [ref("parent", "docs/hub.md")], links: ["docs/other.md"], mentions: [] },
   ];
   const hubs = hubDocuments(records);
   assert.deepEqual(
-    hubs.map((hub) => [hub.path, hub.links]),
+    hubs.map((hub) => [hub.path, hub.links, hub.refs, hub.mentions]),
     [
-      ["docs/hub.md", 3], // two refs and a link
-      ["docs/other.md", 1],
+      ["docs/hub.md", 1, 2, 1], // two refs, a link and a mention — ranked by the typed two
+      ["docs/other.md", 1, 0, 0],
     ],
   );
+});
+
+test("hubs: a mention alone makes no hub", () => {
+  const records = [
+    { path: "docs/only-mentioned.md", id: "M", refs: [], links: [], mentions: [] },
+    { path: "docs/x.md", id: "X", refs: [], links: [], mentions: ["docs/only-mentioned.md"] },
+  ];
+  assert.deepEqual(hubDocuments(records), []);
+});
+
+test("graph: a mention is its own edge kind, never a link", () => {
+  const records = [
+    { path: "docs/a.md", id: "A", links: [], refs: [], mentions: ["docs/b.md"] },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: [] },
+  ];
+  const graph = buildGraph(records);
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind, edge.key]),
+    [["docs/a.md", "docs/b.md", "mention", "mention"]],
+  );
+  const related = relatedOf("docs/b.md", graph);
+  assert.deepEqual(related.map((n) => [n.path, n.relations.map((r) => `${r.dir} ${r.key}`)]), [
+    ["docs/a.md", ["in mention"]],
+  ]);
 });
 
 test("negation: a word with a leading - strikes the document off the face", () => {
@@ -1444,4 +1490,299 @@ test("renderMap: the Changed column appears only when the dates are known", () =
   const dated = renderMap("docs", records, [], 120, new Map([["docs/a.md", "2026-11-15"]]));
   assert.match(dated, /\| Changed \|/);
   assert.match(dated, /\| 2026-11-15 \|/);
+});
+
+// ---- every relation field the corpus uses; depends-on aliases to depends_on ----
+
+test("relations: related and decisions resolve into refs with their own keys", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002" },
+    { path: "docs/c.md", id: "REQ-003", related: ["REQ-001"], decisions: "REQ-002" },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(
+    out.refs["docs/c.md"].map((entry) => [entry.key, entry.token, entry.resolved]),
+    [
+      ["related", "REQ-001", "docs/a.md"],
+      ["decisions", "REQ-002", "docs/b.md"],
+    ],
+  );
+});
+
+test("relations: depends-on resolves as depends_on and emits the canonical key", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002", "depends-on": ["REQ-001"] },
+    { path: "docs/c.md", id: "REQ-003", depends_on: ["REQ-001"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 2);
+  assert.deepEqual(out.refs["docs/b.md"].map((entry) => [entry.key, entry.resolved]), [["depends_on", "docs/a.md"]]);
+  assert.deepEqual(out.refs["docs/c.md"].map((entry) => [entry.key, entry.resolved]), [["depends_on", "docs/a.md"]]);
+  // The raw spelling stays on the record — nothing is lost.
+  assert.deepEqual(records[1]["depends-on"], ["REQ-001"]);
+});
+
+test("relations: a record carrying both spellings of one token is resolved once", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002", depends_on: ["REQ-001"], "depends-on": ["REQ-001"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.resolved, 1);
+  assert.equal(out.refs["docs/b.md"].length, 1);
+});
+
+test("relations: an ambiguous related token is never guessed", () => {
+  const records = [
+    { path: "x/a.md", id: "SPEC-003" },
+    { path: "y/b.md", id: "SPEC-003" },
+    { path: "docs/c.md", id: "REQ-009", related: ["SPEC-003"] },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.ambiguous, 1);
+  assert.equal(out.refs["docs/c.md"][0].resolved, null);
+  assert.deepEqual(out.refs["docs/c.md"][0].candidates.sort(), ["x/a.md", "y/b.md"]);
+});
+
+test("relations: buildRecord keeps the raw fields and copies no other frontmatter key", () => {
+  const content = [
+    "---", "id: REQ-020", "related: [REQ-001]", "decisions: [ADR-1]", "depends-on: [REQ-002]",
+    "reviewer: REQ-001", "---", "", "## S", "text",
+  ].join("\n");
+  const record = buildRecord({ path: "docs/REQ-020.md", content, knownPaths: new Set(), mtime: 1 });
+  assert.deepEqual(record.related, ["REQ-001"]);
+  assert.deepEqual(record.decisions, ["ADR-1"]);
+  assert.deepEqual(record["depends-on"], ["REQ-002"]);
+  assert.equal(record.reviewer, undefined);
+});
+
+test("relations: a mutual related pair is not a cycle and raises no status chain", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1", status: "approved", related: ["B-1"] },
+    { path: "docs/b.md", id: "B-1", status: "draft", related: ["A-1"] },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(dependencyCycles(records), []);
+  assert.deepEqual(statusChainFindings(records), []);
+});
+
+test("relations: a decisions edge onto a draft raises no status chain", () => {
+  const records = [
+    { path: "docs/spec.md", id: "SPEC-1", status: "approved", decisions: ["ADR-1"] },
+    { path: "docs/adr.md", id: "ADR-1", status: "draft" },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(statusChainFindings(records), []);
+});
+
+test("relations: a depends-on edge still enters the cycle and status-chain checks", () => {
+  const records = [
+    { path: "docs/a.md", id: "A-1", status: "approved", "depends-on": ["B-1"] },
+    { path: "docs/b.md", id: "B-1", status: "proposed", "depends-on": ["A-1"] },
+  ];
+  const refs = resolveRefs(records, RELATION_FIELDS);
+  for (const record of records) record.refs = refs.refs[record.path] || [];
+  assert.deepEqual(dependencyCycles(records), [["docs/a.md", "docs/b.md"]]);
+  assert.deepEqual(statusChainFindings(records), [
+    { path: "docs/a.md", key: "depends_on", target: "docs/b.md", status: "approved", targetStatus: "proposed" },
+  ]);
+});
+
+test("relationFieldFindings: a hyphenated spelling and an unread candidate, nothing else", () => {
+  const records = [
+    { path: "docs/a.md", id: "REQ-001" },
+    { path: "docs/b.md", id: "REQ-002" },
+  ];
+  const frontmatter = {
+    "docs/a.md": { id: "REQ-001", title: "REQ-002 — the intake rule", "depends-on": ["REQ-002"], parent: "REQ-002" },
+    "docs/b.md": { id: "REQ-002", reviewers: ["REQ-001"], note: "see REQ-001 for the rule", tags: ["REQ-001"] },
+  };
+  const findings = relationFieldFindings(records, frontmatter);
+  assert.deepEqual(findings.spellings, [{ path: "docs/a.md", field: "depends-on", canonical: "depends_on" }]);
+  assert.deepEqual(findings.candidates, [{ path: "docs/b.md", field: "reviewers", token: "REQ-001" }]);
+});
+
+test("relationFieldFindings: no frontmatter and no records answer with nothing", () => {
+  assert.deepEqual(relationFieldFindings([], {}), { spellings: [], candidates: [] });
+  assert.deepEqual(relationFieldFindings([{ path: "docs/a.md", id: "A" }], {}), { spellings: [], candidates: [] });
+});
+
+test("shape: the relation fields joined the record shape — the version guards incremental reuse", () => {
+  // buildRecord copies related, decisions and the hyphenated alias onto the
+  // record; an index written before that resolves no edge of those fields, and
+  // the shape version is what makes the fingerprint refuse it.
+  assert.ok(INDEX_SHAPE_VERSION >= 7);
+});
+
+// ---- mirrors: the canonical view ----
+
+test("graph: the canonical view remaps an edge onto a mirror to its canonical document", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+  ];
+  const graph = buildGraph(records, { canonical: true });
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["docs/b.md", "skills/a.md", "mention"]],
+  );
+  assert.equal(canonicalPath("roles/dev/a.md", graph.byPath), "skills/a.md");
+  assert.equal(canonicalPath("docs/b.md", graph.byPath), "docs/b.md");
+});
+
+test("graph: a mirror's own edges collapse into the canonical document's", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: ["docs/b.md"], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: ["docs/b.md"], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: [] },
+  ];
+  const graph = buildGraph(records, { canonical: true });
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["skills/a.md", "docs/b.md", "link"]],
+  );
+});
+
+test("graph: a mirror pointing at its own canonical document is no self-edge", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: ["skills/a.md"], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+  ];
+  assert.deepEqual(buildGraph(records, { canonical: true }).edges, []);
+});
+
+test("graph: without the canonical option the edges stay as written", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+  ];
+  assert.deepEqual(
+    buildGraph(records).edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["docs/b.md", "roles/dev/a.md", "mention"]],
+  );
+});
+
+test("hubs: the canonical view counts canonical documents only", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+    { path: "docs/c.md", id: "C", links: ["roles/dev/a.md"], refs: [], mentions: [] },
+  ];
+  const hubs = hubDocuments(records, 10, { canonical: true });
+  assert.deepEqual(
+    hubs.map((hub) => [hub.path, hub.links, hub.refs, hub.mentions]),
+    [["skills/a.md", 1, 0, 1]],
+  );
+});
+
+test("shape: the mirror mark joined the record shape — the version guards incremental reuse", () => {
+  assert.ok(INDEX_SHAPE_VERSION >= 9);
+});
+
+test("resolver: a mirror's id and slug do not make a token ambiguous", () => {
+  const records = [
+    { path: "skills/alpha.md", id: "A-1" },
+    { path: "roles/dev/skills/alpha.md", id: "A-1", mirrorOf: "skills/alpha.md" },
+    { path: "docs/p.md", id: "P-1", parent: "A-1" },
+    { path: "docs/q.md", id: "Q-1", parent: "alpha" },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.ambiguous, 0);
+  assert.equal(out.refs["docs/p.md"][0].resolved, "skills/alpha.md");
+  assert.equal(out.refs["docs/q.md"][0].resolved, "skills/alpha.md");
+});
+
+// ---- plan closure candidates and drift stamps ----
+
+test("planClosureFindings: a plan with Files lines, no Done line and moved cited paths is a candidate", () => {
+  const body = ["# Plan", "", "- Files: `src/a.mjs`, `src/b.mjs`", "- Done: absent", ""].join("\n").replace("- Done: absent\n", "");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([
+    ["docs/plans/p.md", "2026-05-02"],
+    ["src/a.mjs", "2026-05-10"],
+    ["src/b.mjs", "2026-04-20"],
+  ]);
+  const out = planClosureFindings(records, { "docs/plans/p.md": body }, dates);
+  assert.deepEqual(out, [{ path: "docs/plans/p.md", cited: 2, moved: 1 }]);
+});
+
+test("planClosureFindings: a Done line closes the plan, an unmoved corpus closes nothing", () => {
+  const body = ["# Plan", "", "- Files: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": `${body}\n- Done: abc123\n` }, dates), []);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, new Map([["src/a.mjs", "2026-04-20"]])), []);
+});
+
+test("planClosureFindings: the Russian markers close and cite as well; no git dates — silence", () => {
+  const body = ["# План", "", "- Файлы: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, dates), [
+    { path: "docs/plans/p.md", cited: 1, moved: 1 },
+  ]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": `${body}\n- Сделано: abc123` }, dates), []);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, new Map()), []);
+});
+
+test("planClosureFindings: a document without a Files line, or without a last-updated, is never a candidate", () => {
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }, { path: "docs/plans/q.md", lastUpdated: "" }];
+  const bodies = {
+    "docs/plans/p.md": "# Plan\n\n## Task 1\n- Do: something\n",
+    "docs/plans/q.md": "- Files: `src/a.mjs`",
+  };
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, bodies, dates), []);
+});
+
+test("driftStamps: every drifted document carries the change date that is the correct last-updated", () => {
+  const records = [
+    { path: "docs/a.md", lastUpdated: "2026-04-30" },
+    { path: "docs/b.md", lastUpdated: "2026-05-01" },
+  ];
+  const dates = new Map([
+    ["docs/a.md", "2026-05-01"],
+    ["docs/b.md", "2026-05-01"],
+  ]);
+  assert.deepEqual(driftStamps(records, dates), [{ path: "docs/a.md", stamp: "2026-05-01" }]);
+});
+
+test("planCitedPaths: the inline bullet, its wrapped continuation and the older header form", () => {
+  const inline = ["- Files: `a.md`, `b.md`", "  `c.md`", "- Do: `not-a-scope.md`"].join("\n");
+  assert.deepEqual(planCitedPaths(inline), ["a.md", "b.md", "c.md"]);
+  const header = ["**Files:**", "- Create: `x.mjs`", "- Modify: `y.mjs`", "", "prose `z.md`"].join("\n");
+  assert.deepEqual(planCitedPaths(header), ["x.mjs", "y.mjs"]);
+  assert.deepEqual(planCitedPaths("# no plan"), []);
+});
+
+test("planClosureFindings: the header form is a candidate too", () => {
+  const body = ["# Plan", "", "### Task 1: x", "", "**Files:**", "- Modify: `src/a.mjs`"].join("\n");
+  const records = [{ path: "docs/plans/p.md", lastUpdated: "2026-05-01" }];
+  const dates = new Map([["src/a.mjs", "2026-05-10"]]);
+  assert.deepEqual(planClosureFindings(records, { "docs/plans/p.md": body }, dates), [
+    { path: "docs/plans/p.md", cited: 1, moved: 1 },
+  ]);
+});
+
+test("links: a link inside a fenced code block is neither a link nor a broken one", () => {
+  const known = new Set(["docs/a.md"]);
+  const body = [
+    "real: [a](a.md)",
+    "```markdown",
+    "[template](docs/product/roadmap.md)",
+    "```",
+    "~~~",
+    "[tpl](gone.md)",
+    "~~~",
+  ].join("\n");
+  assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/a.md"]);
+  assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
 });

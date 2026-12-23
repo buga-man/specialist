@@ -1,0 +1,128 @@
+/**
+ * kb-lint.mjs — the frontmatter contract of the corpus, as a report.
+ *
+ * One rule per defect, each finding naming the document and the rule. The
+ * module never edits and never blocks: it is a report, and a project may run it
+ * in CI by reading the output (D8). It reuses the core's resolver, relation
+ * field list and broken-link extractor rather than re-parsing anything.
+ *
+ * Rules:
+ *   - `no-id`                 — the document carries no `id` in frontmatter or prose
+ *   - `id-in-prose`           — no frontmatter `id`, but a leading bullet names one
+ *   - `duplicate-id`          — two records in one domain share an `id`
+ *   - `empty-gist`            — the document has no gist
+ *   - `hyphenated-relation`   — a relation field spelled with a hyphen (`depends-on`)
+ *   - `unresolvable-relation` — an id-shaped relation token that resolves to nothing (or to several)
+ *   - `dead-link`             — a markdown link target that names no document and no file
+ *
+ * Pure: no file system, no git, no process access — records, raw frontmatter and
+ * bodies are handed in. Fail-safe: a corpus without frontmatter yields findings,
+ * not a crash; a missing body skips the rules that need it.
+ */
+import { brokenLinks, duplicateIds, RELATION_ALIASES, RELATION_FIELDS } from "./kb-core.mjs";
+
+/** An id-shaped relation token: an identifier, not a sentence word. */
+const ID_SHAPED = /^[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9-]+$/;
+
+/** The leading lines of a body: before the first `##` section, never inside a fence. */
+function leadingLines(body) {
+  const lines = String(body ?? "").split("\n");
+  const out = [];
+  let fence = null;
+  for (const line of lines.slice(0, 25)) {
+    const trimmed = line.trim();
+    const marker = /^(`{3,}|~{3,})/.exec(trimmed);
+    if (fence === null) {
+      if (marker) {
+        fence = marker[1][0];
+        continue;
+      }
+    } else {
+      if (marker && marker[1][0] === fence) fence = null;
+      continue;
+    }
+    if (/^#{2,6}\s+/.test(trimmed)) break;
+    out.push(line);
+  }
+  return out;
+}
+
+/**
+ * The id a document's leading bullet declares in prose (`- id: \`x\`` or
+ * `- id: x`), or "" when there is none. The scan covers the leading block —
+ * before the first `##` heading, after the title is already allowed.
+ */
+export function proseIdOf(body) {
+  for (const line of leadingLines(body)) {
+    const match = /^\s*[-*+]\s+id\s*:\s*`?([A-Za-z0-9][A-Za-z0-9._-]*)`?\s*$/.exec(line);
+    if (match) return match[1];
+  }
+  return "";
+}
+
+/** The id-shaped tokens of a relation value that resolved to nothing. */
+function unresolvedTokens(record) {
+  const out = [];
+  for (const ref of record.refs || []) {
+    if (ref.resolved) continue;
+    const token = String(ref.token ?? "");
+    if (!ID_SHAPED.test(token)) continue; // free text is not a broken reference
+    out.push(token);
+  }
+  return out;
+}
+
+/**
+ * Lints the corpus.
+ *
+ * @param {{ records: object[], frontmatter?: Record<string, Record<string, unknown>>,
+ *   bodies?: Record<string, string>, knownPaths?: Iterable<string> }} input
+ *   `knownPaths` — the whole corpus's paths, so a scoped lint still resolves a
+ *   link to a document outside the scope; defaults to the records' own paths.
+ * @returns {Array<{ path: string, rule: string, detail: string }>} findings,
+ *   sorted by path then rule.
+ */
+export function lintCorpus({ records = [], frontmatter = {}, bodies = {}, knownPaths } = {}) {
+  const findings = [];
+  const add = (path, rule, detail) => findings.push({ path, rule, detail });
+
+  const { duplicates } = duplicateIds(records);
+  const duplicatePaths = new Set(duplicates.flatMap((entry) => entry.paths));
+  const known = new Set(knownPaths ?? records.map((record) => record.path));
+
+  for (const record of records) {
+    const path = record.path;
+    const data = frontmatter[path] || {};
+    const body = bodies[path];
+
+    if (!record.id) {
+      const prose = body === undefined ? "" : proseIdOf(body);
+      if (prose) add(path, "id-in-prose", `the document declares id "${prose}" in prose, not in frontmatter`);
+      else add(path, "no-id", "the document carries no frontmatter id");
+    }
+    if (record.id && duplicatePaths.has(path)) {
+      add(path, "duplicate-id", `id "${record.id}" is shared within the domain`);
+    }
+    if (!record.gist) add(path, "empty-gist", "the document has no gist");
+    for (const field of Object.keys(data)) {
+      const canonical = field.replace(/-/g, "_");
+      if (canonical !== field && RELATION_FIELDS.includes(canonical) && RELATION_ALIASES[field]) {
+        add(path, "hyphenated-relation", `"${field}" is read as "${canonical}" — spell it with an underscore`);
+      }
+    }
+    for (const token of unresolvedTokens(record)) {
+      add(path, "unresolvable-relation", `relation token "${token}" resolves to no document`);
+    }
+    if (body !== undefined) {
+      for (const target of brokenLinks(body, path, known)) {
+        if (/[<>]/.test(target)) continue;
+        if (!target.endsWith(".md")) continue;
+        add(path, "dead-link", `markdown link target "${target}" names no document`);
+      }
+    }
+  }
+
+  return findings.sort((a, b) =>
+    a.path < b.path ? -1 : a.path > b.path ? 1 : a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0,
+  );
+}

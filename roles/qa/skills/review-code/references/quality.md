@@ -122,7 +122,7 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
   and worth-fixing findings back into the plan) → `## Set aside` (one line each) →
   the `Recurring:` line the contract owns.
 - What each section carries — the change map, the finding classes, the re-verified
-  counts — is [references/report-sections.md](references/report-sections.md).
+  counts — is [references/report-sections.md](report-sections.md).
 
 - **Pre-report gate** — four checks before a finding enters the table; any fail → not
   a finding:

@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readSections, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readLinkPass, readSections, writeIndex, writeLinkPass, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -174,7 +174,10 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     digestRequired: [],
     conventions: [],
     baseBranches: [],
+    derived: [],
     gistMaxChars: 120,
+    knowledgeMap: "docs/KNOWLEDGE-MAP.md",
+    linkPass: "report",
     bodySearch: true,
   });
   writeFileSync(
@@ -394,4 +397,80 @@ test("gitChangeDates: an empty path list — an empty map without a spawn", () =
   assert.equal(source, "none");
   assert.equal(reason, "no paths to date");
   assert.equal(dates.size, 0);
+});
+
+test("config: derived is read as a list; a malformed value reads as empty", () => {
+  const dir = project();
+  assert.deepEqual(readConfig(dir).derived, []);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**", 5] }));
+  assert.deepEqual(readConfig(dir).derived, ["roles/**", "5"]);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: "roles/**" }));
+  assert.deepEqual(readConfig(dir).derived, []);
+});
+
+test("config: an unknown key warns once per project, a known one does not", () => {
+  const dir = project();
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], linkPassh: "enforce" }));
+  const warnings = [];
+  const original = console.error;
+  console.error = (line) => warnings.push(String(line));
+  try {
+    readConfig(dir);
+    readConfig(dir); // the second read stays silent — one line per project
+  } finally {
+    console.error = original;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /linkPassh/);
+});
+
+test("config: knowledgeMap defaults to docs/KNOWLEDGE-MAP.md; a malformed value keeps the default", () => {
+  const dir = project();
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "docs/MAP.md" }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: 42 }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "" }));
+  assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+});
+
+test("link-pass ledger: written deterministically and read back; a missing or corrupt one reads as absent/corrupt", () => {
+  const dir = project({ "docs/a.md": "# A" });
+  writeLinkPass(dir, [
+    { path: "docs/b.md", hash: "hb", proposals: ["docs/z.md", "docs/a.md"] },
+    { path: "docs/a.md", hash: "ha", proposals: [] },
+  ]);
+  const file = join(dir, ".kbindex", "link-pass.json");
+  const first = readFileSync(file, "utf8");
+  assert.deepEqual(JSON.parse(first).entries.map((e) => e.path), ["docs/a.md", "docs/b.md"]);
+  assert.deepEqual(JSON.parse(first).entries[1].proposals, ["docs/a.md", "docs/z.md"]);
+  const read = readLinkPass(dir);
+  assert.equal(read.corrupt, false);
+  assert.equal(read.entries.get("docs/a.md").hash, "ha");
+
+  writeLinkPass(dir, [
+    { path: "docs/a.md", hash: "ha", proposals: [] },
+    { path: "docs/b.md", hash: "hb", proposals: ["docs/z.md", "docs/a.md"] },
+  ]);
+  assert.equal(readFileSync(file, "utf8"), first); // byte-identical whatever the input order
+
+  writeFileSync(file, "{not json");
+  const broken = readLinkPass(dir);
+  assert.equal(broken.corrupt, true);
+  assert.equal(broken.entries.size, 0);
+
+  const emptyDir = project();
+  assert.equal(readLinkPass(emptyDir), null);
+});
+
+test("config: linkPass reads report or enforce; a malformed value keeps report", () => {
+  const dir = project();
+  assert.equal(readConfig(dir).linkPass, "report");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  assert.equal(readConfig(dir).linkPass, "enforce");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: true }));
+  assert.equal(readConfig(dir).linkPass, "report");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "on" }));
+  assert.equal(readConfig(dir).linkPass, "report");
 });

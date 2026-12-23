@@ -1,0 +1,68 @@
+/**
+ * Tests for kb-build.mjs — the in-memory build shared by build, export and parity.
+ * Run: node --test skills/kb-index/scripts/lib/kb-build.test.mjs
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { buildIndex, collectBrokenLinks } from "./kb-build.mjs";
+
+const dirs = [];
+process.on("exit", () => {
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+});
+
+function project(files = {}, config = null) {
+  const dir = mkdtempSync(join(tmpdir(), "kb-build-"));
+  dirs.push(dir);
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = join(dir, ...rel.split("/"));
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+  }
+  if (config) writeFileSync(join(dir, ".kbindex.json"), JSON.stringify(config));
+  return dir;
+}
+
+const doc = (id, body) => ["---", `id: ${id}`, "---", "", "## S", body].join("\n");
+
+test("build: records, sections and config come back; the second call reuses unchanged documents", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "invoice") });
+  const first = buildIndex(dir);
+  assert.equal(first.records.length, 2);
+  assert.equal(first.sections.length, 2);
+  assert.equal(first.reused, 0);
+  assert.equal(first.config.derived.length, 0);
+  writeFileSync(
+    join(dir, ".kbindex-index-placeholder.json"),
+    "{}",
+  );
+  // A real second build needs the index written; write it the way kb.mjs does.
+  return import("./kb-fs.mjs").then(({ writeIndex, writeSections }) => {
+    writeIndex(dir, first.records, { config: first.configFingerprint });
+    writeSections(dir, first.sections);
+    const second = buildIndex(dir);
+    assert.equal(second.reused, 2);
+    assert.equal(second.records.length, 2);
+  });
+});
+
+test("build: a broken link is found; a link to an existing document is not", () => {
+  const dir = project({
+    "docs/a.md": doc("A-1", "see [x](gone.md) and [z](b.md)"),
+    "docs/b.md": doc("B-1", "text"),
+  });
+  const { records } = buildIndex(dir);
+  // b.md exists as a corpus file and resolves; only the dead target is listed.
+  assert.deepEqual(collectBrokenLinks(dir, records), [{ path: "docs/a.md", target: "docs/gone.md" }]);
+});
+
+test("build: an excluded document keeps a stub and its body stays out of the sections", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "source-briefs/b.md": doc("B-1", "secret") }, { exclude: ["**/source-briefs/**"] });
+  const built = buildIndex(dir);
+  const stub = built.records.find((record) => record.path === "source-briefs/b.md");
+  assert.equal(stub.gist, "");
+  assert.equal(built.sections.some((entry) => entry.path === "source-briefs/b.md"), false);
+});

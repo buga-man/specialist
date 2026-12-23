@@ -368,20 +368,58 @@ export function readIndexMeta(projectDir, options = {}) {
   }
 }
 
+/** The configuration keys readConfig knows. A key outside this set is ignored —
+ *  and named once on stderr, because a misspelled key disables a feature in
+ *  silence. */
+const KNOWN_CONFIG_KEYS = new Set([
+  "roots",
+  "include",
+  "exclude",
+  "digestRequired",
+  "conventions",
+  "baseBranches",
+  "derived",
+  "gistMaxChars",
+  "bodySearch",
+  "knowledgeMap",
+  "linkPass",
+]);
+
+const warnedConfigProjects = new Set();
+
+/** One stderr line per project per process naming the unknown keys — a config
+ *  that never turns restrictive by accident, and never nags either. */
+function warnUnknownKeys(projectDir, parsed) {
+  if (warnedConfigProjects.has(projectDir)) return;
+  const unknown = Object.keys(parsed)
+    .filter((key) => !KNOWN_CONFIG_KEYS.has(key))
+    .sort();
+  if (!unknown.length) return;
+  warnedConfigProjects.add(projectDir);
+  for (const key of unknown) console.error(`kb-index: unknown .kbindex.json key "${key}" — ignored`);
+}
+
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report" };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches"]) {
+    warnUnknownKeys(projectDir, parsed);
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {
       config.gistMaxChars = Math.floor(parsed.gistMaxChars);
     }
     if (typeof parsed.bodySearch === "boolean") config.bodySearch = parsed.bodySearch;
+    if (typeof parsed.knowledgeMap === "string" && parsed.knowledgeMap.trim()) {
+      config.knowledgeMap = parsed.knowledgeMap.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    }
+    // The gate's third half is opt-in: "report" (default) or "enforce"; anything
+    // else reads as the safe default — a malformed value never turns a gate on.
+    if (parsed.linkPass === "enforce" || parsed.linkPass === "report") config.linkPass = parsed.linkPass;
   } catch {
     /* no configuration — the defaults cover the whole project */
   }
@@ -431,6 +469,60 @@ export function writeSections(projectDir, docs) {
   mkdirSync(dir, { recursive: true });
   const text = `${JSON.stringify({ schema: 1, docs })}\n`;
   writeFileSync(join(dir, "sections.json"), text, { encoding: "utf8" });
+}
+
+/** The link-pass ledger path inside the store. */
+function linkPassPath(projectDir) {
+  return join(indexDir(projectDir), "link-pass.json");
+}
+
+/**
+ * Reads the link-pass ledger. A missing file is `null`; a corrupt one or one
+ * with a foreign schema is `{ entries: empty, corrupt: true }` — the caller
+ * decides what silence means, and no verdict is ever trusted from this file.
+ *
+ * @param {string} projectDir
+ * @returns {{ entries: Map<string, { path: string, hash: string, proposals: string[] }>, corrupt: boolean } | null}
+ */
+export function readLinkPass(projectDir) {
+  const file = linkPassPath(projectDir);
+  try {
+    if (statSync(file).size > MAX_INDEX_BYTES) return { entries: new Map(), corrupt: true };
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || parsed.schema !== 1 || !Array.isArray(parsed.entries)) {
+      return { entries: new Map(), corrupt: true };
+    }
+    const entries = new Map();
+    for (const entry of parsed.entries) {
+      if (!entry || typeof entry.path !== "string" || typeof entry.hash !== "string") continue;
+      const proposals = Array.isArray(entry.proposals) ? entry.proposals.map((item) => String(item)).sort() : [];
+      entries.set(entry.path, { path: entry.path, hash: entry.hash, proposals });
+    }
+    return { entries, corrupt: false };
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    return { entries: new Map(), corrupt: true };
+  }
+}
+
+/**
+ * Writes the link-pass ledger deterministically: entries and proposals sorted,
+ * no timestamps — a second pass over an unchanged corpus leaves the file
+ * byte-identical. Derived and erasable, inside the self-ignoring store.
+ */
+export function writeLinkPass(projectDir, entries) {
+  const dir = indexDir(projectDir);
+  mkdirSync(dir, { recursive: true });
+  const sorted = entries
+    .map((entry) => ({
+      path: entry.path,
+      hash: entry.hash,
+      proposals: [...(entry.proposals || [])].sort(),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  writeFileSync(linkPassPath(projectDir), `${JSON.stringify({ schema: 1, entries: sorted })}\n`, {
+    encoding: "utf8",
+  });
 }
 
 /** The section statistics, or null when there is no usable artifact — the same

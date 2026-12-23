@@ -525,13 +525,35 @@ test("audit: a dependency cycle is reported", () => {
   assert.match(out, /unclassified: docs\/a\.md → docs\/b\.md → docs\/c\.md → docs\/a\.md/);
 });
 
-test("audit: hub documents are listed with their in-degree", () => {
+test("audit: hub documents are listed with their in-degree by kind", () => {
   const hub = ["---", "id: HUB-1", "---", "", "## S", "hub gist"].join("\n");
   const pointed = (id) => ["---", `id: ${id}`, "parent: HUB-1", "---", "", "## S", "text"].join("\n");
-  const dir = project({ "docs/hub.md": hub, "docs/p1.md": pointed("P-1"), "docs/p2.md": pointed("P-2") });
+  const mentioning = (id) => ["---", `id: ${id}`, "---", "", "## S", "see `docs/hub.md`"].join("\n");
+  const dir = project({
+    "docs/hub.md": hub,
+    "docs/p1.md": pointed("P-1"),
+    "docs/p2.md": pointed("P-2"),
+    "docs/m1.md": mentioning("M-1"),
+  });
   const out = kb(dir, "audit");
   assert.match(out, /hub documents \(most pointed at/);
-  assert.match(out, /docs\/hub\.md — 2 links in/);
+  assert.match(out, /docs\/hub\.md — 0 links in, 2 relations in, 1 mentions in/);
+});
+
+test("audit: a mention does not end an orphan — the weak list names it", () => {
+  const doc = (id, body) => ["---", `id: ${id}`, "---", "", "## S", body].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1", "see `docs/b.md`"),
+    "docs/b.md": doc("B-1", "text"),
+    "docs/c.md": doc("C-1", "text"),
+  });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans, ["docs/a.md", "docs/b.md", "docs/c.md"]); // the structural list is untouched
+  assert.deepEqual(parsed.weakOrphans, ["docs/b.md"]);
+  const out = kb(dir, "audit");
+  assert.match(out, /orphan documents \(nothing points at them — no link and no relation resolves to them\): 3/);
+  assert.match(out, /weak orphans \(strict orphans that only a mention reaches — a mention is not a relation\): 1/);
+  assert.match(out, /orphans when mentions are counted \(strict orphans minus the weak ones\): 2/);
 });
 
 test("audit: a declared hierarchy cycle stays on the counter, not in the rows", () => {
@@ -783,7 +805,7 @@ test("audit: load-bearing documents are listed; a hub carries the mark", () => {
   assert.deepEqual(parsed.loadBearing, ["docs/hub.md"]); // the false verdict is not listed
   const out = kb(dir, "audit");
   assert.match(out, /load-bearing documents \(marked load-bearing in the frontmatter\): 1/);
-  assert.match(out, /docs\/hub\.md — 2 links in \[load-bearing\]/); // the mark, the in-degree order kept
+  assert.match(out, /docs\/hub\.md — 0 links in, 2 relations in, 0 mentions in \[load-bearing\]/); // the mark, the in-degree order kept
 });
 
 test("digest: the four verdict wordings", () => {
@@ -1133,4 +1155,531 @@ test("search --json: stale carries the counts, absent when in sync", () => {
   assert.equal(JSON.parse(kb(dir, "search", "complaints", "--json")).stale, undefined);
   writeFileSync(join(dir, "docs", "req", "REQ-002.md"), DOC2);
   assert.deepEqual(JSON.parse(kb(dir, "search", "complaints", "--json")).stale, { changed: 0, added: 1, missing: 0 });
+});
+
+test("build: an index without the relation fields is not reused", () => {
+  const doc = (id, extra = []) => ["---", `id: ${id}`, ...extra, "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "docs/a.md": doc("A-1"),
+    "docs/b.md": doc("B-1", ["related: [A-1]", "depends-on: [A-1]"]),
+  });
+  kb(dir, "build");
+  const indexFile = join(dir, ".kbindex", "index.json");
+  const stale = JSON.parse(readFileSync(indexFile, "utf8"));
+  delete stale.config; // the older fingerprint — gone
+  for (const record of stale.records) {
+    delete record.related;
+    delete record["depends-on"];
+  }
+  writeFileSync(indexFile, JSON.stringify(stale));
+  const out = kb(dir, "build");
+  assert.doesNotMatch(out, /incremental:/); // rebuilt in full, nothing reused
+  const rebuilt = JSON.parse(readFileSync(indexFile, "utf8"));
+  const b = rebuilt.records.find((record) => record.path === "docs/b.md");
+  assert.deepEqual(b.related, ["A-1"]);
+  assert.deepEqual(b["depends-on"], ["A-1"]);
+  assert.deepEqual(
+    b.refs.map((entry) => [entry.key, entry.resolved]),
+    [
+      ["depends_on", "docs/a.md"],
+      ["related", "docs/a.md"],
+    ],
+  );
+});
+
+test("build: the report names the mirror groups and the canonical documents", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "roles/qa/skills/a.md": body,
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "text"].join("\n"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  const out = kb(dir, "build");
+  assert.match(out, /mirrors: 1 group\(s\), 2 mirror record\(s\)/);
+  assert.match(out, /canonical: 2 documents/);
+});
+
+test("audit: orphans and hubs count canonical documents only", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "text"].join("\n");
+  const pointer = ["---", "id: P-1", "parent: A-1", "---", "", "## S", "see `skills/a.md`"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "docs/p.md": pointer,
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans, ["docs/p.md"]); // the mirror is not a document of its own
+  assert.deepEqual(parsed.hubs.map((hub) => hub.path), ["skills/a.md"]);
+});
+
+// ---- suggest: lexical neighbours, read-only ----
+
+const SUGGEST_DOCS = {
+  "docs/a.md": ["---", "id: A-1", "title: Pallet intake", "---", "", "## S", "pallet dock warehouse receiving\n"].join("\n"),
+  "docs/b.md": ["---", "id: B-1", "title: Pallet storage", "---", "", "## S", "pallet dock storage capacity\n"].join("\n"),
+  "docs/c.md": ["---", "id: C-1", "title: Invoice ledger", "---", "", "## S", "invoice tax ledger posting\n"].join("\n"),
+};
+
+test("suggest: without an index it answers not indexed and builds nothing", () => {
+  const dir = project(SUGGEST_DOCS);
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+});
+
+test("suggest: the closest document by shared terms is ranked first; --json carries paths, scores, reasons and no body text", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /docs\/b\.md/);
+  assert.match(out, /pallet/);
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/a.md", "--json"));
+  assert.equal(parsed.entries.length, 1);
+  assert.equal(parsed.entries[0].path, "docs/a.md");
+  assert.equal(parsed.entries[0].suggestions[0].path, "docs/b.md");
+  assert.ok(parsed.entries[0].suggestions[0].shared.includes("pallet"));
+  assert.ok(!JSON.stringify(parsed).includes("receiving")); // no body text copied
+});
+
+test("suggest: --limit bounds the list", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/a.md", "--limit", "1", "--json"));
+  assert.equal(parsed.entries[0].suggestions.length, 1);
+});
+
+test("suggest: --all returns one entry per canonical document sorted by path and writes nothing", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const parsed = JSON.parse(kb(dir, "suggest", "--all", "--json"));
+  assert.deepEqual(parsed.entries.map((entry) => entry.path), ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before);
+});
+
+test("suggest: --orphans suggests for every canonical orphan", () => {
+  const dir = project({
+    ...SUGGEST_DOCS,
+    "docs/hub.md": ["---", "id: HUB-1", "---", "", "## S", "hub gist text\n"].join("\n"),
+    "docs/pointer.md": ["---", "id: P-1", "parent: HUB-1", "---", "", "## S", "points at the hub\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "--orphans", "--json"));
+  const paths = parsed.entries.map((entry) => entry.path);
+  assert.ok(!paths.includes("docs/hub.md")); // the hub is referenced
+  assert.ok(paths.includes("docs/a.md"));
+});
+
+test("suggest: a mirror is never suggested — its canonical document is", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse\n"].join("\n");
+  const other = ["---", "id: B-1", "---", "", "## S", "pallet dock storage\n"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "docs/b.md": other,
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "docs/b.md", "--json"));
+  const paths = parsed.entries[0].suggestions.map((entry) => entry.path);
+  assert.ok(paths.includes("skills/a.md"));
+  assert.ok(!paths.some((p) => p.startsWith("roles/")));
+});
+
+test("suggest: a stale index prints the same stamp search prints", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nextra line\n");
+  const out = kb(dir, "suggest", "docs/a.md");
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
+
+// ---- graph and backlinks: the edge list as data ----
+
+const GRAPH_DOCS = {
+  "docs/a.md": ["---", "id: A-1", "parent: B-1", "---", "", "## S", "see [b](b.md) and `docs/c.md`\n"].join("\n"),
+  "docs/b.md": ["---", "id: B-1", "---", "", "## S", "receiving dock text\n"].join("\n"),
+  "docs/c.md": ["---", "id: C-1", "---", "", "## S", "ledger text\n"].join("\n"),
+};
+
+test("graph --json: canonical nodes and typed edges with their keys", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "graph", "--json"));
+  assert.deepEqual(parsed.nodes, ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  const kinds = parsed.edges.map((edge) => [edge.from, edge.to, edge.kind, edge.key]);
+  assert.deepEqual(kinds, [
+    ["docs/a.md", "docs/b.md", "link", "link"],
+    ["docs/a.md", "docs/b.md", "ref", "parent"],
+    ["docs/a.md", "docs/c.md", "mention", "mention"],
+  ]);
+});
+
+test("graph --json: --kind filters the edges and an unknown kind is a usage error", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "graph", "--json", "--kind", "mention"));
+  assert.deepEqual(parsed.edges.map((edge) => edge.kind), ["mention"]);
+  const bad = spawnSync(process.execPath, [KB, "graph", "--json", "--kind", "nope", "--project", dir], { encoding: "utf8" });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--kind needs/);
+});
+
+test("graph: mirrors appear as nodes only when asked", () => {
+  const body = ["---", "id: M-1", "---", "", "## S", "text\n"].join("\n");
+  const dir = project({ ...GRAPH_DOCS, "skills/m.md": body, "roles/dev/skills/m.md": body });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const plain = JSON.parse(kb(dir, "graph", "--json"));
+  assert.ok(!plain.nodes.some((node) => node.startsWith("roles/")));
+  const withMirrors = JSON.parse(kb(dir, "graph", "--json", "--mirrors"));
+  assert.ok(withMirrors.nodes.includes("roles/dev/skills/m.md"));
+  assert.ok(withMirrors.nodes.includes("skills/m.md"));
+});
+
+test("graph: the text mode names the counts by kind", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "graph");
+  assert.match(out, /edges: 3 \(link 1, mention 1, ref 1\)/);
+});
+
+test("backlinks: every document pointing at the target, grouped by kind", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "backlinks", "docs/b.md");
+  assert.match(out, /docs\/b\.md/);
+  assert.match(out, /backlinks: 2 \(link 1, mention 0, ref 1\)/);
+  assert.match(out, /  link:\n    docs\/a\.md/);
+  assert.match(out, /  ref:\n    docs\/a\.md \(parent\)/);
+  const parsed = JSON.parse(kb(dir, "backlinks", "docs/b.md", "--json"));
+  assert.deepEqual(parsed.backlinks.map((entry) => [entry.from, entry.kind, entry.key]), [
+    ["docs/a.md", "link", "link"],
+    ["docs/a.md", "ref", "parent"],
+  ]);
+  assert.deepEqual(parsed.byKind, { link: 1, mention: 0, ref: 1 });
+});
+
+test("backlinks: an ambiguous argument returns candidates instead of a guess", () => {
+  const doc = (id) => ["---", `id: ${id}`, "---", "", "## S", "text\n"].join("\n");
+  const dir = project({ "x/a.md": doc("DUP-1"), "y/b.md": doc("DUP-1"), "docs/t.md": doc("T-1") });
+  kb(dir, "build");
+  const r = spawnSync(process.execPath, [KB, "backlinks", "DUP-1", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /matches several documents/);
+  assert.match(r.stderr, /x\/a\.md/);
+  assert.match(r.stderr, /y\/b\.md/);
+});
+
+test("graph and backlinks: a stale index prints the stamp search prints", () => {
+  const dir = project(GRAPH_DOCS);
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "a.md"), GRAPH_DOCS["docs/a.md"] + "\nmore\n");
+  assert.match(kb(dir, "graph"), /^index: 1 changed, 0 added, 0 removed since the last build/m);
+  assert.match(kb(dir, "backlinks", "docs/b.md"), /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
+
+// ---- export: the knowledge map as a committed file ----
+
+test("export: prints the map and writes nothing; a missing index answers not indexed", () => {
+  const dir = project(GRAPH_DOCS);
+  const empty = spawnSync(process.execPath, [KB, "export", "--project", dir], { encoding: "utf8" });
+  assert.equal(empty.status, 0);
+  assert.match(empty.stdout, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+  kb(dir, "build");
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const out = kb(dir, "export");
+  assert.match(out, /# Knowledge map/);
+  assert.match(out, /Index state: 3 records, 3 canonical documents, shape \d+/);
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before);
+  assert.equal(existsSync(join(dir, "docs", "KNOWLEDGE-MAP.md")), false);
+});
+
+test("export --write: writes exactly the configured path and nothing else", () => {
+  const dir = project(GRAPH_DOCS);
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["docs/KNOWLEDGE-MAP.md"], conventions: ["docs/KNOWLEDGE-MAP.md"] }),
+  );
+  kb(dir, "build");
+  kb(dir, "export", "--write");
+  const written = readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8");
+  assert.match(written, /generated by `node skills\/kb-index\/scripts\/kb\.mjs export --write`/i);
+  const before = readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8");
+  kb(dir, "export", "--write");
+  assert.equal(readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8"), before); // deterministic
+
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({
+      knowledgeMap: "docs/MAP-OUT.md",
+      exclude: ["docs/KNOWLEDGE-MAP.md", "docs/MAP-OUT.md"],
+      conventions: ["docs/KNOWLEDGE-MAP.md", "docs/MAP-OUT.md"],
+    }),
+  );
+  kb(dir, "export", "--write");
+  assert.equal(existsSync(join(dir, "docs", "MAP-OUT.md")), true);
+  assert.equal(readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8"), before); // the old path untouched
+});
+
+test("export: the generated map is excluded from body indexing and exempt from the orphan noise", () => {
+  const dir = project(GRAPH_DOCS);
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["docs/KNOWLEDGE-MAP.md"], conventions: ["docs/KNOWLEDGE-MAP.md"] }),
+  );
+  kb(dir, "build");
+  kb(dir, "export", "--write");
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  const record = JSON.parse(readFileSync(join(dir, ".kbindex", "index.json"), "utf8")).records.find(
+    (entry) => entry.path === "docs/KNOWLEDGE-MAP.md",
+  );
+  assert.equal(record.gist, "");
+  assert.deepEqual(record.links, []);
+  assert.ok(parsed.conventionOrphans.includes("docs/KNOWLEDGE-MAP.md"));
+  assert.ok(parsed.orphans.includes("docs/KNOWLEDGE-MAP.md")); // an excluded stub keeps today's audit behaviour (Decision 15)
+  assert.match(kb(dir, "audit"), /under a conventions glob, exempt from the noise class: 1/);
+  // The map excludes itself from its own body: no prose, no links, not a document row.
+  const written = readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8");
+  assert.doesNotMatch(written, /knowledge-map/i);
+});
+
+// ---- lint: the frontmatter contract as a report ----
+
+test("lint: findings name the document and the rule; nothing is written; exit 0", () => {
+  const dir = project({
+    "docs/clean.md": ["---", "id: CLEAN-1", "---", "", "## S", "a usable gist line here for the clean document"].join("\n"),
+    "docs/noid.md": ["# No id", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "docs/prose.md": ["# Review", "", "- id: `PROSE-1`", "- date: 2026-12-11", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "docs/dead.md": ["---", "id: DEAD-1", "---", "", "## S", "a usable gist line here and [gone](missing.md)"].join("\n"),
+  });
+  kb(dir, "build");
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const out = kb(dir, "lint");
+  assert.match(out, /docs\/noid\.md — no-id/);
+  assert.match(out, /docs\/prose\.md — id-in-prose/);
+  assert.match(out, /docs\/dead\.md — dead-link/);
+  assert.doesNotMatch(out, /docs\/clean\.md/);
+  const parsed = JSON.parse(kb(dir, "lint", "--json"));
+  assert.deepEqual(
+    parsed.findings.map((finding) => [finding.path, finding.rule]),
+    [
+      ["docs/dead.md", "dead-link"],
+      ["docs/noid.md", "no-id"],
+      ["docs/prose.md", "id-in-prose"],
+    ],
+  );
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before); // writes nothing
+});
+
+test("lint: a path prefix scopes the report; without an index it answers not indexed", () => {
+  const dir = project({
+    "docs/a.md": ["# A", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "other/b.md": ["# B", "", "## S", "a usable gist line here for this document"].join("\n"),
+  });
+  const empty = spawnSync(process.execPath, [KB, "lint", "--project", dir], { encoding: "utf8" });
+  assert.equal(empty.status, 0);
+  assert.match(empty.stdout, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+  kb(dir, "build");
+  const scoped = JSON.parse(kb(dir, "lint", "docs", "--json"));
+  assert.deepEqual(scoped.findings.map((finding) => finding.path), ["docs/a.md"]);
+});
+
+test("lint: an excluded document is outside the contract; a link to a document outside the scope resolves", () => {
+  const clean = (id) => ["---", `id: ${id}`, "---", "", "## S", "a usable gist line here for this document"].join("\n");
+  const dir = project({
+    "docs/a.md": clean("A-1"),
+    "docs/links.md": ["---", "id: L-1", "---", "", "## S", "a usable gist line here and [s](../skills/s.md)"].join("\n"),
+    "skills/s.md": clean("S-1"),
+    "source-briefs/brief.md": "# A brief\n\ntext",
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ exclude: ["**/source-briefs/**"] }));
+  kb(dir, "build");
+  const scoped = JSON.parse(kb(dir, "lint", "docs", "--json"));
+  assert.deepEqual(scoped.findings, []); // link resolves to skills/s.md, excluded brief is not linted
+  const everything = JSON.parse(kb(dir, "lint", "--json"));
+  assert.ok(!everything.findings.some((finding) => finding.path.startsWith("source-briefs/")));
+});
+
+// ---- audit: plan-closure candidates, drift stamps, relation-field findings ----
+
+test("audit: a plan with Files lines, no Done line and moved cited paths is a closure candidate; the JSON carries the keys", () => {
+  const plan = [
+    "---", "id: PLAN-1", "last-updated: 2026-04-01", "---", "", "# Plan", "",
+    "- Files: `src/a.mjs`, `src/b.mjs`", "- Do: ship it", "",
+  ].join("\n");
+  const dir = project(
+    { "docs/plans/p.md": plan, "src/a.mjs": "export const a = 1;\n", "src/b.mjs": "export const b = 1;\n" },
+    { git: true },
+  );
+  commitAll(dir, "plan and code", "2026-05-10");
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, [{ path: "docs/plans/p.md", cited: 2, moved: 2 }]);
+  const out = kb(dir, "audit");
+  assert.match(out, /plan-closure candidates \(a document with Files lines and no Done line whose cited paths changed after last-updated\): 1/);
+  assert.match(out, /docs\/plans\/p\.md — 2 of 2 cited paths moved/);
+});
+
+test("audit: a closed plan is no candidate; drift stamps carry the correct date", () => {
+  const plan = [
+    "---", "id: PLAN-2", "last-updated: 2026-04-01", "---", "", "# Plan", "",
+    "- Files: `src/a.mjs`", "- Done: abc123", "",
+  ].join("\n");
+  const note = ["---", "id: N-1", "last-updated: 2026-04-01", "status: done", "---", "", "## S", "changed later"].join("\n");
+  const dir = project({ "docs/plans/p.md": plan, "docs/note.md": note, "src/a.mjs": "export const a = 1;\n" }, { git: true });
+  commitAll(dir, "all", "2026-05-10");
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, []);
+  assert.deepEqual(parsed.drifted, ["docs/note.md", "docs/plans/p.md"]);
+  assert.deepEqual(parsed.driftStamps, [
+    { path: "docs/note.md", stamp: "2026-05-10" },
+    { path: "docs/plans/p.md", stamp: "2026-05-10" },
+  ]);
+  assert.match(kb(dir, "audit"), /docs\/note\.md — change date 2026-05-10 is the correct last-updated/);
+});
+
+test("audit: without git the closure candidates stay silent", () => {
+  const plan = ["---", "id: PLAN-3", "last-updated: 2026-04-01", "---", "", "# Plan", "", "- Files: `src/a.mjs`"].join("\n");
+  const dir = project({ "docs/plans/p.md": plan });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.closureCandidates, []);
+  assert.deepEqual(parsed.driftStamps, []);
+});
+
+test("audit: relation-field spellings and unread candidates are printed", () => {
+  const a = ["---", "id: REQ-001", "---", "", "## S", "a usable gist line here for the first document"].join("\n");
+  const b = [
+    "---", "id: REQ-002", "depends-on: [REQ-001]", "reviewers: [REQ-001]", "---", "",
+    "## S", "a usable gist line here for the second document",
+  ].join("\n");
+  const dir = project({ "docs/a.md": a, "docs/b.md": b });
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.relationSpellings, [{ path: "docs/b.md", field: "depends-on", canonical: "depends_on" }]);
+  assert.deepEqual(parsed.relationCandidates, [{ path: "docs/b.md", field: "reviewers", token: "REQ-001" }]);
+  const out = kb(dir, "audit");
+  assert.match(out, /relation field spellings \(a hyphenated relation key read under its canonical name\): 1/);
+  assert.match(out, /relation field candidates \(a frontmatter key the resolver does not read whose value names a document\): 1/);
+});
+
+// ---- suggest --emit-patch: a ready block, never a write ----
+
+test("suggest --emit-patch: prints a frontmatter block and a Related block, never writes", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.match(out, /related: \[/);
+  assert.match(out, /## Related/);
+  assert.match(out, /proposal/i);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), before); // bytes unchanged
+});
+
+test("suggest --emit-patch: a target already declared is not proposed again", () => {
+  const dir = project({
+    "docs/a.md": ["---", "id: A-1", "related: [B-1]", "---", "", "## S", "pallet dock warehouse receiving\n"].join("\n"),
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "pallet dock storage capacity\n"].join("\n"),
+    "docs/c.md": ["---", "id: C-1", "---", "", "## S", "invoice tax ledger posting\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.doesNotMatch(out, /related: \[.*B-1/);
+});
+
+test("suggest --emit-patch: an empty suggestion set prints an explicit nothing-to-suggest line", () => {
+  const dir = project({
+    "docs/only.md": ["---", "id: O-1", "---", "", "## S", "pallet dock warehouse\n"].join("\n"),
+  });
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/only.md", "--emit-patch");
+  assert.match(out, /nothing to suggest/i);
+});
+
+// ---- pass and coverage: the link-pass ledger and its verdict ----
+
+test("pass: writes the ledger with path, hash and proposals only; a second pass is byte-identical", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "pass");
+  assert.match(out, /link pass/);
+  const file = join(dir, ".kbindex", "link-pass.json");
+  const first = readFileSync(file, "utf8");
+  const ledger = JSON.parse(first);
+  assert.equal(ledger.schema, 1);
+  assert.deepEqual(ledger.entries.map((entry) => entry.path), ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  for (const entry of ledger.entries) {
+    assert.deepEqual(Object.keys(entry).sort(), ["hash", "path", "proposals"]);
+    assert.ok(Array.isArray(entry.proposals));
+  }
+  assert.ok(ledger.entries[0].proposals.includes("docs/b.md"));
+  const second = kb(dir, "pass");
+  assert.match(second, /0 computed/);
+  assert.equal(readFileSync(file, "utf8"), first);
+});
+
+test("pass: a document whose hash changed is recomputed, an unchanged one is reused; no index — not indexed", () => {
+  const dir = project(SUGGEST_DOCS);
+  const empty = kb(dir, "pass");
+  assert.match(empty, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+  kb(dir, "build");
+  kb(dir, "pass");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nmore text\n");
+  kb(dir, "build");
+  const out = kb(dir, "pass");
+  assert.match(out, /1 computed, 2 reused/);
+});
+
+test("coverage: derives the states, exits 0, pending never fails the verdict", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(before.unprocessed, 3);
+  assert.equal(before.verdict, "fail");
+  kb(dir, "pass");
+  const after = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(after.unprocessed, 0);
+  assert.equal(after.stale, 0);
+  assert.equal(after.verdict, "pass");
+  assert.equal(after.pending + after.linked + after.mentioned + after.noSuggestions, 3);
+  const text = kb(dir, "coverage");
+  assert.match(text, /unprocessed 0 · stale 0/);
+  assert.match(text, /verdict: pass/);
+});
+
+test("coverage: a stale index answers verdict unknown with the stamp; it never passes", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  kb(dir, "pass");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nmore text\n");
+  const parsed = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(parsed.verdict, "unknown");
+  const out = kb(dir, "coverage");
+  assert.match(out, /verdict: unknown/);
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
+
+test("coverage: a mirror and an excluded document never appear as unprocessed; clean removes the ledger", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "source-briefs/brief.md": ["---", "id: S-1", "---", "", "## S", "secret text"].join("\n"),
+  });
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }),
+  );
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(parsed.unprocessed, 1); // skills/a.md only
+  kb(dir, "pass");
+  assert.equal(JSON.parse(kb(dir, "coverage", "--json")).verdict, "pass");
+  kb(dir, "clean");
+  assert.equal(existsSync(join(dir, ".kbindex", "link-pass.json")), false);
 });

@@ -1,0 +1,120 @@
+/**
+ * Tests for kb-lint.mjs — the frontmatter contract of new documents.
+ * Run: node --test skills/kb-index/scripts/lib/kb-lint.test.mjs
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { lintCorpus } from "./kb-lint.mjs";
+
+const record = (path, extra = {}) => ({
+  path,
+  id: "",
+  gist: "a usable gist",
+  links: [],
+  refs: [],
+  mentions: [],
+  ...extra,
+});
+
+const doc = (fm, body = "## Section\ntext") => `---\n${fm.join("\n")}\n---\n\n${body}`;
+
+test("lint: a clean document yields no finding", () => {
+  const records = [record("docs/a.md", { id: "A-1" })];
+  const frontmatter = { "docs/a.md": { id: "A-1" } };
+  const bodies = { "docs/a.md": doc(["id: A-1"]) };
+  assert.deepEqual(lintCorpus({ records, frontmatter, bodies }), []);
+});
+
+test("lint: a document without an id yields one no-id finding", () => {
+  const records = [record("docs/a.md")];
+  const out = lintCorpus({ records, frontmatter: { "docs/a.md": {} }, bodies: { "docs/a.md": doc([]) } });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "no-id"]]);
+});
+
+test("lint: a duplicate id yields one finding per colliding document", () => {
+  const records = [record("docs/a.md", { id: "DUP-1" }), record("docs/b.md", { id: "DUP-1" })];
+  const frontmatter = { "docs/a.md": { id: "DUP-1" }, "docs/b.md": { id: "DUP-1" } };
+  const bodies = { "docs/a.md": doc(["id: DUP-1"]), "docs/b.md": doc(["id: DUP-1"]) };
+  const out = lintCorpus({ records, frontmatter, bodies });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [
+    ["docs/a.md", "duplicate-id"],
+    ["docs/b.md", "duplicate-id"],
+  ]);
+});
+
+test("lint: an empty gist yields one finding", () => {
+  const records = [record("docs/a.md", { id: "A-1", gist: "" })];
+  const out = lintCorpus({
+    records,
+    frontmatter: { "docs/a.md": { id: "A-1" } },
+    bodies: { "docs/a.md": doc(["id: A-1"]) },
+  });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "empty-gist"]]);
+});
+
+test("lint: a hyphenated relation field yields one finding", () => {
+  const records = [record("docs/a.md", { id: "A-1", "depends-on": ["B-1"] }), record("docs/b.md", { id: "B-1" })];
+  const frontmatter = { "docs/a.md": { id: "A-1", "depends-on": ["B-1"] }, "docs/b.md": { id: "B-1" } };
+  const bodies = { "docs/a.md": doc(["id: A-1", "depends-on: [B-1]"]), "docs/b.md": doc(["id: B-1"]) };
+  const out = lintCorpus({ records, frontmatter, bodies });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "hyphenated-relation"]]);
+});
+
+test("lint: an unresolvable relation token yields one finding; a free-text token does not", () => {
+  const records = [
+    record("docs/a.md", {
+      id: "A-1",
+      related: ["GHOST-9"],
+      refs: [{ key: "related", value: "GHOST-9", token: "GHOST-9", resolved: null, candidates: [] }],
+    }),
+    record("docs/b.md", {
+      id: "B-1",
+      parent: "see the warehouse guide",
+      refs: [],
+    }),
+  ];
+  const frontmatter = { "docs/a.md": { id: "A-1", related: ["GHOST-9"] }, "docs/b.md": { id: "B-1", parent: "see the warehouse guide" } };
+  const bodies = { "docs/a.md": doc(["id: A-1", "related: [GHOST-9]"]), "docs/b.md": doc(["id: B-1", "parent: see the warehouse guide"]) };
+  const out = lintCorpus({ records, frontmatter, bodies });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "unresolvable-relation"]]);
+});
+
+test("lint: an id only in prose yields one finding, and no no-id finding", () => {
+  const body = "# Review\n\n- id: `PROSE-1`\n- date: 2026-12-11\n";
+  const records = [record("docs/a.md")];
+  const out = lintCorpus({
+    records,
+    frontmatter: { "docs/a.md": {} },
+    bodies: { "docs/a.md": doc([], body) },
+  });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "id-in-prose"]]);
+});
+
+test("lint: a dead markdown link yields one finding", () => {
+  const records = [record("docs/a.md", { id: "A-1" })];
+  const same = doc(["id: A-1"], "## S\nsee [gone](missing.md)");
+  const out = lintCorpus({
+    records,
+    frontmatter: { "docs/a.md": { id: "A-1" } },
+    bodies: { "docs/a.md": same },
+  });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "dead-link"]]);
+});
+
+test("lint: a corpus without frontmatter at all yields findings, not a crash", () => {
+  const records = [record("docs/a.md")];
+  const out = lintCorpus({ records, frontmatter: {}, bodies: { "docs/a.md": "# A plain document\n\ntext" } });
+  assert.ok(Array.isArray(out));
+  assert.ok(out.length >= 1);
+  assert.ok(out.every((f) => f.rule));
+});
+
+test("lint: the findings are deterministic and sorted by path then rule", () => {
+  const records = [record("docs/b.md"), record("docs/a.md")];
+  const bodies = { "docs/a.md": "# A\n\ntext", "docs/b.md": "# B\n\ntext" };
+  const first = lintCorpus({ records, frontmatter: {}, bodies });
+  const second = lintCorpus({ records, frontmatter: {}, bodies });
+  assert.deepEqual(first, second);
+  const paths = first.map((f) => f.path);
+  assert.deepEqual(paths, [...paths].sort());
+});
