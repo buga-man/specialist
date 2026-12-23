@@ -285,6 +285,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-weave/scripts/lib/weave-plan.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-plan.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; then `node skills/kb-weave/scripts/weave.mjs plan --json` → batches covering every canonical document exactly once.
 - Commit: `feat(kb-weave): plan waves over the unprocessed and stale documents`
+- Done: f2f2116
 
 ### Task 3: the decision ledger — accepted, rejected, and why
 - Source: D2, D7
