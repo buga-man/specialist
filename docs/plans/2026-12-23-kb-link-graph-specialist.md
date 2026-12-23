@@ -436,6 +436,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/kb.mjs.test.mjs --test-name-pattern "backlinks"` → fails.
 - Verify: `node --test skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs backlinks docs/hooks.md` → a non-empty list, and `node skills/kb-index/scripts/kb.mjs graph --json | node -e "…"` counts edges by kind without error.
 - Commit: `feat(kb-index): expose the typed graph and backlinks`
+- Done: b6d4860
 
 ### Task 6: `export` — the knowledge map as a committed file
 - Source: D7
