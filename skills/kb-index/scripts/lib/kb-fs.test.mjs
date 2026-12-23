@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readSections, writeIndex, writeMaps } from "./kb-fs.mjs";
+import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readLinkPass, readSections, writeIndex, writeLinkPass, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -432,4 +432,33 @@ test("config: knowledgeMap defaults to docs/KNOWLEDGE-MAP.md; a malformed value 
   assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
   writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "" }));
   assert.equal(readConfig(dir).knowledgeMap, "docs/KNOWLEDGE-MAP.md");
+});
+
+test("link-pass ledger: written deterministically and read back; a missing or corrupt one reads as absent/corrupt", () => {
+  const dir = project({ "docs/a.md": "# A" });
+  writeLinkPass(dir, [
+    { path: "docs/b.md", hash: "hb", proposals: ["docs/z.md", "docs/a.md"] },
+    { path: "docs/a.md", hash: "ha", proposals: [] },
+  ]);
+  const file = join(dir, ".kbindex", "link-pass.json");
+  const first = readFileSync(file, "utf8");
+  assert.deepEqual(JSON.parse(first).entries.map((e) => e.path), ["docs/a.md", "docs/b.md"]);
+  assert.deepEqual(JSON.parse(first).entries[1].proposals, ["docs/a.md", "docs/z.md"]);
+  const read = readLinkPass(dir);
+  assert.equal(read.corrupt, false);
+  assert.equal(read.entries.get("docs/a.md").hash, "ha");
+
+  writeLinkPass(dir, [
+    { path: "docs/a.md", hash: "ha", proposals: [] },
+    { path: "docs/b.md", hash: "hb", proposals: ["docs/z.md", "docs/a.md"] },
+  ]);
+  assert.equal(readFileSync(file, "utf8"), first); // byte-identical whatever the input order
+
+  writeFileSync(file, "{not json");
+  const broken = readLinkPass(dir);
+  assert.equal(broken.corrupt, true);
+  assert.equal(broken.entries.size, 0);
+
+  const emptyDir = project();
+  assert.equal(readLinkPass(emptyDir), null);
 });

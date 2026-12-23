@@ -1599,3 +1599,87 @@ test("suggest --emit-patch: an empty suggestion set prints an explicit nothing-t
   const out = kb(dir, "suggest", "docs/only.md", "--emit-patch");
   assert.match(out, /nothing to suggest/i);
 });
+
+// ---- pass and coverage: the link-pass ledger and its verdict ----
+
+test("pass: writes the ledger with path, hash and proposals only; a second pass is byte-identical", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const out = kb(dir, "pass");
+  assert.match(out, /link pass/);
+  const file = join(dir, ".kbindex", "link-pass.json");
+  const first = readFileSync(file, "utf8");
+  const ledger = JSON.parse(first);
+  assert.equal(ledger.schema, 1);
+  assert.deepEqual(ledger.entries.map((entry) => entry.path), ["docs/a.md", "docs/b.md", "docs/c.md"]);
+  for (const entry of ledger.entries) {
+    assert.deepEqual(Object.keys(entry).sort(), ["hash", "path", "proposals"]);
+    assert.ok(Array.isArray(entry.proposals));
+  }
+  assert.ok(ledger.entries[0].proposals.includes("docs/b.md"));
+  const second = kb(dir, "pass");
+  assert.match(second, /0 computed/);
+  assert.equal(readFileSync(file, "utf8"), first);
+});
+
+test("pass: a document whose hash changed is recomputed, an unchanged one is reused; no index — not indexed", () => {
+  const dir = project(SUGGEST_DOCS);
+  const empty = kb(dir, "pass");
+  assert.match(empty, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+  kb(dir, "build");
+  kb(dir, "pass");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nmore text\n");
+  kb(dir, "build");
+  const out = kb(dir, "pass");
+  assert.match(out, /1 computed, 2 reused/);
+});
+
+test("coverage: derives the states, exits 0, pending never fails the verdict", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  const before = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(before.unprocessed, 3);
+  assert.equal(before.verdict, "fail");
+  kb(dir, "pass");
+  const after = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(after.unprocessed, 0);
+  assert.equal(after.stale, 0);
+  assert.equal(after.verdict, "pass");
+  assert.equal(after.pending + after.linked + after.mentioned + after.noSuggestions, 3);
+  const text = kb(dir, "coverage");
+  assert.match(text, /unprocessed 0 · stale 0/);
+  assert.match(text, /verdict: pass/);
+});
+
+test("coverage: a stale index answers verdict unknown with the stamp; it never passes", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  kb(dir, "pass");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nmore text\n");
+  const parsed = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(parsed.verdict, "unknown");
+  const out = kb(dir, "coverage");
+  assert.match(out, /verdict: unknown/);
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
+
+test("coverage: a mirror and an excluded document never appear as unprocessed; clean removes the ledger", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "source-briefs/brief.md": ["---", "id: S-1", "---", "", "## S", "secret text"].join("\n"),
+  });
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }),
+  );
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(parsed.unprocessed, 1); // skills/a.md only
+  kb(dir, "pass");
+  assert.equal(JSON.parse(kb(dir, "coverage", "--json")).verdict, "pass");
+  kb(dir, "clean");
+  assert.equal(existsSync(join(dir, ".kbindex", "link-pass.json")), false);
+});

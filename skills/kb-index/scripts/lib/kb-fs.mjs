@@ -467,6 +467,60 @@ export function writeSections(projectDir, docs) {
   writeFileSync(join(dir, "sections.json"), text, { encoding: "utf8" });
 }
 
+/** The link-pass ledger path inside the store. */
+function linkPassPath(projectDir) {
+  return join(indexDir(projectDir), "link-pass.json");
+}
+
+/**
+ * Reads the link-pass ledger. A missing file is `null`; a corrupt one or one
+ * with a foreign schema is `{ entries: empty, corrupt: true }` — the caller
+ * decides what silence means, and no verdict is ever trusted from this file.
+ *
+ * @param {string} projectDir
+ * @returns {{ entries: Map<string, { path: string, hash: string, proposals: string[] }>, corrupt: boolean } | null}
+ */
+export function readLinkPass(projectDir) {
+  const file = linkPassPath(projectDir);
+  try {
+    if (statSync(file).size > MAX_INDEX_BYTES) return { entries: new Map(), corrupt: true };
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || parsed.schema !== 1 || !Array.isArray(parsed.entries)) {
+      return { entries: new Map(), corrupt: true };
+    }
+    const entries = new Map();
+    for (const entry of parsed.entries) {
+      if (!entry || typeof entry.path !== "string" || typeof entry.hash !== "string") continue;
+      const proposals = Array.isArray(entry.proposals) ? entry.proposals.map((item) => String(item)).sort() : [];
+      entries.set(entry.path, { path: entry.path, hash: entry.hash, proposals });
+    }
+    return { entries, corrupt: false };
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    return { entries: new Map(), corrupt: true };
+  }
+}
+
+/**
+ * Writes the link-pass ledger deterministically: entries and proposals sorted,
+ * no timestamps — a second pass over an unchanged corpus leaves the file
+ * byte-identical. Derived and erasable, inside the self-ignoring store.
+ */
+export function writeLinkPass(projectDir, entries) {
+  const dir = indexDir(projectDir);
+  mkdirSync(dir, { recursive: true });
+  const sorted = entries
+    .map((entry) => ({
+      path: entry.path,
+      hash: entry.hash,
+      proposals: [...(entry.proposals || [])].sort(),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  writeFileSync(linkPassPath(projectDir), `${JSON.stringify({ schema: 1, entries: sorted })}\n`, {
+    encoding: "utf8",
+  });
+}
+
 /** The section statistics, or null when there is no usable artifact — the same
  *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
  *  same once-per-project warning. */

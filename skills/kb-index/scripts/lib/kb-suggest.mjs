@@ -103,6 +103,66 @@ const sumSquares = (weights) => {
 };
 
 /**
+ * The suggester over one corpus: document frequency and TF-IDF weights are
+ * computed once, so suggesting for every document is linear in the postings
+ * rather than recomputing the corpus statistics per target.
+ *
+ * @param {Map<string, Map<string, number>>} termMaps — the canonical term maps.
+ * @param {{ limit?: number, minScore?: number, dfMin?: number, dfMaxRatio?: number, reasonTerms?: number }} [overrides]
+ */
+export function createSuggester(termMaps, overrides = {}) {
+  const options = { ...SUGGEST_DEFAULTS, ...overrides };
+  const total = termMaps.size;
+  const df = documentFrequency(termMaps);
+  const weights = new Map();
+  for (const [path, terms] of termMaps) {
+    if (terms.size === 0) continue;
+    const map = weightsOf(terms, df, total, options);
+    if (map.size === 0) continue;
+    weights.set(path, { map, norm: Math.sqrt(sumSquares(map)) });
+  }
+
+  const suggestForPath = (targetPath) => {
+    const target = weights.get(targetPath);
+    if (!target || total < 2) return [];
+    const results = [];
+    for (const [path, other] of weights) {
+      if (path === targetPath) continue;
+      let dot = 0;
+      const shared = [];
+      const [small, large] = target.map.size <= other.map.size ? [target.map, other.map] : [other.map, target.map];
+      for (const [term, weight] of small) {
+        const value = large.get(term);
+        if (value === undefined) continue;
+        dot += weight * value;
+        shared.push({ term, contribution: weight * value });
+      }
+      if (dot === 0) continue;
+      const norm = target.norm * other.norm;
+      const score = norm > 0 ? dot / norm : 0;
+      if (score < options.minScore) continue;
+      shared.sort(
+        (x, y) => y.contribution - x.contribution || (x.term < y.term ? -1 : x.term > y.term ? 1 : 0),
+      );
+      results.push({
+        path,
+        score: Math.round(score * 10000) / 10000,
+        shared: shared.slice(0, options.reasonTerms).map((entry) => entry.term),
+      });
+    }
+    return results
+      .sort((a, b) => b.score - a.score || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+      .slice(0, options.limit);
+  };
+
+  return {
+    suggestFor: suggestForPath,
+    suggestAll: () =>
+      [...termMaps.keys()].sort().map((path) => ({ path, suggestions: suggestForPath(path) })),
+  };
+}
+
+/**
  * The neighbours of one document.
  *
  * @param {Map<string, Map<string, number>>} termMaps — the canonical term maps.
@@ -113,34 +173,8 @@ const sumSquares = (weights) => {
  *   suggested to itself.
  */
 export function suggestFor(termMaps, targetPath, overrides = {}) {
-  const options = { ...SUGGEST_DEFAULTS, ...overrides };
-  const target = termMaps.get(targetPath);
-  if (!target || target.size === 0) return [];
-  const total = termMaps.size;
-  if (total < 2) return [];
-
-  const df = documentFrequency(termMaps);
-  const targetWeights = weightsOf(target, df, total, options);
-  if (targetWeights.size === 0) return [];
-
-  const results = [];
-  for (const [path, terms] of termMaps) {
-    if (path === targetPath) continue;
-    if (terms.size === 0) continue;
-    const weights = weightsOf(terms, df, total, options);
-    if (weights.size === 0) continue;
-    const { score, shared } = cosine(targetWeights, weights);
-    if (score < options.minScore) continue;
-    results.push({
-      path,
-      score: Math.round(score * 10000) / 10000,
-      shared: shared.slice(0, options.reasonTerms),
-    });
-  }
-
-  return results
-    .sort((a, b) => b.score - a.score || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-    .slice(0, options.limit);
+  if (!termMaps.has(targetPath)) return [];
+  return createSuggester(termMaps, overrides).suggestFor(targetPath);
 }
 
 /**
@@ -151,9 +185,7 @@ export function suggestFor(termMaps, targetPath, overrides = {}) {
  * @returns {Array<{ path: string, suggestions: Array<{ path: string, score: number, shared: string[] }> }>}
  */
 export function suggestAll(termMaps, overrides = {}) {
-  return [...termMaps.keys()]
-    .sort()
-    .map((path) => ({ path, suggestions: suggestFor(termMaps, path, overrides) }));
+  return createSuggester(termMaps, overrides).suggestAll();
 }
 
 /**

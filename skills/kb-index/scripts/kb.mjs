@@ -20,6 +20,8 @@
  *   node kb.mjs backlinks <path|id> [--project <dir>] [--json]
  *   node kb.mjs export  [--write] [--project <dir>]
  *   node kb.mjs lint    [<path-prefix>] [--project <dir>] [--json]
+ *   node kb.mjs pass    [--project <dir>] [--json]
+ *   node kb.mjs coverage [--project <dir>] [--json]
  *   node kb.mjs audit   [--project <dir>] [--json]
  *   node kb.mjs clean   [--project <dir>]
  *
@@ -85,8 +87,10 @@ import {
   readDigest,
   readIndex,
   readIndexMeta,
+  readLinkPass,
   readSections,
   writeIndex,
+  writeLinkPass,
   writeMaps,
   writeSections,
 } from "./lib/kb-fs.mjs";
@@ -94,7 +98,8 @@ import { buildIndex, collectBrokenLinks, mtimeOf, sizeOf } from "./lib/kb-build.
 import { renderKnowledgeMap } from "./lib/kb-export.mjs";
 import { markMirrors } from "./lib/kb-mirrors.mjs";
 import { lintCorpus } from "./lib/kb-lint.mjs";
-import { documentTermMaps, renderSuggestPatch, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
+import { canonicalDocuments, deriveCoverage, recordPass } from "./lib/kb-pass.mjs";
+import { createSuggester, documentTermMaps, renderSuggestPatch } from "./lib/kb-suggest.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
 
 /** The frontmatter fields that hold relations between documents. */
@@ -677,9 +682,10 @@ function cmdSuggest(projectDir, arg, options = {}) {
     targets = [canonicalPath(resolved.path, new Map(index.map((record) => [record.path, record])))];
   }
 
+  const suggester = createSuggester(termMaps, { ...(limit ? { limit } : {}) });
   const entries = targets.map((path) => ({
     path,
-    suggestions: termMaps.has(path) ? suggestFor(termMaps, path, { ...(limit ? { limit } : {}) }) : [],
+    suggestions: termMaps.has(path) ? suggester.suggestFor(path) : [],
   }));
 
   if (options.emitPatch) {
@@ -947,6 +953,93 @@ function cmdLint(projectDir, prefix, options = {}) {
   if (!findings.length) lines.push(`kb-index: lint clean (${scoped.length} documents)`);
   else lines.push(`kb-index: lint findings: ${findings.length} in ${scoped.length} documents`);
   for (const finding of findings) lines.push(`  ${finding.path} — ${finding.rule}: ${finding.detail}`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** Runs the link pass: every canonical document gets its ledger entry at its
+ *  current hash; only the unprocessed and the stale ones are recomputed (D10). */
+function cmdPass(projectDir, options = {}) {
+  const records = readIndex(projectDir);
+  const sections = readSections(projectDir);
+  if (!records || !sections || !Array.isArray(sections.docs) || sections.docs.length === 0) {
+    if (options.json) out(`${JSON.stringify({ computed: 0, reused: 0, notIndexed: true })}\n`);
+    else out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const config = readConfig(projectDir);
+  const canonical = canonicalDocuments(records, config);
+  const canonicalPaths = new Set(canonical.map((record) => record.path));
+  const termMaps = new Map([...documentTermMaps(sections)].filter(([path]) => canonicalPaths.has(path)));
+  const previous = readLinkPass(projectDir);
+  const entries = previous?.entries ?? new Map();
+  const suggester = createSuggester(termMaps);
+  const result = recordPass({
+    records,
+    entries,
+    config,
+    proposalsOf: (path) => suggester.suggestFor(path).map((suggestion) => suggestion.path),
+  });
+  writeLinkPass(projectDir, result.entries);
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        documents: result.entries.length,
+        computed: result.computed,
+        reused: result.reused,
+        ...(previous?.corrupt ? { ledger: "corrupt" } : {}),
+      })}\n`,
+    );
+    return;
+  }
+  const lines = [
+    `kb-index: link pass — ${result.entries.length} documents, ${result.computed} computed, ${result.reused} reused`,
+  ];
+  if (previous?.corrupt) lines.push("  the previous ledger was unreadable and was rebuilt from scratch");
+  out(`${lines.join("\n")}\n`);
+}
+
+/** The coverage state of the link pass at read time (D10). Never stores a
+ *  verdict and never trusts a stale index: a diverging index answers `unknown`. */
+function cmdCoverage(projectDir, options = {}) {
+  const records = readIndex(projectDir);
+  if (!records) {
+    if (options.json) out(`${JSON.stringify({ verdict: "unknown", notIndexed: true })}\n`);
+    else out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const config = readConfig(projectDir);
+  const ledger = readLinkPass(projectDir);
+  const coverage = deriveCoverage({ records, entries: ledger?.entries ?? new Map(), config });
+  const { stamp, divergence } = indexStamp(projectDir, "this verdict cannot be trusted until the index is rebuilt");
+  const verdict = divergence ? "unknown" : coverage.verdict;
+
+  if (options.json) {
+    out(
+      `${JSON.stringify({
+        documents: coverage.documents,
+        ...coverage.counts,
+        verdict,
+        ...(ledger?.corrupt ? { ledger: "corrupt" } : {}),
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
+      })}\n`,
+    );
+    return;
+  }
+  const lines = [
+    `coverage: unprocessed ${coverage.counts.unprocessed} · stale ${coverage.counts.stale} · pending ${coverage.counts.pending} · linked ${coverage.counts.linked} · mentioned ${coverage.counts.mentioned} · no-suggestions ${coverage.counts.noSuggestions}`,
+  ];
+  if (ledger?.corrupt) lines.push("  the link-pass ledger is unreadable — treated as empty");
+  lines.push(`verdict: ${verdict}`);
+  if (stamp) lines.push(stamp);
   out(`${lines.join("\n")}\n`);
 }
 
@@ -1493,6 +1586,12 @@ function main(argv) {
       break;
     case "lint":
       cmdLint(args.project, args._[1], { json: args.json });
+      break;
+    case "pass":
+      cmdPass(args.project, { json: args.json });
+      break;
+    case "coverage":
+      cmdCoverage(args.project, { json: args.json });
       break;
     case "audit":
       cmdAudit(args.project, { json: args.json });
