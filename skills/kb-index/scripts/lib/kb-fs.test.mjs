@@ -174,6 +174,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     digestRequired: [],
     conventions: [],
     baseBranches: [],
+    derived: [],
     gistMaxChars: 120,
     bodySearch: true,
   });
@@ -394,4 +395,29 @@ test("gitChangeDates: an empty path list — an empty map without a spawn", () =
   assert.equal(source, "none");
   assert.equal(reason, "no paths to date");
   assert.equal(dates.size, 0);
+});
+
+test("config: derived is read as a list; a malformed value reads as empty", () => {
+  const dir = project();
+  assert.deepEqual(readConfig(dir).derived, []);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**", 5] }));
+  assert.deepEqual(readConfig(dir).derived, ["roles/**", "5"]);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: "roles/**" }));
+  assert.deepEqual(readConfig(dir).derived, []);
+});
+
+test("config: an unknown key warns once per project, a known one does not", () => {
+  const dir = project();
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], linkPassh: "enforce" }));
+  const warnings = [];
+  const original = console.error;
+  console.error = (line) => warnings.push(String(line));
+  try {
+    readConfig(dir);
+    readConfig(dir); // the second read stays silent — one line per project
+  } finally {
+    console.error = original;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /linkPassh/);
 });

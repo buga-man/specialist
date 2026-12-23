@@ -78,6 +78,7 @@ import {
   writeMaps,
   writeSections,
 } from "./lib/kb-fs.mjs";
+import { markMirrors } from "./lib/kb-mirrors.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
 
 /** The frontmatter fields that hold relations between documents. */
@@ -207,6 +208,10 @@ function buildIndex(projectDir) {
     }
   }
 
+  // The mirror pass runs before the refs: a mirror repeats its canonical
+  // document's id and slug, and resolving before the mark would make every
+  // token that names the source ambiguous.
+  const mirrors = markMirrors(records, config.derived);
   const refs = resolveRefs(records, REF_KEYS);
   for (const record of records) record.refs = refs.refs[record.path] || [];
 
@@ -219,6 +224,7 @@ function buildIndex(projectDir) {
     records,
     maps: buildMaps(records, config.gistMaxChars, freshness.source === "git" ? freshness.dates : null),
     refs,
+    mirrors,
     dirs,
     sections,
     sectionCount,
@@ -252,7 +258,7 @@ function gistKind(gist) {
 }
 
 /** The report of a build. */
-function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
+function buildReport({ records, refs, mirrors, dirs, sectionCount, reused = 0 }) {
   const kinds = { usable: 0, empty: 0, boilerplate: 0, short: 0 };
   const ids = new Map();
   let withAnchor = 0;
@@ -269,6 +275,9 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
   const digests = { fresh: 0, stale: 0, unverified: 0, none: 0 };
   for (const record of records) digests[digestState(record)]++;
 
+  const mirrorRecords = records.filter((record) => record.mirrorOf).length;
+  const canonical = records.length - mirrorRecords;
+
   const lines = [
     `kb-index: ${records.length} documents, ${dirs} directories`,
     `gist: ${kinds.usable} usable, ${kinds.empty} empty, ${kinds.boilerplate} boilerplate, ${kinds.short} short`,
@@ -277,7 +286,12 @@ function buildReport({ records, refs, dirs, sectionCount, reused = 0 }) {
     `refs: ${refs.resolved} resolved, ${refs.ambiguous} ambiguous, ${refs.freeText} free text`,
     `sections: ${sectionCount} (body search)`,
     `digest: ${digests.fresh} fresh, ${digests.stale} stale, ${digests.unverified} unverified, ${digests.none} none`,
+    `mirrors: ${mirrors.groups.length} group(s), ${mirrorRecords} mirror record(s)`,
+    `canonical: ${canonical} documents`,
   ];
+  for (const finding of mirrors.findings.slice(0, 20)) {
+    lines.push(`  ${finding.kind}: ${finding.members.join(", ")}`);
+  }
   if (reused > 0) lines.push(`incremental: ${reused} of ${records.length} documents reused from the previous index`);
   return lines.join("\n");
 }
@@ -738,11 +752,16 @@ function cmdPath(projectDir, argA, argB, options = {}) {
 /** Everything the audit knows, as data — the text and the JSON renderings come
  *  from this one object, so the two never diverge. */
 function auditReport(projectDir) {
-  const { records, refs } = buildIndex(projectDir);
+  const { records, refs, mirrors } = buildIndex(projectDir);
+  // The canonical view: a mirror is not a document of its own — it carries
+  // mirrorOf and is excluded from the orphan and hub counts, and every edge
+  // pointing at it is remapped to its canonical document.
+  const canonicalRecords = records.filter((record) => !record.mirrorOf);
+  const graph = buildGraph(records, { canonical: true });
 
   // The same function counts the id state of both reports, so build and audit
   // never disagree: collisions inside one domain, placeholders named apart.
-  const { duplicates, templates } = duplicateIds(records);
+  const { duplicates, templates } = duplicateIds(canonicalRecords);
 
   const ambiguous = Object.entries(refs.refs).flatMap(([path, list]) =>
     list
@@ -781,12 +800,11 @@ function auditReport(projectDir) {
   // subset exempt from the noise class (the sweep's stop-list, D4).
   const referenced = new Set();
   const mentioned = new Set();
-  for (const record of records) {
-    for (const link of record.links || []) referenced.add(link);
-    for (const ref of record.refs || []) if (ref.resolved) referenced.add(ref.resolved);
-    for (const mention of record.mentions || []) mentioned.add(mention);
+  for (const edge of graph.edges) {
+    if (edge.kind === "mention") mentioned.add(edge.to);
+    else referenced.add(edge.to);
   }
-  const orphans = records.filter((record) => !referenced.has(record.path)).map((record) => record.path);
+  const orphans = canonicalRecords.filter((record) => !referenced.has(record.path)).map((record) => record.path);
   // A mention is not a relation: the structural list stays whole, and the weak
   // list names the orphans some document at least names in backticks.
   const weakOrphans = orphans.filter((path) => mentioned.has(path));
@@ -841,7 +859,10 @@ function auditReport(projectDir) {
     cycles: cycles,
     cycleKinds: cycleKinds,
     cycleClasses: cycleClasses,
-    hubs: hubDocuments(records),
+    hubs: hubDocuments(records, 10, { canonical: true }),
+    mirrorFindings: mirrors.findings,
+    mirrorGroups: mirrors.groups.length,
+    canonicalDocuments: canonicalRecords.length,
   };
 }
 
@@ -886,6 +907,13 @@ function renderAudit(report) {
 
   lines.push(`broken links (a target that is neither a known document nor a file on disk, after percent-decoding): ${report.brokenLinks.length}`);
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
+
+  lines.push(
+    `mirror groups (same content hash; the canonical member is the one outside the derived globs): ${report.mirrorGroups} group(s), ${report.canonicalDocuments} canonical document(s)`,
+  );
+  for (const finding of report.mirrorFindings.slice(0, 20)) {
+    lines.push(`  ${finding.kind}: ${finding.members.join(", ")}`);
+  }
 
   lines.push(`orphan documents (nothing points at them — no link and no relation resolves to them): ${report.orphans.length}`);
   lines.push(

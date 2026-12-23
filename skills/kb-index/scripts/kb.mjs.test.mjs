@@ -1186,3 +1186,31 @@ test("build: an index without the relation fields is not reused", () => {
     ],
   );
 });
+
+test("build: the report names the mirror groups and the canonical documents", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "text"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "roles/qa/skills/a.md": body,
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "text"].join("\n"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  const out = kb(dir, "build");
+  assert.match(out, /mirrors: 1 group\(s\), 2 mirror record\(s\)/);
+  assert.match(out, /canonical: 2 documents/);
+});
+
+test("audit: orphans and hubs count canonical documents only", () => {
+  const body = ["---", "id: A-1", "---", "", "## S", "text"].join("\n");
+  const pointer = ["---", "id: P-1", "parent: A-1", "---", "", "## S", "see `skills/a.md`"].join("\n");
+  const dir = project({
+    "skills/a.md": body,
+    "roles/dev/skills/a.md": body,
+    "docs/p.md": pointer,
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  const parsed = JSON.parse(kb(dir, "audit", "--json"));
+  assert.deepEqual(parsed.orphans, ["docs/p.md"]); // the mirror is not a document of its own
+  assert.deepEqual(parsed.hubs.map((hub) => hub.path), ["skills/a.md"]);
+});

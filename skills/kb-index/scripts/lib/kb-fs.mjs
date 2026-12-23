@@ -368,14 +368,44 @@ export function readIndexMeta(projectDir, options = {}) {
   }
 }
 
+/** The configuration keys readConfig knows. A key outside this set is ignored —
+ *  and named once on stderr, because a misspelled key disables a feature in
+ *  silence. */
+const KNOWN_CONFIG_KEYS = new Set([
+  "roots",
+  "include",
+  "exclude",
+  "digestRequired",
+  "conventions",
+  "baseBranches",
+  "derived",
+  "gistMaxChars",
+  "bodySearch",
+]);
+
+const warnedConfigProjects = new Set();
+
+/** One stderr line per project per process naming the unknown keys — a config
+ *  that never turns restrictive by accident, and never nags either. */
+function warnUnknownKeys(projectDir, parsed) {
+  if (warnedConfigProjects.has(projectDir)) return;
+  const unknown = Object.keys(parsed)
+    .filter((key) => !KNOWN_CONFIG_KEYS.has(key))
+    .sort();
+  if (!unknown.length) return;
+  warnedConfigProjects.add(projectDir);
+  for (const key of unknown) console.error(`kb-index: unknown .kbindex.json key "${key}" — ignored`);
+}
+
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches"]) {
+    warnUnknownKeys(projectDir, parsed);
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {

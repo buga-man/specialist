@@ -766,6 +766,10 @@ export function resolveRefs(records, keys) {
   };
 
   for (const record of records) {
+    // A mirror repeats its canonical document's id and slug — counting it here
+    // would make every token that names the source ambiguous (the canonical
+    // view, D4). A token resolves to the canonical document only.
+    if (record.mirrorOf) continue;
     const id = typeof record.id === "string" ? record.id : "";
     if (id) add(byId, id, record.path);
     add(bySlug, slugOf(record.path), record.path);
@@ -1176,8 +1180,9 @@ function wordWeight(record, word) {
  *  7 — the record carries every relation field the corpus uses (`related`,
  *      `decisions`) and the hyphenated spelling (`depends-on`): a record
  *      without them would resolve no edge of those fields, and an incremental
- *      rebuild must not reuse it. */
-export const INDEX_SHAPE_VERSION = 7;
+ *      rebuild must not reuse it.
+ *  8 — the record carries the mirror mark (`mirrorOf`). */
+export const INDEX_SHAPE_VERSION = 8;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1478,32 +1483,49 @@ export function searchWithBody(records, stats, query) {
   return { face, body };
 }
 
+/**
+ * The canonical document of a path: itself, or the document it mirrors. A
+ * record without `mirrorOf` is canonical by definition.
+ *
+ * @param {string} path — the path as written.
+ * @param {Map<string, Record<string, unknown>>} byPath — the records by path.
+ * @returns {string} the canonical path.
+ */
+export function canonicalPath(path, byPath) {
+  const mirrorOf = byPath?.get?.(path)?.mirrorOf;
+  return typeof mirrorOf === "string" && mirrorOf ? mirrorOf : path;
+}
+
 /** The directed edges of the corpus: markdown links, resolved relations and
  *  mentions. A mention is its own kind — a report that counts edges says which
- *  kind it counted, and a mention never stands in for a link. */
-export function buildGraph(records) {
+ *  kind it counted, and a mention never stands in for a link.
+ *
+ *  With `canonical` every endpoint that names a mirror is remapped to its
+ *  canonical document, so a copy's edges collapse into the source's and no
+ *  in-degree is lost to a derived tree; an edge that would close on itself
+ *  after the remap is dropped. Without it the edges stay exactly as written. */
+export function buildGraph(records, { canonical = false } = {}) {
   const byPath = new Map(records.map((record) => [record.path, record]));
+  const resolve = canonical ? (path) => canonicalPath(path, byPath) : (path) => path;
   const edges = [];
   const seen = new Set();
-  for (const record of records) {
-    for (const target of record.links || []) {
-      edges.push({ from: record.path, to: target, kind: "link", key: "link" });
-    }
-    for (const ref of record.refs || []) {
-      if (ref.resolved) edges.push({ from: record.path, to: ref.resolved, kind: "ref", key: ref.key });
-    }
-    for (const target of record.mentions || []) {
-      edges.push({ from: record.path, to: target, kind: "mention", key: "mention" });
-    }
-  }
-  const unique = [];
-  for (const edge of edges) {
-    const mark = `${edge.from}\u0000${edge.to}\u0000${edge.kind}\u0000${edge.key}`;
-    if (seen.has(mark)) continue;
+  const push = (from, to, kind, key) => {
+    const source = resolve(from);
+    const target = resolve(to);
+    if (canonical && source === target) return; // a copy pointing at its own source
+    const mark = `${source}\u0000${target}\u0000${kind}\u0000${key}`;
+    if (seen.has(mark)) return;
     seen.add(mark);
-    unique.push(edge);
+    edges.push({ from: source, to: target, kind, key });
+  };
+  for (const record of records) {
+    for (const target of record.links || []) push(record.path, target, "link", "link");
+    for (const ref of record.refs || []) {
+      if (ref.resolved) push(record.path, ref.resolved, "ref", ref.key);
+    }
+    for (const target of record.mentions || []) push(record.path, target, "mention", "mention");
   }
-  return { records, byPath, edges: unique };
+  return { records, byPath, edges };
 }
 
 /**
@@ -2013,8 +2035,8 @@ export function classifyCycle(records, cycle) {
  * @returns {Array<{ path: string, links: number, refs: number, mentions: number }>}
  *   by typed in-degree (markdown links plus resolved relations), ties alphabetical.
  */
-export function hubDocuments(records, limit = 10) {
-  const graph = buildGraph(records);
+export function hubDocuments(records, limit = 10, { canonical = false } = {}) {
+  const graph = buildGraph(records, { canonical });
   const counts = new Map();
   for (const edge of graph.edges) {
     const entry = counts.get(edge.to) ?? { links: 0, refs: 0, mentions: 0 };
@@ -2024,7 +2046,7 @@ export function hubDocuments(records, limit = 10) {
     counts.set(edge.to, entry);
   }
   return [...counts.entries()]
-    .filter(([, entry]) => entry.links + entry.refs > 0)
+    .filter(([path, entry]) => entry.links + entry.refs > 0 && !(canonical && graph.byPath.get(path)?.mirrorOf))
     .sort(
       (a, b) =>
         b[1].links + b[1].refs - (a[1].links + a[1].refs) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),

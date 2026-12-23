@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildGraph,
+  canonicalPath,
   buildMaps,
   buildRecord,
   buildSections,
@@ -1613,4 +1614,85 @@ test("shape: the relation fields joined the record shape — the version guards 
   // record; an index written before that resolves no edge of those fields, and
   // the shape version is what makes the fingerprint refuse it.
   assert.ok(INDEX_SHAPE_VERSION >= 7);
+});
+
+// ---- mirrors: the canonical view ----
+
+test("graph: the canonical view remaps an edge onto a mirror to its canonical document", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+  ];
+  const graph = buildGraph(records, { canonical: true });
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["docs/b.md", "skills/a.md", "mention"]],
+  );
+  assert.equal(canonicalPath("roles/dev/a.md", graph.byPath), "skills/a.md");
+  assert.equal(canonicalPath("docs/b.md", graph.byPath), "docs/b.md");
+});
+
+test("graph: a mirror's own edges collapse into the canonical document's", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: ["docs/b.md"], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: ["docs/b.md"], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: [] },
+  ];
+  const graph = buildGraph(records, { canonical: true });
+  assert.deepEqual(
+    graph.edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["skills/a.md", "docs/b.md", "link"]],
+  );
+});
+
+test("graph: a mirror pointing at its own canonical document is no self-edge", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: ["skills/a.md"], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+  ];
+  assert.deepEqual(buildGraph(records, { canonical: true }).edges, []);
+});
+
+test("graph: without the canonical option the edges stay as written", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+  ];
+  assert.deepEqual(
+    buildGraph(records).edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["docs/b.md", "roles/dev/a.md", "mention"]],
+  );
+});
+
+test("hubs: the canonical view counts canonical documents only", () => {
+  const records = [
+    { path: "skills/a.md", id: "A", links: [], refs: [], mentions: [] },
+    { path: "roles/dev/a.md", id: "A", links: [], refs: [], mentions: [], mirrorOf: "skills/a.md" },
+    { path: "docs/b.md", id: "B", links: [], refs: [], mentions: ["roles/dev/a.md"] },
+    { path: "docs/c.md", id: "C", links: ["roles/dev/a.md"], refs: [], mentions: [] },
+  ];
+  const hubs = hubDocuments(records, 10, { canonical: true });
+  assert.deepEqual(
+    hubs.map((hub) => [hub.path, hub.links, hub.refs, hub.mentions]),
+    [["skills/a.md", 1, 0, 1]],
+  );
+});
+
+test("shape: the mirror mark joined the record shape — the version guards incremental reuse", () => {
+  assert.ok(INDEX_SHAPE_VERSION >= 8);
+});
+
+test("resolver: a mirror's id and slug do not make a token ambiguous", () => {
+  const records = [
+    { path: "skills/alpha.md", id: "A-1" },
+    { path: "roles/dev/skills/alpha.md", id: "A-1", mirrorOf: "skills/alpha.md" },
+    { path: "docs/p.md", id: "P-1", parent: "A-1" },
+    { path: "docs/q.md", id: "Q-1", parent: "alpha" },
+  ];
+  const out = resolveRefs(records, RELATION_FIELDS);
+  assert.equal(out.ambiguous, 0);
+  assert.equal(out.refs["docs/p.md"][0].resolved, "skills/alpha.md");
+  assert.equal(out.refs["docs/q.md"][0].resolved, "skills/alpha.md");
 });
