@@ -5,9 +5,10 @@
  *
  * The index lives in .kbindex/ of the project and is built by
  * skills/kb-index/scripts/kb.mjs. When a document changed, was added or removed
- * after the last build, or a required digest drifted below the contract, the
- * hook blocks the end of the turn with one block carrying both halves and the
- * way forward (kb-gate-core.mjs — the same verdict the Codex gate uses).
+ * after the last build, a required digest drifted below the contract, or (with
+ * `linkPass: "enforce"`) the link pass is incomplete on a base branch, the hook
+ * blocks the end of the turn with one block carrying every half and the way
+ * forward (kb-gate-core.mjs — the same verdict the Codex gate uses).
  *
  * Protocol: hook JSON on stdin; block = exit code 2 with the reason on stderr
  * (Claude Code feeds it back to the agent), allow = exit 0 silently.
@@ -17,7 +18,14 @@
 import { selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { listMarkdownFiles, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { readHookPayload, KB_CLI, resolveProjectDir } from "./hook-kit.mjs";
-import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload } from "./kb-gate-core.mjs";
+import {
+  digestStaleness,
+  gateMessage,
+  gateScope,
+  indexStaleness,
+  isStopPayload,
+  linkPassStaleness,
+} from "./kb-gate-core.mjs";
 
 const payload = readHookPayload();
 
@@ -35,9 +43,10 @@ try {
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);
   const digests = digestStaleness(projectDir, paths);
-  if (!staleness && !digests) process.exit(0);
+  const linkPass = linkPassStaleness(projectDir, paths);
+  if (!staleness && !digests && !linkPass) process.exit(0);
 
-  console.error(gateMessage({ staleness, digests }, KB_CLI, projectDir));
+  console.error(gateMessage({ staleness, digests, linkPass }, KB_CLI, projectDir));
   process.exit(2);
 } catch {
   /* fail-safe: never block on hook errors */

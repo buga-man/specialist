@@ -382,6 +382,7 @@ const KNOWN_CONFIG_KEYS = new Set([
   "gistMaxChars",
   "bodySearch",
   "knowledgeMap",
+  "linkPass",
 ]);
 
 const warnedConfigProjects = new Set();
@@ -400,7 +401,7 @@ function warnUnknownKeys(projectDir, parsed) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md" };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report" };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
@@ -416,6 +417,9 @@ export function readConfig(projectDir) {
     if (typeof parsed.knowledgeMap === "string" && parsed.knowledgeMap.trim()) {
       config.knowledgeMap = parsed.knowledgeMap.trim().replace(/\\/g, "/").replace(/^\/+/, "");
     }
+    // The gate's third half is opt-in: "report" (default) or "enforce"; anything
+    // else reads as the safe default — a malformed value never turns a gate on.
+    if (parsed.linkPass === "enforce" || parsed.linkPass === "report") config.linkPass = parsed.linkPass;
   } catch {
     /* no configuration — the defaults cover the whole project */
   }

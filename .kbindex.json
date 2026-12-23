@@ -14,5 +14,6 @@
   "conventions": [
     "docs/KNOWLEDGE-MAP.md"
   ],
-  "knowledgeMap": "docs/KNOWLEDGE-MAP.md"
+  "knowledgeMap": "docs/KNOWLEDGE-MAP.md",
+  "linkPass": "enforce"
 }

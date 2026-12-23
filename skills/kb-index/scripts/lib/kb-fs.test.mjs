@@ -177,6 +177,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     derived: [],
     gistMaxChars: 120,
     knowledgeMap: "docs/KNOWLEDGE-MAP.md",
+    linkPass: "report",
     bodySearch: true,
   });
   writeFileSync(
@@ -461,4 +462,15 @@ test("link-pass ledger: written deterministically and read back; a missing or co
 
   const emptyDir = project();
   assert.equal(readLinkPass(emptyDir), null);
+});
+
+test("config: linkPass reads report or enforce; a malformed value keeps report", () => {
+  const dir = project();
+  assert.equal(readConfig(dir).linkPass, "report");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  assert.equal(readConfig(dir).linkPass, "enforce");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: true }));
+  assert.equal(readConfig(dir).linkPass, "report");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "on" }));
+  assert.equal(readConfig(dir).linkPass, "report");
 });
