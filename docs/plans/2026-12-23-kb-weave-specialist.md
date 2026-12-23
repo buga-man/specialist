@@ -363,10 +363,11 @@ Failure modes this plan implies and no task tests:
 
 ### Task 8: docs parity and the role mirrors
 - Source: F-16 docs parity
-- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/kb-weave/references/decisions.md`, `roles/**`, `docs/skill-index.md`, `docs/KNOWLEDGE-MAP.md`
+- Files: `README.md`, `docs/skills.md`, `docs/installation.md`, `skills/kb-weave/references/decisions.md`, `.minimax-plugin/plugin.json`, `roles/**`, `docs/skill-index.md`, `docs/KNOWLEDGE-MAP.md`
 - Do:
   1. Add the backticked mention and the shared-skills entry to `README.md`, a `## kb-weave` section and a bumped total to `docs/skills.md`, and the bumped autoload counts to `docs/installation.md`.
   2. After the source commits: `node scripts/compliance.mjs --fix` to regenerate `roles/**` and `docs/skill-index.md`, then `node skills/kb-index/scripts/kb.mjs build`.
+  3. **The host manifests carry an explicit skill list**: `.minimax-plugin/plugin.json` gained `skills/kb-weave/SKILL.md` (the hooks-manifest test compares the list with the tree), and the map is rendered from the tracked corpus — so it is regenerated **after** the new `roles/**/skills/kb-weave` files are committed (before that they are untracked and `trackedOnly` leaves them out).
 - Interfaces: consumes Task 7; makes the whole suite green from here on.
 - Risk: `--fix` refuses a dirty `skills/` tree — run it after the sources are committed, in its own commit.
 - Revert: `git revert` both commits, then `node scripts/compliance.mjs --fix`.
