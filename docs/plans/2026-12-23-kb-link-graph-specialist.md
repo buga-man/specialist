@@ -421,6 +421,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-suggest.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-index/scripts/lib/kb-suggest.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs suggest docs/kb-index-design.md --limit 5` → the list contains `skills/kb-index/SKILL.md` and `docs/guides/knowledge-indexes.md`; and `node skills/kb-index/scripts/kb.mjs suggest --all --json | node -e "…"` → one entry per canonical document, exit 0, and `git status --porcelain` stays empty.
 - Commit: `feat(kb-index): suggest related documents from section term statistics`
+- Done: 1d31398
 
 ### Task 5: the graph as data — `graph --json` and `backlinks`
 - Source: D6
