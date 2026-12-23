@@ -255,6 +255,7 @@ Failure modes this plan implies and no task tests:
 - Revert: delete the report file; nothing else was touched.
 - Verify: `git status --porcelain` → only `docs/reviews/2026-12-23-kb-weave-pilot.md`; no document under `docs/specs/**` differs from `HEAD`.
 - Commit: `docs(reviews): measure a manual weave pilot on the spec corpus`
+- Done: 8c9536d
 
 ### Task 1: the taxonomy contract — `docTypes` and `statuses`
 - Source: D4
