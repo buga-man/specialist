@@ -5,9 +5,10 @@ digest:
   - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; on a branch outside `baseBranches` the verdict goes silent and the search stamp reports the lag. [§8. The hook]"
   - "The 0.64.0 scope: one divergence probe, `baseBranches` + `gateScope`, the git-watch scope, the `delta` command and the search stamp — about 50 ms per search. [§Evolution 2026-12-13 (0.64.0). The branch scope.]"
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
-  - "Nothing is written to a project except .kbindex/ — the plugin installs into any repository and edits nothing else. [§10. Portability]"
+  - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
-digest-of: 39699af72b6430363602bd40e3cafcb5b56a1063
+  - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
+digest-of: 69fb3ab646052d7b0496aae0b128aa6d9eec4a59
 ---
 # kb-index — a map of documentation for agents
 
@@ -365,7 +366,7 @@ The quality report is printed at the end of `build` always: it is the measurable
 - **The index-vs-disk reconciliation costs 114 ms** on a 1796-file corpus. On a 20,000-document corpus — about 1.3 s per `Stop`. If that becomes noticeable, reconciliation moves to `mtime` + `size` (30 ms for 1796 files) with a hash only for the changed ones.
 - **The map does not replace reading.** The agent may pick the wrong document based on the map. The map provides the anchor; the decision stays with the agent.
 - **Third-party texts.** Directories like `context/source-briefs/` are not body-indexed — metadata only; their content is treated as data, not instructions. The list of such directories is set by config, not hard-coded.
-- **The plugin changes nothing in foreign files.** The only write to disk is `.kbindex/`; `.gitignore` is edited only with the user's explicit consent.
+- **The plugin changes nothing in foreign files.** The only write to disk is `.kbindex/`; `.gitignore` is edited only with the user's explicit consent. One deliberate exception (2026-12-23): `kb.mjs export --write` writes the configured knowledge map (`docs/KNOWLEDGE-MAP.md`), under an explicit flag, and `compliance.mjs` compares it with a fresh render — see §Evolution 2026-12-23.
 
 ## 13. The index as an API for other hooks
 
@@ -644,3 +645,50 @@ the build keeps reading the working tree.
 
 Without the stamp and `delta` the silence on a feature branch would be invisible,
 so the two land with the scope.
+
+## Evolution 2026-12-23. The visible link graph.
+
+The corpus had one knowledge space in name only: 662 records, 275 canonical
+documents (the `roles/**` trees mirror `skills/**` byte for byte), 53 documents
+with markdown links, 7 with resolved relations, and 195 strict orphans outside
+the mirrors. What the numbers said:
+
+1. **Two edge kinds, never merged.** `links` stays markdown links (outside
+   fenced code now — template examples are not dead links); `mentions` are `.md`
+   paths in backticks (493 edges from 95 non-mirror documents). A mention is a
+   weaker statement: it never makes a document `linked` and never ends an orphan
+   in the strict count — the largest mention sources are the plans' own `- Files:`
+   lists. Strict orphans drop from 195 to 72 when mentions are counted, printed
+   as two numbers (`orphans` and `weakOrphans`).
+2. **Every relation field the corpus uses is read** — `related` and `decisions`
+   joined `RELATION_FIELDS`; `depends-on` is an alias of `depends_on` emitting
+   the canonical key (the two symmetric fields stay out of cycles and status
+   chains); the audit prints hyphenated spellings and unread relation candidates.
+3. **Mirrors are named, not deleted.** `derived: ["roles/**"]` in
+   `.kbindex.json`; a content-hash group marks every copy outside the canonical
+   document with `mirrorOf`. 186 groups / 386 mirrors; a group with no canonical
+   member is a finding, never a guess. Search, suggestions, hubs, orphans and the
+   map count canonical documents only, and an edge pointing at a mirror is
+   remapped to its canonical document.
+4. **The knowledge map is a committed derived artifact.** `kb.mjs export
+   --write` renders `docs/KNOWLEDGE-MAP.md` — canonical tree per directory, hubs
+   with backlinks, strict and weak orphans, broken links, mirror groups, a
+   deterministic header (no timestamp, no git hash). It is excluded from body
+   indexing and listed in `conventions`, so the map never indexes itself. This is
+   the one document the tool writes, under an explicit flag — the exception to
+   §10 and §12.
+5. **Suggestions and the link pass.** `suggest` is TF-IDF over the section term
+   maps with cosine similarity and the shared terms as the reason — read-only;
+   `--emit-patch` prints a ready-to-paste `related:` block. `pass` records the
+   per-document hash and proposals in `.kbindex/link-pass.json` (no prose, no
+   scores, deterministic); `coverage` derives `unprocessed`, `stale`, `pending`,
+   `linked`, `mentioned`, `no-suggestions` at read time and answers `unknown` on
+   a diverging index. `pending` and `mentioned` never fail the verdict. With
+   `linkPass: "enforce"` the Stop gate gains a third half on base branches.
+6. **The frontmatter contract is a report** — `kb.mjs lint` (seven rules, exit 0,
+   never edits) and the audit's plan-closure candidates and drift stamps: the
+   tool prints the stamp, a human pastes it.
+
+Shape versions 6–9: `mentions` (6), the raw relation fields (7), `mirrorOf` (8),
+links outside fenced code (9). Measured on this corpus: `pass` over 275 canonical
+documents in 0.66 s fresh / 0.14 s reused; `suggest --all --json` 0.76 s.

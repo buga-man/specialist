@@ -122,11 +122,38 @@ the documents below the contract, and ends with `verdict: pass | fail` (or `n/a`
 
 ### The graph
 
-The index holds markdown links and the resolved relation fields (`parent`, `depends_on`,
-`children`, `br`, `us`, `supersedes`). `related` answers "what depends on this" and
-"what does this depend on" with each neighbour's gist; `path` answers "how are these two
-connected". `supersedes` is the chain edge — `audit` reports an edge whose target is
+The index holds three edge kinds, never merged: **link** (a markdown link), **ref** (a
+resolved relation field — `parent`, `depends_on`, `children`, `br`, `us`, `supersedes`,
+`related`, `decisions`; `depends-on` is read as `depends_on`) and **mention** (a `.md`
+path in backticks outside fenced code). A mention is weaker than a link and never makes a
+document linked or ends an orphan in the strict count (`orphans` and `weakOrphans` are
+printed as two numbers).
+
+`related`, `path`, `backlinks` and `graph --json` (`--kind`, `--mirrors`) are the graph
+commands; `supersedes` is the chain edge — `audit` reports an edge whose target is
 missing, ambiguous, or not marked `superseded`.
+
+### Linking the corpus — suggestions, the pass, the map
+
+Three read-mostly tools turn the scattered documents into one network:
+
+- **`suggest`** — lexical neighbours from shared rare terms (TF-IDF over section term
+  maps), each with its reason. `--emit-patch` prints a ready-to-paste `related:` line and
+  `## Related` block. **The tool proposes and never edits a document** — approving a
+  proposal stays a human decision.
+- **`pass` / `coverage`** — the link pass records each canonical document's hash and
+  proposals in `.kbindex/link-pass.json` (derived, never committed); `coverage` derives
+  `unprocessed`, `stale`, `pending`, `linked`, `mentioned`, `no-suggestions` and
+  `verdict: pass | fail | unknown`. `pending` and `mentioned` never fail the verdict.
+  With `linkPass: "enforce"` the Stop gate gains a third half on base branches.
+- **`export [--write]`** — the committed knowledge map (`docs/KNOWLEDGE-MAP.md`): the
+  canonical documents per directory, hubs with backlinks, orphans, broken links, mirror
+  groups, a deterministic header. It is the one file the tool writes outside `.kbindex/`,
+  under an explicit flag; `compliance.mjs` compares it with a fresh render and reports a
+  stale map. The map never indexes itself (`exclude` + `conventions`).
+
+**Mirrors.** A derived tree (`"derived": ["roles/**"]`) repeats its sources; the copy gets
+`mirrorOf` and the canonical document keeps the counts and the edges.
 
 ### Configuration — `.kbindex.json`
 
@@ -138,6 +165,9 @@ missing, ambiguous, or not marked `superseded`.
 | `digestRequired` | the namespaces held to the digest contract |
 | `baseBranches` | the branches on which the Stop gate and the git-watch signal enforce a fresh index; empty means every branch |
 | `conventions` | convention-material globs: the audit keeps `orphans` complete and names the exempt subset the `docs-audit` sanity sweep reads |
+| `derived` | the globs of derived trees (copies of canonical documents) — the copy gets `mirrorOf`, the source owns the counts |
+| `knowledgeMap` | the path `kb.mjs export --write` writes the knowledge map to (`docs/KNOWLEDGE-MAP.md` by default) |
+| `linkPass` | `"report"` (default, silent) or `"enforce"`: the Stop gate blocks a base branch while a canonical document is unprocessed or stale |
 | `gistMaxChars` | how long the gist of a map row may be (120 by default) |
 | `bodySearch` | `false` turns the body tier off — face-only search |
 
