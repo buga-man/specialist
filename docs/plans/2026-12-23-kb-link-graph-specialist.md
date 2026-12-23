@@ -470,7 +470,7 @@ Failure modes this plan implies and no task tests:
 
 ### Task 8: audit — plan-closure candidates and drift stamps
 - Source: D9
-- Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`
+- Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
   1. Write the failing tests first: a document carrying `- Files:` lines and no `- Done:` line, whose cited paths have git change dates later than its `last-updated`, yields one closure candidate naming the document and the count of moved paths; a document with a `- Done:` line yields none; a document whose cited paths have not moved yields none; the `drifted` list gains the git date that would be the correct `last-updated`; with no git the classes stay silent (fail-safe, as freshness does today); `audit --json` carries both classes under stable keys.
   2. Implement both classes in the pure core over the data the build already collects (change dates, records) plus the document bodies the audit already reads for chain findings — no new store.
@@ -481,6 +481,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-core.test.mjs --test-name-pattern "closure"` → fails.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-core.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs audit` → names `docs/plans/2026-12-07-knowledge-control-specialist.md` and `docs/plans/2026-12-13-kb-base-branch-scope.md` as closure candidates.
 - Commit: `feat(kb-index): report plan-closure candidates and drift stamps`
+- Done: f58e22b
 
 ### Task 9: `suggest --emit-patch` — a ready block, never a write
 - Source: D5, owner ruling (propose only)
