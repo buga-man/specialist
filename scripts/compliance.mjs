@@ -1746,7 +1746,7 @@ export function knowledgeMapFindings({ committed, rendered, mapRel = "docs/KNOWL
 /** Renders the knowledge map of this repository in process: the same fresh build
  *  `kb.mjs export` renders from, no store write and no CLI spawn. */
 function renderRepositoryKnowledgeMap() {
-  const built = buildIndex(REPO_ROOT);
+  const built = buildIndex(REPO_ROOT, { trackedOnly: true });
   const broken = collectBrokenLinks(REPO_ROOT, built.records);
   return renderKnowledgeMap({
     records: built.records,

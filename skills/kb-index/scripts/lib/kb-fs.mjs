@@ -79,8 +79,8 @@ export function currentBranch(projectDir) {
 }
 
 /** Every markdown file of a project, relative and posix, sorted. */
-export function listMarkdownFiles(projectDir) {
-  const files = gitMarkdownFiles(projectDir);
+export function listMarkdownFiles(projectDir, options = {}) {
+  const files = gitMarkdownFiles(projectDir, options);
   if (files) return files;
   return walkMarkdown(projectDir, projectDir);
 }
@@ -88,13 +88,16 @@ export function listMarkdownFiles(projectDir) {
 /** The markdown files git knows about, or null when git cannot answer.
  *  `--cached` also lists files deleted from the worktree but still in the index —
  *  they are filtered out here, so a deletion never indexes as an empty document. */
-function gitMarkdownFiles(projectDir) {
+function gitMarkdownFiles(projectDir, options = {}) {
   if (!gitRoot(projectDir)) return null;
-  const result = spawnSync(
-    "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
-    { cwd: projectDir, encoding: "utf8" },
-  );
+  // `--others` brings the uncommitted drafts in — the working-tree index wants
+  // them; `trackedOnly` drops them, because the committed knowledge map must be
+  // reproducible from a clean clone (an untracked file exists on one machine
+  // only and would break the map parity check there).
+  const args = options.trackedOnly
+    ? ["ls-files", "-z", "--cached", "--", "*.md"]
+    : ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"];
+  const result = spawnSync("git", args, { cwd: projectDir, encoding: "utf8" });
   if (result.error || result.status !== 0) return null;
   return [
     ...new Set(
