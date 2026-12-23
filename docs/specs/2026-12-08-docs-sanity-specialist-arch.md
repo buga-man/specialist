@@ -367,3 +367,10 @@ place (A5), the `git log` flags, the date kind and the fallback granularity (A2)
 the A/B isolation (A9).
 
 Recurring: none
+
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/docs-sanity-design.md](../docs-sanity-design.md) — the design the plan is walked against
+- related: [docs-sanity-specialist](../plans/2026-12-08-docs-sanity-specialist.md) — pre-build arch review of that plan
+<!-- /kb-weave:related -->

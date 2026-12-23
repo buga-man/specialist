@@ -66,3 +66,9 @@ faithful and four-role complete for sh-*, roles map, catalogs and docs parity al
 suite green. The pack's triage content (evidence grading, closed questions, one cluster =
 one root, explicit-command tracker writes) is professional and resonates with the repo's
 own doctrines. The failure is the merge method, not the material.
+
+<!-- kb-weave:related -->
+## Related
+
+- related: [merge-skill-pack-rework](../plans/2026-12-09-merge-skill-pack-rework.md) — the rework plan that answers this review
+<!-- /kb-weave:related -->

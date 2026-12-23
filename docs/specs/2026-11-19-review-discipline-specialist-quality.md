@@ -82,3 +82,9 @@ priority-hierarchy override layer, customer-scheme→canon ID mapping.
   not a silent drop. [Should]
 
 Recurring: none (first report for this topic).
+
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/review-discipline.md](../review-discipline.md) — quality review of feat/review-discipline; that note is the change's design
+<!-- /kb-weave:related -->

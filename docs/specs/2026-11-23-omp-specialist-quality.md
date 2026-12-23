@@ -83,3 +83,9 @@ rider). Not reviewed: none.
   new ground).
 
 Recurring: none (no predecessor report for this topic).
+
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/hooks.md](../hooks.md) — the omp change forks the kb-gate settle wiring docs/hooks.md documents
+<!-- /kb-weave:related -->
