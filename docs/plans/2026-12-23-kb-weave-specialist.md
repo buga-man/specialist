@@ -345,6 +345,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-weave/scripts/lib/weave-report.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-report.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; on a fixture with one broken edge the verdict is not `pass` and names the edge.
 - Commit: `feat(kb-weave): verify a wave and render its report`
+- Done: 640a414
 
 ### Task 7: the skill — protocol, vocabulary, edit rules
 - Source: D1, D3, D5, D6, D7, D8, D9
