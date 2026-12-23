@@ -30,6 +30,6 @@ methods, statuses); formats in `references/decision-format.md` and
 
 ## Boundaries
 
-Not for plan progress (the plan's `- Done:` markers) or code-review findings.
+Not for plan progress (the plan's `- Done:` markers) or `review-code` findings.
 A feature spec keeps its own Decisions section; only what outlives the feature
 graduates here. Readiness and portfolio reviews read both artifacts.

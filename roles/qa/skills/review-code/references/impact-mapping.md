@@ -104,7 +104,7 @@ Changed file → tests that cover it:
 
 ## 6. Follow-up handoff to the triage
 
-Format suggestions for the follow-ups (routed by qa-analyze-test-run):
+Format suggestions for the follow-ups (routed by `triage`, run mode):
 
 ```markdown
 ## Tasks

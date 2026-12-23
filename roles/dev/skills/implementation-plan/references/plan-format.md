@@ -57,7 +57,7 @@ a plan that drops the spec's review focus says so here in writing.
 ## Decision log   (optional — mid-execution decisions, dated, with rationale)
 - YYYY-MM-DD: <decision> — <rationale>
 <!-- These lines are the ruling candidates the architect role grades into the
-     decision corpus (adr): decision — why — what it costs if wrong. -->
+     decision corpus (`decision-record`, technical mode): decision — why — what it costs if wrong. -->
 
 ## Revert   (optional — plans of more than one task or any risky task)
 Undos in reverse execution order, then one post-rollback verify:

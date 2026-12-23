@@ -1,6 +1,6 @@
 /**
  * Tests for skills/discovery/scripts/check-brief.mjs — the structural validator for brief.
- * Run: node --test skills/project-brief/scripts/check-brief.test.mjs
+ * Run: node --test skills/discovery/scripts/check-brief.test.mjs
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { checkReport, REQUIRED_HEADINGS } from "./check-brief.mjs";
 const SCRIPT = fileURLToPath(new URL("./check-brief.mjs", import.meta.url));
 
 const VALID = [
-  "# project-brief report",
+  "# project brief report",
   "",
   "## Problem or opportunity",
   "Content.",

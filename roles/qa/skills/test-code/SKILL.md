@@ -31,6 +31,11 @@ or debug mode, diagnose selector/assertion/timeout/missing-element/network
 causes, apply the matching strategy, or mark unfixable cases `test.fixme()` with
 a reason); Mode B detects flaky tests from CI history and execution data
 (races, shared state, time, external dependencies) with a prioritized fix list.
+The flaky report runs the report core (report contract v2 — `sh-contracts`'s
+`references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
 `scripts/check-report.mjs` validates the flaky report before handoff.
 
 ## Boundaries

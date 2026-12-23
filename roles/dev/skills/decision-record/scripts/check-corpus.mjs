@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * check-corpus.mjs — the mechanical consistency of the decision corpus
- * (docs/decisions/, the adr skill's artifact):
+ * (docs/decisions/, the decision-record skill's (technical mode) artifact):
  *
  *   - index ↔ files: an ADR file with no index row, a row with no file,
  *     and a row whose Status cell disagrees with the file's Status line;
@@ -14,7 +14,7 @@
  *   - a spec listing an ADR the corpus does not carry.
  *
  * The judgment half — whether a record passes the offer rule, whether the
- * trade-off comparison is real — stays with adr and arch-review.
+ * trade-off comparison is real — stays with decision-record (technical mode) and arch-review.
  *
  * Usage: node check-corpus.mjs [docs/decisions] [docs/specs]
  *   second root adds docs/plans/ and the docs/chains/ dossiers when present

@@ -166,7 +166,7 @@ export const ARTIFACTS = [
   {
     kind: "adr",
     owner: "architect",
-    producer: "adr",
+    producer: "decision-record (technical mode)",
     scope: "global",
     path: "docs/decisions/{nnnn}-{slug}.md",
     legacy: [],

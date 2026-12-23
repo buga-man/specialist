@@ -1,6 +1,6 @@
 # specialist-qa
 
-The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, NFR analysis, and API contract curation. Skills-only plugin; the guards ship with the full specialist bundle.
+The QA/reviewer role of the specialist framework — spec-side test analysis (holes, missed criteria, corner cases), test design, case review, QA plans and diagrams, acceptance against the specs, live-stand acceptance and environment readiness, quality review with test-code review and regression scope, adversarial bug and security hunting, defect triage, run analysis with bug tickets, failing-test healing, Python/Playwright test writing with visual regression and test data, manual test design, and NFR analysis. Skills-only plugin; the guards ship with the full specialist bundle.
 
 Generated from the repository's roles map (`scripts/roles.mjs`) — do not edit by
 hand; rebuild with `node scripts/compliance.mjs --fix`.

@@ -22,10 +22,10 @@ not runtime entry skills. The detailed artifact geography is in
 | analyst → architect | business spec and, for small tasks, the mini-spec |
 | analyst → qa | approved business spec for static probing |
 | analyst → writer | approved spec plus system/repository specs when they exist |
-| project-brief → product-discovery | `docs/product/brief.md` with problem, audience, goals, metrics and constraints |
-| product-discovery → brainstorm | selected initiative and roadmap entry |
-| value-review → product-discovery | metric verdicts and next-discovery findings |
-| requirements-intake / research-synthesis → brainstorm | requirement matrix and research synthesis |
+| `discovery` (brief mode) → `discovery` (initiatives mode) | `docs/product/brief.md` with problem, audience, goals, metrics and constraints |
+| `discovery` (initiatives mode) → `brainstorm` | selected initiative and roadmap entry |
+| `value-review` → `discovery` (initiatives mode) | metric verdicts and next-discovery findings |
+| `intake` → `brainstorm` | requirement matrix and research synthesis |
 | architect → dev | system spec, repository specs and decision corpus when present |
 | architect → qa | Review focus: failure modes the specs imply but no task tests |
 | dev → architect | ruling candidates for forks the plan did not decide |
