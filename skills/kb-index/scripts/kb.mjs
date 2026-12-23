@@ -19,6 +19,7 @@
  *   node kb.mjs graph   [--kind <k>] [--mirrors] [--project <dir>] [--json]
  *   node kb.mjs backlinks <path|id> [--project <dir>] [--json]
  *   node kb.mjs export  [--write] [--project <dir>]
+ *   node kb.mjs lint    [<path-prefix>] [--project <dir>] [--json]
  *   node kb.mjs audit   [--project <dir>] [--json]
  *   node kb.mjs clean   [--project <dir>]
  *
@@ -58,6 +59,7 @@ import {
   INDEX_SHAPE_VERSION,
   isExcluded,
   matchesPattern,
+  parseFrontmatter,
   relatedOf,
   RELATION_FIELDS,
   resolveRefs,
@@ -87,6 +89,7 @@ import {
 import { buildIndex, collectBrokenLinks, mtimeOf, sizeOf } from "./lib/kb-build.mjs";
 import { renderKnowledgeMap } from "./lib/kb-export.mjs";
 import { markMirrors } from "./lib/kb-mirrors.mjs";
+import { lintCorpus } from "./lib/kb-lint.mjs";
 import { documentTermMaps, suggestAll, suggestFor } from "./lib/kb-suggest.mjs";
 import { indexDivergence } from "./lib/kb-staleness.mjs";
 
@@ -880,6 +883,45 @@ function cmdExport(projectDir, options = {}) {
   out(`kb-index: knowledge map written to ${rel}\n`);
 }
 
+/** The frontmatter contract of the corpus, as a report (D8). Read-only: reads
+ *  the index, the frontmatter and the bodies, prints findings, exits 0. */
+function cmdLint(projectDir, prefix, options = {}) {
+  const records = readIndex(projectDir);
+  if (!records) {
+    if (options.json) out(`${JSON.stringify({ findings: [], notIndexed: true })}\n`);
+    else out("kb-index: not indexed — run build\n");
+    return;
+  }
+  const clean = String(prefix ?? "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
+  const config = readConfig(projectDir);
+  const scoped = (clean ? records.filter((record) => record.path === clean || record.path.startsWith(`${clean}/`)) : records).filter(
+    (record) => !record.mirrorOf && !isExcluded(record.path, config),
+  );
+  const frontmatter = {};
+  const bodies = {};
+  for (const record of scoped) {
+    const parsed = parseFrontmatter(readDoc(projectDir, record.path));
+    frontmatter[record.path] = parsed.data;
+    bodies[record.path] = parsed.body;
+  }
+  const findings = lintCorpus({
+    records: scoped,
+    frontmatter,
+    bodies,
+    knownPaths: records.filter((record) => !record.mirrorOf).map((record) => record.path),
+  });
+
+  if (options.json) {
+    out(`${JSON.stringify({ documents: scoped.length, findings })}\n`);
+    return;
+  }
+  const lines = [];
+  if (!findings.length) lines.push(`kb-index: lint clean (${scoped.length} documents)`);
+  else lines.push(`kb-index: lint findings: ${findings.length} in ${scoped.length} documents`);
+  for (const finding of findings) lines.push(`  ${finding.path} — ${finding.rule}: ${finding.detail}`);
+  out(`${lines.join("\n")}\n`);
+}
+
 function cmdPath(projectDir, argA, argB, options = {}) {
   const records = recordsOf(projectDir);
   const from = targetOf(records, argA);
@@ -1379,6 +1421,9 @@ function main(argv) {
     }
     case "export":
       cmdExport(args.project, { write: args.write });
+      break;
+    case "lint":
+      cmdLint(args.project, args._[1], { json: args.json });
       break;
     case "audit":
       cmdAudit(args.project, { json: args.json });

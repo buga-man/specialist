@@ -1448,3 +1448,61 @@ test("export: the generated map is excluded from body indexing and exempt from t
   const written = readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8");
   assert.doesNotMatch(written, /knowledge-map/i);
 });
+
+// ---- lint: the frontmatter contract as a report ----
+
+test("lint: findings name the document and the rule; nothing is written; exit 0", () => {
+  const dir = project({
+    "docs/clean.md": ["---", "id: CLEAN-1", "---", "", "## S", "a usable gist line here for the clean document"].join("\n"),
+    "docs/noid.md": ["# No id", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "docs/prose.md": ["# Review", "", "- id: `PROSE-1`", "- date: 2026-12-11", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "docs/dead.md": ["---", "id: DEAD-1", "---", "", "## S", "a usable gist line here and [gone](missing.md)"].join("\n"),
+  });
+  kb(dir, "build");
+  const before = readFileSync(join(dir, ".kbindex", "index.json"), "utf8");
+  const out = kb(dir, "lint");
+  assert.match(out, /docs\/noid\.md — no-id/);
+  assert.match(out, /docs\/prose\.md — id-in-prose/);
+  assert.match(out, /docs\/dead\.md — dead-link/);
+  assert.doesNotMatch(out, /docs\/clean\.md/);
+  const parsed = JSON.parse(kb(dir, "lint", "--json"));
+  assert.deepEqual(
+    parsed.findings.map((finding) => [finding.path, finding.rule]),
+    [
+      ["docs/dead.md", "dead-link"],
+      ["docs/noid.md", "no-id"],
+      ["docs/prose.md", "id-in-prose"],
+    ],
+  );
+  assert.equal(readFileSync(join(dir, ".kbindex", "index.json"), "utf8"), before); // writes nothing
+});
+
+test("lint: a path prefix scopes the report; without an index it answers not indexed", () => {
+  const dir = project({
+    "docs/a.md": ["# A", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "other/b.md": ["# B", "", "## S", "a usable gist line here for this document"].join("\n"),
+  });
+  const empty = spawnSync(process.execPath, [KB, "lint", "--project", dir], { encoding: "utf8" });
+  assert.equal(empty.status, 0);
+  assert.match(empty.stdout, /not indexed/i);
+  assert.equal(existsSync(join(dir, ".kbindex")), false);
+  kb(dir, "build");
+  const scoped = JSON.parse(kb(dir, "lint", "docs", "--json"));
+  assert.deepEqual(scoped.findings.map((finding) => finding.path), ["docs/a.md"]);
+});
+
+test("lint: an excluded document is outside the contract; a link to a document outside the scope resolves", () => {
+  const clean = (id) => ["---", `id: ${id}`, "---", "", "## S", "a usable gist line here for this document"].join("\n");
+  const dir = project({
+    "docs/a.md": clean("A-1"),
+    "docs/links.md": ["---", "id: L-1", "---", "", "## S", "a usable gist line here and [s](../skills/s.md)"].join("\n"),
+    "skills/s.md": clean("S-1"),
+    "source-briefs/brief.md": "# A brief\n\ntext",
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ exclude: ["**/source-briefs/**"] }));
+  kb(dir, "build");
+  const scoped = JSON.parse(kb(dir, "lint", "docs", "--json"));
+  assert.deepEqual(scoped.findings, []); // link resolves to skills/s.md, excluded brief is not linted
+  const everything = JSON.parse(kb(dir, "lint", "--json"));
+  assert.ok(!everything.findings.some((finding) => finding.path.startsWith("source-briefs/")));
+});
