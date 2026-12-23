@@ -335,8 +335,11 @@ Failure modes this plan implies and no task tests:
 - Mirror canonicalization on a corpus where the derived tree is *ahead* of the source (a stale
   mirror): the canonical pick follows the `derived` globs, not freshness. A stale mirror then
   hides its source. The audit's mirror-group finding should be read with that in mind.
-- `INDEX_SHAPE_VERSION` bumps twice (Tasks 1 and 3) — a consumer reading a half-migrated store
-  sees records of the older shape; the build must rebuild fully, never incrementally, on a shape bump.
+- `INDEX_SHAPE_VERSION` bumps three times (Tasks 1, 2 and 3) — a consumer reading a half-migrated
+  store sees records of the older shape; the build must rebuild fully, never incrementally, on a
+  shape bump. Task 2's bump was found during execution, not planned: the record gains the raw
+  `related`, `decisions` and `depends-on` fields, and without the bump an incremental build reuses
+  records that carry none of them and resolves no edge of those fields — silently.
 - Similarity drift: term maps come from `sections.json`, which is rebuilt on every `build`; a
   suggestion is only as fresh as the index, and the search stamp already says so.
 - The exported map is committed: a stale committed map is worse than no map. The header names the
@@ -374,18 +377,19 @@ Failure modes this plan implies and no task tests:
 
 ### Task 2: every relation field the corpus uses is read; `depends-on` aliases to `depends_on`
 - Source: D2
-- Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`
+- Files: `skills/kb-index/scripts/lib/kb-core.mjs`, `skills/kb-index/scripts/lib/kb-core.test.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`
 - Do:
-  1. Write the failing tests first: a record with `related: [X]` and `decisions: [Y]` resolves both into `refs` with their keys; `depends-on: [Z]` resolves exactly as `depends_on: [Z]` does, **emits the canonical key `depends_on`** in the ref (so `statusChainFindings` and `classifyCycle`, which compare `entry.key === "depends_on"`, see it) and keeps both raw spellings on the record; ambiguity still returns candidates and is never guessed; a frontmatter field that is not a relation field is untouched; **a mutual `related:` pair yields no dependency cycle and no status-chain finding**, and a `decisions:` edge to a draft raises none either (D2, Decision 11).
+  1. Write the failing tests first: a record with `related: [X]` and `decisions: [Y]` resolves both into `refs` with their keys; `depends-on: [Z]` resolves exactly as `depends_on: [Z]` does, **emits the canonical key `depends_on`** in the ref (so `statusChainFindings` and `classifyCycle`, which compare `entry.key === "depends_on"`, see it) and keeps both raw spellings on the record; a record carrying both spellings of one token resolves it once; ambiguity still returns candidates and is never guessed; a frontmatter field that is not a relation field is untouched; **a mutual `related:` pair yields no dependency cycle and no status-chain finding**, and a `decisions:` edge to a draft raises none either (D2, Decision 11).
   2. Extend `RELATION_FIELDS` with `related` and `decisions`; read `depends-on` as an alias that normalizes to `depends_on` at resolve time.
-  3. Export the two finding lists the audit will print: hyphenated relation spellings, and relation-field **candidates** the resolver does not read — a frontmatter key whose value is a string or a list holding a token that matches an existing id or slug (D2). A candidate is printed as a candidate, never as a defect.
-  4. No record field is added and **no shape bump** happens here: the prose id is a lint finding (Task 7), not a field (D3).
+  3. Export the two finding lists the audit will print: hyphenated relation spellings, and relation-field **candidates** the resolver does not read — a frontmatter key that is neither a relation field nor a face field, whose value is a string or a list holding, as a whole item, an existing id or slug (D2). A candidate is printed as a candidate, never as a defect.
+  4. The prose id adds no record field (D3), but the record now **carries `related`, `decisions` and the hyphenated alias** — so `INDEX_SHAPE_VERSION` is bumped by one (6 → 7) and `kb.mjs.test.mjs` gains the reuse guard: an index written without those fields must not be reused, or an incremental build would silently resolve none of the new edges.
 - Interfaces: produces resolved `related`/`decisions` refs and the two finding lists — Task 7 (lint) and Task 8 (audit) consume them.
 - Risk: `resolveRefs` is the resolver every relation edge passes through, and two existing checks read every ref key: the new fields would silently widen `statusChainFindings` and `dependencyCycles` — the exclusion tests of step 1 are the guard.
 - Revert: `git revert` the commit; the fields stay on disk unread.
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-core.test.mjs --test-name-pattern "related"` → fails.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-core.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs build && node skills/kb-index/scripts/kb.mjs related docs/chains/2026-12-21-hardening-audit-findings/spec.md` → `docs/reviews/2026-12-11-plugin-review.md` appears among the neighbours (the chain's `related:` edge, resolved through the file's **slug** — `resolveRefs` matches ids and slugs; no prose id is involved).
 - Commit: `feat(kb-index): read related and decisions relations, alias depends-on to depends_on`
+- Done: 4a67f86
 
 ### Task 3: mirrors — a canonical document per content hash
 - Source: D4
