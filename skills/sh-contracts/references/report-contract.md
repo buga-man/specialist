@@ -2,7 +2,7 @@
 
 The findings reports run in a loop: a `*-quality` report (review-code), an
 `*-audit` report (review-code (hunt mode)), and an `*-arch` report (arch-review) open by
-re-verifying their predecessors; defect-triage's queue rows carry the same
+re-verifying their predecessors; triage's queue rows carry the same
 statuses. This file is the one doctrine for the skeleton those reports share
 and for the blocks they carry verbatim; the skills keep their unique parts
 (review-code: the change map, the pre-report gate, the known false positives;
@@ -143,3 +143,55 @@ a finding at all.
 
 arch-review's findings live on the artifact side — the plan and the spec it walks
 are always live; the rule is a code-side one and does not apply to them.
+
+## The value review report — format
+
+Path: `<product-root>/docs/product/YYYY-MM-DD-<topic>-value.md`. Written in the
+team's working language; the section order is fixed.
+
+```markdown
+---
+id: YYYY-MM-DD-<topic>-value
+status: draft
+last-updated: YYYY-MM-DD
+---
+
+# <Topic> — value review
+
+- Spec: docs/chains/YYYY-MM-DD-<topic>/spec.md
+- Delivered range: <merge-base..HEAD or release tag>
+- Delivery report: <path>
+- Reviewed: YYYY-MM-DD
+
+## Summary
+<One short paragraph: what shipped, which metrics were reviewed, how many
+achieved / not achieved / unmeasurable.>
+
+## Metric verdicts
+| Metric | Baseline | Target | Actual | Verdict | Reason / source |
+|---|---|---|---|---|---|
+| <metric> | <from spec> | <from spec> | <user value or —> | achieved / not achieved / unmeasurable | <source, period, date, who; or the missing field / reason> |
+
+Verdict vocabulary: **achieved**, **not achieved**, **unmeasurable**. The only
+allowed reasons for unmeasurable: no data provided, the measurement date has
+not arrived, the metric was fictitious, or a named missing contract field.
+
+## Findings for the next discovery
+- <What the hypothesis got wrong or what the spec must define better; link the
+  initiative or hypothesis: docs/product/YYYY-MM-DD-<initiative>.md>
+- <If a metric is unmeasurable: what to define in the spec instead — owner,
+  data source, measurement window, a measurable metric>
+
+## Sources
+- <Metric> — value, period, measurement date, source, provided by <who>
+```
+
+Contract rules:
+
+- Every metric from spec §6 has exactly one row in the verdict table.
+- Every number in the report is either quoted from the approved spec or comes
+  from the user's record with a named source. No derived or invented numbers.
+- The **Findings for the next discovery** block is mandatory and never empty;
+  each finding names what to change and links the initiative or hypothesis it
+  corrects.
+- The report is the relay artifact `value-review → discovery` (initiatives mode).

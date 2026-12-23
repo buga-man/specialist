@@ -28,8 +28,12 @@ Apply `references/run.md` — input, unanalyzed-run check, the dated report
 (metrics, pass rate, suitability, clusters by root, evidence grades), then
 placement into cluster cards, questions, work items, and bug tickets.
 Sub-modes: cluster cards (`references/cluster-cards.md`) and bug tickets
-(`references/bug-ticket.md`). `scripts/check-report.mjs` validates the run
-report before handoff.
+(`references/bug-ticket.md`). The run report runs the report core (report
+contract v2 — `sh-contracts`'s `references/report-contract.md`):
+
+Report core: Summary / Findings / Verdict / Next actions.
+
+`scripts/check-report.mjs` validates the run report before handoff.
 
 ## Failure mode
 

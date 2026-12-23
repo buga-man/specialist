@@ -481,7 +481,6 @@ last-updated: 2026-12-22
 - T7 role-qa: spec-review/code-review/bug-hunt/defect-triage plus sh-contracts/references/verdict-scales.md — evidence, no fixing, untrusted reports/SHA scope, named verdict scales.
 - T7 role-writer: delivery-report/tech-writer/docs-sanity/trace-audit plus CODESTYLE — facts with evidence, proposals need approval, maintenance loop and read-only audits.
 - T8: added the required scope for validator exemptions, report-contract owner/mirrors, dispatch references, eval test and CHANGELOG; five role prompts moved to `dispatch`, eval stayed 56/56. No `--force` was used.
-- T34 baseline: pending.
 
 ## Revert
 

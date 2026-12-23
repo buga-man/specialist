@@ -295,7 +295,7 @@ nothing, and never invents a missing value.
   questions section exists and every row names a working assumption.
 - **Brief:** sections present and non-empty — Problem or opportunity, For whom,
   Goals and metrics, Stakeholders, Constraints, Sources, Open questions, Handoff
-  to discovery (initiatives mode); every metric row fills metric owner and data source.
+  to the initiatives mode; every metric row fills metric owner and data source.
 - **Initiative:** one-pager blocks (problem and whose it is, value hypothesis, cost
   of inaction, at least two alternatives including do nothing, estimate marked as
   an estimate with its source, what we ask from the business) and the sections

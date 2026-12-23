@@ -44,7 +44,7 @@ Artifacts:
 - **Versioning rules** — Semantic versioning guidance, deprecation notes
 
 The **breaking change report** runs the report core — the report contract v2
-(`sh-contracts`'s `sh-contracts`'s `references/report-contract.md`):
+(`sh-contracts`'s `references/report-contract.md`):
 
 Report core: Summary / Findings / Verdict / Next actions.
 
@@ -77,7 +77,7 @@ See `references/breaking-changes.md` for catalog and mitigation strategies.
 ## Feeds into
 
 - **qa-nfr-analyst** — security scenarios against the contract
-- **qa-test-writer** — the API/integration test layer from the contract
+- **test-code** (write mode) — the API/integration test layer from the contract
 
 ## Scope
 

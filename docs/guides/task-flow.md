@@ -22,7 +22,7 @@ task → brainstorm → business spec
                                     deeper pass on demand → review-code (quality & logic) / review-code (hunt mode) (bugs & security)
 
 the design side (the architect role):
-      decisions that outlive the feature → adr → the decision corpus (docs/decisions/)
+      decisions that outlive the feature → decision-record (technical mode) → the decision corpus (docs/decisions/)
       a fork analysis cannot settle → arch-prototyping → a measured verdict (the prototype never ships)
       plan or branch → arch-review → design-conformance findings (vs system spec + decisions)
 

@@ -61,7 +61,7 @@ export const ROLE_MAP = {
   },
   // sh-contracts owns the shared traceability/tracker contracts; kb-index and
   // test-design are shared: bootstrap (in every role) runs kb.mjs build,
-  // docs-sanity (writer) runs the kb-index audit, delivery-report (writer) runs cases.mjs
+  // docs-audit (writer, sanity mode) runs the kb-index audit, delivery-report (writer) runs cases.mjs
   // check, and sh-contracts (shared) links the TEST-ID registry test-design owns.
   // A CLI its role does not ship is an unrunnable step (the F-10 gate).
   shared: [
@@ -80,10 +80,9 @@ export const ROLE_MAP = {
  *  mission line of the generated roles/<role>/README.md. */
 export const ROLE_DESCRIPTIONS = {
   analyst:
-    "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives and the roadmap (discovery), " +
-    "requirements intake and research synthesis (intake), a business goal to ranked product " +
-    "initiatives, the roadmap and observable-product improvement candidates, a raw task to a business spec and " +
-    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), research synthesis and journey maps (intake), " +
+    "The analyst role of the specialist framework — a project idea to a brief and docs-only workspace, business goals to ranked initiatives, the roadmap and observable-product improvement candidates (discovery), " +
+    "requirements intake, research synthesis and journey maps (intake), a raw task to a business spec and " +
+    "the as-is system picture or an evidence-backed process map (brainstorm, system-analysis), " +
     "readiness checks before handoff and business sign-off checklists (readiness-check), decision and assumption records (decision-record), " +
     "the product glossary (product-glossary), the value loop after release and portfolio reviews with the measurement calendar " +
     "(value-review), launch plans, business cases, and stakeholder updates (business-reports), " +
@@ -117,7 +116,7 @@ export const ROLE_DESCRIPTIONS = {
     "quality review with test-code review and regression scope, adversarial bug and " +
     "security hunting, defect triage, run analysis with bug tickets, failing-test " +
     "healing, Python/Playwright test writing with visual regression and test data, " +
-    "manual test design, NFR analysis, and API contract curation. " +
+    "manual test design, and NFR analysis. " +
     "Skills-only plugin; the guards ship with the full specialist bundle.",
 };
 

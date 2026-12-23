@@ -144,6 +144,9 @@ test("env wrappers: flags, -u pairs, assignments and -- are stripped", () => {
     ["env FOO=1 command git push", "git push"],
     ["VAR=x env A=1 git push", "git push"],
     ["env -p git push", "git push"],
+    ["env -uHOME A=1 git push", "git push"],
+    ["env -C /tmp git push", "git push"],
+    ["env -C/tmp git push", "git push"],
     ["env FOO=1 ls", "ls"],
     ["env", ""],
   ];
@@ -159,6 +162,9 @@ test("env wrappers: flags, -u pairs, assignments and -- are stripped", () => {
   assert.deepEqual(parseGitSegment(unwrapSegment("env FOO=1 command git push")).subcommands, ["push"]);
   assert.deepEqual(parseGitSegment(unwrapSegment("VAR=x env A=1 git push")).subcommands, ["push"]);
   assert.deepEqual(parseGitSegment(unwrapSegment("env -p git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -uHOME A=1 git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -C /tmp git push")).subcommands, ["push"]);
+  assert.deepEqual(parseGitSegment(unwrapSegment("env -C/tmp git push")).subcommands, ["push"]);
   assert.equal(parseGitSegment(unwrapSegment("env -u git push")), null);
   assert.equal(parseGitSegment(unwrapSegment("env FOO=1 ls")), null);
   assert.equal(parseGitSegment(unwrapSegment("env")), null);

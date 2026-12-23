@@ -346,6 +346,17 @@ test("reportCoreStructureFindings: ordered headers and slot bullets pass; missin
     { skill: "qa-x", text: "Report core: Summary / Findings / Verdict / Next actions. See `sh-contracts`'s `references/report-contract.md`.\n" },
   ]);
   assert.deepEqual(marked, []);
+
+  // The marker excuses an absent template, not a drifted one: four headers that
+  // are present but out of order are still a finding.
+  const markedUnordered = reportCoreStructureFindings([
+    {
+      skill: "qa-x",
+      text: "Report core: Summary / Findings / Verdict / Next actions.\n\n## Findings\n\n## Summary\n\n## Verdict\n\n## Next actions\n",
+    },
+  ]);
+  assert.equal(markedUnordered.length, 1);
+  assert.match(markedUnordered[0], /out of order/);
 });
 
 test("reportCoreStructureFindings: every registered Report-class skill prescribes the ordered core on its real surface", () => {
@@ -783,6 +794,10 @@ test("retired names: live names and unbackticked mentions pass; retired names ar
     "tech-writer",
     "docs-sanity",
     "trace-audit",
+    "requirements-intake",
+    "research-synthesis",
+    "project-brief",
+    "product-discovery",
   ]);
   assert.deepEqual(retiredNameFindings([
     { rel: "skills/alpha/SKILL.md", text: "Use `alpha` and old-skill without backticks.\n" },

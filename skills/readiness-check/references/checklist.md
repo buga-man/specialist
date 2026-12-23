@@ -16,8 +16,8 @@ judgment. One gate covers the three artifacts a PM or BA takes to stakeholders.
 ## Brief (`docs/product/brief.md`)
 
 - Sections present and non-empty: Problem or opportunity, For whom, Goals and
-  metrics, Stakeholders, Constraints, Sources, Open questions, Handoff to
-  product-discovery.
+  metrics, Stakeholders, Constraints, Sources, Open questions, Handoff to the
+  initiatives mode.
 - Goals and metrics table names a metric owner and a data source column and
   every metric row fills both (a validated `TBD` is allowed).
 

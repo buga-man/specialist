@@ -102,8 +102,9 @@ Readiness gates, portfolio reviews, and sign-off checklists are read-only: the a
 gaps and prepares checklists, never fills acceptance verdicts; business-case numbers come
 from the user with a source.
 
-**Out of role:** system specs, decomposition, decision records (architect); code (dev);
-verdicts and bug hunting (qa).
+**Out of role:** system specs, decomposition (architect); code (dev); verdicts and bug
+hunting (qa). Technical ADRs are the architect's mission; the shared `decision-record`
+skill carries the product and technical modes everywhere.
 
 | Skill | What it is for | Reach for it when |
 |---|---|---|
@@ -119,7 +120,6 @@ verdicts and bug hunting (qa).
 | `brainstorm` | raw task → business spec: the frontier interview, criteria with `Verify:` and `Must-not:`, value hypothesis/cost of inaction/alternatives and metric owner/data source (`check-value`), P1/P2/P3 slices | a new task, feature or change arrives — however briefly stated |
 | `system-analysis` | draft spec → hardened as-is picture (actors, flows, owned data, integrations, constraints), each row cited; process-map mode: process + code/specs → canonical Markdown map with evidence step table, Mermaid actor lanes, divergences, and derived offline HTML (`process-map.mjs check` validates) | the spec bets on today's system — several subsystems, migration, integrations, NFRs; "visualize the business process", "how does the process really run", "process diagram from code and specs" |
 | `product-index` | the product layer: one manifest, one freshness catalog, one federated search | a task spans several repositories of one product folder |
-| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## Architect
 
@@ -159,6 +159,7 @@ conversation.
 | `decompositor` | system spec → per-repository specs: exact modules, file paths, repo conventions, repo-side contracts, tests | the system spec exists and the work must be split per repository |
 | `decision-record` (technical mode) | a decision that outlives the feature → `docs/decisions/NNNN-<slug>.md` + index, append-only lifecycle | hard to reverse, surprising without context and a real trade-off — all three |
 | `arch-review` | plan or branch vs system spec and decision corpus → design-conformance findings (`*-arch.md`) | "does the plan honor the architecture"; drift is suspected after landing |
+| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## Developer
 
@@ -297,7 +298,6 @@ the spec-owning role).
 | Skill | What it is for | Reach for it when |
 |---|---|---|
 | `test-code` (heal mode) | test stability — broken tests → headed/debug diagnosis → targeted fix or `test.fixme()` with an explanation; flaky tests from CI history → the four pattern classes and suggested fixes | tests broke after a code or UI change; instability is suspected or the quarantine share grows |
-| `api-contracts` | OpenAPI from endpoints, swagger, traffic or interviews — completeness, breaking changes, versioning rules | an API contract must be formalized, validated or versioned |
 
 ## The shared skills
 

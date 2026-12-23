@@ -112,8 +112,8 @@ Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 
 - **Can do autonomously** — read specs, plans, diffs, and the corpus; write the findings
   report.
 - **Requires confirmation / will not do** — no merge verdict (spec-review and the user
-  decide acceptance); no code fixes (dev executes them); no ADR writes (adr owns the
-  corpus — this skill only names the records needed); no repo-spec amendments (the
+  decide acceptance); no code fixes (dev executes them); no ADR writes (`decision-record`
+  technical mode owns the corpus — this skill only names the records needed); no repo-spec amendments (the
   system spec is updated upstream, by its own skills).
 
 ## Next

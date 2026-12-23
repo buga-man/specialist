@@ -8,7 +8,8 @@
  * What the parse sees through, per segment of a && / || / ; / | / newline chain:
  *   - leading environment assignments: `VAR=x VAR2="v y" git push`;
  *   - the `env` wrapper: `env -i VAR=x git push` (flags `-i`/`-p`/`-v`, `-u NAME`
- *     pairs, assignments and one `--` terminator);
+ *     and attached `-uNAME`, `-C DIR`/`-CDIR`, assignments and one `--`
+ *     terminator);
  *   - the `command` builtin prefix: `command git push`;
  *   - ONE level of `bash -c "…"` / `sh -c '…'` — the inner string is the real
  *     command and runs through the same pipeline (env/command stripping included,
@@ -148,6 +149,24 @@ function consumeEnvHead(s) {
         const name = takeToken(afterU);
         if (!name) return ""; // dangling -u consumes the remainder — no invocation
         rest = name[1].trim();
+        continue;
+      }
+      const uAttached = /^-u\S+(?:\s+|$)/.exec(rest);
+      if (uAttached) {
+        rest = rest.slice(uAttached[0].length).trim();
+        continue;
+      }
+      const cPair = /^-C(?:\s+|$)/.exec(rest);
+      if (cPair) {
+        const afterC = rest.slice(cPair[0].length).trim();
+        const dir = takeToken(afterC);
+        if (!dir) return ""; // dangling -C consumes the remainder — no invocation
+        rest = dir[1].trim();
+        continue;
+      }
+      const cAttached = /^-C\S+(?:\s+|$)/.exec(rest);
+      if (cAttached) {
+        rest = rest.slice(cAttached[0].length).trim();
         continue;
       }
     }

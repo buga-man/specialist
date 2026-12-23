@@ -89,7 +89,7 @@ test("decide: a pinned role blocks another role's skill without consent — sing
 });
 
 test("decide: the pinned role allows its own skills, dispatch, and unknown skills — no entry-skill bypass", () => {
-  for (const skill of ["spec-review", "stand-acceptance", "review-code", "review-code (hunt mode)"]) {
+  for (const skill of ["spec-review", "review-code", "review-code (hunt mode)", "triage", "test-code"]) {
     assert.equal(decide({ mode: "soft", role: "qa", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "qa", skill: "dispatch" }).action, "allow");
@@ -106,7 +106,7 @@ test("decide: the role check normalizes names — plugin prefixes are blocked to
 });
 
 test("decide: a writer pin — its own skills allowed, other roles' blocked", () => {
-  for (const skill of ["delivery-report", "tech-writer", "docs-sanity", "trace-audit"]) {
+  for (const skill of ["delivery-report", "docs-audit"]) {
     assert.equal(decide({ mode: "soft", role: "writer", skill }).action, "allow", skill);
   }
   assert.equal(decide({ mode: "soft", role: "writer", skill: "dispatch" }).action, "allow");

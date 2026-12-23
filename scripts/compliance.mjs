@@ -157,6 +157,10 @@ export const RETIRED_SKILL_NAMES = [
   "tech-writer",
   "docs-sanity",
   "trace-audit",
+  "requirements-intake",
+  "research-synthesis",
+  "project-brief",
+  "product-discovery",
 ];
 
 /** Findings for backticked names retired from the skill corpus. `texts` accepts
@@ -657,6 +661,7 @@ export const REAL_MIRRORS = [
  *  `references/report-contract.md`, in the owner form — no per-skill mirror.
  *  Sorted plain data; main() does the walking. */
 export const REPORT_CORE_SKILLS = [
+  "api-contracts",
   "arch-review",
   "bootstrap",
   "review-code",
@@ -668,6 +673,8 @@ export const REPORT_CORE_SKILLS = [
   "scouts",
   "spec-implementation",
   "spec-review",
+  "test-code",
+  "triage",
 ];
 
 export const REPORT_CORE_MARKER =
@@ -712,8 +719,9 @@ export const REPORT_CORE_MICRO_REPORTERS = [];
  *  drifted back into per-skill templates fails here even with the marker
  *  intact. A surface carrying the marker line itself prescribes the core in
  *  one ordered line and cites the owner (`sh-contracts`'s
- *  `references/report-contract.md`) for the full template — no own contract
- *  file is required. `surfaces` — [{skill, text}] with the concatenated text;
+ *  `references/report-contract.md`) for the full template — an absent own
+ *  template is not a finding then, but a present template is still checked for
+ *  drift and order. `surfaces` — [{skill, text}] with the concatenated text;
  *  built in main() from the corpus walk. Returns findings with skill identity. */
 export function reportCoreStructureFindings(surfaces) {
   const findings = [];
@@ -726,10 +734,14 @@ export function reportCoreStructureFindings(surfaces) {
     );
   for (const { skill, text } of surfaces) {
     if (micro.has(skill)) continue;
-    if (String(text ?? "").includes(REPORT_CORE_MARKER)) continue; // the marker prescribes the ordered core; the owner file carries the template
     const body = String(text ?? "").replace(/\r\n/g, "\n");
+    // A surface carrying the marker line itself prescribes the ordered core in one
+    // line and cites the owner for the full template — an absent template is not a
+    // finding there. A template that IS present is still checked for drift/order.
+    const marked = body.includes(REPORT_CORE_MARKER);
     const pos = core.map((t) => body.search(tokenRe(t)));
     if (pos.some((p) => p === -1)) {
+      if (marked) continue;
       const missing = core.filter((_, i) => pos[i] === -1);
       findings.push(
         `skills/${skill}: the report surface never prescribes the core section${missing.length > 1 ? "s" : ""} ${missing.join(", ")} as headers or slot bullets (the report contract v2)`,

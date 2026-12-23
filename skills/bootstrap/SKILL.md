@@ -56,7 +56,7 @@ class before anything is written or run:
 | `.suite-gate` | propose the detected test command; the user owns the final line |
 | kb-index | run the `kb.mjs build` in step 3 when a documentation corpus exists — seconds, deterministic; from then on the Stop gate polices index freshness |
 | `.kbindex.json` `baseBranches` | ask once which branches must keep a fresh index (`main`/`dev`/`stage`…); an empty list keeps the gate on every branch — the default |
-| `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the adr skill |
+| `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the `decision-record` skill (technical mode) |
 | Existing agent rules/skills | propose the reconciliation map — reuse/map/retain/propose/drop, canonical owner, loading scope and one pilot; no second autoloaded copy by default |
 | OMP subagents | propose narrow agent profiles by mission — model role, tools, MCP, skills and memory explicitly scoped; verify with a real minimal spawn |
 
@@ -80,7 +80,7 @@ line so the user sees what the framework will read.
   field (never overwrite an existing file — show the diff first).
 - The decisions piece is `docs/decisions/` plus a `README.md` holding the empty
   index table; numbering starts at `0001` with the first real ADR, written by the
-  adr skill.
+  `decision-record` skill (technical mode).
 - No commits — files land in the working tree; committing is the user's command.
 - For confirmed OMP subagent profiles, install the selected canonical definitions from
   `omp/agents/` with `bash scripts/install-omp-agents.sh`; never move them to the plugin's root

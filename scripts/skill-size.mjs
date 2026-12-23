@@ -11,7 +11,7 @@
  * Also: every relative markdown link in a SKILL.md must resolve to a file. Nothing
  * else in the repository imports a SKILL.md, so a link left pointing at a moved
  * reference or a deleted script ships green. Links inside fenced code blocks are
- * templates the skill tells its reader to write elsewhere (tech-writer's
+ * templates the skill tells its reader to write elsewhere (docs-audit's
  * screenshot placeholder), not links this repository owes — not checked.
  *
  * Checks skills/<name>/SKILL.md and the mirrored roles/<role>/skills/<name>/SKILL.md

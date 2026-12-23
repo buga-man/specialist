@@ -43,7 +43,7 @@ const MUST_BAND_HIGH = 20;
  *  would slip past. The boundary is a lookaround, not a consumed class: the match
  *  is the bare word, never its neighboring character. The vague-word contract:
  *  this list and the boundary below must stay identical to
- *  test-analysis/scripts/probe.mjs's — compliance.mjs keeps the two in sync. */
+ *  test-design/scripts/probe.mjs's — compliance.mjs keeps the two in sync. */
 const VAGUE = [
   "quick\\w*", "fast", "user-friendly", "robust\\w*", "seamless\\w*", "properly",
   "\\bcorrect(ly)?\\b", "efficient\\w*", "reliabl\\w*", "scalable", "flexible",

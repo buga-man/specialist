@@ -38,7 +38,7 @@ task → brainstorm → business spec
                         plan → spec-implementation → code (tests-first, the spec is the oracle)
                                     code → spec-review → acceptance (criterion by criterion)
                                     unverifiable → spec-review stand mode (live acceptance on the stand)
-                                    deeper pass on demand → code-review (quality & logic) / bug-hunt (bugs & security)
+                                    deeper pass on demand → review-code (quality mode: quality & logic) / review-code (hunt mode: bugs & security)
 
 the design side (the architect role):
       decisions that outlive the feature → decision-record (technical mode) → the decision corpus
@@ -50,7 +50,7 @@ the spec side of QA (shift left):
       accepted criteria → test-design → cases artifact (TEST-IDs, grader-typed, executable)
       the defect queue → triage (queue mode) → verified, classified, routed rows
 
-after merge / before release → tech-writer → spec audit + user manual
+after merge / before release → docs-audit → spec audit + user manual
 
 bugs → root-cause → reproduction → root cause → red test → minimal fix
 
@@ -79,8 +79,8 @@ explicit consent — the options live in `dispatch`.
 | `specialist-analyst` | from an idea to a brief, requirements, ranked initiatives, business cases, launch plans and sign-off | discovery, intake, brainstorm, system-analysis, readiness-check, product-glossary, value-review, business-reports, product-index |
 | `specialist-architect` | the business spec to system truth — specs, decisions, prototypes, conformance, API contracts | system-thinking, arch-prototyping, decompositor, arch-review, api-contracts |
 | `specialist-dev` | a repo spec to spec-driven code | implementation-plan, change-impact, spec-implementation, codestyle, root-cause, refactor |
-| `specialist-writer` | the as-built record after implementation | delivery-report, tech-writer, docs-sanity, trace-audit |
-| `specialist-qa` | acceptance, review, bug hunting | test-design, spec-review, review-code, the qa-nfr-analyst skill, plus `test-code`, `triage`, and `review-code` |
+| `specialist-writer` | the as-built record after implementation | delivery-report, docs-audit |
+| `specialist-qa` | acceptance, review, bug hunting | spec-review, review-code, test-code, triage, qa-nfr-analyst |
 | `specialist` (full) | the whole cycle + the guards (hooks) | all of the above |
 
 The analyst business-layer skills are documented in depth in [docs/business-layer.md](business-layer.md),
@@ -105,15 +105,15 @@ out-of-role skills are then blocked until the user consents to a switch.
 - **One report skeleton.** Every report the system writes runs the same core —
   `Summary / Findings / Verdict / Next actions` (+ optional `Set aside`, the `Recurring:`
   memory line where the skill carries it) — under the report contract v2
-  (`skills/code-review/references/report-contract.md`, pinned by the compliance gate).
+  (`sh-contracts`'s `references/report-contract.md`, pinned by the compliance gate).
   Domain sections live in two zones only; the verdict vocabulary stays per-scale (the
   `sh-contracts/references/verdict-scales.md` registry) — the skeleton unifies sections, not words.
 - **The reviewer does not fix, the writer does not edit silently** — role independence
   matters more than speed.
 - **Scouts by explicit permission.** Skills whose stages split into independent
   read-only missions — the recon quartet (brainstorm, system-analysis, system-thinking, decompositor),
-  bug-hunt's parallel hunters, and the wide-pass consumers (spec-review, code-review,
-  test-design, triage, trace-audit) — parallelize through the `scouts`
+  review-code (hunt mode)'s parallel hunters, and the wide-pass consumers (spec-review,
+  review-code, test-design, triage, docs-audit) — parallelize through the `scouts`
   skill: one question asks permission and the count (`.spec-gate`'s `scouts: <N>`
   pin can answer it standing), the granted count is the hard budget, and no answer
   or no host support means the same missions run sequentially. Scouts read — never
@@ -252,7 +252,7 @@ status update or steering-committee brief. Details in `references/launch.md`,
 - **Hard rule:** the skill invents no numbers; every number is quoted from the spec or
   given by the user with a named source. A mandatory "Findings for the next discovery"
   block links the initiative or hypothesis it corrects.
-- **Handoff:** the report is the relay artifact `value-review → product-discovery`.
+- **Handoff:** the report is the relay artifact `value-review → discovery` (initiatives mode).
 - **Portfolio-review mode:** build the generated measurement calendar
   (`docs/product/measurement-calendar.md` via `measurement-calendar.mjs` — reviewed /
   scheduled / due / overdue / no date; explicit dates only, never invented values), run
@@ -407,7 +407,7 @@ code.
   outside it, justify explicitly or revert; every before-item closed or marked
   "not needed" — a silently dropped item is a finding.
 - **Key rule:** the skill edits nothing — the edit is spec-implementation / root-cause
-  work; cross-repo blast radius is system-thinking's, code quality is code-review's.
+  work; cross-repo blast radius is system-thinking's, code quality is review-code's.
 - **When:** "what will this change touch", "what's the blast radius", before or after a
   nontrivial edit.
 
@@ -429,7 +429,7 @@ restore the behavior — it turns green. A test that was never red verifies noth
   constraint, a dated decision, a commit reference) are preserved and updated, never
   stripped as clutter — they are the repo's memory for the next reader, agent included.
 - **Self-review (after the last task):** the branch diff walked against the reviewers'
-  checklists (bug-hunt's, code-review's) — the trivial fixed on the spot, the
+  checklists (review-code's) — the trivial fixed on the spot, the
   unresolved edges carried into the report as the reviewer's starting points.
 - **Final report:** touched surface first — what the change reaches beyond its obvious
   paths and where regression risk sits (the reviewer's starting map); then decisions the
@@ -543,7 +543,7 @@ broken until proven otherwise".
   a re-review pass with zero failed criteria and zero actionable deviations is
   terminal (`Converged: pass N`), with nothing written to look busy.
 - **Cycle line:** the Summary closes with `Cycle: plan date → accepted date (N days)` —
-  derived from the slug dates; no state stored (tech-writer's audit aggregates these
+  derived from the slug dates; no state stored (docs-audit's audit aggregates these
   into a cycle-times table).
 - **Scouts:** a wide spec's criterion walk (and the cases spine, TEST-ID by TEST-ID)
   fans out read-only through the `scouts` skill — the verdict table, the amendment
@@ -937,7 +937,7 @@ need one home a fresh session can read.
   `references/technical.md`, `references/product.md`.
 - **When:** a spec decision should outlive the feature; a business decision is
   made or overturned; assumptions need one home.
-- **Not for:** plan progress or code-review findings.
+- **Not for:** plan progress or review-code findings.
 
 ## api-contracts — OpenAPI contracts — formalize, validate, breaking changes
 

@@ -208,7 +208,7 @@ every hook handler at 10 seconds (15 seconds total per ordinary event), so:
   surfaced by the MiniMax Stop wire (observation only).
 
 One role, skills-only: `node scripts/install-minimax.mjs --role qa` installs
-`specialist-qa` (the role's skills + the shared nine, no hooks) instead of the
+`specialist-qa` (the role's skills + the shared eight, no hooks) instead of the
 bundle — do not install a role together with the bundle (skill names collide).
 Updating: `git pull` and rerun the installer; the new package is staged outside
 `plugins/` and swapped in atomically. Removal:

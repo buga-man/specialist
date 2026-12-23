@@ -76,7 +76,7 @@ The report contains, in order:
 5. Write the report to `docs/product/YYYY-MM-DD-<topic>-value.md` and check that
    every metric number is either from the spec or from the user's record.
 6. Hand the report to `discovery` (initiatives mode) — the file is the relay artifact
-   (`value-review → product-discovery`), never chat memory.
+   (`value-review → discovery`), never chat memory.
 
 ## Portfolio review mode
 
