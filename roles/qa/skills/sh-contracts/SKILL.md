@@ -22,7 +22,7 @@ second model in a role skill.
 
 ## Tracker mode
 
-Read [references/tracker.md](references/tracker.md) for the ask-once instance profile,
+Read [references/tracker.md](references/tracker.md) for the project tracker profile,
 read/write boundaries and commit/push discipline. Tracker writes and git mutations
 require the user's explicit command; read-only inspection remains allowed.
 

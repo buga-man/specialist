@@ -2,6 +2,10 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The recent releases are detailed; every older release is condensed to one line.
 
+## [0.66.1] — 2026-12-23
+
+- **OMP tracker agent profiles.** Add abstract tracker-scout and tracker-op profiles that preload `sh-contracts` (tracker mode), suppress inherited skills, MCP and memory, and bind to a project tracker MCP through `task.agentMcp`; the tracker contract gains the delegation and project-profile sections, and `docs/installation.md` documents the binding.
+
 ## [0.66.0] — 2026-12-22
 
 - **Skills consolidation.** Add `sh-contracts` as the shared traceability and tracker contract owner; the corpus now has 35 skills after the five role-entry skills and their OMP commands were retired, the sh-tracker / sh-traceability skills were folded into `sh-contracts`, `lazy` was folded into `spec-implementation`, and test-analysis / qa-manual-test-designer were folded into `test-design`, and qa-test-writer / qa-test-healer were folded into `test-code`, and defect-triage / qa-analyze-test-run / qa-failure-triage were folded into `triage`, and the code-review / bug-hunt skills were folded into `review-code`, and tech-writer / docs-sanity / trace-audit were folded into `docs-audit`, requirements-intake / research-synthesis were folded into `intake`, project-brief / product-discovery were folded into `discovery`, and adr / decision-log were folded into `decision-record`, and stand-acceptance was folded into `spec-review`; `business-reports` was added as the combined launch / business-case / stakeholder-update skill, and those three sources were retired; qa-api-contract-curator moved into the architect pack as `api-contracts`. Descriptions are capped at 300 characters (the gate tightened from 512).
