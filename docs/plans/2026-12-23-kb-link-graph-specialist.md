@@ -466,6 +466,7 @@ Failure modes this plan implies and no task tests:
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-lint.test.mjs` → fails (module absent).
 - Verify: `node --test skills/kb-index/scripts/lib/kb-lint.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs` → pass; then `node skills/kb-index/scripts/kb.mjs lint docs` → names `docs/reviews/2026-12-11-plugin-review.md` for the prose id and the chain documents for the hyphenated relation field.
 - Commit: `feat(kb-index): lint the frontmatter contract of documents`
+- Done: 5c8fcd5
 
 ### Task 8: audit — plan-closure candidates and drift stamps
 - Source: D9
