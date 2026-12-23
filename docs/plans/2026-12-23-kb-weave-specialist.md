@@ -259,17 +259,18 @@ Failure modes this plan implies and no task tests:
 
 ### Task 1: the taxonomy contract — `docTypes` and `statuses`
 - Source: D4
-- Files: `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-lint.mjs`, `skills/kb-index/scripts/lib/kb-lint.test.mjs`, `.kbindex.json`
+- Files: `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `skills/kb-index/scripts/lib/kb-lint.mjs`, `skills/kb-index/scripts/lib/kb-lint.test.mjs`, `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `.kbindex.json`
 - Do:
   1. Write the failing tests first: `readConfig` reads `docTypes` and `statuses` as lists, defaulting to empty; `lint` reports a document whose `docType` or `status` is outside the approved list, and stays silent about both fields while the lists are empty; a malformed value in the config reads as empty (fail-safe, like every other list); the `docType` rule reads **both** raw spellings (`doc-type` and `type`, D4), so the corpus's single `type:` document is seen once a vocabulary exists.
   2. Extend `kb-lint.mjs` with the two rules — the module the first plan's Task 7 creates, so this task is blocked by it.
-  3. Leave `.kbindex.json` unchanged: the lists stay empty until the owner approves a vocabulary (Task 9 proposes one).
+  3. The owner approved the vocabulary during the Task 0 pilot review, so the lists go into `.kbindex.json` now: `docTypes` = spec, design, plan, adr, guide, arch-review, spec-review, quality-review; `statuses` = draft, proposed, approved, active, done, superseded (a review verdict is a separate `verdict` field, never a status). The corpus's three out-of-list values are reported by `lint`, not rewritten: a plan's `status: deferred` (missing from the list — the owner decides) and the product-layer arch review's sentence-valued `doc-type` and `status`.
 - Interfaces: produces the approved-vocabulary check — Task 7's protocol and Task 9's pilot consume it.
 - Risk: an empty vocabulary must mean "no constraint", not "everything is invalid" — the default-empty tests are the guard.
 - Revert: `git revert` the commit.
 - Verify (red): `node --test skills/kb-index/scripts/lib/kb-lint.test.mjs --test-name-pattern "vocabulary"` → fails.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-lint.test.mjs` → pass.
 - Commit: `feat(kb-index): check docType and status against an approved vocabulary`
+- Done: 6e56009
 
 ### Task 2: the wave planner — `weave.mjs plan`
 - Source: D1, D2, D9
