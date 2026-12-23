@@ -398,7 +398,7 @@ Failure modes this plan implies and no task tests:
   1. Run the whole chain. This task **edits nothing and commits nothing**: a failure belongs to the task that introduced it and is fixed there, in that task's file list — a task without a `- Files:` line opens no scope, so a fix committed from here would be blocked by the gate.
 - Risk: none; the task adds no change of its own.
 - Verify: `npm test` → exit 0, no previously-passing test regressed; `node skills/kb-index/scripts/kb.mjs health` → `verdict: pass`.
-- The task closes by naming the branch tip in its closure line; there is no fallback `fix(...)` commit.
+- Done: 4efb179 (branch tip of the last code/docs task). Full suite on the branch: \`npm test\` 1381 pass / 5 fail — the same five failures \`main\` has on this macOS machine (the \`/var\` → \`/private/var\` tmpdir symlink in product-index / product-gate / plan-context; confirmed against a clean clone of \`main\`); on ubuntu CI they pass. A clean clone of \`feat/kb-weave\`: compliance and skill-size green, map parity green, \`pass\` 279/279, coverage \`verdict: pass\`, audit 0 broken links / 0 mirror findings, the gates leave the tree untouched. 63 weave tests, none failing; the vocabulary check reports 3 out-of-list values in the corpus (a plan's \`status: deferred\` and the product-layer arch review's sentence-valued \`doc-type\`/\`status\`), left as findings for the owner.
 
 ## Revert
 
