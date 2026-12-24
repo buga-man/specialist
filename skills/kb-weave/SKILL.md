@@ -32,6 +32,12 @@ node "<kb-index-skill-dir>/scripts/kb.mjs" coverage --json
 `coverage` answers `verdict: pass | fail | unknown`. `unknown` means the index lags the
 files — rebuild before planning. `pending` and `mentioned` never fail the verdict.
 
+## 1a. Consult the graph first
+
+Before planning, read what is already woven: `weave.mjs neighbors <path>` (typed edges with
+their reasons), `weave.mjs explain <a> <b>` (the cheapest chain) and `kb.mjs related <path>`.
+A wave starts from what is known, not from a blank corpus.
+
 ## 2. Plan
 
 ```bash
