@@ -259,7 +259,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit; `build` stops writing the artifact.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-entities.test.mjs skills/kb-index/scripts/lib/kb-suggest.test.mjs skills/kb-weave/scripts/lib/weave-plan.test.mjs` → pass; on the field wave's inbox batch the checklist target appears in the top 5 through the entity rule.
 - Commit: `feat(kb-index): entities and structure feed the candidates`
-- Done: undefined, undefined. The kb-index and kb-weave suites pass (419 tests); `compliance` reports no finding and the design document's digest is fresh. `kb-entities.mjs` extracts card ids, merge requests, decision and contract codes and the configured origin fields with the line each sits on; `build` writes `.kbindex/entities.json` (paths and lines only, a lone identifier kept); `plan` offers `entity` candidates beside the lexical ones and `structural` ones (siblings, inbound links and relations); the suggester gained the stem fallback of the face search.
+- Done: 46b5a4a, d52bdb6. The kb-index and kb-weave suites pass (419 tests); `compliance` reports no finding and the design document's digest is fresh. `kb-entities.mjs` extracts card ids, merge requests, decision and contract codes and the configured origin fields with the line each sits on; `build` writes `.kbindex/entities.json` (paths and lines only, a lone identifier kept); `plan` offers `entity` candidates beside the lexical ones and `structural` ones (siblings, inbound links and relations); the suggester gained the stem fallback of the face search.
 
 ### Task 12: candidates carry their face; anchors have a fallback; the list may be empty
 - Source: O-2, O-29, P1 (second half), P5, P10
