@@ -218,7 +218,10 @@ function cmdApply(projectDir, options = {}, source) {
     const resolved = resolveTarget(index, target);
     if (!resolved.path) return null; // unknown or ambiguous — never guessed
     const record = byPath.get(resolved.path);
-    return { path: resolved.path, label: (record && (record.id || record.title)) || resolved.path };
+    if (!record) return null;
+    // An excluded document is never read beyond its metadata, and no edge points at it.
+    if (isExcluded(record.path, config)) return { path: record.path, label: record.path, excluded: true };
+    return { path: resolved.path, label: record.id || record.title || resolved.path };
   };
   const changes = [];
   const findings = [];
@@ -271,6 +274,15 @@ function cmdApply(projectDir, options = {}, source) {
           rule: "unresolved-target",
           field: edge.target,
           detail: "the target names no document of the index, or several — the edge is not written",
+        });
+        continue;
+      }
+      if (where.excluded) {
+        findings.push({
+          path,
+          rule: "excluded-target",
+          field: edge.target,
+          detail: "the target is an excluded document — its body is never read and no edge points at it",
         });
         continue;
       }

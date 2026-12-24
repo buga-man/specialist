@@ -614,6 +614,42 @@ test("apply: dry-run prints the block it would write; an open fence and an unapp
   assert.equal(readFileSync(join(other, "docs", "c.md"), "utf8"), closed); // nothing written
 });
 
+test("apply: an edge never points at a mirror or an excluded document", () => {
+  const body = doc("M-1", "mirror text");
+  const brief = doc("S-1", "secret text");
+  const dir = project({
+    "skills/m.md": body,
+    "roles/dev/skills/m.md": body,
+    "source-briefs/brief.md": brief,
+    "docs/a.md": doc("A-1", "pallet"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }));
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "roles/dev/skills/m.md", type: "related", reason: "names the mirror" },
+            { target: "S-1", type: "related", reason: "names the excluded document" },
+          ],
+        },
+      ],
+    }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  const rules = parsed.findings.map((finding) => finding.rule);
+  assert.equal(rules.filter((rule) => rule === "excluded-target").length, 1);
+  assert.equal(rules.filter((rule) => rule === "unresolved-target").length, 0);
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /- related: \[M-1\]\(\.\.\/skills\/m\.md\) — names the mirror/); // the mirror resolved to its source
+  assert.ok(!after.includes("S-1"));
+  assert.equal(readFileSync(join(dir, "source-briefs", "brief.md"), "utf8"), brief);
+});
+
 test("verify: a broken edge fails the verdict and names the edge", () => {
   const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
   const dir = project({ "docs/a.md": docA });

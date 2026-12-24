@@ -665,6 +665,19 @@ test("target: an ambiguous id is not guessed", () => {
   assert.deepEqual(out.candidates, ["x/a.md", "y/b.md"]);
 });
 
+test("target: a mirror resolves to the document it mirrors; ids and slugs ignore mirrors", () => {
+  const records = [
+    { path: "skills/a.md", id: "A-1", title: "", gist: "", anchor: null },
+    { path: "roles/dev/skills/a.md", id: "A-1", mirrorOf: "skills/a.md", title: "", gist: "", anchor: null },
+    { path: "docs/b.md", id: "", title: "", gist: "", anchor: null },
+    { path: "roles/dev/skills/b.md", id: "", mirrorOf: "docs/b.md", title: "", gist: "", anchor: null },
+  ];
+  assert.equal(resolveTarget(records, "A-1").path, "skills/a.md"); // never ambiguous — the mirror is not a candidate
+  assert.equal(resolveTarget(records, "roles/dev/skills/a.md").path, "skills/a.md"); // a mirror path maps to its source
+  assert.equal(resolveTarget(records, "b").path, "docs/b.md"); // the slug ignores the mirror
+  assert.equal(resolveTarget(records, "no-such-doc").error, "unknown");
+});
+
 test("target: an unknown argument — an error without candidates", () => {
   const out = resolveTarget(GRAPH_RECORDS, "no-such-doc");
   assert.equal(out.error, "unknown");

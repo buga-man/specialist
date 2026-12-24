@@ -20,9 +20,16 @@ The list is closed at write time too: a type outside it is an `edge-type` findin
 edge is not written.
 
 **The token form**: the target's `id` when it has one, else its **slug** (the file name
-without the extension). A path token resolves to nothing — the resolver tokenizes it on
-`/` — so a path is never a token. A token that resolves to several documents is
-ambiguous: `apply` reports it (`unresolved-target`) and writes no line for it.
+without the extension); a **path** is accepted too — `apply` resolves an exact path and a
+path without its extension. (A frontmatter relation field is a different reader: it
+tokenizes on `/`, so a path token there resolves to nothing.) A token that resolves to
+several documents is ambiguous: `apply` reports it (`unresolved-target`) and writes no
+line for it.
+
+**The target is canonical**: an edge never points at a mirror (`roles/**`) or at an
+excluded document. A token that names a mirror resolves to the document it mirrors; a
+target the configuration excludes is an `excluded-target` finding and no line is
+written.
 
 ## The one-line reason rule
 
