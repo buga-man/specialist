@@ -4,10 +4,10 @@
  * into a typed network.
  *
  * Usage:
- *   node weave.mjs plan  [--limit <n>] [--project <dir>] [--json]
+ *   node weave.mjs plan  [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]
  *   node weave.mjs record <decisions.json|-> [--project <dir>] [--json]
  *   node weave.mjs decisions [--project <dir>] [--json]
- *   node weave.mjs apply [--write] [--project <dir>] [--json]
+ *   node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]
  *   node weave.mjs verify [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
@@ -28,20 +28,16 @@ import {
   readConfig,
   readDoc,
   readIndex,
-  readLinkPass,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
-import { selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
-import { deriveCoverage } from "../../kb-index/scripts/lib/kb-pass.mjs";
+import { isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
-import { resolveTarget } from "../../kb-index/scripts/lib/kb-core.mjs";
-import { applyMetadata } from "./lib/weave-apply.mjs";
+import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
 import { applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
-import { isExcluded } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
-import { mergeDecisions, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
+import { entryFindings, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
 /** Writes to stdout as UTF-8, whatever the console encoding is. */
 function out(text) {
@@ -54,7 +50,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, json: false, write: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", json: false, write: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -65,12 +61,20 @@ export function parseArgs(argv) {
       const value = Number(argv[++i]);
       if (!Number.isFinite(value) || value <= 0) args.error = "--limit needs a positive number";
       else args.limit = Math.floor(value);
+    } else if (arg === "--prefix") {
+      const value = argv[++i];
+      if (!value) args.error = "--prefix needs a directory";
+      else args.prefix = String(value).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
     } else if (arg === "--write") {
       args.write = true;
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "-h" || arg === "--help") {
       args.help = true;
+    } else if (arg.startsWith("-")) {
+      // A misspelled flag must not read as "no flag": --limt would plan the whole
+      // working set, --writ would be a silent dry-run.
+      args.error = `unknown flag "${arg}"`;
     } else {
       args._.push(arg);
     }
@@ -123,7 +127,13 @@ function cmdRecord(projectDir, source, options = {}) {
   }
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
-  const hashes = new Map(index.filter((record) => !record.mirrorOf).map((record) => [record.path, record.hash]));
+  const config = readConfig(projectDir);
+  // D8: a mirror and an excluded document are never judged and never written.
+  const hashes = new Map(
+    index
+      .filter((record) => !record.mirrorOf && !isExcluded(record.path, config))
+      .map((record) => [record.path, record.hash]),
+  );
   const merged = mergeDecisions({ previous: previous.entries, incoming, hashes });
 
   writeFileSync(weaveLedgerPath(projectDir), serializeLedger(merged.entries), { encoding: "utf8" });
@@ -144,35 +154,111 @@ function cmdRecord(projectDir, source, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
-/** Applies the ledger's accepted metadata to the frontmatter. Dry-run is the
- *  default: without `--write` it prints the diff and changes nothing. */
-function cmdApply(projectDir, options = {}) {
+/** The decisions to apply: the file when one is given, else the ledger. The file
+ *  is what makes the documented flow work — judge → apply → verify → record at
+ *  the post-apply hash — since `record` comes after `apply`. */
+function readDecisions(projectDir, source) {
+  if (!source) {
+    const ledger = readWeaveLedger(projectDir);
+    return { entries: ledger.entries.map((entry) => normalizeEntry(entry)), corrupt: ledger.corrupt };
+  }
+  const raw = source === "-" ? readFileSync(0, "utf8") : readFileSync(source, "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    note(`kb-weave: the decisions file is not valid JSON — ${error.message}\n`);
+    process.exit(1);
+  }
+  const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
+  return { entries: incoming.map((entry) => normalizeEntry(entry)), corrupt: false };
+}
+
+/** Applies the accepted metadata and the marked Related block. Dry-run is the
+ *  default: without `--write` it prints the diff and changes nothing. Every
+ *  refusal is a finding — nothing is skipped in silence. */
+function cmdApply(projectDir, options = {}, source) {
   const index = readIndex(projectDir);
   if (!index) {
     if (options.json) out(`${JSON.stringify({ changes: [], notIndexed: true })}\n`);
     else out("kb-weave: not indexed — run build\n");
     return;
   }
-  const ledger = readWeaveLedger(projectDir);
+  const config = readConfig(projectDir);
+  const decisions = readDecisions(projectDir, source);
   const byPath = new Map(index.map((record) => [record.path, record]));
   const resolve = (target) => {
     const resolved = resolveTarget(index, target);
-    const path = resolved.path || String(target);
-    const record = byPath.get(path);
-    return { path, label: (record && (record.id || record.title)) || path };
+    if (!resolved.path) return null; // unknown or ambiguous — never guessed
+    const record = byPath.get(resolved.path);
+    return { path: resolved.path, label: (record && (record.id || record.title)) || resolved.path };
   };
   const changes = [];
   const findings = [];
-  for (const entry of ledger.entries) {
-    const hasMetadata = entry.metadata && Object.keys(entry.metadata).length > 0;
-    const hasEdges = Array.isArray(entry.accepted) && entry.accepted.length > 0;
+  for (const entry of decisions.entries) {
+    // Only a canonical document of the index is ever written: an unknown path, a
+    // non-canonical spelling, a mirror and an excluded document stop here.
+    const path = normalizePath(entry.path);
+    const record = byPath.get(path);
+    if (!record || record.mirrorOf || isExcluded(path, config)) {
+      findings.push({
+        path: entry.path,
+        rule: "not-canonical",
+        field: "*",
+        detail: "not a canonical document of the index (unknown, a mirror or excluded) — never written",
+      });
+      continue;
+    }
+    const abs = join(projectDir, ...path.split("/"));
+    if (!existsSync(abs)) {
+      findings.push({
+        path,
+        rule: "missing-document",
+        field: "*",
+        detail: "the document is not on disk — the decisions are not applied",
+      });
+      continue;
+    }
+
+    // The closed edge vocabulary, the field names and the owner's taxonomy are
+    // checked before anything is written; a refused item becomes a finding.
+    const problems = entryFindings(entry, { docTypes: config.docTypes, statuses: config.statuses });
+    findings.push(...problems);
+    const badFields = new Set();
+    const badTypes = new Set();
+    for (const problem of problems) {
+      if (problem.rule === "edge-type") badTypes.add(problem.field);
+      else badFields.add(problem.field);
+    }
+    const metadata = {};
+    for (const [field, value] of Object.entries(entry.metadata ?? {})) {
+      if (!badFields.has(field)) metadata[field] = value;
+    }
+    const accepted = [];
+    for (const edge of entry.accepted ?? []) {
+      if (badTypes.has(edge.type)) continue;
+      const where = resolve(edge.target);
+      if (!where) {
+        findings.push({
+          path,
+          rule: "unresolved-target",
+          field: edge.target,
+          detail: "the target names no document of the index, or several — the edge is not written",
+        });
+        continue;
+      }
+      accepted.push({ ...edge, target: where.path });
+    }
+
+    const hasMetadata = Object.keys(metadata).length > 0;
+    const hasEdges = accepted.length > 0;
     if (!hasMetadata && !hasEdges) continue;
-    let content = readDoc(projectDir, entry.path);
+    let content = readDoc(projectDir, path);
     let changed = false;
     let added = null;
     let relatedAction = null;
     if (hasMetadata) {
-      const result = applyMetadata(content, entry.metadata, { path: entry.path });
+      const result = applyMetadata(content, metadata, { path });
       findings.push(...result.findings);
       if (result.changed) {
         content = result.content;
@@ -181,8 +267,8 @@ function cmdApply(projectDir, options = {}) {
       }
     }
     if (hasEdges) {
-      const block = renderRelatedBlock(entry.accepted, resolve, entry.path);
-      const result = applyRelatedBlock(content, block, { path: entry.path });
+      const block = renderRelatedBlock(accepted, resolve, path);
+      const result = applyRelatedBlock(content, block, { path });
       findings.push(...result.findings);
       if (result.changed) {
         content = result.content;
@@ -192,11 +278,11 @@ function cmdApply(projectDir, options = {}) {
     }
     if (!changed) continue;
     changes.push({
-      path: entry.path,
+      path,
       ...(added ? { added } : {}),
       ...(relatedAction ? { related: relatedAction } : {}),
     });
-    if (options.write) writeFileSync(join(projectDir, ...entry.path.split("/")), content, { encoding: "utf8" });
+    if (options.write) writeFileSync(abs, content, { encoding: "utf8" });
   }
 
   if (options.json) {
@@ -206,13 +292,13 @@ function cmdApply(projectDir, options = {}) {
         findings,
         written: options.write ? changes.length : 0,
         dryRun: !options.write,
-        ...(ledger.corrupt ? { ledger: "corrupt" } : {}),
+        ...(decisions.corrupt ? { ledger: "corrupt" } : {}),
       })}\n`,
     );
     return;
   }
   const lines = [];
-  if (ledger.corrupt) lines.push("kb-weave: the decision ledger is unreadable — no metadata read");
+  if (decisions.corrupt) lines.push("kb-weave: the decision ledger is unreadable — no metadata read");
   if (!changes.length && !findings.length) lines.push("kb-weave apply: nothing to apply");
   for (const change of changes) {
     lines.push(change.path);
@@ -379,15 +465,13 @@ function cmdPlan(projectDir, options = {}) {
   const canonicalPaths = new Set(canonical.map((record) => record.path));
   const termMaps = new Map([...documentTermMaps(sections)].filter(([path]) => canonicalPaths.has(path)));
   const suggester = createSuggester(termMaps);
-  const ledger = readLinkPass(projectDir);
-  const coverage = deriveCoverage({ records: index, entries: ledger?.entries ?? new Map(), config });
   const plan = planWaves({
     records: index,
-    coverage,
     suggestions: suggester.suggestAll(),
     decisions: decisionsMap(projectDir),
     config,
     limit: options.limit ?? undefined,
+    prefix: options.prefix ?? "",
   });
 
   if (options.json) {
@@ -413,27 +497,33 @@ function main(argv) {
   }
   if (args.help || args._.length === 0) {
     out(
-        "usage: node weave.mjs plan [--limit <n>] [--project <dir>] [--json]\n" +
+        "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs record <decisions.json|-> [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
-        "       node weave.mjs apply [--write] [--project <dir>] [--json]\n" +
+        "       node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]\n" +
         "       node weave.mjs verify [--project <dir>] [--json]\n",
     );
     return;
   }
   const command = args._[0];
+  const positional = args._.slice(1);
+  const takes = { record: 1, apply: 1 }[command] ?? 0;
+  if (positional.length > takes) {
+    note(`kb-weave: ${command} takes ${takes} argument(s), got ${positional.length}\n`);
+    process.exit(2);
+  }
   switch (command) {
     case "plan":
-      cmdPlan(args.project, { json: args.json, limit: args.limit });
+      cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
       break;
     case "record":
-      cmdRecord(args.project, args._[1], { json: args.json });
+      cmdRecord(args.project, positional[0], { json: args.json });
       break;
     case "decisions":
       cmdDecisions(args.project, { json: args.json });
       break;
     case "apply":
-      cmdApply(args.project, { json: args.json, write: args.write });
+      cmdApply(args.project, { json: args.json, write: args.write }, positional[0]);
       break;
     case "verify":
       cmdVerify(args.project, { json: args.json });

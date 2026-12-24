@@ -87,6 +87,29 @@ test("related: unbalanced markers are refused and reported", () => {
   assert.deepEqual(out.findings.map((f) => f.rule), ["unbalanced-markers"]);
 });
 
+test("related: markers named inside a line own no region — the body is left alone and reported", () => {
+  const content = [
+    "---", "id: A-1", "---", "", "## S",
+    "the block sits inside `<!-- kb-weave:related -->` and `<!-- /kb-weave:related -->` — a re-run replaces it",
+    "",
+  ].join("\n");
+  const out = applyRelatedBlock(content, renderRelatedBlock(ACCEPTED, resolve));
+  assert.equal(out.changed, false);
+  assert.equal(out.content, content);
+  assert.deepEqual(out.findings.map((f) => f.rule), ["manual-related"]);
+});
+
+test("related: markers inside a fenced code block are an example, not a region", () => {
+  const content = [
+    "---", "id: A-1", "---", "", "## S", "text", "", "```md",
+    "<!-- kb-weave:related -->", "## Related", "<!-- /kb-weave:related -->", "```", "",
+  ].join("\n");
+  const out = applyRelatedBlock(content, renderRelatedBlock(ACCEPTED, resolve));
+  assert.equal(out.changed, false);
+  assert.equal(out.content, content);
+  assert.deepEqual(out.findings.map((f) => f.rule), ["manual-related"]);
+});
+
 test("related: the anchors of existing headings and the gate's body lines are untouched", () => {
   const content = [
     "---", "id: PLAN-1", "---", "", "## Task 1", "- Files: `src/a.mjs`", "- Done: abc123", "", "## Other", "text", "",

@@ -34,11 +34,10 @@ const suggestionsOf = (paths, extra = {}) => paths.map((path) => ({
   ...extra,
 }));
 
-test("plan: the working set is exactly the documents coverage reports unprocessed or stale", () => {
+test("plan: the working set is every canonical document without a decision at its current hash", () => {
   const records = [rec("docs/a.md"), rec("docs/b.md"), rec("docs/c.md")];
   const plan = planWaves({
     records,
-    coverage: coverageOf(["docs/a.md", "docs/c.md"], ["docs/b.md"]),
     suggestions: suggestionsOf(["docs/a.md", "docs/b.md", "docs/c.md"]),
   });
   const paths = plan.batches.flatMap((b) => b.documents.map((d) => d.path)).sort();
@@ -50,17 +49,23 @@ test("plan: a document with stored decisions at its current hash is not in the s
   const records = [rec("docs/a.md", { hash: "h1" }), rec("docs/b.md", { hash: "h2" })];
   const plan = planWaves({
     records,
-    coverage: coverageOf(["docs/a.md", "docs/b.md"]),
     decisions: { "docs/a.md": { path: "docs/a.md", hash: "h1", accepted: [], rejected: [] } },
   });
   assert.deepEqual(plan.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/b.md"]);
   // A decision at an older hash does not remove the document — it is stale again.
   const again = planWaves({
     records,
-    coverage: coverageOf(["docs/a.md"]),
     decisions: { "docs/a.md": { path: "docs/a.md", hash: "old", accepted: [] } },
   });
-  assert.deepEqual(again.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/a.md"]);
+  assert.deepEqual(again.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/a.md", "docs/b.md"]);
+});
+
+test("plan: --prefix confines the working set to a subtree", () => {
+  const records = [rec("docs/specs/a.md"), rec("docs/plans/p.md"), rec("README.md")];
+  const scoped = planWaves({ records, prefix: "docs/specs" });
+  assert.deepEqual(scoped.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/specs/a.md"]);
+  const whole = planWaves({ records, prefix: "/docs/" });
+  assert.deepEqual(whole.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/plans/p.md", "docs/specs/a.md"]);
 });
 
 test("plan: batches hold 10 to 20 documents, grouped by directory affinity, no document twice", () => {

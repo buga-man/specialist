@@ -115,7 +115,8 @@ D3. **Edges are typed or they are not written.** The agent picks from a closed l
     reason. **`depends_on` carries an underscore**: the first plan's `lint` reports a hyphenated
     relation field as a spelling finding, so a wave writing `depends-on` would fail its own verify
     (the alias exists for documents already on disk, not for new ones). The token form is fixed too:
-    the target's `id` when it has one, else its path. A bare similarity score is a candidate, never
+    the target's `id` when it has one, else its **slug** (a path token resolves to nothing — the
+    resolver tokenizes it on `/`; corrected by Task 11). A bare similarity score is a candidate, never
     an edge, and a backticked path is a mention, not an edge — under the first plan's ruling a
     mention never makes a document `linked`. The value of the network is "this spec governs that
     plan", "this supersedes that decision", not "these two look alike".
@@ -399,6 +400,26 @@ Failure modes this plan implies and no task tests:
 - Risk: none; the task adds no change of its own.
 - Verify: `npm test` → exit 0, no previously-passing test regressed; `node skills/kb-index/scripts/kb.mjs health` → `verdict: pass`.
 - Done: 4efb179 (branch tip of the last code/docs task). Full suite on the branch: \`npm test\` 1381 pass / 5 fail — the same five failures \`main\` has on this macOS machine (the \`/var\` → \`/private/var\` tmpdir symlink in product-index / product-gate / plan-context; confirmed against a clean clone of \`main\`); on ubuntu CI they pass. A clean clone of \`feat/kb-weave\`: compliance and skill-size green, map parity green, \`pass\` 279/279, coverage \`verdict: pass\`, audit 0 broken links / 0 mirror findings, the gates leave the tree untouched. 63 weave tests, none failing; the vocabulary check reports 3 out-of-list values in the corpus (a plan's \`status: deferred\` and the product-layer arch review's sentence-valued \`doc-type\`/\`status\`), left as findings for the owner.
+
+### Task 11: the review findings of the branch (2026-12-23)
+- Source: the branch review of PR #74 — the findings the owner asked to fix on 2026-12-23. This task opens the files the review touched; the fixes themselves are its "Do" list.
+- Files: `skills/kb-weave/scripts/weave.mjs`, `skills/kb-weave/scripts/weave.mjs.test.mjs`, `skills/kb-weave/scripts/lib/weave-apply.mjs`, `skills/kb-weave/scripts/lib/weave-apply.test.mjs`, `skills/kb-weave/scripts/lib/weave-related.mjs`, `skills/kb-weave/scripts/lib/weave-related.test.mjs`, `skills/kb-weave/scripts/lib/weave-ledger.mjs`, `skills/kb-weave/scripts/lib/weave-ledger.test.mjs`, `skills/kb-weave/scripts/lib/weave-plan.mjs`, `skills/kb-weave/scripts/lib/weave-plan.test.mjs`, `skills/kb-weave/scripts/lib/weave-report.mjs`, `skills/kb-weave/scripts/lib/weave-report.test.mjs`, `skills/kb-weave/SKILL.md`, `skills/kb-weave/references/waves.md`, `skills/kb-weave/references/decisions.md`, `skills/kb-weave/references/edits.md`, `roles/**`
+- Do:
+  1. `apply [<decisions.json|->]` reads its decisions from the file (the ledger stays the source when no argument is given), so the documented flow — judge → apply → verify → record at the post-apply hash — can actually write; SKILL.md and the usage text carry the argument.
+  2. `apply` writes only to canonical documents of the index: a ledger path that is not a canonical record (unknown, a mirror, an excluded document), a non-canonical spelling (`./`, a backslash, `..`) and a missing file are findings, never writes; the D6 refusal is checked on the normalized path.
+  3. `record` skips mirrors and excluded documents (D8).
+  4. The taxonomy is enforced at write time (D4): `docType` normalizes to `doc-type`, a `doc-type`/`status` outside the approved lists is a finding (an unapproved, empty list refuses both), and a metadata field name that is not a plain identifier is a finding.
+  5. The edge type must come from the closed list; an unresolved or ambiguous target and an href that leaves the corpus root are findings, not rendered lines.
+  6. The `## Related` markers are matched line-anchored and outside fenced code — a document that merely mentions them is left alone and reported (never silent).
+  7. `applyMetadata` preserves the file's existing line endings (the body stays byte-identical on a mixed-EOL document) and reads a quoted scalar with its escapes, so a re-apply does not report a false conflict.
+  8. `plan` derives its working set from the weave decision ledger (canonical documents without a decision at their current hash), scoped by `--prefix <dir>`; the stale-index refusal stays. The documented prepare step no longer empties the plan.
+  9. Unknown flags and extra positional arguments are usage errors (exit 2).
+  10. SKILL.md, the references and the usage text follow; a regression test per fix in the test file of the module it covers; then `node scripts/compliance.mjs --fix` (the derived `roles/**` and `docs/skill-index.md` follow).
+- Interfaces: consumes the first plan's `coverage` and `suggest` as before; produces the same ledger and the same wave report.
+- Risk: `apply` is the only tool in this repository that writes documents — every refusal must be a finding the owner can read, never a silent skip.
+- Revert: `git revert` the commit, then `node scripts/compliance.mjs --fix`.
+- Verify: `node --test skills/kb-weave/scripts/weave.mjs.test.mjs skills/kb-weave/scripts/lib/weave-apply.test.mjs skills/kb-weave/scripts/lib/weave-related.test.mjs skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/lib/weave-plan.test.mjs skills/kb-weave/scripts/lib/weave-report.test.mjs` → pass; `node scripts/skill-size.mjs` → no finding for kb-weave; `node scripts/compliance.mjs` → no finding; `npm test` → exit 0.
+- Commit: `fix(kb-weave): the review findings — apply reads its decisions, the write path is validated, the markers are line-anchored`
 
 ## Revert
 

@@ -22,6 +22,17 @@
 /** The ledger's on-disk contract marker. */
 export const WEAVE_LEDGER_SCHEMA = 1;
 
+/** The closed edge vocabulary (D3): an edge is typed or it is not written. */
+export const EDGE_TYPES = ["related", "depends_on", "supersedes", "parent", "children", "decisions"];
+
+/** A frontmatter field name: a plain identifier — nothing that could open a line. */
+export const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/** The metadata key the applier writes for the taxonomy (D4): `docType` reads as `doc-type`. */
+export function canonicalField(field) {
+  return field === "docType" ? "doc-type" : field;
+}
+
 /** One line, collapsed: a reason is a sentence, never a paragraph. */
 function oneLine(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim();
@@ -60,15 +71,16 @@ function normalizeRejected(list) {
   return out.sort((a, b) => (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
 }
 
-/** A sorted metadata map of scalar values. */
+/** A sorted metadata map of scalar values, under the canonical field names. */
 function normalizeMetadata(metadata) {
   const out = {};
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return out;
   for (const key of Object.keys(metadata).sort()) {
     const value = metadata[key];
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      out[key] = typeof value === "string" ? oneLine(value) : value;
-    }
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") continue;
+    const field = canonicalField(key);
+    if (field in out) continue; // the canonical key already carries a value
+    out[field] = typeof value === "string" ? oneLine(value) : value;
   }
   return out;
 }
@@ -156,6 +168,63 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
   }
   const entries = [...byPath.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return { entries, skipped: [...new Set(skipped)].sort() };
+}
+
+/**
+ * The findings of one decision entry, before anything is written: an edge type
+ * outside the closed vocabulary, a metadata field name that is not a plain
+ * identifier, and a `doc-type` / `status` value outside the approved lists.
+ *
+ * The taxonomy is the owner's (D4): an empty `docTypes` / `statuses` means
+ * nothing is approved yet, so neither field may be written — "an unapproved
+ * taxonomy is not a taxonomy; it is noise with a schema".
+ *
+ * @param {object} entry — a normalized ledger entry.
+ * @param {{ docTypes?: string[], statuses?: string[] }} [vocabulary]
+ * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
+ */
+export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {}) {
+  const findings = [];
+  const path = String(entry.path ?? "");
+  for (const edge of entry.accepted ?? []) {
+    if (EDGE_TYPES.includes(edge.type)) continue;
+    findings.push({
+      path,
+      rule: "edge-type",
+      field: edge.type,
+      detail: `"${edge.type}" is not one of the closed edge types (${EDGE_TYPES.join(", ")}) — the edge is not written`,
+    });
+  }
+  for (const [field, value] of Object.entries(entry.metadata ?? {})) {
+    if (!FIELD_NAME.test(field)) {
+      findings.push({
+        path,
+        rule: "field-name",
+        field,
+        detail: "a frontmatter field name is a plain identifier — this one is not written",
+      });
+      continue;
+    }
+    if (field !== "doc-type" && field !== "status") continue;
+    const approved = (field === "doc-type" ? docTypes : statuses);
+    const list = Array.isArray(approved) ? approved.map(String) : [];
+    if (!list.length) {
+      findings.push({
+        path,
+        rule: "unapproved-taxonomy",
+        field,
+        detail: `no approved ${field === "doc-type" ? "docTypes" : "statuses"} in .kbindex.json — nothing may be written`,
+      });
+    } else if (!list.includes(String(value))) {
+      findings.push({
+        path,
+        rule: field === "doc-type" ? "unknown-doc-type" : "unknown-status",
+        field,
+        detail: `"${value}" is outside the approved vocabulary (${list.join(", ")}) — not written`,
+      });
+    }
+  }
+  return findings;
 }
 
 /**

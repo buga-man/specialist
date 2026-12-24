@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WEAVE_LEDGER_SCHEMA, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
+import { WEAVE_LEDGER_SCHEMA, entryFindings, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
 
 test("ledger: normalization keeps the declared fields, one-line reasons, sorted order and no prose", () => {
   const entry = normalizeEntry({
@@ -32,8 +32,26 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
     "digests",
   ]);
   assert.deepEqual(entry.digests, { authored: true });
-  assert.deepEqual(entry.metadata, { docType: "spec", status: "approved" });
+  assert.deepEqual(entry.metadata, { "doc-type": "spec", status: "approved" }); // docType is written as doc-type
   assert.deepEqual(entry.proposals, [{ kind: "split", target: "docs/a.md", reason: "two unrelated sections" }]);
+});
+
+test("ledger: the findings name an edge type outside the closed list, a bad field name and a value outside the taxonomy", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    accepted: [{ target: "B-1", type: "depends-on", reason: "hyphen" }],
+    metadata: { "doc-type": "invented", status: "approved", "evil\nstatus": "x", owner: "me" },
+  });
+  const unapproved = entryFindings(entry, {});
+  assert.deepEqual(unapproved.map((f) => f.rule).sort(), ["edge-type", "field-name", "unapproved-taxonomy", "unapproved-taxonomy"]);
+  const outside = entryFindings(entry, { docTypes: ["spec"], statuses: ["draft"] });
+  assert.deepEqual(outside.map((f) => [f.rule, f.field]).sort(), [
+    ["edge-type", "depends-on"],
+    ["field-name", "evil\nstatus"],
+    ["unknown-doc-type", "doc-type"],
+    ["unknown-status", "status"],
+  ]);
+  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "r" }], metadata: { "doc-type": "spec" } }), { docTypes: ["spec"] }), []);
 });
 
 test("ledger: a decision at the current hash is kept, the hash always comes from the index", () => {

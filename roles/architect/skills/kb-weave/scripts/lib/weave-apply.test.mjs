@@ -81,6 +81,46 @@ test("apply: a scalar quoting style is chosen only for what needs quoting; integ
   assert.ok(out.content.includes('label: "needs: quoting"'));
 });
 
+test("apply: a field name that is not a plain identifier is a finding, never a line in the frontmatter", () => {
+  const content = doc(["id: A-1"]);
+  const out = applyMetadata(content, { "evil\nstatus": "approved", ok: "v" }, { path: "docs/a.md" });
+  assert.equal(out.changed, true);
+  assert.deepEqual(out.findings.map((f) => f.rule), ["field-name"]);
+  assert.ok(!out.content.includes("evil"));
+  assert.ok(out.content.includes("ok: v"));
+});
+
+test("apply: a path that leaves the project is refused, and a plan stays refused under a non-canonical spelling", () => {
+  const content = doc(["id: PLAN-1", "status: draft"]);
+  for (const path of ["../outside.md", "/etc/passwd", "C:/x.md"]) {
+    const out = applyMetadata(content, { owner: "me" }, { path });
+    assert.equal(out.changed, false, path);
+    assert.deepEqual(out.findings.map((f) => f.rule), ["unsafe-path"], path);
+  }
+  for (const path of ["./docs/plans/p.md", "docs\\plans\\p.md"]) {
+    const out = applyMetadata(content, { owner: "me" }, { path });
+    assert.equal(out.changed, false, path);
+    assert.deepEqual(out.findings.map((f) => f.rule), ["gate-document"], path);
+  }
+});
+
+test("apply: a document with mixed line endings keeps its body byte-identical", () => {
+  const content = "---\r\nid: A-1\r\n---\r\n\n## S\nline one\nline two\n";
+  const out = applyMetadata(content, { status: "approved" }, { path: "docs/a.md" });
+  assert.equal(out.changed, true);
+  assert.ok(out.content.includes("status: approved\r\n")); // the new line takes the frontmatter's ending
+  assert.ok(out.content.endsWith("---\r\n\n## S\nline one\nline two\n")); // the LF body survived
+});
+
+test("apply: a value written with escaped quotes reads back equal — a re-apply is not a false conflict", () => {
+  const content = doc(["id: A-1"]);
+  const first = applyMetadata(content, { title: 'He said "hi": there' }, { path: "docs/a.md" });
+  assert.equal(first.changed, true);
+  const second = applyMetadata(first.content, { title: 'He said "hi": there' }, { path: "docs/a.md" });
+  assert.equal(second.changed, false);
+  assert.deepEqual(second.findings, []);
+});
+
 test("apply: the output is deterministic and idempotent", () => {
   const content = doc(["id: A-1"]);
   const first = applyMetadata(content, { status: "approved", "doc-type": "spec" }, { path: "docs/a.md" });

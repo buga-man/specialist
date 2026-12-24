@@ -2,8 +2,8 @@
  * weave-plan.mjs — the wave planner (D1, D2, D9).
  *
  * Turns the deterministic layer's output into batches a fresh agent can judge:
- * the working set is the canonical documents `coverage` reports `unprocessed`
- * or `stale` (minus the ones with stored decisions at their current hash),
+ * the working set is the canonical documents without a stored decision at their
+ * current hash, confined to `--prefix` when one is given,
  * ordered by value — strict orphans first, then hubs, then documents without a
  * fresh digest, then the rest — and split by directory affinity into batches of
  * 10 to 20 documents.
@@ -63,10 +63,10 @@ function splitBatches(ordered) {
 /**
  * Plans the waves.
  *
- * @param {{ records?: object[], coverage?: { states?: { unprocessed?: string[], stale?: string[] } },
+ * @param {{ records?: object[],
  *   suggestions?: Array<{ path: string, suggestions: Array<{ path: string, score: number, shared: string[] }> }>,
  *   decisions?: Map<string, object> | object[] | Record<string, object>,
- *   config?: object, limit?: number }} input
+ *   config?: object, limit?: number, prefix?: string }} input
  * @returns {{ documents: number, total: number, batches: Array<{ index: number,
  *   documents: Array<{ path: string, priority: string, face: object, digest: string[] | null,
  *     candidates: Array<{ path: string, score: number, shared: string[] }>,
@@ -74,14 +74,13 @@ function splitBatches(ordered) {
  */
 export function planWaves({
   records = [],
-  coverage = {},
   suggestions = [],
   decisions = undefined,
   config = {},
   limit,
+  prefix = "",
 } = {}) {
   const canonical = canonicalOf(records, config);
-  const byPath = new Map(canonical.map((record) => [record.path, record]));
   const graph = buildGraph(records, { canonical: true });
 
   const inDegree = new Map();
@@ -95,15 +94,15 @@ export function planWaves({
     (Array.isArray(suggestions) ? suggestions : []).map((entry) => [entry.path, entry.suggestions || []]),
   );
 
-  const wanted = new Set([
-    ...(coverage?.states?.unprocessed ?? []),
-    ...(coverage?.states?.stale ?? []),
-  ]);
-
+  // The working set is what the weave has not judged yet: every canonical
+  // document without a decision at its current hash, confined to `--prefix` when
+  // one is given. The link pass's coverage no longer gates it — a fresh `pass`
+  // marks every document processed, which left the planner with nothing to plan.
+  const scope = String(prefix ?? "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
   const working = [];
-  for (const path of wanted) {
-    const record = byPath.get(path);
-    if (!record) continue; // a mirror, an excluded document, or a vanished record
+  for (const record of canonical) {
+    const path = record.path;
+    if (scope && path !== scope && !path.startsWith(`${scope}/`)) continue;
     const decided = decisionEntries.get(path);
     if (decided && decided.hash === record.hash) continue; // already judged at this hash
     const degree = inDegree.get(path) || 0;

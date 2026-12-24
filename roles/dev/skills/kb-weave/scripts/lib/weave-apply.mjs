@@ -2,23 +2,45 @@
  * weave-apply.mjs — the frontmatter applier (D1, D6).
  *
  * Merges accepted metadata into a document's frontmatter, preserving what is
- * already there: key order, quoting style, nested maps and the line ending of
- * the file (a CRLF document stays CRLF). The body is never touched. An existing
- * value is never overwritten — the same value is a no-op, a different one is a
- * finding for the owner. A document without frontmatter is refused, never given
- * one silently.
+ * already there: key order, quoting style, nested maps and every line ending of
+ * the file — a CRLF document stays CRLF, and a document with mixed endings keeps
+ * its body byte-identical, because the new lines are spliced into the original
+ * text and take the frontmatter's own ending. The body is never touched. An
+ * existing value is never overwritten — the same value is a no-op, a different one
+ * is a finding for the owner. A document without frontmatter is refused, never
+ * given one silently.
  *
  * The gate's own contract is untouchable (D6, hard rule): a document under
- * `docs/plans/**` or `docs/chains/**` is refused for every field — its
- * `status` is what spec-gate reads to decide whether its tasks are open.
+ * `docs/plans/**` or `docs/chains/**` is refused for every field — its `status`
+ * is what spec-gate reads to decide whether its tasks are open. The refusal is
+ * checked on the normalized path, so a non-canonical spelling (`./docs/plans/p.md`,
+ * `docs\plans\p.md`) cannot walk around it, and a path that leaves the project is
+ * refused outright.
  *
  * Pure: no file system, no git, no process access — the text goes in, the new
  * text, the added fields and the findings come out. The CLI prints the diff and
  * writes only under `--write` (dry-run is the default).
  */
+import { FIELD_NAME } from "./weave-ledger.mjs";
 
 /** Paths whose frontmatter is the gates' contract, never the applier's. */
 const GATE_DOCUMENT = /^docs\/(?:plans|chains)\//;
+
+/** The corpus path of a ledger entry, normalized: posix, no `./`, no doubled slash. */
+export function normalizePath(path) {
+  return String(path ?? "")
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "")
+    .replace(/\/{2,}/g, "/")
+    .replace(/\/$/, "");
+}
+
+/** Whether a path is safe to write: relative, inside the project, no `..` segment. */
+export function isSafePath(path) {
+  const normalized = normalizePath(path);
+  if (!normalized || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)) return false;
+  return !normalized.split("/").some((segment) => segment === "..");
+}
 
 /** A plain scalar needs no quotes; anything else is quoted. */
 const PLAIN_SCALAR = /^[A-Za-z0-9][A-Za-z0-9 ._/-]*$/;
@@ -48,13 +70,46 @@ function sameValue(existing, wanted) {
   return String(existing) === String(wanted);
 }
 
-/** The closing fence index of the frontmatter block, or -1 when there is none. */
-function frontmatterBounds(lines) {
-  if (lines.length === 0 || lines[0].replace(/\r$/, "") !== "---") return -1;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].replace(/\r$/, "") === "---") return i;
+/** A scalar as the frontmatter holds it: quotes off, escapes resolved — so a value
+ *  the applier wrote itself reads back as the value it wrote. */
+function scalarOf(raw) {
+  const text = String(raw ?? "").trim();
+  if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (typeof parsed === "string") return parsed;
+    } catch {
+      /* not JSON — fall through to the plain strip */
+    }
+    return text.slice(1, -1);
   }
-  return -1;
+  if (text.length >= 2 && text.startsWith("'") && text.endsWith("'")) return text.slice(1, -1).replace(/''/g, "'");
+  return text;
+}
+
+/** The frontmatter block's offsets: the end of the opening fence line and the
+ *  start and end of the closing fence line, or null when there is no block. */
+function frontmatterBounds(text) {
+  const firstBreak = text.indexOf("\n");
+  if (firstBreak === -1) return null;
+  if (text.slice(0, firstBreak).replace(/\r$/, "") !== "---") return null;
+  const openEnd = firstBreak + 1;
+  let cursor = openEnd;
+  for (;;) {
+    const nextBreak = text.indexOf("\n", cursor);
+    const lineEnd = nextBreak === -1 ? text.length : nextBreak;
+    if (text.slice(cursor, lineEnd).replace(/\r$/, "") === "---") {
+      return { openEnd, closeStart: cursor, closeEnd: lineEnd };
+    }
+    if (nextBreak === -1) return null;
+    cursor = nextBreak + 1;
+  }
+}
+
+/** The line ending the frontmatter itself uses — the new lines take it. */
+function blockEol(text) {
+  const firstBreak = text.indexOf("\n");
+  return firstBreak > 0 && text[firstBreak - 1] === "\r" ? "\r\n" : "\n";
 }
 
 /** The top-level keys of the frontmatter block (a nested map's indented lines do not count). */
@@ -80,9 +135,9 @@ function topLevelKeys(block) {
       continue;
     }
     if (rest.startsWith("[") && rest.endsWith("]")) {
-      data[key] = rest.slice(1, -1).split(",").map((item) => item.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+      data[key] = rest.slice(1, -1).split(",").map((item) => scalarOf(item)).filter(Boolean);
     } else {
-      data[key] = rest.replace(/^["']|["']$/g, "");
+      data[key] = scalarOf(rest);
     }
   }
   return data;
@@ -104,7 +159,19 @@ export function applyMetadata(content, updates = {}, { path = "" } = {}) {
   const text = typeof content === "string" ? content : "";
   if (!fields.length) return { content: text, changed: false, added, findings };
 
-  if (GATE_DOCUMENT.test(path)) {
+  const normalized = normalizePath(path);
+  if (!isSafePath(normalized)) {
+    for (const field of fields) {
+      findings.push({
+        path,
+        rule: "unsafe-path",
+        field,
+        detail: "the path is absolute or leaves the project — never written",
+      });
+    }
+    return { content: text, changed: false, added, findings };
+  }
+  if (GATE_DOCUMENT.test(normalized)) {
     for (const field of fields) {
       findings.push({
         path,
@@ -116,10 +183,8 @@ export function applyMetadata(content, updates = {}, { path = "" } = {}) {
     return { content: text, changed: false, added, findings };
   }
 
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
-  const lines = text.split(/\r?\n/);
-  const close = frontmatterBounds(lines);
-  if (close === -1) {
+  const bounds = frontmatterBounds(text);
+  if (!bounds) {
     findings.push({
       path,
       rule: "no-frontmatter",
@@ -129,10 +194,18 @@ export function applyMetadata(content, updates = {}, { path = "" } = {}) {
     return { content: text, changed: false, added, findings };
   }
 
-  const block = lines.slice(1, close);
-  const existing = topLevelKeys(block);
+  const existing = topLevelKeys(text.slice(bounds.openEnd, bounds.closeStart).split(/\r?\n/));
   const additions = [];
   for (const field of fields) {
+    if (!FIELD_NAME.test(field)) {
+      findings.push({
+        path,
+        rule: "field-name",
+        field,
+        detail: "a frontmatter field name is a plain identifier — this one is not written",
+      });
+      continue;
+    }
     const wanted = updates[field];
     if (field in existing) {
       if (sameValue(existing[field], wanted)) continue; // already there — idempotent
@@ -150,7 +223,14 @@ export function applyMetadata(content, updates = {}, { path = "" } = {}) {
 
   if (!additions.length) return { content: text, changed: false, added, findings };
 
-  const outputLines = [...lines];
-  outputLines.splice(close, 0, ...additions);
-  return { content: outputLines.join(eol), changed: true, added, findings };
+  // Spliced by offsets: every byte outside the inserted lines — including the
+  // body's own line endings — survives untouched.
+  const eol = blockEol(text);
+  const insert = additions.map((line) => `${line}${eol}`).join("");
+  return {
+    content: `${text.slice(0, bounds.closeStart)}${insert}${text.slice(bounds.closeStart)}`,
+    changed: true,
+    added,
+    findings,
+  };
 }

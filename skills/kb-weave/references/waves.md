@@ -2,10 +2,11 @@
 
 ## The working set
 
-The planner reads the index, the link-pass ledger and the section statistics as held
-(never builds). The working set is exactly the canonical documents `coverage` reports
-`unprocessed` or `stale` — minus the ones with a recorded decision at their current hash.
-A mirror (`mirrorOf`) and an excluded document never enter a batch.
+The planner reads the index and the section statistics as held (never builds). The
+working set is every canonical document **without a recorded decision at its current
+hash** — the weave ledger, not the link pass, decides what a wave still owes. A mirror
+(`mirrorOf`) and an excluded document never enter a batch; `--prefix <dir>` confines the
+set to a subtree.
 
 `coverage` answering `unknown` (the index lags the files) or a missing index plans
 nothing; the command says so and prints nothing else.
@@ -44,9 +45,9 @@ Per document:
   left.
 - **Rejections are stored.** Without them every run re-proposes the same noise and pays
   for it twice.
-- **Scope by prefix.** A working set can be confined to a subtree by the documents
-  chosen for the wave; the plan prints every batch with its size so the owner sees the
-  coverage before anything is judged.
+- **Scope by prefix.** `plan --prefix <dir>` confines the working set to a subtree; the
+  plan prints every batch with its size so the owner sees the coverage before anything is
+  judged.
 
 ## The scout grant
 

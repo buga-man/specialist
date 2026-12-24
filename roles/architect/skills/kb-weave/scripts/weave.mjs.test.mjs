@@ -190,6 +190,7 @@ test("record and decisions: a corrupt ledger reads as empty and is reported; unk
 test("apply: without --write prints the diff and changes nothing; with --write edits frontmatter only", () => {
   const docA = ["---", "id: A-1", "status: draft", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
   const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: ["spec"], statuses: ["draft", "approved"] }));
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
   writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", metadata: { "doc-type": "spec" } }] }));
@@ -219,6 +220,7 @@ test("apply: a conflicting value is a finding, and a plan document is refused fo
   const docA = ["---", "id: A-1", "status: draft", "---", "", "## S", "text", ""].join("\n");
   const plan = ["---", "id: PLAN-1", "status: draft", "---", "", "## S", "text", ""].join("\n");
   const dir = project({ "docs/a.md": docA, "docs/plans/p.md": plan });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: ["spec"], statuses: ["draft", "approved"] }));
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
   writeFileSync(
@@ -242,6 +244,7 @@ test("apply: a conflicting value is a finding, and a plan document is refused fo
 test("apply: a document without frontmatter is refused and reported", () => {
   const plain = "# A plain document\n\ntext\n";
   const dir = project({ "docs/a.md": plain });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: ["spec"], statuses: ["draft", "approved"] }));
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
   writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", metadata: { status: "approved" } }] }));
@@ -299,6 +302,157 @@ test("apply: a hand-written Related section is reported and left alone", () => {
   assert.deepEqual(parsed.changes, []);
   assert.equal(parsed.findings.filter((f) => f.rule === "manual-related").length, 1);
   assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+});
+
+// ---- the review fixes: the decisions file, the write path, the taxonomy, the flags ----
+
+test("apply: a decisions file is the source — the documented flow writes without recording first", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+  );
+  // No record before apply: the ledger is empty, the file carries the decisions.
+  const dry = weave(dir, "apply", decisions);
+  assert.match(dry, /related block \(inserted\)/);
+  assert.match(dry, /dry-run/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+
+  weave(dir, "apply", decisions, "--write");
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
+});
+
+test("apply: only a canonical document of the index is written — unknown, mirror, excluded and missing are findings", () => {
+  const body = doc("M-1", "mirror text");
+  const brief = doc("S-1", "secret text");
+  const dir = project({
+    "skills/m.md": body,
+    "roles/dev/skills/m.md": body,
+    "source-briefs/brief.md": brief,
+    "docs/a.md": doc("A-1", "pallet"),
+    "docs/gone.md": doc("G-1", "indexed, then removed"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }));
+  kb(dir, "build");
+  rmSync(join(dir, "docs", "gone.md"), { force: true }); // still in the index, no longer on disk
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        { path: "../outside.md", accepted: [{ target: "A-1", type: "related", reason: "escapes" }] },
+        { path: "roles/dev/skills/m.md", accepted: [{ target: "A-1", type: "related", reason: "a mirror" }] },
+        { path: "source-briefs/brief.md", accepted: [{ target: "A-1", type: "related", reason: "excluded" }] },
+        { path: "docs/gone.md", accepted: [{ target: "A-1", type: "related", reason: "missing" }] },
+      ],
+    }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  const rules = parsed.findings.map((f) => f.rule);
+  assert.equal(rules.filter((rule) => rule === "not-canonical").length, 3); // the escape, the mirror, the excluded
+  assert.equal(rules.filter((rule) => rule === "missing-document").length, 1);
+  assert.deepEqual(parsed.changes, []);
+  assert.equal(existsSync(join(dir, "docs", "gone.md")), false); // never recreated
+  assert.equal(readFileSync(join(dir, "source-briefs", "brief.md"), "utf8"), brief);
+  assert.equal(readFileSync(join(dir, "roles", "dev", "skills", "m.md"), "utf8"), body);
+});
+
+test("record: a mirror and an excluded document are never judged", () => {
+  const body = doc("M-1", "mirror text");
+  const dir = project({
+    "skills/m.md": body,
+    "roles/dev/skills/m.md": body,
+    "source-briefs/brief.md": doc("S-1", "secret text"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }));
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "roles/dev/skills/m.md" }, { path: "source-briefs/brief.md" }, { path: "skills/m.md" }] }),
+  );
+  const parsed = JSON.parse(weave(dir, "record", decisions, "--json"));
+  assert.equal(parsed.entries, 1);
+  assert.deepEqual(parsed.skipped, ["roles/dev/skills/m.md", "source-briefs/brief.md"]);
+});
+
+test("apply: the taxonomy is the owner's — nothing outside the approved lists is written, docType is written as doc-type", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "text", ""].join("\n");
+  const dir = project({ "docs/a.md": docA });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", metadata: { docType: "spec", status: "approved" } }] }));
+
+  const unapproved = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(unapproved.changes, []);
+  assert.deepEqual(unapproved.findings.map((f) => f.rule).sort(), ["unapproved-taxonomy", "unapproved-taxonomy"]);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: ["spec"], statuses: ["draft"] }));
+  const outside = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(outside.findings.map((f) => f.rule), ["unknown-status"]);
+  const partial = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(partial, /doc-type: spec/); // the approved field is written
+  assert.ok(!partial.includes("status:")); // the refused one is not
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ docTypes: ["spec"], statuses: ["approved"] }));
+  const written = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(written.findings, []);
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /doc-type: spec/);
+  assert.match(after, /status: approved/);
+});
+
+test("apply: a closed-vocabulary edge type and an unresolved target are findings, not rendered lines", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet"), "docs/b.md": doc("B-1", "storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "B-1", type: "depends-on", reason: "bad spelling" },
+            { target: "NOPE-9", type: "related", reason: "unknown target" },
+            { target: "B-1", type: "related", reason: "the one good edge" },
+          ],
+        },
+      ],
+    }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(parsed.findings.map((f) => f.rule).sort(), ["edge-type", "unresolved-target"]);
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /- related: \[B-1\]\(b\.md\) — the one good edge/);
+  assert.ok(!after.includes("depends-on"));
+  assert.ok(!after.includes("NOPE-9"));
+});
+
+test("cli: an unknown flag is a usage error, not a silent default", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet") });
+  kb(dir, "build");
+  const r = spawnSync(process.execPath, [WEAVE, "plan", "--limt", "2", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /unknown flag/);
+});
+
+test("plan: the working set survives a fresh link pass, and --prefix confines it", () => {
+  const dir = project({
+    "docs/specs/a.md": doc("A-1", "pallet dock"),
+    "docs/plans/p.md": doc("P-1", "pallet storage"),
+  });
+  kb(dir, "build");
+  kb(dir, "pass"); // the documented prepare step — it must not empty the plan
+  const all = JSON.parse(weave(dir, "plan", "--json"));
+  assert.deepEqual(all.batches.flatMap((b) => b.documents.map((d) => d.path)).sort(), ["docs/plans/p.md", "docs/specs/a.md"]);
+  const scoped = JSON.parse(weave(dir, "plan", "--prefix", "docs/specs", "--json"));
+  assert.deepEqual(scoped.batches.flatMap((b) => b.documents.map((d) => d.path)), ["docs/specs/a.md"]);
 });
 
 // ---- verify: the wave report ----

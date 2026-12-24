@@ -12,6 +12,13 @@
   to the target (id or path as the text, a path relative to the document's directory as
   the href) followed by the one-line reason; grouped and sorted.
 
+The markers own a region only when each stands **alone on its own line, outside a fenced
+code block**. A document that merely names them — a plan, a reference, an example — is
+left alone and reported: the tool never rewrites prose it did not write.
+
+Only a **canonical document of the index** is ever written: an unknown path, a mirror, an
+excluded document and a document missing from disk are findings, never a write.
+
 Dry-run is the default: without `--write` the command prints the diff and changes nothing.
 A second apply over the same state writes nothing (idempotent).
 
@@ -37,7 +44,8 @@ A second apply over the same state writes nothing (idempotent).
 Never written, at all:
 
 - the frontmatter of any document under `docs/plans/**` or `docs/chains/**` — `status:`
-  there is what spec-gate reads to decide whether a task is open;
+  there is what spec-gate reads to decide whether a task is open; the refusal is checked
+  on the normalized path, so `./docs/plans/p.md` or `docs\plans\p.md` cannot walk around it;
 - `status` or `docType` on those documents, even when their frontmatter is otherwise
   writable;
 - a body line matching `- Files:`, `- Done:`, `- Файлы:` or `- Сделано:` — those lines

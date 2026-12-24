@@ -16,9 +16,13 @@ A bare similarity score is a candidate, never an edge. A backticked path is a me
 not an edge — a mention never makes a document `linked`. `related` and `decisions` are
 symmetric: they never create a cycle or a status-chain finding.
 
-**The token form**: the target's `id` when it has one, else its path. A token that
-resolves to several documents is ambiguous — never guess; name the candidate and leave
-it unresolved for the owner.
+The list is closed at write time too: a type outside it is an `edge-type` finding and the
+edge is not written.
+
+**The token form**: the target's `id` when it has one, else its **slug** (the file name
+without the extension). A path token resolves to nothing — the resolver tokenizes it on
+`/` — so a path is never a token. A token that resolves to several documents is
+ambiguous: `apply` reports it (`unresolved-target`) and writes no line for it.
 
 ## The one-line reason rule
 
@@ -39,9 +43,11 @@ in the `## Related` block. A reason that only repeats the score is not a reason.
 - `statuses`: draft, proposed, approved, active, done, superseded.
 
 A document's `docType` or `status` outside the list is a `lint` finding
-(`unknown-doc-type`, `unknown-status`), never a value the skill writes. An unapproved
-vocabulary is not a taxonomy — a missing value is a proposal for the owner, not a guess.
-The written frontmatter key is **`doc-type`**. A review's verdict (`clean`, `findings`,
+(`unknown-doc-type`, `unknown-status`), and `apply` refuses to write it — the finding
+names the approved values. An unapproved vocabulary is not a taxonomy: with an empty list
+`apply` writes neither field (`unapproved-taxonomy`), and a missing value is a proposal
+for the owner, not a guess. The written frontmatter key is **`doc-type`** (a ledger
+`docType` is normalized to it). A review's verdict (`clean`, `findings`,
 `rework-required`) is a separate `verdict` field, never a status.
 
 ## Digests
