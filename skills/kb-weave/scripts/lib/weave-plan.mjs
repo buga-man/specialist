@@ -146,6 +146,7 @@ export function planWaves({
     return {
       path: record.path,
       priority,
+      hash: record.hash || "",
       face: {
         id: record.id || "",
         title: record.title || "",
