@@ -19,8 +19,10 @@ left alone and reported: the tool never rewrites prose it did not write.
 Only a **canonical document of the index** is ever written: an unknown path, a mirror, an
 excluded document and a document missing from disk are findings, never a write.
 
-Dry-run is the default: without `--write` the command prints the diff and changes nothing.
-A second apply over the same state writes nothing (idempotent).
+Dry-run is the default: without `--write` the command prints the diff and changes nothing —
+and the diff carries the rendered lines of the region it would insert or replace, so the
+block is read before it is written. A second apply over the same state writes nothing
+(idempotent).
 
 ## Without asking (you write it, in your own edit)
 
@@ -37,7 +39,11 @@ A second apply over the same state writes nothing (idempotent).
 - overwriting an existing frontmatter value — a conflict is a finding, never an overwrite;
 - giving frontmatter to a document that has none — refused, reported;
 - touching a hand-written `## Related` section without the markers — left alone, reported;
-- broken or unbalanced markers — refused, reported.
+- broken or unbalanced markers — refused, reported;
+- **dropping a line an existing region already holds** — reported as `removed-edge` and the
+  document is not written at all, so a committed edge never disappears in silence;
+- appending into a document that ends inside a fenced code block — `open-fence`, refused
+  (the block would be invisible and would change the fence balance every gate reads).
 
 ## The gate's contract — hard refusals
 

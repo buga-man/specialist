@@ -120,6 +120,26 @@ test("related: the anchors of existing headings and the gate's body lines are un
   assert.ok(out.content.endsWith(`${RELATED_END}\n`));
 });
 
+test("related: a smaller block names the lines it would drop", () => {
+  const content = "---\nid: A-1\n---\n\n## Section\ntext\n";
+  const first = applyRelatedBlock(content, renderRelatedBlock(ACCEPTED, resolve));
+  const smaller = applyRelatedBlock(first.content, renderRelatedBlock(ACCEPTED.slice(0, 1), resolve));
+  assert.equal(smaller.action, "replaced");
+  assert.deepEqual(smaller.removed, [
+    "- depends_on: [B-1](docs/b.md) — waits for the spec",
+    "- related: [docs/c.md](docs/c.md) — same chain",
+  ]);
+  assert.deepEqual(applyRelatedBlock(first.content, renderRelatedBlock(ACCEPTED, resolve)).removed, []);
+});
+
+test("related: an append into a document that ends inside a fence is refused", () => {
+  const content = ["---", "id: A-1", "---", "", "## S", "text", "", "```md", "code"].join("\n");
+  const out = applyRelatedBlock(content, renderRelatedBlock(ACCEPTED, resolve));
+  assert.equal(out.changed, false);
+  assert.equal(out.content, content);
+  assert.deepEqual(out.findings.map((finding) => finding.rule), ["open-fence"]);
+});
+
 test("related: CRLF documents stay CRLF and the output is deterministic", () => {
   const content = "---\r\nid: A-1\r\n---\r\n\r\n## S\r\ntext\r\n";
   const block = renderRelatedBlock(ACCEPTED, resolve);

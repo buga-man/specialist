@@ -35,6 +35,11 @@ reviewer can check against the document:
 The reason is stored in the ledger (one line, collapsed) and rendered next to the edge
 in the `## Related` block. A reason that only repeats the score is not a reason.
 
+The rule is enforced at the write gate: an empty reason is an `empty-reason` finding and
+one over 240 characters a `long-reason` finding. `apply` writes no such edge, and
+`record` refuses the whole entry — so the document stays in the working set until the
+decision is fixed, instead of leaving it with nothing written.
+
 ## The taxonomy — propose, never invent
 
 `.kbindex.json` carries the approved lists:
@@ -63,6 +68,7 @@ is never renamed: the anchors cite it.
 
 `.kbindex/weave-ledger.json` — derived, never committed, removed by `kb.mjs clean`. One
 entry per judged document: `path`, `hash` (the index hash at record time — after
-`apply`), `accepted` (target, type, reason), `rejected` (target, reason), `metadata`
+`apply`), `wave` (the wave it was judged in), `accepted` (target, type, reason),
+`rejected` (target, reason), `metadata`
 (field → value), `bodyEdits` (kind, summary), `proposals` (kind, target, reason),
 `digests` (`authored`). One-line reasons only, never prose, never digest facts.

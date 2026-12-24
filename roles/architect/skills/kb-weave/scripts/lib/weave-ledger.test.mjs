@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WEAVE_LEDGER_SCHEMA, entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
+import { REASON_MAX, WEAVE_LEDGER_SCHEMA, entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
 
 test("ledger: normalization keeps the declared fields, one-line reasons, sorted order and no prose", () => {
   const entry = normalizeEntry({
@@ -118,6 +118,28 @@ test("ledger: a wave is stamped, kept on a re-record at the same hash, and a v1 
   assert.equal(highestWave(legacy.entries), 0);
   assert.equal(entriesOfWave(legacy.entries, 0).length, 1);
   assert.equal(entriesOfWave([{ path: "docs/a.md", wave: 2 }], 2).length, 1);
+});
+
+test("ledger: a reason is mandatory and one line — an empty or over-long reason is a finding", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    accepted: [
+      { target: "docs/b.md", type: "related", reason: "  " },
+      { target: "docs/c.md", type: "related", reason: "x".repeat(REASON_MAX + 1) },
+      { target: "docs/d.md", type: "related", reason: "the one good edge" },
+    ],
+    rejected: [{ target: "docs/e.md", reason: "" }],
+  });
+  assert.deepEqual(
+    entryFindings(entry, {}).map((finding) => [finding.rule, finding.field]).sort(),
+    [
+      ["empty-reason", "docs/b.md"],
+      ["empty-reason", "docs/e.md"],
+      ["long-reason", "docs/c.md"],
+    ],
+  );
+  const atTheLimit = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "x".repeat(REASON_MAX) }] });
+  assert.deepEqual(entryFindings(atTheLimit, {}), []);
 });
 
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {

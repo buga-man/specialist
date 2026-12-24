@@ -132,29 +132,48 @@ function cmdRecord(projectDir, source, options = {}) {
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
   const config = readConfig(projectDir);
+  // The ledger may not hold what the tool would refuse: an entry that carries a
+  // finding is not merged, so the document stays in the working set instead of
+  // leaving it with nothing written.
+  const vocabulary = { docTypes: config.docTypes, statuses: config.statuses };
+  const refused = [];
+  const judged = [];
+  for (const entry of incoming) {
+    if (!entry || typeof entry !== "object") continue;
+    const problems = entryFindings(normalizeEntry(entry), vocabulary);
+    if (problems.length) {
+      refused.push({ path: String(entry.path ?? ""), rules: problems.map((problem) => problem.rule) });
+      continue;
+    }
+    judged.push(entry);
+  }
   // D8: a mirror and an excluded document are never judged and never written.
   const hashes = new Map(
     index
       .filter((record) => !record.mirrorOf && !isExcluded(record.path, config))
       .map((record) => [record.path, record.hash]),
   );
-  const merged = mergeDecisions({ previous: previous.entries, incoming, hashes, wave: options.wave ?? undefined });
+  const merged = mergeDecisions({ previous: previous.entries, incoming: judged, hashes, wave: options.wave ?? undefined });
 
   writeFileSync(weaveLedgerPath(projectDir), serializeLedger(merged.entries), { encoding: "utf8" });
   if (options.json) {
     out(
       `${JSON.stringify({
         entries: merged.entries.length,
-        recorded: incoming.length,
+        recorded: judged.length,
         skipped: merged.skipped,
+        refused,
         wave: merged.wave,
         ...(previous.corrupt ? { previousLedger: "corrupt" } : {}),
       })}\n`,
     );
     return;
   }
-  const lines = [`kb-weave record: ${incoming.length} decision(s) recorded, ${merged.entries.length} in the ledger (wave ${merged.wave})`];
+  const lines = [`kb-weave record: ${judged.length} decision(s) recorded, ${merged.entries.length} in the ledger (wave ${merged.wave})`];
   if (merged.skipped.length) lines.push(`  skipped (not in the index): ${merged.skipped.join(", ")}`);
+  for (const entry of refused) {
+    lines.push(`  refused (a finding — not recorded): ${entry.path} — ${entry.rules.join(", ")}`);
+  }
   if (previous.corrupt) lines.push("  the previous ledger was unreadable and was rebuilt");
   out(`${lines.join("\n")}\n`);
 }
@@ -265,6 +284,7 @@ function cmdApply(projectDir, options = {}, source) {
     let changed = false;
     let added = null;
     let relatedAction = null;
+    let blockLines = null;
     if (hasMetadata) {
       const result = applyMetadata(content, metadata, { path });
       findings.push(...result.findings);
@@ -278,10 +298,24 @@ function cmdApply(projectDir, options = {}, source) {
       const block = renderRelatedBlock(accepted, resolve, path);
       const result = applyRelatedBlock(content, block, { path });
       findings.push(...result.findings);
+      // Nothing is deleted silently: a block that would drop a committed line
+      // stops the document, and the owner decides.
+      if (result.removed.length) {
+        for (const line of result.removed) {
+          findings.push({
+            path,
+            rule: "removed-edge",
+            field: line,
+            detail: "the new block drops this line — the document is not written",
+          });
+        }
+        continue;
+      }
       if (result.changed) {
         content = result.content;
         changed = true;
         relatedAction = result.action;
+        blockLines = block.split(/\r?\n/);
       }
     }
     if (!changed) continue;
@@ -289,6 +323,7 @@ function cmdApply(projectDir, options = {}, source) {
       path,
       ...(added ? { added } : {}),
       ...(relatedAction ? { related: relatedAction } : {}),
+      ...(blockLines ? { block: blockLines } : {}),
     });
     if (options.write) writeFileSync(abs, content, { encoding: "utf8" });
   }
@@ -301,6 +336,7 @@ function cmdApply(projectDir, options = {}, source) {
         written: options.write ? changes.length : 0,
         dryRun: !options.write,
         wave: decisions.wave ?? null,
+        ...(findings.some((finding) => finding.rule === "unapproved-taxonomy") ? { taxonomy: "not configured" } : {}),
         ...(decisions.corrupt ? { ledger: "corrupt" } : {}),
       })}\n`,
     );
@@ -318,9 +354,13 @@ function cmdApply(projectDir, options = {}, source) {
       }
     }
     if (change.related) lines.push(`  + related block (${change.related})`);
+    for (const line of change.block || []) lines.push(`      ${line}`);
   }
   for (const finding of findings) {
     lines.push(`  ! ${finding.path} — ${finding.rule}: ${finding.detail}`);
+  }
+  if (findings.some((finding) => finding.rule === "unapproved-taxonomy")) {
+    lines.push("  ! taxonomy not configured — no doc-type/status written; the wave may still run");
   }
   if (changes.length) {
     lines.push(

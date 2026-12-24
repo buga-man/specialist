@@ -68,6 +68,14 @@ export function renderRelatedBlock(
   return lines.join("\n");
 }
 
+/** The rendered edge lines of a block: `- <type>: [<label>](<href>) — <reason>`. */
+function edgeLines(text) {
+  return String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("- "));
+}
+
 /** Every line of a text with its offsets, terminator excluded. */
 function lineSpans(text) {
   const spans = [];
@@ -89,7 +97,9 @@ function lineSpans(text) {
  * @param {string} block — the rendered block (see renderRelatedBlock).
  * @param {{ path?: string }} [meta]
  * @returns {{ content: string, changed: boolean, action: "inserted" | "replaced" | "unchanged",
- *   findings: Array<{ path: string, rule: string, detail: string }> }}
+ *   findings: Array<{ path: string, rule: string, detail: string }>, removed: string[] }}
+ *   `removed` names the edge lines an existing region holds and the new block drops —
+ *   the caller reports them and writes nothing, so no committed edge disappears in silence.
  */
 export function applyRelatedBlock(content, block, { path = "" } = {}) {
   const text = typeof content === "string" ? content : "";
@@ -122,21 +132,25 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
         ? "the related markers are named in the text but own no region of their own — the body is left alone"
         : "the related markers are not a closed pair — the body is left alone",
     });
-    return { content: text, changed: false, action: "unchanged", findings };
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
 
   if (start !== -1) {
     const regionStart = spans[start].start;
     const regionEnd = spans[end].end;
     const current = text.slice(regionStart, regionEnd).split(/\r?\n/).join("\n");
-    if (current === normalizedBlock.split(eol).join("\n")) {
-      return { content: text, changed: false, action: "unchanged", findings };
+    const next = normalizedBlock.split(eol).join("\n");
+    const kept = new Set(edgeLines(next));
+    const removed = edgeLines(current).filter((line) => !kept.has(line));
+    if (current === next) {
+      return { content: text, changed: false, action: "unchanged", findings, removed };
     }
     return {
       content: `${text.slice(0, regionStart)}${normalizedBlock}${text.slice(regionEnd)}`,
       changed: true,
       action: "replaced",
       findings,
+      removed,
     };
   }
 
@@ -146,7 +160,18 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
       rule: "manual-related",
       detail: "a hand-written `## Related` section exists without the markers — left alone",
     });
-    return { content: text, changed: false, action: "unchanged", findings };
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
+  }
+
+  // An append into a document that ends inside a fence would land inside it:
+  // invisible in the render, and it would change the fence balance every gate reads.
+  if (spans.length && inside[spans.length - 1]) {
+    findings.push({
+      path,
+      rule: "open-fence",
+      detail: "the document ends inside a fenced code block — the Related block would land inside the fence; the body is left alone",
+    });
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
 
   const separator = text.endsWith("\n") || text === "" ? "" : eol;
@@ -156,5 +181,6 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
     changed: true,
     action: "inserted",
     findings,
+    removed: [],
   };
 }

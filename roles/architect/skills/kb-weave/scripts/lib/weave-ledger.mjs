@@ -30,6 +30,9 @@ export const LEGACY_LEDGER_SCHEMA = 1;
 /** The closed edge vocabulary (D3): an edge is typed or it is not written. */
 export const EDGE_TYPES = ["related", "depends_on", "supersedes", "parent", "children", "decisions"];
 
+/** A reason is one line: at most this many characters. */
+export const REASON_MAX = 240;
+
 /** A frontmatter field name: a plain identifier — nothing that could open a line. */
 export const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
@@ -210,8 +213,9 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
 
 /**
  * The findings of one decision entry, before anything is written: an edge type
- * outside the closed vocabulary, a metadata field name that is not a plain
- * identifier, and a `doc-type` / `status` value outside the approved lists.
+ * outside the closed vocabulary, a missing or over-long reason, a metadata field
+ * name that is not a plain identifier, and a `doc-type` / `status` value outside
+ * the approved lists.
  *
  * The taxonomy is the owner's (D4): an empty `docTypes` / `statuses` means
  * nothing is approved yet, so neither field may be written — "an unapproved
@@ -224,15 +228,39 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
 export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {}) {
   const findings = [];
   const path = String(entry.path ?? "");
+  // A reason is mandatory and one line: an accepted edge without one is a
+  // judgement nobody can re-check, and a paragraph is not a reason.
+  const checkReason = (item, kind) => {
+    const reason = String(item?.reason ?? "").trim();
+    const field = String(item?.target ?? "");
+    if (!reason) {
+      findings.push({
+        path,
+        rule: "empty-reason",
+        field,
+        detail: `an ${kind} carries a one-line reason — this one has none, so it is not written`,
+      });
+    } else if (reason.length > REASON_MAX) {
+      findings.push({
+        path,
+        rule: "long-reason",
+        field,
+        detail: `a reason is one line of at most ${REASON_MAX} characters — this one is ${reason.length}, so it is not written`,
+      });
+    }
+  };
   for (const edge of entry.accepted ?? []) {
-    if (EDGE_TYPES.includes(edge.type)) continue;
-    findings.push({
-      path,
-      rule: "edge-type",
-      field: edge.type,
-      detail: `"${edge.type}" is not one of the closed edge types (${EDGE_TYPES.join(", ")}) — the edge is not written`,
-    });
+    if (!EDGE_TYPES.includes(edge.type)) {
+      findings.push({
+        path,
+        rule: "edge-type",
+        field: edge.type,
+        detail: `"${edge.type}" is not one of the closed edge types (${EDGE_TYPES.join(", ")}) — the edge is not written`,
+      });
+    }
+    checkReason(edge, "accepted edge");
   }
+  for (const item of entry.rejected ?? []) checkReason(item, "rejected candidate");
   for (const [field, value] of Object.entries(entry.metadata ?? {})) {
     if (!FIELD_NAME.test(field)) {
       findings.push({
