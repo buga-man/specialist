@@ -228,6 +228,42 @@ test("plan: a judged document comes back when its candidates change, and says wh
   assert.equal(moved.batches[0].documents[0].reopen, "hash-changed");
 });
 
+test("plan: entity and structural candidates ride beside the lexical ones", () => {
+  const records = [
+    rec("docs/inbox/signal.md", { hash: "h1" }),
+    rec("docs/inbox/other.md", { hash: "h2" }),
+    rec("docs/refbook/README.md", { hash: "h3" }),
+  ];
+  const entities = [
+    {
+      entity: "Ф1-RB-09",
+      kind: "card",
+      documents: [
+        { path: "docs/inbox/signal.md", line: 7 },
+        { path: "docs/refbook/README.md", line: 3 },
+      ],
+    },
+  ];
+  const plan = planWaves({ records, entities });
+  const doc = plan.batches[0].documents.find((document) => document.path === "docs/inbox/signal.md");
+  assert.deepEqual(doc.candidates.find((candidate) => candidate.kind === "entity"), {
+    path: "docs/refbook/README.md",
+    score: 1,
+    shared: ["Ф1-RB-09"],
+    kind: "entity",
+    entity: "Ф1-RB-09",
+    entityKind: "card",
+    lines: [
+      { path: "docs/inbox/signal.md", line: 7 },
+      { path: "docs/refbook/README.md", line: 3 },
+    ],
+  });
+  assert.deepEqual(
+    doc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
+    [["docs/inbox/other.md", "sibling"]],
+  );
+});
+
 test("plan: the output is deterministic", () => {
   const records = [rec("docs/b.md"), rec("docs/a.md")];
   const first = planWaves({ records, coverage: coverageOf(["docs/b.md", "docs/a.md"]) });

@@ -28,15 +28,18 @@ import {
   decodePath,
   INDEX_SHAPE_VERSION,
   isExcluded,
+  parseFrontmatter,
   RELATION_FIELDS,
   resolveRefs,
   selectPaths,
 } from "./kb-core.mjs";
+import { buildEntityMap, documentEntities } from "./kb-entities.mjs";
 import {
   gitChangeDates,
   listMarkdownFiles,
   readConfig,
   readDoc,
+  readEntities,
   readIndexMeta,
   readSections,
 } from "./kb-fs.mjs";
@@ -100,6 +103,16 @@ export function buildIndex(projectDir, options = {}) {
 
   const records = [];
   const sections = [];
+  const entityDocs = [];
+  // A reused record keeps its identifiers: the previous artifact is inverted back to
+  // path → entities, so an incremental build does not re-read the document for them.
+  const previousEntities = new Map();
+  for (const entry of readEntities(projectDir)?.entities ?? []) {
+    for (const doc of entry.documents || []) {
+      if (!previousEntities.has(doc.path)) previousEntities.set(doc.path, []);
+      previousEntities.get(doc.path).push({ entity: entry.entity, kind: entry.kind, line: doc.line });
+    }
+  }
   let sectionCount = 0;
   let reused = 0;
 
@@ -126,11 +139,16 @@ export function buildIndex(projectDir, options = {}) {
         }
       }
       reused++;
+      if (previousEntities.has(path)) entityDocs.push({ path, entities: previousEntities.get(path) });
       continue;
     }
 
     const content = readDoc(projectDir, path);
     records.push(buildRecord({ path, content, knownPaths, mtime, excluded }));
+    if (!excluded) {
+      const parsed = parseFrontmatter(content);
+      entityDocs.push({ path, entities: documentEntities(parsed.body, parsed.bodyStartLine, parsed.data, config.entityFields) });
+    }
     if (config.bodySearch && !excluded) {
       const entry = buildSections(path, content);
       if (entry) {
@@ -160,6 +178,7 @@ export function buildIndex(projectDir, options = {}) {
     dirs,
     sections,
     sectionCount,
+    entities: buildEntityMap(entityDocs),
     reused,
     configFingerprint: fingerprint,
     config,

@@ -25,6 +25,62 @@ function digestOfCandidates(candidates) {
   return createHash("sha1").update(paths.join("\n")).digest("hex").slice(0, 16);
 }
 
+/** How many entity candidates one document offers: one per shared identifier. */
+const ENTITY_CANDIDATE_LIMIT = 5;
+
+/** The directory of a path; "" for the project root. */
+function dirOfPath(path) {
+  const cut = path.lastIndexOf("/");
+  return cut === -1 ? "" : path.slice(0, cut);
+}
+
+/**
+ * The entity candidates of a document: one per shared identifier, with the two lines
+ * that prove it — the line the identifier sits on here and in the other document.
+ */
+function entityCandidates(path, entities = []) {
+  const out = [];
+  for (const entry of Array.isArray(entities) ? entities : []) {
+    const mine = (entry.documents || []).find((doc) => doc.path === path);
+    if (!mine) continue;
+    for (const other of entry.documents || []) {
+      if (other.path === path) continue;
+      out.push({
+        path: other.path,
+        score: 1,
+        shared: [entry.entity],
+        kind: "entity",
+        entity: entry.entity,
+        entityKind: entry.kind,
+        lines: [{ path, line: mine.line }, { path: other.path, line: other.line }],
+      });
+    }
+  }
+  return out
+    .sort((a, b) => (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .slice(0, ENTITY_CANDIDATE_LIMIT);
+}
+
+/**
+ * The structural candidates of a document: its package siblings and the documents that
+ * point at it. A target the document already links or declares is not a candidate.
+ */
+function structuralCandidates(record, canonical = [], inbound = {}) {
+  const dir = dirOfPath(record.path);
+  const already = new Set([...(record.links || []), ...(record.refs || []).map((ref) => ref.resolved).filter(Boolean)]);
+  const seen = new Set();
+  const out = [];
+  const add = (path, why) => {
+    if (!path || path === record.path || seen.has(path) || already.has(path)) return;
+    seen.add(path);
+    out.push({ path, score: 0, shared: [], kind: "structural", why });
+  };
+  for (const other of canonical) if (dirOfPath(other.path) === dir) add(other.path, "sibling");
+  for (const path of inbound.links || []) add(path, "inbound-link");
+  for (const ref of inbound.refs || []) add(ref.from, `inbound-${ref.key}`);
+  return out;
+}
+
 /** The batch bounds: at most this many documents per batch, and the smallest
  *  batch the splitter aims for (a corpus smaller than the minimum is one batch). */
 export const BATCH_MAX = 20;
@@ -74,7 +130,10 @@ function splitBatches(ordered) {
  * @param {{ records?: object[],
  *   suggestions?: Array<{ path: string, suggestions: Array<{ path: string, score: number, shared: string[] }> }>,
  *   decisions?: Map<string, object> | object[] | Record<string, object>,
+ *   entities?: Array<{ entity: string, kind: string, documents: Array<{ path: string, line: number }> }>,
  *   config?: object, limit?: number, prefix?: string }} input
+ *   `entities` is the identifier map `.kbindex/entities.json` holds: it adds the
+ *   "shares entity X" candidates beside the lexical ones.
  * @returns {{ documents: number, total: number, batches: Array<{ index: number,
  *   documents: Array<{ path: string, priority: string, face: object, digest: string[] | null,
  *     candidates: Array<{ path: string, score: number, shared: string[] }>,
@@ -85,6 +144,7 @@ export function planWaves({
   records = [],
   suggestions = [],
   decisions = undefined,
+  entities = [],
   config = {},
   limit,
   prefix = "",
@@ -197,11 +257,16 @@ export function planWaves({
       digestState: state,
       // A stale digest still carries its facts on the face — the judge reads them.
       digest: state === "fresh" || state === "stale" ? facts : null,
-      candidates: (suggestionEntries.get(record.path) || []).map((suggestion) => ({
-        path: suggestion.path,
-        score: suggestion.score,
-        shared: suggestion.shared.slice(),
-      })),
+      candidates: [
+        ...(suggestionEntries.get(record.path) || []).map((suggestion) => ({
+          path: suggestion.path,
+          score: suggestion.score,
+          shared: suggestion.shared.slice(),
+          kind: "lexical",
+        })),
+        ...entityCandidates(record.path, entities),
+        ...structuralCandidates(record, canonical, inboundOf.get(record.path)),
+      ],
       ...(previous ? { previous } : {}),
       inbound: (() => {
         const bucket = inboundOf.get(record.path) || { links: [], refs: [], mentions: [], ledger: [] };

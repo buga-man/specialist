@@ -21,6 +21,21 @@ const TERMS = stats([
   ["docs/d.md", { invoice: 2, tax: 1, common: 5 }],
 ]);
 
+test("suggest: a shared word of four characters or more also matches by its stem", () => {
+  const maps = documentTermMaps(
+    stats([
+      ["docs/a.md", { pallets: 2 }],
+      ["docs/b.md", { pallet: 3 }],
+      ["docs/c.md", { pallets: 1 }],
+      ["docs/d.md", { pallet: 1 }],
+    ]),
+  );
+  const out = suggestFor(maps, "docs/a.md");
+  // b and d share no exact term with a — the stem connects them; the order is score, then path.
+  assert.deepEqual(out.map((suggestion) => suggestion.path), ["docs/b.md", "docs/c.md", "docs/d.md"]);
+  assert.ok(out.every((suggestion) => suggestion.score > 0.08));
+});
+
 test("suggest: documents sharing rare terms rank first and carry the shared terms as the reason", () => {
   const maps = documentTermMaps(TERMS);
   const out = suggestFor(maps, "docs/a.md");
