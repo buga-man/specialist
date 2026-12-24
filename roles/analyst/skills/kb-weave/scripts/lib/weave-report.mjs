@@ -122,6 +122,8 @@ export function renderWeaveReport({
   baselineBrokenLinks = null,
   network = null,
   measurement = null,
+  thin = [],
+  evidence = [],
 } = {}) {
   const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const accepted = entries.flatMap((entry) => entry.accepted || []);
@@ -213,6 +215,21 @@ export function renderWeaveReport({
     lines.push(
       `- cost: plan ${measurement.planBytes === null ? "n/a" : `${measurement.planBytes} byte(s)`}, candidates ${measurement.candidates}, rejections ${measurement.rejected}`,
     );
+  }
+  if (network && network.hubs && network.hubs.length) {
+    lines.push(
+      `- hubs (explicit + identifier in-degree): ${network.hubs.map((hub) => `${hub.path} ${hub.count}`).join(", ")}`,
+    );
+  }
+  if (evidence.length) {
+    lines.push(`- evidence: ${evidence.length} reference(s)`);
+    for (const item of evidence) {
+      lines.push(`  - ${item.path} → ${item.target} (${item.type}) — ${item.reference}: ${item.quote}`);
+    }
+  }
+  if (thin.length) {
+    lines.push(`- edges without provenance or evidence: ${thin.length}`);
+    for (const item of thin) lines.push(`  - ${item.path} → ${item.target} (${item.type}) — missing ${item.missing}`);
   }
   if (waveBrokenLinks) {
     lines.push(`- wave edges: ${waveBrokenLinks.length} broken (a link this wave wrote that no longer resolves)`);

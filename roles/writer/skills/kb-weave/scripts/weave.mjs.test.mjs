@@ -871,6 +871,53 @@ test("ledger: export, clean and import restore it; sync rebuilds the accepted ed
   assert.deepEqual(synced.entries[0].rejected, []); // the rejections survive only through the export
 });
 
+test("apply: a section-anchored edge is written, an unknown anchor refused; verify quotes the evidence", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "see the phase", ""].join("\n");
+  const docB = ["---", "id: B-1", "---", "", "## 0.4 Phase", "the answer", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "docs/b.md#04-phase", type: "addresses", reason: "phase 0.4 answers the signal", provenance: "explicit", evidence: { path: "docs/a.md", line: 6 } },
+            { target: "docs/b.md#nope", type: "addresses", reason: "no such heading", provenance: "explicit", evidence: { path: "docs/a.md", line: 6 } },
+          ],
+        },
+      ],
+    }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.equal(parsed.findings.filter((finding) => finding.rule === "unknown-anchor").length, 1);
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /- addresses: \[B-1\]\(b\.md#04-phase\) — phase 0\.4 answers the signal/);
+  assert.match(after, /\n {2}- evidence: docs\/a\.md:6/);
+  assert.ok(!after.includes("no such heading"));
+
+  // The judge records the decision it kept — the refused anchor is not in the ledger.
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "docs/b.md#04-phase", type: "addresses", reason: "phase 0.4 answers the signal", provenance: "explicit", evidence: { path: "docs/a.md", line: 6 } },
+          ],
+        },
+      ],
+    }),
+  );
+  weave(dir, "record", decisions, "--rebuild", "--json");
+  const report = weave(dir, "verify");
+  assert.match(report, /- evidence: 1 reference\(s\)/);
+  assert.match(report, /docs\/a\.md:6: see the phase/);
+});
+
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");

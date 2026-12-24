@@ -39,7 +39,7 @@ import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, parseWeaveRegion, r
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
-import { RELATED_END, RELATED_START, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
+import { RELATED_END, RELATED_START, anchorSlug, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { contextOf, explain, neighborsOf, webEdges } from "./lib/weave-query.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
@@ -335,13 +335,26 @@ function cmdApply(projectDir, options = {}, source) {
   const decisions = readDecisions(projectDir, source);
   const byPath = new Map(index.map((record) => [record.path, record]));
   const resolve = (target) => {
-    const resolved = resolveTarget(index, target);
+    // A section-anchored target: `path#heading-anchor` — the anchor is checked below.
+    const [token, fragment = ""] = String(target ?? "").split("#");
+    const resolved = resolveTarget(index, token);
     if (!resolved.path) return null; // unknown or ambiguous — never guessed
     const record = byPath.get(resolved.path);
     if (!record) return null;
     // An excluded document is never read beyond its metadata, and no edge points at it.
     if (isExcluded(record.path, config)) return { path: record.path, id: "", excluded: true };
-    return { path: resolved.path, id: record.id || "" };
+    const anchor = fragment.trim();
+    if (anchor && !anchorsOf(resolved.path).has(anchor)) return { path: resolved.path, id: record.id || "", unknownAnchor: anchor };
+    return { path: resolved.path, id: record.id || "", anchor };
+  };
+  /** The anchors a document's headings render as. */
+  const anchorsOf = (path) => {
+    const anchors = new Set();
+    for (const line of readDoc(projectDir, path).split(/\r?\n/)) {
+      const match = /^#{1,6}\s+(.*)$/.exec(line.trim());
+      if (match) anchors.add(anchorSlug(match[1]));
+    }
+    return anchors;
   };
   const changes = [];
   const findings = [];
@@ -410,6 +423,15 @@ function cmdApply(projectDir, options = {}, source) {
         });
         continue;
       }
+      if (where.unknownAnchor) {
+        findings.push({
+          path,
+          rule: "unknown-anchor",
+          field: edge.target,
+          detail: `the target document has no heading that renders as "#${where.unknownAnchor}" — the edge is not written`,
+        });
+        continue;
+      }
       if (where.excluded) {
         findings.push({
           path,
@@ -419,7 +441,7 @@ function cmdApply(projectDir, options = {}, source) {
         });
         continue;
       }
-      accepted.push({ ...edge, target: where.path });
+      accepted.push({ ...edge, target: where.path, ...(where.anchor ? { anchor: where.anchor } : {}) });
     }
 
     const hasMetadata = Object.keys(metadata).length > 0;
@@ -641,7 +663,13 @@ function cmdVerify(projectDir, options = {}) {
   for (const entry of ledger.entries) {
     for (const edge of entry.accepted || []) {
       const resolved = resolveTarget(records, edge.target);
-      edgeList.push({ from: entry.path, to: resolved.path || String(edge.target ?? ""), type: edge.type });
+      edgeList.push({
+        from: entry.path,
+        to: resolved.path || String(edge.target ?? ""),
+        type: edge.type,
+        provenance: String(edge.provenance ?? ""),
+        reason: String(edge.reason ?? ""),
+      });
     }
   }
   const edgesByType = {};
@@ -662,7 +690,39 @@ function cmdVerify(projectDir, options = {}) {
     const b = find(edge.to);
     if (a !== b) parent.set(a, b);
   }
+  // Hubs by provenance: a protocol edge does not make a hub, an explicit or
+  // identifier edge does.
+  const hubCounts = new Map();
+  for (const edge of edgeList) {
+    if (edge.provenance !== "explicit" && edge.provenance !== "identifier") continue;
+    hubCounts.set(edge.to, (hubCounts.get(edge.to) || 0) + 1);
+  }
+  const hubs = [...hubCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .slice(0, 3)
+    .map(([path, count]) => ({ path, count }));
+  // The edges of the wave without a provenance or an evidence reference, and the
+  // references the report quotes from the file — never stored in the ledger.
+  const thin = [];
+  const evidence = [];
+  for (const entry of scoped) {
+    for (const edge of entry.accepted || []) {
+      const missing = [!edge.provenance && "provenance", !edge.evidence && "evidence"].filter(Boolean).join(", ");
+      if (missing) thin.push({ path: entry.path, target: edge.target, type: edge.type, missing });
+      if (edge.evidence) {
+        const line = readDoc(projectDir, edge.evidence.path).split(/\r?\n/)[edge.evidence.line - 1] ?? "";
+        evidence.push({
+          path: entry.path,
+          target: edge.target,
+          type: edge.type,
+          reference: `${edge.evidence.path}:${edge.evidence.line}`,
+          quote: line.trim(),
+        });
+      }
+    }
+  }
   const network = {
+    hubs,
     judged: ledger.entries.length,
     canonical: audit.canonicalDocuments ?? 0,
     documentsWithEdges: new Set(edgeList.map((edge) => edge.from)).size,
@@ -714,6 +774,8 @@ function cmdVerify(projectDir, options = {}) {
           baselineBrokenLinks,
           network,
           measurement,
+          thin,
+          evidence,
           orphans: audit.orphans.length,
           weakOrphans: audit.weakOrphans.length,
           closureCandidates: audit.closureCandidates.length,
@@ -742,6 +804,8 @@ function cmdVerify(projectDir, options = {}) {
       baselineBrokenLinks,
       network,
       measurement,
+      thin,
+      evidence,
     }),
   );
 }

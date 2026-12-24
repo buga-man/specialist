@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   RELATED_END,
   RELATED_START,
+  anchorSlug,
   applyRelatedBlock,
   renderRelatedBlock,
 } from "./weave-related.mjs";
@@ -138,6 +139,21 @@ test("related: an append into a document that ends inside a fence is refused", (
   assert.equal(out.changed, false);
   assert.equal(out.content, content);
   assert.deepEqual(out.findings.map((finding) => finding.rule), ["open-fence"]);
+});
+
+test("related: a section anchor rides in the href and the evidence under the edge", () => {
+  const block = renderRelatedBlock(
+    [{ target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase", evidence: { path: "docs/a.md", line: 12 } }],
+    resolve,
+    "docs/a.md",
+  );
+  assert.match(block, /- addresses: \[B-1\]\(b\.md#04-phase\) — phase 0\.4 answers it/);
+  assert.match(block, /\n {2}- evidence: docs\/a\.md:12\n/);
+  // An evidence line is not an edge: re-rendering without it drops nothing.
+  const plain = renderRelatedBlock([{ target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase" }], resolve, "docs/a.md");
+  const applied = applyRelatedBlock("body\n", block);
+  assert.deepEqual(applyRelatedBlock(applied.content, plain).removed, []);
+  assert.equal(anchorSlug("0.4 Phase"), "04-phase");
 });
 
 test("related: CRLF documents stay CRLF and the output is deterministic", () => {

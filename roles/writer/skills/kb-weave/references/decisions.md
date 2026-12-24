@@ -11,6 +11,36 @@ An edge is typed or it is not written. Pick from:
 | `supersedes` | the new document replaces the old one (the old one must say `superseded`) |
 | `parent` / `children` | the declared hierarchy of a chain or a plan |
 | `decisions` | a document that records or rests on a decision record |
+| `implements` | a plan that implements a concept or a spec |
+| `part_of` | a decomposition piece of a checklist or a larger document |
+| `governs` | a protocol or an index that governs the documents that follow it |
+| `amends` | a document that amends another without replacing it |
+| `addresses` / `resolves` | a signal answered by a plan phase or an SDD block |
+| `copy_of` / `imported_from` | the same text imported from another repository |
+
+A `supersedes` edge may be **scoped**: the old document need not call itself `superseded`,
+and the reason names what exactly the replacement covers.
+
+**What following an edge gives** — the legend a reason is written against: `depends_on` →
+read this before; `decisions` → the rationale; `parent` → the scope; `related` → lateral
+context; `supersedes` → the newer document wins; `addresses`/`resolves` → the signal is
+answered there; `implements` → the concept it realises; `part_of` → the whole it belongs
+to; `governs` → the rules it follows; `amends` → what it changes; `copy_of`/`imported_from`
+→ where the text came from.
+
+**Provenance and evidence.** Every accepted edge carries a `provenance` —
+`explicit` (the document says it), `identifier` (a shared card, MR or code),
+`structural` (the same package), `semantic` (the judge's inference) or `protocol` (the
+index page every signal points at) — and an `evidence` reference `{ path, line }`:
+the line that proves it. The ledger keeps the reference, never a quote; `verify` reads
+the line from the file and prints it, and the `## Related` block carries it as a nested
+`  - evidence: <path>:<line>` line under its edge. An edge without provenance or evidence
+is named in the wave report — a finding for the reviewer, never a refusal. A provenance
+outside the list is a finding and the edge is not written.
+
+**Section anchors.** A target may name a heading: `path#heading-anchor`, rendered as the
+same fragment in the `## Related` href. `apply` refuses a fragment the target document
+does not have (`unknown-anchor`).
 
 A bare similarity score is a candidate, never an edge. A backticked path is a mention,
 not an edge — a mention never makes a document `linked`. `related` and `decisions` are

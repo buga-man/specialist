@@ -53,29 +53,44 @@ export function renderRelatedBlock(
       const dir = fromPath ? posix.dirname(fromPath) : ".";
       const href = dir === "." ? where.path : posix.relative(dir, where.path) || where.path;
       const token = where.id || posix.basename(where.path, posix.extname(where.path));
-      return { type, path: where.path, href, label: token, reason: String(edge.reason ?? "").trim() };
+      const anchor = String(edge.anchor ?? "").trim();
+      const evidence = edge.evidence && edge.evidence.path && edge.evidence.line ? `${edge.evidence.path}:${edge.evidence.line}` : "";
+      return { type, path: where.path, href: anchor ? `${href}#${anchor}` : href, label: token, reason: String(edge.reason ?? "").trim(), evidence };
     })
     .filter(Boolean)
     .sort((a, b) =>
       a.type < b.type ? -1 : a.type > b.type ? 1
       : a.path < b.path ? -1 : a.path > b.path ? 1
-      : a.label < b.label ? -1 : a.label > b.label ? 1 : 0,
+      : a.label < b.label ? -1 : a.label > b.label ? 1
+      : a.href < b.href ? -1 : a.href > b.href ? 1 : 0,
     );
 
   const lines = [RELATED_START, "## Related", ""];
   for (const entry of entries) {
     lines.push(`- ${entry.type}: [${entry.label}](${entry.href}) — ${entry.reason}`);
+    // The evidence reference rides under its edge; the parser reads only the edge lines.
+    if (entry.evidence) lines.push(`  - evidence: ${entry.evidence}`);
   }
   lines.push(RELATED_END);
   return lines.join("\n");
 }
 
-/** The rendered edge lines of a block: `- <type>: [<label>](<href>) — <reason>`. */
+/** The rendered edge lines of a block: `- <type>: [<label>](<href>) — <reason>`. An
+ *  evidence line is not an edge, so it is not counted. */
 function edgeLines(text) {
   return String(text ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line.startsWith("- "));
+    .filter((line) => /^- [a-z_]+: \[[^\]]*\]\([^)]+\)/.test(line));
+}
+
+/** The fragment a heading renders as: lower case, spaces to dashes, punctuation dropped. */
+export function anchorSlug(heading) {
+  return String(heading ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s+/g, "-");
 }
 
 /** Every line of a text with its offsets, terminator excluded. */

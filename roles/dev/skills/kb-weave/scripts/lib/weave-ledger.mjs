@@ -28,7 +28,26 @@ export const WEAVE_LEDGER_SCHEMA = 2;
 export const LEGACY_LEDGER_SCHEMA = 1;
 
 /** The closed edge vocabulary (D3): an edge is typed or it is not written. */
-export const EDGE_TYPES = ["related", "depends_on", "supersedes", "parent", "children", "decisions"];
+export const EDGE_TYPES = [
+  "related",
+  "depends_on",
+  "supersedes",
+  "parent",
+  "children",
+  "decisions",
+  "implements",
+  "part_of",
+  "governs",
+  "amends",
+  "addresses",
+  "resolves",
+  "copy_of",
+  "imported_from",
+];
+
+/** Where an edge came from: the document said it, an identifier says it, the structure
+ *  says it, the judge inferred it, or a protocol requires it. */
+export const PROVENANCES = ["explicit", "identifier", "structural", "semantic", "protocol"];
 
 /** The closed list of rejection classes: why a candidate was not an edge. An
  *  unknown class is a finding, never a silent `other`. */
@@ -71,7 +90,15 @@ function normalizeAccepted(list) {
     const mark = `${target}\u0000${type}`;
     if (seen.has(mark)) continue;
     seen.add(mark);
-    out.push({ target, type, reason: oneLine(item.reason) });
+    const edge = { target, type, reason: oneLine(item.reason) };
+    const provenance = String(item.provenance ?? "").trim();
+    if (provenance) edge.provenance = provenance;
+    // Evidence is a reference, never a quote: the ledger keeps no body text.
+    const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : null;
+    const evidencePath = String(evidence?.path ?? "").trim();
+    const evidenceLine = Number(evidence?.line) || 0;
+    if (evidencePath && evidenceLine > 0) edge.evidence = { path: evidencePath, line: evidenceLine };
+    out.push(edge);
   }
   return out.sort((a, b) =>
     a.type < b.type ? -1 : a.type > b.type ? 1 : a.target < b.target ? -1 : a.target > b.target ? 1 : 0,
@@ -296,6 +323,15 @@ export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {})
       });
     }
     checkReason(edge, "accepted edge");
+    const provenance = String(edge.provenance ?? "").trim();
+    if (provenance && !PROVENANCES.includes(provenance)) {
+      findings.push({
+        path,
+        rule: "unknown-provenance",
+        field: provenance,
+        detail: `"${provenance}" is not one of the provenances (${PROVENANCES.join(", ")}) — the edge is not written`,
+      });
+    }
   }
   for (const item of entry.rejected ?? []) {
     checkReason(item, "rejected candidate");

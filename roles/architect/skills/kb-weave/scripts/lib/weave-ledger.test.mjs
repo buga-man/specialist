@@ -176,6 +176,28 @@ test("ledger: the reciprocal writes of a decision are kept, sorted and deduplica
   assert.deepEqual(normalizeEntry({ path: "docs/a.md" }).reciprocal, []);
 });
 
+test("ledger: the wider vocabulary, the provenance and the evidence reference", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    accepted: [
+      { target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers the signal", provenance: "explicit", evidence: { path: "docs/a.md", line: 12 } },
+      { target: "docs/c.md", type: "governs", reason: "the protocol the signals follow", provenance: "protocol" },
+    ],
+  });
+  assert.deepEqual(entry.accepted[0], {
+    target: "docs/b.md",
+    type: "addresses",
+    reason: "phase 0.4 answers the signal",
+    provenance: "explicit",
+    evidence: { path: "docs/a.md", line: 12 },
+  });
+  assert.deepEqual(entryFindings(entry, {}), []); // both types are in the closed list now
+  const invented = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r", provenance: "because" }] });
+  assert.deepEqual(entryFindings(invented, {}).map((finding) => finding.rule), ["unknown-provenance"]);
+  // An edge without provenance or evidence is not a refusal — the report names it.
+  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r" }] }), {}), []);
+});
+
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {
   assert.deepEqual(parseLedger("").corrupt, false);
   assert.deepEqual(parseLedger("").entries, []);
