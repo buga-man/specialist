@@ -32,6 +32,7 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
     "metadata",
     "bodyEdits",
     "proposals",
+    "reciprocal",
     "digests",
   ]);
   assert.deepEqual(entry.digests, { authored: true });
@@ -156,6 +157,23 @@ test("ledger: a rejection may carry a class; a class outside the list is a findi
   assert.deepEqual(entry.rejected.map((item) => item.class), ["index-page", undefined, "because-i-said-so"]);
   const findings = entryFindings(entry, {});
   assert.deepEqual(findings.map((finding) => [finding.rule, finding.field]), [["unknown-rejection-class", "because-i-said-so"]]);
+});
+
+test("ledger: the reciprocal writes of a decision are kept, sorted and deduplicated", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    reciprocal: [
+      { to: "docs/b.md", type: "related", reason: "the other side" },
+      { to: "docs/b.md", type: "related", reason: "a duplicate" },
+      { to: "docs/c.md", type: "decisions", reason: "  spread\n  over lines " },
+      { to: "", type: "related", reason: "no target" },
+    ],
+  });
+  assert.deepEqual(entry.reciprocal, [
+    { to: "docs/b.md", type: "related", reason: "the other side" },
+    { to: "docs/c.md", type: "decisions", reason: "spread over lines" },
+  ]);
+  assert.deepEqual(normalizeEntry({ path: "docs/a.md" }).reciprocal, []);
 });
 
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {

@@ -63,6 +63,19 @@ carry a class from the closed list `not-the-object | index-page | same-vocabular
 already-linked | transitive | duplicate-direction | out-of-scope | other`; a class outside it
 is a finding, never a silent `other`.
 
+**The queries.** `weave neighbors <path> [--type <t>]` prints a document's typed edges both
+ways with their reasons; `weave explain <a> <b>` the cheapest chain with edge labels;
+`weave context <path|id> [--depth <n>]` the neighbourhood as a tree. All three answer
+`--json`, and all three read the committed blocks with the ledger's decisions over them —
+so they work on a fresh clone, where the ledger is gone.
+
+**The reciprocal side.** A symmetric edge (`related`, `decisions`) accepted on one side is
+written into the target's `## Related` region in the same `apply`: the write merges into the
+existing region, may only add a line, is idempotent, and never touches a mirror or an
+excluded document. The target is not marked judged — the decision that wrote it records
+`reciprocal: [{ to, type, reason }]`, and `verify` names every document written outside the
+batch. `parent`/`children` stay one-sided unless the judge writes both.
+
 ## Budget and resumability
 
 - **Resume from the ledger.** A document with a decision entry at its current hash is not

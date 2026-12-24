@@ -16,7 +16,7 @@
  * document never enters a batch.
  */
 import { createHash } from "node:crypto";
-import { buildGraph, digestState, isExcluded } from "../../../kb-index/scripts/lib/kb-core.mjs";
+import { buildGraph, digestState, isExcluded, resolveTarget } from "../../../kb-index/scripts/lib/kb-core.mjs";
 
 /** The digest of a document's candidate set: the sorted paths, hashed. A judged
  *  document comes back when this changes although its own hash did not. */
@@ -99,6 +99,26 @@ export function planWaves({
   }
 
   const decisionEntries = decisionMap(decisions);
+  // What points at a document: the corpus's own edges and the ledger's decisions,
+  // so a hub judged later is not blind to the documents already aiming at it.
+  const inboundOf = new Map();
+  const bucketOf = (path) => {
+    if (!inboundOf.has(path)) inboundOf.set(path, { links: [], refs: [], mentions: [], ledger: [] });
+    return inboundOf.get(path);
+  };
+  for (const edge of graph.edges) {
+    const bucket = bucketOf(edge.to);
+    if (edge.kind === "link") bucket.links.push(edge.from);
+    else if (edge.kind === "ref") bucket.refs.push({ key: edge.key, from: edge.from });
+    else if (edge.kind === "mention") bucket.mentions.push(edge.from);
+  }
+  for (const entry of decisionEntries.values()) {
+    for (const edge of entry.accepted || []) {
+      const resolved = resolveTarget(records, edge.target);
+      if (!resolved.path || resolved.path === entry.path) continue;
+      bucketOf(resolved.path).ledger.push({ from: entry.path, type: edge.type, reason: edge.reason });
+    }
+  }
   const suggestionEntries = new Map(
     (Array.isArray(suggestions) ? suggestions : []).map((entry) => [entry.path, entry.suggestions || []]),
   );
@@ -183,6 +203,15 @@ export function planWaves({
         shared: suggestion.shared.slice(),
       })),
       ...(previous ? { previous } : {}),
+      inbound: (() => {
+        const bucket = inboundOf.get(record.path) || { links: [], refs: [], mentions: [], ledger: [] };
+        return {
+          links: bucket.links.slice().sort(),
+          refs: bucket.refs.slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0)),
+          mentions: bucket.mentions.slice().sort(),
+          ledger: bucket.ledger.slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0)),
+        };
+      })(),
       edges: {
         links: (record.links || []).slice().sort(),
         refs: (record.refs || [])

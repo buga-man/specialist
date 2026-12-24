@@ -532,8 +532,9 @@ test("record --wave stamps the wave; verify --wave scopes the report; apply with
   // Without a decisions file apply takes the ledger's last wave only.
   const applied = JSON.parse(weave(dir, "apply", "--write", "--json"));
   assert.equal(applied.wave, 2);
-  assert.deepEqual(applied.changes.map((change) => change.path), ["docs/b.md"]);
-  assert.ok(!readFileSync(join(dir, "docs", "a.md"), "utf8").includes("kb-weave:related"));
+  // docs/b.md's own block, plus the reciprocal side of its symmetric edge in docs/a.md.
+  assert.deepEqual(applied.changes.map((change) => change.path), ["docs/b.md", "docs/a.md"]);
+  assert.match(readFileSync(join(dir, "docs", "a.md"), "utf8"), /kb-weave:related/); // the reciprocal side of b.md's edge
   assert.match(readFileSync(join(dir, "docs", "b.md"), "utf8"), /kb-weave:related/);
 });
 
@@ -666,11 +667,11 @@ test("apply: a decision judged at another hash is refused unless --force", () =>
   const good = join(dir, "good.json");
   writeFileSync(good, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: current, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
   const accepted = JSON.parse(weave(dir, "apply", good, "--json"));
-  assert.deepEqual(accepted.changes.map((change) => change.path), ["docs/a.md"]);
+  assert.deepEqual(accepted.changes.map((change) => change.path), ["docs/a.md", "docs/b.md"]); // and the reciprocal side
   assert.equal(accepted.findings.filter((finding) => finding.rule === "stale-decision").length, 0);
 
   const forced = JSON.parse(weave(dir, "apply", stale, "--write", "--force", "--json"));
-  assert.deepEqual(forced.changes.map((change) => change.path), ["docs/a.md"]);
+  assert.deepEqual(forced.changes.map((change) => change.path), ["docs/a.md", "docs/b.md"]); // and the reciprocal side
 });
 
 test("record: a diverging index is refused; --rebuild builds and records", () => {
@@ -768,6 +769,60 @@ test("plan: a judged document re-enters when its candidates change; plan --json 
   const back = reopened.batches.flatMap((batch) => batch.documents).find((document) => document.path === "docs/a.md");
   assert.equal(back.reopen, "candidates-changed");
   assert.match(weave(dir, "plan"), /docs\/a\.md \[orphan\].*\(candidates-changed\)/);
+});
+
+test("apply: a symmetric edge is written to both sides; neighbors, explain and context read the web", () => {
+  const dir = project({
+    "docs/signal.md": doc("SIG-1", "pallet dock signal"),
+    "docs/checklist.md": doc("CHK-1", "pallet dock checklist"),
+    "docs/cutover.md": doc("CUT-1", "pallet dock cutover"),
+  });
+  kb(dir, "build");
+  const first = join(dir, "first.json");
+  writeFileSync(first, JSON.stringify({ entries: [{ path: "docs/signal.md", accepted: [{ target: "CHK-1", type: "related", reason: "the signal names the card" }] }] }));
+  const applied = JSON.parse(weave(dir, "apply", first, "--write", "--json"));
+  assert.deepEqual(applied.reciprocal.map((item) => item.path), ["docs/checklist.md"]); // written outside the batch
+  assert.match(readFileSync(join(dir, "docs", "signal.md"), "utf8"), /- related: \[CHK-1\]\(checklist\.md\) — the signal names the card/);
+  assert.match(readFileSync(join(dir, "docs", "checklist.md"), "utf8"), /- related: \[SIG-1\]\(signal\.md\) — the signal names the card/);
+
+  // The target's own wave must carry the line the other side wrote, or the removal guard stops it.
+  const second = join(dir, "second.json");
+  writeFileSync(
+    second,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/checklist.md",
+          accepted: [
+            { target: "CUT-1", type: "related", reason: "phase 0.4 answers it" },
+            { target: "SIG-1", type: "related", reason: "the signal names the card" },
+          ],
+        },
+      ],
+    }),
+  );
+  const secondApplied = JSON.parse(weave(dir, "apply", second, "--write", "--json"));
+  assert.deepEqual(secondApplied.changes.map((change) => change.path), ["docs/checklist.md", "docs/cutover.md"]); // signal.md already carries its line
+  const checklist = readFileSync(join(dir, "docs", "checklist.md"), "utf8");
+  assert.match(checklist, /- related: \[CUT-1\]\(cutover\.md\) — phase 0\.4 answers it/);
+  assert.match(checklist, /- related: \[SIG-1\]\(signal\.md\) — the signal names the card/);
+
+  kb(dir, "build"); // the queries read the stored index — it lags the documents apply just wrote
+  const neighbors = JSON.parse(weave(dir, "neighbors", "CHK-1", "--json"));
+  const pairs = neighbors.neighbors.map((edge) => `${edge.dir}:${edge.type}:${edge.dir === "out" ? edge.to : edge.from}`);
+  assert.ok(pairs.includes("out:related:docs/cutover.md"));
+  assert.ok(pairs.includes("in:related:docs/signal.md"));
+  assert.match(weave(dir, "neighbors", "CHK-1", "--type", "related"), /typed edge\(s\)/);
+
+  const chain = JSON.parse(weave(dir, "explain", "SIG-1", "CUT-1", "--json"));
+  assert.equal(chain.hops, 2);
+  // Both directions of a reciprocal pair exist, so the walk may take either arrow.
+  assert.match(weave(dir, "explain", "SIG-1", "CUT-1"), /related: docs\/checklist\.md — the signal names the card/);
+  assert.match(weave(dir, "explain", "SIG-1", "CUT-1"), /2 hop\(s\)/);
+
+  const tree = JSON.parse(weave(dir, "context", "SIG-1", "--json"));
+  assert.equal(tree.path, "docs/signal.md");
+  assert.deepEqual(tree.edges.map((edge) => edge.path), ["docs/checklist.md"]);
 });
 
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {

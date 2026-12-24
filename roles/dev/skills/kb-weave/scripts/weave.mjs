@@ -9,6 +9,9 @@
  *   node weave.mjs decisions [--project <dir>] [--json]
  *   node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]
  *   node weave.mjs verify [--wave <n>] [--project <dir>] [--json]
+ *   node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]
+ *   node weave.mjs explain <a> <b> [--project <dir>] [--json]
+ *   node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -30,11 +33,12 @@ import {
   readIndex,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
-import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
+import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, parseWeaveRegion, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
 import { RELATED_END, RELATED_START, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
+import { contextOf, explain, neighborsOf, webEdges } from "./lib/weave-query.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
@@ -50,7 +54,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -73,6 +77,14 @@ export function parseArgs(argv) {
       const value = argv[++i];
       if (!value) args.error = "--from-apply needs a file (or - for stdin)";
       else args.fromApply = value;
+    } else if (arg === "--type") {
+      const value = argv[++i];
+      if (!value) args.error = "--type needs an edge type";
+      else args.type = String(value);
+    } else if (arg === "--depth") {
+      const value = Number(argv[++i]);
+      if (!Number.isInteger(value) || value < 1) args.error = "--depth needs a positive integer";
+      else args.depth = value;
     } else if (arg === "--force") {
       args.force = true;
     } else if (arg === "--rebuild") {
@@ -163,7 +175,7 @@ function cmdRecord(projectDir, source, options = {}) {
     note("kb-weave: the decisions and the apply result cannot both come from stdin\n");
     process.exit(2);
   }
-  const applyEdits = options.fromApply ? applyEditsByPath(options.fromApply) : new Map();
+  const applied = options.fromApply ? applyResult(options.fromApply) : { edits: new Map(), reciprocal: new Map() };
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
   // The ledger may not hold what the tool would refuse: an entry that carries a
@@ -179,8 +191,12 @@ function cmdRecord(projectDir, source, options = {}) {
       refused.push({ path: String(entry.path ?? ""), rules: problems.map((problem) => problem.rule) });
       continue;
     }
-    const written = applyEdits.get(String(entry.path ?? ""));
-    judged.push(written ? { ...entry, bodyEdits: [...(entry.bodyEdits || []), ...written] } : entry);
+    const written = applied.edits.get(String(entry.path ?? ""));
+    const back = applied.reciprocal.get(String(entry.path ?? ""));
+    const next = { ...entry };
+    if (written) next.bodyEdits = [...(entry.bodyEdits || []), ...written];
+    if (back) next.reciprocal = [...(entry.reciprocal || []), ...back];
+    judged.push(written || back ? next : entry);
   }
   // D8: a mirror and an excluded document are never judged and never written.
   const hashes = new Map(
@@ -243,9 +259,9 @@ function relatedHrefs(content) {
   return hrefs.filter(Boolean);
 }
 
-/** The body edits an `apply --write --json` result carries, by path: the kinds and
- *  one-line summaries the ledger keeps, never the edited text. */
-function applyEditsByPath(fromApply) {
+/** What an `apply --write --json` result carries: the body edits by path (kinds and
+ *  one-line summaries, never the edited text) and the reciprocal writes by source. */
+function applyResult(fromApply) {
   const raw = fromApply === "-" ? readFileSync(0, "utf8") : readFileSync(fromApply, "utf8");
   let parsed;
   try {
@@ -254,19 +270,26 @@ function applyEditsByPath(fromApply) {
     note(`kb-weave: the apply result is not valid JSON — ${error.message}\n`);
     process.exit(1);
   }
-  const byPath = new Map();
+  const edits = new Map();
   for (const change of Array.isArray(parsed?.changes) ? parsed.changes : []) {
-    const edits = [];
+    const items = [];
     if (change.related) {
       const lines = Array.isArray(change.block) ? change.block.length : 0;
-      edits.push({ kind: "related-block", summary: `${change.related}, ${lines} line(s)` });
+      items.push({ kind: "related-block", summary: `${change.related}, ${lines} line(s)` });
     }
     if (change.added && Object.keys(change.added).length) {
-      edits.push({ kind: "frontmatter", summary: Object.keys(change.added).sort().join(", ") });
+      items.push({ kind: "frontmatter", summary: Object.keys(change.added).sort().join(", ") });
     }
-    if (edits.length) byPath.set(String(change.path ?? ""), edits);
+    if (items.length) edits.set(String(change.path ?? ""), items);
   }
-  return byPath;
+  const reciprocal = new Map();
+  for (const item of Array.isArray(parsed?.reciprocal) ? parsed.reciprocal : []) {
+    const from = String(item.from ?? "");
+    if (!from) continue;
+    if (!reciprocal.has(from)) reciprocal.set(from, []);
+    reciprocal.get(from).push({ to: String(item.path ?? ""), type: String(item.type ?? ""), reason: item.reason });
+  }
+  return { edits, reciprocal };
 }
 
 /** The decisions to apply: the file when one is given, else the ledger. The file
@@ -317,6 +340,7 @@ function cmdApply(projectDir, options = {}, source) {
   const changes = [];
   const findings = [];
   const unjudged = [];
+  const reciprocal = [];
   for (const entry of decisions.entries) {
     // Only a canonical document of the index is ever written: an unknown path, a
     // non-canonical spelling, a mirror and an excluded document stop here.
@@ -432,6 +456,16 @@ function cmdApply(projectDir, options = {}, source) {
         relatedAction = result.action;
         blockLines = block.split(/\r?\n/);
       }
+      // The reciprocal side of a symmetric edge follows the write that happened:
+      // a refused block writes nothing anywhere.
+      if (!result.findings.length) {
+        for (const edge of accepted) {
+          if (!SYMMETRIC_RELATION_FIELDS.includes(edge.type) || edge.target === path) continue;
+          const targetRecord = byPath.get(edge.target);
+          if (!targetRecord || targetRecord.mirrorOf || isExcluded(edge.target, config)) continue;
+          reciprocal.push({ path: edge.target, from: path, type: edge.type, reason: edge.reason });
+        }
+      }
     }
     if (!changed) continue;
     changes.push({
@@ -443,6 +477,34 @@ function cmdApply(projectDir, options = {}, source) {
     if (options.write) writeFileSync(abs, content, { encoding: "utf8" });
   }
 
+  const writtenReciprocal = [];
+  for (const item of reciprocal) {
+    const abs = join(projectDir, ...item.path.split("/"));
+    if (!existsSync(abs)) {
+      findings.push({ path: item.path, rule: "missing-document", field: "*", detail: "the reciprocal target is not on disk — nothing is written" });
+      continue;
+    }
+    const content = readDoc(projectDir, item.path);
+    const known = new Set(index.map((record) => record.path));
+    const existing = parseWeaveRegion(content, item.path, known).map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason }));
+    const mark = (edge) => `${edge.type}\u0000${edge.target}`;
+    const wanted = { target: item.from, type: item.type, reason: item.reason };
+    const merged = existing.some((edge) => mark(edge) === mark(wanted)) ? existing : [...existing, wanted];
+    const block = renderRelatedBlock(merged, resolve, item.path);
+    const result = applyRelatedBlock(content, block, { path: item.path });
+    findings.push(...result.findings);
+    if (result.removed.length) {
+      for (const line of result.removed) {
+        findings.push({ path: item.path, rule: "removed-edge", field: line, detail: "the reciprocal block would drop this line — the document is not written" });
+      }
+      continue;
+    }
+    writtenReciprocal.push(item);
+    if (!result.changed) continue;
+    changes.push({ path: item.path, related: result.action, block: block.split(/\r?\n/), reciprocal: true });
+    if (options.write) writeFileSync(abs, result.content, { encoding: "utf8" });
+  }
+
   if (options.json) {
     out(
       `${JSON.stringify({
@@ -451,6 +513,7 @@ function cmdApply(projectDir, options = {}, source) {
         written: options.write ? changes.length : 0,
         dryRun: !options.write,
         wave: decisions.wave ?? null,
+        reciprocal: writtenReciprocal,
         ...(findings.some((finding) => finding.rule === "unapproved-taxonomy") ? { taxonomy: "not configured" } : {}),
         ...(unjudged.length ? { unjudged } : {}),
         ...(decisions.corrupt ? { ledger: "corrupt" } : {}),
@@ -480,6 +543,9 @@ function cmdApply(projectDir, options = {}, source) {
   }
   if (unjudged.length) {
     lines.push(`  ! no judgedHash on ${unjudged.length} decision(s) — applied without the staleness check: ${unjudged.slice(0, 5).join(", ")}`);
+  }
+  if (writtenReciprocal.length) {
+    lines.push(`  reciprocal: ${writtenReciprocal.length} document(s) outside the batch receive the other side of a symmetric edge`);
   }
   if (changes.length) {
     lines.push(
@@ -699,6 +765,99 @@ function cmdDecisions(projectDir, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** The woven web: the index's marked regions and the ledger's decisions over them. */
+function webOf(projectDir) {
+  const index = readIndex(projectDir);
+  if (!index) return null;
+  const ledger = readWeaveLedger(projectDir);
+  const resolve = (token) => resolveTarget(index, token).path || null;
+  return { index, ledger, edges: webEdges({ records: index, entries: ledger.entries, resolve }) };
+}
+
+/** A document argument resolved against the index, or exit with the candidates. */
+function targetOrExit(index, arg) {
+  const resolved = resolveTarget(index, arg);
+  if (resolved.path) return resolved.path;
+  if (resolved.error === "ambiguous") {
+    note(`kb-weave: "${resolved.value}" matches several documents:\n`);
+    for (const candidate of resolved.candidates) note(`  ${candidate}\n`);
+  } else note(`kb-weave: no document for "${resolved.value}"\n`);
+  process.exit(1);
+}
+
+/** `weave neighbors <path> [--type <t>]` — the typed edges of a document, both ways. */
+function cmdNeighbors(projectDir, arg, options = {}) {
+  const web = webOf(projectDir);
+  if (!web) {
+    out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  const path = targetOrExit(web.index, arg);
+  const list = neighborsOf(path, web.edges, { type: options.type });
+  if (options.json) {
+    out(`${JSON.stringify({ path, neighbors: list })}\n`);
+    return;
+  }
+  const lines = [`${path} — ${list.length} typed edge(s)`];
+  for (const edge of list) {
+    const arrow = edge.dir === "out" ? "→" : "←";
+    const other = edge.dir === "out" ? edge.to : edge.from;
+    lines.push(`  ${arrow} ${edge.type}: ${other}${edge.reason ? ` — ${edge.reason}` : ""}`);
+  }
+  if (!list.length) lines.push("  (no typed edges)");
+  out(`${lines.join("\n")}\n`);
+}
+
+/** `weave explain <a> <b>` — the cheapest chain of typed edges between two documents. */
+function cmdExplain(projectDir, argA, argB, options = {}) {
+  const web = webOf(projectDir);
+  if (!web) {
+    out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  const from = targetOrExit(web.index, argA);
+  const to = targetOrExit(web.index, argB);
+  const steps = explain(from, to, web.edges);
+  if (options.json) {
+    out(`${JSON.stringify({ from, to, steps, hops: steps ? steps.length : null })}\n`);
+    return;
+  }
+  if (!steps) {
+    out(`kb-weave: no chain of typed edges between ${from} and ${to}\n`);
+    return;
+  }
+  const lines = [from];
+  for (const step of steps) {
+    const arrow = step.direction === "out" ? "→" : "←";
+    lines.push(`  ${arrow} ${step.type}: ${step.to}${step.reason ? ` — ${step.reason}` : ""}`);
+  }
+  lines.push(`${steps.length} hop(s)`);
+  out(`${lines.join("\n")}\n`);
+}
+
+/** `weave context <path|id> [--depth <n>]` — the neighbourhood of a document as a tree. */
+function cmdContext(projectDir, arg, options = {}) {
+  const web = webOf(projectDir);
+  if (!web) {
+    out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  const path = targetOrExit(web.index, arg);
+  const tree = contextOf(path, web.edges, { depth: options.depth ?? 2 });
+  if (options.json) {
+    out(`${JSON.stringify(tree)}\n`);
+    return;
+  }
+  const lines = [];
+  const walk = (node, indent) => {
+    lines.push(`${indent}${node.path}`);
+    for (const edge of node.edges) lines.push(`${indent}  → ${edge.type}: ${edge.path}${edge.reason ? ` — ${edge.reason}` : ""}`);
+    for (const child of node.children || []) walk(child, `${indent}  `);
+  };
+  walk(tree, "");
+  out(`${lines.join("\n")}\n`);
+}
+
 function cmdPlan(projectDir, options = {}) {
   const index = readIndex(projectDir);
   const sections = readSections(projectDir);
@@ -756,7 +915,8 @@ function cmdPlan(projectDir, options = {}) {
       const judged = doc.previous
         ? `, judged in wave ${doc.previous.wave ?? 0} (${doc.previous.accepted.length} accepted, ${doc.previous.rejected.length} rejected)`
         : "";
-      lines.push(`  ${doc.path} [${doc.priority}]${short} — ${doc.candidates.length} candidate(s)${why}${judged}`);
+      const inbound = doc.inbound ? doc.inbound.links.length + doc.inbound.refs.length + doc.inbound.ledger.length : 0;
+      lines.push(`  ${doc.path} [${doc.priority}]${short} — ${doc.candidates.length} candidate(s)${why}${judged}${inbound ? `, ← ${inbound} inbound` : ""}`);
     }
   }
   out(`${lines.join("\n")}\n`);
@@ -774,13 +934,16 @@ function main(argv) {
         "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--from-apply <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
-        "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n",
+        "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs explain <a> <b> [--project <dir>] [--json]\n" +
+        "       node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]\n",
     );
     return;
   }
   const command = args._[0];
   const positional = args._.slice(1);
-  const takes = { record: 1, apply: 1 }[command] ?? 0;
+  const takes = { record: 1, apply: 1, neighbors: 1, explain: 2, context: 1 }[command] ?? 0;
   if (positional.length > takes) {
     note(`kb-weave: ${command} takes ${takes} argument(s), got ${positional.length}\n`);
     process.exit(2);
@@ -788,6 +951,27 @@ function main(argv) {
   switch (command) {
     case "plan":
       cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
+      break;
+    case "neighbors":
+      if (!positional[0]) {
+        note("kb-weave: neighbors needs a document\n");
+        process.exit(2);
+      }
+      cmdNeighbors(args.project, positional[0], { json: args.json, type: args.type });
+      break;
+    case "explain":
+      if (positional.length < 2) {
+        note("kb-weave: explain needs two documents\n");
+        process.exit(2);
+      }
+      cmdExplain(args.project, positional[0], positional[1], { json: args.json });
+      break;
+    case "context":
+      if (!positional[0]) {
+        note("kb-weave: context needs a document\n");
+        process.exit(2);
+      }
+      cmdContext(args.project, positional[0], { json: args.json, depth: args.depth });
       break;
     case "record":
       cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave, rebuild: args.rebuild, fromApply: args.fromApply });

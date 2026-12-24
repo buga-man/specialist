@@ -138,6 +138,24 @@ function normalizeProposals(list) {
   );
 }
 
+/** The edges this decision wrote into other documents' `## Related` regions —
+ *  the reciprocal side of a symmetric edge. The target is never marked judged. */
+function normalizeReciprocal(list) {
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (!item || typeof item !== "object") continue;
+    const to = String(item.to ?? "");
+    const type = String(item.type ?? "");
+    if (!to || !type) continue;
+    const mark = `${to}\u0000${type}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    out.push({ to, type, reason: oneLine(item.reason) });
+  }
+  return out.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
+}
+
 /** The digest flag — whether a digest was authored, never its facts. */
 function normalizeDigests(digests) {
   return { authored: Boolean(digests && digests.authored === true) };
@@ -169,6 +187,7 @@ export function normalizeEntry(input = {}) {
     metadata: normalizeMetadata(input.metadata),
     bodyEdits: normalizeBodyEdits(input.bodyEdits),
     proposals: normalizeProposals(input.proposals),
+    reciprocal: normalizeReciprocal(input.reciprocal),
     digests: normalizeDigests(input.digests),
   };
 }
