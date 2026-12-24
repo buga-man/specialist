@@ -799,6 +799,10 @@ meaning or create a second autoloaded owner.
 - **Idempotent and confirmed:** a second run creates nothing; every piece is proposed
   with a one-line why and created only after the user confirms; existing files are
   echoed, never overwritten; no commits — files land in the working tree.
+- **The repository's own context files:** the framework offers its managed block for
+  `AGENTS.md` (the relations rule) and appends it only with the user's explicit consent —
+  an existing file is never rewritten, a hand-written rule is reported as an overlap, and a
+  stale block is reported, never fixed.
 - **Harness reconciliation:** ask which harness to optimize, recommending the current one;
   OMP and pi use separate native branches, other hosts remain explicit TODOs. Name equality
   is only a hint; existing equivalents include merged, renamed and intentionally dropped
