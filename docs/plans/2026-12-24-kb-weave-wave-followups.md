@@ -241,7 +241,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: export → `kb.mjs clean` → import → the ledger is identical; `sync` on a clone without `.kbindex/` rebuilds the accepted edges from the blocks.
 - Commit: `feat(kb-weave): the ledger is portable — export, import, and sync from the committed blocks`
-- Done: undefined, 2641132. The weave suites pass (94 tests); `compliance` reports no finding and the design document's digest is fresh. `ledger export <file>` writes the ledger verbatim to an explicit destination, `ledger import <file>` merges it back without deleting anything, and `ledger sync` rebuilds the accepted edges from the marked regions the build parsed — a fresh clone recovers the graph without a ledger, and the rejections survive only through the export.
+- Done: 03b15e8, 2641132, 28647ed. The weave suites pass (94 tests); `compliance` reports no finding and the design document's digest is fresh. `ledger export <file>` writes the ledger verbatim to an explicit destination, `ledger import <file>` merges it back without deleting anything, and `ledger sync` rebuilds the accepted edges from the marked regions the build parsed — a fresh clone recovers the graph without a ledger, and the rejections survive only through the export.
 
 ### Phase D — better candidates
 
