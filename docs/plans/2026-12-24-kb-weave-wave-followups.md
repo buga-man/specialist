@@ -274,6 +274,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: a short body-only document yields zero candidates instead of five at 0.1; a rejection needs no target read.
 - Commit: `feat(kb-weave): candidates carry their face, anchors have a fallback, the list may be empty`
+- Done: 8f6373b, c7867da. The kb-index and kb-weave suites pass (421 tests); `compliance` reports no finding. Every candidate carries the target's face; a body-only document gets its anchor and title from the first heading, else from a leading `key: value` block; a lexical candidate needs two non-boilerplate shared terms or a score above the floor, zero candidates is a legitimate answer, and `plan --candidates <n>` widens the list.
 
 ### Phase E — vocabulary and evidence
 
