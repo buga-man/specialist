@@ -176,6 +176,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` both commits.
 - Verify: a fixture with a pre-existing broken link and a clean wave → `verdict: pass` plus the baseline line; a wave that writes a broken edge → `fail`.
 - Commit: `fix(kb-index): audit reads no excluded or mirror body` + `fix(kb-weave): the verdict separates the wave from the baseline`
+- Done: 878dcb2, 4da01de, 6cddc99. The kb-index and kb-weave suites pass (218 tests); `compliance` reports no finding. `audit` opens no mirror and no excluded document and reports `mirrorDocuments` / `excludedDocuments` beside `documents`; `verify` fails only on a link inside the marked `## Related` region of a document the wave wrote and names every other broken link as the corpus's baseline.
 
 ### Task 7: measure the wave — network, precision, cost, candidate digest
 - Source: O-15, O-29, P6.6, P10, D10
