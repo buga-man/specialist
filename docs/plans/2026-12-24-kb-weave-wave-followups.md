@@ -292,6 +292,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit; the vocabulary returns to the closed list of 2026-12-23.
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/lib/weave-related.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; the field wave's partial-supersession and signal-addresses-phase cases get non-`related` types in a fixture; an edge without provenance or evidence is a finding.
 - Commit: `feat(kb-weave): the vocabulary the corpus needs, with evidence and provenance`
+- Done: 7700964, 5d20762. The weave suites pass (99 tests); `compliance` reports no finding. The closed vocabulary carries `implements`, `part_of`, `governs`, `amends`, `addresses`, `resolves`, `copy_of`, `imported_from` and a scoped `supersedes`; a target may name a heading and `apply` refuses a fragment the target does not have (`unknown-anchor`); every accepted edge may carry a `provenance` and an `evidence` reference — the ledger keeps the reference, the block carries it as a nested line, `verify` quotes the line from the file and names the edges without provenance or evidence; hubs count explicit and identifier edges only.
 
 ### Phase F — visibility and the human view
 
