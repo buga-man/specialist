@@ -8,7 +8,7 @@ digest:
   - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
   - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
-digest-of: df0435222ecb38c76d6be01dd4c292e37a8688be
+digest-of: 0be03d2538794b9a064a2097d5dc966a94bf08da
 ---
 # kb-index — a map of documentation for agents
 
@@ -645,6 +645,18 @@ the build keeps reading the working tree.
 
 Without the stamp and `delta` the silence on a feature branch would be invisible,
 so the two land with the scope.
+
+## Evolution 2026-12-24. The portable weave ledger.
+
+The weave ledger keeps what no document carries: the rejected candidates and their
+reasons. It lives in `.kbindex/`, which is gitignored and removed by `clean`, so a fresh
+clone lost the whole memory and re-judged the corpus. Three commands close that:
+`weave ledger export <file>` writes the ledger verbatim to an explicit destination (the
+second exception to §12 — a committed artifact, never a default path, never written by
+`verify` or `record`), `weave ledger import <file>` merges it back without deleting
+anything, and `weave ledger sync` rebuilds the accepted edges from the marked
+`## Related` regions the build parsed. The blocks stay the committed truth; the export
+carries what they cannot — the rejections.
 
 ## Evolution 2026-12-24. The typed edges of the Related block.
 
