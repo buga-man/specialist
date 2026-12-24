@@ -509,6 +509,24 @@ test("status: no index — an invitation to build", () => {
   assert.match(kb(dir, "status"), /no index — run build/);
 });
 
+test("audit: an excluded document and a mirror are never read — their broken links stay out", () => {
+  const broken = ["---", "id: X-1", "---", "", "## S", "see [gone](missing.md)", ""].join("\n");
+  const dir = project({
+    "docs/a.md": DOC,
+    "skills/m.md": broken,
+    "roles/dev/skills/m.md": broken,
+    "source-briefs/brief.md": ["---", "id: S-1", "---", "", "## S", "see [gone](missing.md)", ""].join("\n"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"], exclude: ["**/source-briefs/**"] }));
+  const audit = JSON.parse(kb(dir, "audit", "--json"));
+  assert.equal(audit.documents, 4);
+  assert.equal(audit.mirrorDocuments, 1);
+  assert.equal(audit.excludedDocuments, 1);
+  // The canonical source is read once; its mirror and the excluded stub are never opened.
+  assert.deepEqual(audit.brokenLinks, [{ path: "skills/m.md", target: "skills/missing.md" }]);
+  assert.match(kb(dir, "audit"), /1 mirror record\(s\), 1 excluded record\(s\) — neither is read/);
+});
+
 test("audit: a dependency cycle is reported", () => {
   const doc = (id, parent) =>
     ["---", `id: ${id}`, `parent: ${parent}`, "---", "", "## S", "text"].join("\n");

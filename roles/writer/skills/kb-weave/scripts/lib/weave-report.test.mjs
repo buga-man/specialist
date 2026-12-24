@@ -141,6 +141,35 @@ test("report: with no diff available the body edits say so", () => {
   assert.match(md, /body edits: 1 \(no diff available — quotes omitted\)/);
 });
 
+test("report: a broken link the wave wrote fails the verdict, a baseline one does not", () => {
+  const broken = [{ path: "docs/a.md", target: "docs/gone.md" }];
+  const waveBroken = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: { ...audit(), brokenLinks: broken },
+    coverage: coverage(),
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 0, excluded: 0 },
+    waveBrokenLinks: broken,
+    baselineBrokenLinks: [],
+  });
+  assert.match(waveBroken, /^## Verdict\n\nfail/m);
+  assert.match(waveBroken, /- wave edges: 1 broken/);
+
+  const baseline = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: { ...audit(), brokenLinks: broken },
+    coverage: coverage(),
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 0, excluded: 0 },
+    waveBrokenLinks: [],
+    baselineBrokenLinks: broken,
+  });
+  assert.match(baseline, /^## Verdict\n\npass/m);
+  assert.match(baseline, /- baseline: 1 pre-existing broken link\(s\) outside the wave/);
+});
+
 test("report: an empty wave still renders the core and says so", () => {
   const md = renderWeaveReport({ ledgerEntries: [], audit: audit(), coverage: coverage(), lint: lint(), diff: "", skipped: { mirrors: 0, excluded: 0 } });
   assert.match(md, /edges by type: none/);

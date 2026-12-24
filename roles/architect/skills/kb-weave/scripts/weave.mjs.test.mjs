@@ -724,14 +724,31 @@ test("record --from-apply keeps the body edits; verify quotes them from HEAD and
   assert.match(weave(dir, "verify"), /body edits: 1 \(no diff available — quotes omitted\)/);
 });
 
-test("verify: a broken edge fails the verdict and names the edge", () => {
+test("verify: a pre-existing broken link is the baseline — a clean wave reads pass", () => {
   const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
-  const dir = project({ "docs/a.md": docA });
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side" }] }] }));
+  weave(dir, "apply", decisions, "--write");
+  const report = weave(dir, "verify");
+  assert.match(report, /^## Verdict\n\npass/m);
+  assert.match(report, /- wave edges: 0 broken/);
+  assert.match(report, /- baseline: 1 pre-existing broken link\(s\) outside the wave/);
+});
+
+test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  weave(dir, "apply", decisions, "--write");
+  weave(dir, "record", decisions, "--rebuild", "--json");
+  rmSync(join(dir, "docs", "b.md"), { force: true }); // the target disappears after the wave
   const report = weave(dir, "verify");
   assert.match(report, /^## Verdict\n\nfail/m);
-  assert.match(report, /broken link/);
-  assert.match(report, /docs\/a\.md → docs\/missing\.md/);
+  assert.match(report, /- wave edges: 1 broken/);
+  assert.match(report, /docs\/a\.md → docs\/b\.md/);
   const parsed = JSON.parse(weave(dir, "verify", "--json"));
   assert.equal(parsed.verdict, "fail");
   assert.match(parsed.reason, /broken link/);

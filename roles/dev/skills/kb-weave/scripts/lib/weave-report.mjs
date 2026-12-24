@@ -62,12 +62,16 @@ function quotesOf(diff, path, kind = "") {
  * `unknown` when coverage answered unknown — never `pass`; `fail` names the
  * failing half in its reason.
  *
- * @param {{ coverage?: object, audit?: object, lint?: object }} input
+ * @param {{ coverage?: object, audit?: object, lint?: object, waveBrokenLinks?: object[] | null }} input
+ *   `waveBrokenLinks` are the wave's own broken edges; without them every broken
+ *   link of the audit counts, the way it did before the baseline was separated.
  * @returns {{ verdict: "pass" | "fail" | "unknown", reason: string }}
  */
-export function waveVerdict({ coverage = {}, audit = {}, lint = {} } = {}) {
+export function waveVerdict({ coverage = {}, audit = {}, lint = {}, waveBrokenLinks = null } = {}) {
   const coverageVerdict = coverage.verdict || "unknown";
-  const brokenLinks = Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
+  const brokenLinks = Array.isArray(waveBrokenLinks)
+    ? waveBrokenLinks
+    : Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
   const lintFindings = Array.isArray(lint.findings) ? lint.findings : [];
   if (coverageVerdict === "unknown") {
     return { verdict: "unknown", reason: "coverage answered unknown — the index lags the files until it is rebuilt" };
@@ -114,6 +118,8 @@ export function renderWeaveReport({
   diffAvailable = true,
   skipped = {},
   wave = null,
+  waveBrokenLinks = null,
+  baselineBrokenLinks = null,
 } = {}) {
   const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const accepted = entries.flatMap((entry) => entry.accepted || []);
@@ -128,7 +134,7 @@ export function renderWeaveReport({
   const coverageVerdict = coverage.verdict || "unknown";
   const edges = edgeCounts(entries);
 
-  const { verdict, reason: verdictReason } = waveVerdict({ coverage, audit, lint });
+  const { verdict, reason: verdictReason } = waveVerdict({ coverage, audit, lint, waveBrokenLinks });
 
   const lines = [];
   lines.push("## Summary");
@@ -182,6 +188,12 @@ export function renderWeaveReport({
     `- skipped: ${skipped.mirrors ?? Math.max(0, (audit.documents ?? 0) - (audit.canonicalDocuments ?? audit.documents ?? 0))} mirror(s), ${skipped.excluded ?? 0} excluded document(s)`,
   );
   lines.push(`- coverage: unprocessed ${coverage.unprocessed ?? 0}, stale ${coverage.stale ?? 0}, pending ${coverage.pending ?? 0}, linked ${coverage.linked ?? 0}, mentioned ${coverage.mentioned ?? 0}, no-suggestions ${coverage.noSuggestions ?? 0}`);
+  if (waveBrokenLinks) {
+    lines.push(`- wave edges: ${waveBrokenLinks.length} broken (a link this wave wrote that no longer resolves)`);
+    lines.push(
+      `- baseline: ${(baselineBrokenLinks || []).length} pre-existing broken link(s) outside the wave — a finding, not the wave's verdict`,
+    );
+  }
   lines.push(`- audit: broken links ${brokenLinks.length}, strict orphans ${(audit.orphans || []).length}, closure candidates ${(audit.closureCandidates || []).length}`);
   lines.push(`- lint findings: ${lintFindings.length}`);
   lines.push("");

@@ -1134,11 +1134,15 @@ function auditReport(projectDir) {
   // a `<placeholder>` target is template prose, not a reference).
   const known = new Set(records.map((record) => record.path));
   const broken = [];
+  const config = readConfig(projectDir);
   // One read per document: the broken links, the bodies the closure check reads
-  // and the raw frontmatter the relation-field findings read.
+  // and the raw frontmatter the relation-field findings read. A mirror repeats its
+  // source and an excluded document is never read beyond its metadata, so neither is
+  // opened here — the baseline counts canonical documents only.
   const bodies = {};
   const frontmatter = {};
   for (const record of records) {
+    if (record.mirrorOf || isExcluded(record.path, config)) continue;
     const content = readDoc(projectDir, record.path);
     const parsed = parseFrontmatter(content);
     bodies[record.path] = parsed.body;
@@ -1168,7 +1172,7 @@ function auditReport(projectDir) {
   // A mention is not a relation: the structural list stays whole, and the weak
   // list names the orphans some document at least names in backticks.
   const weakOrphans = orphans.filter((path) => mentioned.has(path));
-  const conventions = readConfig(projectDir).conventions;
+  const conventions = config.conventions;
   const conventionOrphans = orphans.filter((path) => conventions.some((pattern) => matchesPattern(pattern, path)));
 
   // Pipeline-state health: a draft aging out, and content that changed after the
@@ -1239,6 +1243,8 @@ function auditReport(projectDir) {
     mirrorFindings: mirrors.findings,
     mirrorGroups: mirrors.groups.length,
     canonicalDocuments: canonicalRecords.length,
+    mirrorDocuments: records.filter((record) => record.mirrorOf).length,
+    excludedDocuments: records.filter((record) => isExcluded(record.path, config)).length,
   };
 }
 
@@ -1285,7 +1291,7 @@ function renderAudit(report) {
   for (const { path, target } of report.brokenLinks.slice(0, 20)) lines.push(`  ${path} → ${target}`);
 
   lines.push(
-    `mirror groups (same content hash; the canonical member is the one outside the derived globs): ${report.mirrorGroups} group(s), ${report.canonicalDocuments} canonical document(s)`,
+    `mirror groups (same content hash; the canonical member is the one outside the derived globs): ${report.mirrorGroups} group(s), ${report.canonicalDocuments} canonical document(s), ${report.mirrorDocuments} mirror record(s), ${report.excludedDocuments} excluded record(s) — neither is read`,
   );
   for (const finding of report.mirrorFindings.slice(0, 20)) {
     lines.push(`  ${finding.kind}: ${finding.members.join(", ")}`);

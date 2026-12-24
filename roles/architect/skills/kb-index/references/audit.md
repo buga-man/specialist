@@ -20,7 +20,11 @@ each class means and where its judgment lives.
 - **broken links** — a target that is neither a known document nor a file on
   disk, after percent-decoding. Link targets decode percent escapes before
   they resolve (a `%20` target names the spaced file; a literal `%20` file
-  name wins over its decoded reading); a miss is reported as written.
+  name wins over its decoded reading); a miss is reported as written. Only
+  canonical documents are opened: a mirror repeats its source (its broken links
+  would be counted once per copy) and an excluded document is never read beyond
+  its metadata, so neither contributes. `mirrorDocuments` and
+  `excludedDocuments` in the JSON name how many records were skipped.
 - **orphan documents** — nothing points at them: no link and no relation
   resolves to them. The list is the complete structural fact; the indented
   `under a conventions glob` line names the subset exempt from the noise

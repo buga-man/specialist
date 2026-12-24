@@ -20,7 +20,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 import {
@@ -30,11 +30,11 @@ import {
   readIndex,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
-import { isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
+import { fencedLines, isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
-import { applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
+import { RELATED_END, RELATED_START, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
@@ -217,6 +217,30 @@ function cmdRecord(projectDir, source, options = {}) {
  *  ledger never stores it, `apply` only compares it with the index. */
 function withJudged(entry) {
   return { ...normalizeEntry(entry), judgedHash: String(entry?.judgedHash ?? "") };
+}
+
+/** The hrefs of a document's marked `## Related` region — the links the tool wrote. */
+function relatedHrefs(content) {
+  const lines = String(content ?? "").split(/\r?\n/);
+  const inside = fencedLines(lines);
+  const hrefs = [];
+  let region = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const line = lines[i].trim();
+    if (line === RELATED_START) {
+      region = true;
+      continue;
+    }
+    if (line === RELATED_END) {
+      region = false;
+      continue;
+    }
+    if (!region) continue;
+    const match = /\[[^\]]*\]\(([^)]+)\)/.exec(line);
+    if (match) hrefs.push(match[1].trim().split("#")[0].trim());
+  }
+  return hrefs.filter(Boolean);
 }
 
 /** The body edits an `apply --write --json` result carries, by path: the kinds and
@@ -530,11 +554,25 @@ function cmdVerify(projectDir, options = {}) {
 
   const records = readIndex(projectDir) || [];
   const config = readConfig(projectDir);
+  // The wave's own broken edges: a link inside the marked `## Related` region of a
+  // document this wave wrote that no longer resolves. Everything else the audit
+  // reports is the corpus's baseline, not this wave's verdict.
+  const waveLinks = new Set();
+  for (const entry of scoped) {
+    const dir = posix.dirname(entry.path) === "." ? "" : posix.dirname(entry.path);
+    for (const href of relatedHrefs(readDoc(projectDir, entry.path))) {
+      waveLinks.add(`${entry.path}\u0000${posix.join(dir, href)}`);
+    }
+  }
+  const allBroken = Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
+  const isWaveLink = (item) => waveLinks.has(`${item.path}\u0000${item.target}`);
+  const waveBrokenLinks = allBroken.filter(isWaveLink);
+  const baselineBrokenLinks = allBroken.filter((item) => !isWaveLink(item));
   const skipped = {
     mirrors: records.filter((record) => record.mirrorOf).length,
     excluded: records.filter((record) => isExcluded(record.path, config)).length,
   };
-  const verdict = waveVerdict({ coverage, audit, lint });
+  const verdict = waveVerdict({ coverage, audit, lint, waveBrokenLinks });
 
   if (options.json) {
     out(
@@ -545,7 +583,11 @@ function cmdVerify(projectDir, options = {}) {
         audit: {
           documents: audit.documents,
           canonicalDocuments: audit.canonicalDocuments,
+          mirrorDocuments: audit.mirrorDocuments,
+          excludedDocuments: audit.excludedDocuments,
           brokenLinks: audit.brokenLinks,
+          waveBrokenLinks,
+          baselineBrokenLinks,
           orphans: audit.orphans.length,
           weakOrphans: audit.weakOrphans.length,
           closureCandidates: audit.closureCandidates.length,
@@ -570,6 +612,8 @@ function cmdVerify(projectDir, options = {}) {
       diffAvailable: diff !== "",
       skipped,
       wave,
+      waveBrokenLinks,
+      baselineBrokenLinks,
     }),
   );
 }
