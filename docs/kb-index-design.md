@@ -8,7 +8,7 @@ digest:
   - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
   - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
-digest-of: e6a944f788af8ee2252d83969adc47f5452e73ac
+digest-of: 131627b52dc04b98a399b4a357a591a71f2f71fa
 ---
 # kb-index — a map of documentation for agents
 
@@ -645,6 +645,17 @@ the build keeps reading the working tree.
 
 Without the stamp and `delta` the silence on a feature branch would be invisible,
 so the two land with the scope.
+
+## Evolution 2026-12-24. The human view of the web.
+
+@@T@@weave graph --html@@T@@ renders the woven web as one self-contained page — the ego graph of a
+document, the delta of a wave, or the whole corpus with its clusters — over the same model
+the queries answer with, so the picture cannot disagree with the commands. The page embeds
+its model as @@T@@<script type="application/json">@@T@@ (the agent reads the JSON, never the markup)
+and renders byte-identically: no timestamp, no random seed. The corpus page goes to the
+configured @@T@@knowledgeGraph@@T@@ path (@@T@@docs/KNOWLEDGE-MAP.html@@T@@ by default) and is the third
+exception to §12 — a committed artifact a parity check can guard; the wave page is written
+once beside the wave report, stamped with its wave and the commit.
 
 ## Evolution 2026-12-24. The identifier map.
 

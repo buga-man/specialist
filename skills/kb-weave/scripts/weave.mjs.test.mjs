@@ -926,6 +926,37 @@ test("verify --out writes the wave report to a named file", () => {
   assert.match(readFileSync(target, "utf8"), /^## Summary/m);
 });
 
+test("graph: --html writes a deterministic page; --json answers the model", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "B-1", type: "related", reason: "shared pallet terms", provenance: "explicit", evidence: { path: "docs/a.md", line: 6 } },
+          ],
+        },
+      ],
+    }),
+  );
+  weave(dir, "apply", decisions, "--write");
+  kb(dir, "build"); // the queries and the graph read the stored index
+  const page = join(dir, "docs", "web.html");
+  assert.match(weave(dir, "graph", "--ego", "A-1", "--html", "--out", page), /written to/);
+  const first = readFileSync(page, "utf8");
+  assert.match(first, /id="kb-weave-graph"/);
+  assert.match(first, /shared pallet terms/);
+  weave(dir, "graph", "--ego", "A-1", "--html", "--out", page);
+  assert.equal(readFileSync(page, "utf8"), first); // a second render is byte-identical
+  const model = JSON.parse(weave(dir, "graph", "--json"));
+  assert.equal(model.mode, "corpus");
+  assert.equal(model.edges.length, 2); // the edge and its reciprocal side
+});
+
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");

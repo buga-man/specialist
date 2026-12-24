@@ -138,7 +138,14 @@ the proposals awaiting a human, and states how many records were skipped as mirr
 excluded documents. A wave with no recorded decisions is a finding, never a silent empty
 report. `verify` writes no document.
 
-## 8. Report
+## 8. The human view
+
+@@T@@weave.mjs graph --html --out <file>@@T@@ renders the web as one self-contained page: the
+ego graph of a document (@@T@@--ego <path> --depth <n>@@T@@), the delta of a wave
+(@@T@@--wave <n>@@T@@, written next to the wave report) or the whole corpus. The page is a
+deterministic render of the same model the queries answer with — no inference of its own.
+
+## 9. Report
 
 The `verify` output is the wave report: Summary, Findings, Verdict, Next actions. One
 wave is one commit — the diff is the review surface, the report is its description. A

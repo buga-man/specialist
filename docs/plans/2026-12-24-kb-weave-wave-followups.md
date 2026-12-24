@@ -313,7 +313,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 
 ### Task 15: the web has a human view
 - Source: P7 (owner-ruled: committed), D9
-- Files: `skills/kb-weave/scripts/lib/weave-graph.mjs`, `skills/kb-weave/scripts/lib/weave-graph.test.mjs`, `skills/kb-weave/scripts/weave.mjs`, `skills/kb-weave/scripts/weave.mjs.test.mjs`, `skills/kb-weave/SKILL.md`, `skills/kb-weave/references/waves.md`, `docs/kb-index-design.md`, `roles/**`
+- Files: `skills/kb-weave/scripts/lib/weave-graph.mjs`, `skills/kb-weave/scripts/lib/weave-graph.test.mjs`, `skills/kb-weave/scripts/weave.mjs`, `skills/kb-weave/scripts/weave.mjs.test.mjs`, `skills/kb-weave/SKILL.md`, `skills/kb-weave/references/waves.md`, `skills/kb-index/scripts/lib/kb-fs.mjs`, `skills/kb-index/scripts/lib/kb-fs.test.mjs`, `docs/kb-index-design.md`, `roles/**`
 - Do:
   1. A pure renderer over the Task 9 model — no link inference of its own, so the picture cannot disagree with the commands.
   2. One self-contained static file, deterministic layout (no random seed), embedding a `<script type="application/json">` payload of the same graph; the agent reads the JSON, never the markup.
