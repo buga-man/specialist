@@ -162,6 +162,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: a fixture wave over a git repository → the report quotes the inserted blocks; after `git add` the quotes survive; after a commit the report says no diff is available.
 - Commit: `fix(kb-weave): the wave report quotes what apply wrote — body edits from the apply result, diffs from HEAD`
+- Done: undefined, undefined. The six weave suites pass (81 tests); `compliance` reports no finding. `record --from-apply` turns an `apply --write --json` result into the ledger's `bodyEdits`; `verify` quotes from `git diff HEAD` (staged and unstaged) and says `no diff available — quotes omitted` when there is none; a `related-block` edit is quoted inside the marked region.
 
 ### Task 6: the verdict separates the wave from the baseline
 - Source: O-7, P4, C-2, D7
