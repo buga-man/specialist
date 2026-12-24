@@ -36,6 +36,9 @@ import {
   parseDigest,
   parseFrontmatter,
   parseWeaveRegion,
+  fallbackAnchor,
+  leadingTitle,
+  parseLeadingBlock,
   planClosureFindings,
   planCitedPaths,
   relatedOf,
@@ -76,6 +79,24 @@ test("weave: the marked Related region parses into typed edges; a hand-written o
   assert.equal(record.weaveEdges.length, 2);
   const graph = buildGraph([record, { path: "docs/b.md", id: "B-1", links: [], refs: [], mentions: [] }]);
   assert.deepEqual(graph.edges.filter((edge) => edge.kind === "weave").map((edge) => edge.key), ["related", "depends_on"]);
+});
+
+test("anchor: a body without a ## section falls back to its first heading, then to a leading key: value block", () => {
+  assert.deepEqual(fallbackAnchor("# Сигнал Ф1\n\nтекст\n"), { heading: "Сигнал Ф1", line: 1, chars: 0 });
+  const block = "тип: сигнал\nкарточка: Ф1-RB-01\nкто: команда\nфакт: что случилось\n";
+  assert.deepEqual(parseLeadingBlock(block), {
+    fields: { тип: "сигнал", карточка: "Ф1-RB-01", кто: "команда", факт: "что случилось" },
+    line: 1,
+  });
+  assert.deepEqual(fallbackAnchor(block), { heading: "сигнал", line: 1, chars: 0 });
+  assert.equal(fallbackAnchor("просто текст\n"), null); // a single line is prose, not a block
+  assert.equal(parseLeadingBlock("одна строка: без блока\n"), null);
+  assert.equal(leadingTitle("# Заголовок\n"), "Заголовок");
+  assert.equal(leadingTitle(block), "сигнал");
+
+  const record = buildRecord({ path: "docs/a.md", content: block, knownPaths: new Set(["docs/a.md"]), mtime: 1 });
+  assert.equal(record.title, "сигнал");
+  assert.deepEqual(record.anchor, { heading: "сигнал", line: 1, chars: 0 });
 });
 
 test("frontmatter: flat scalars, quotes are stripped", () => {
@@ -225,7 +246,7 @@ test("record: a document without frontmatter is not lost", () => {
   const content = "# Without metadata\n\nDocument text.\n";
   const r = buildRecord({ path: "docs/x.md", content, knownPaths: new Set(), mtime: 1 });
   assert.equal(r.id, "");
-  assert.equal(r.title, "");
+  assert.equal(r.title, "Without metadata"); // the first heading is the title a body carries
   assert.equal(r.gist, "Document text.");
 });
 

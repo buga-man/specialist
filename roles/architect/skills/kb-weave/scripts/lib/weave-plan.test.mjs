@@ -257,11 +257,38 @@ test("plan: entity and structural candidates ride beside the lexical ones", () =
       { path: "docs/inbox/signal.md", line: 7 },
       { path: "docs/refbook/README.md", line: 3 },
     ],
+    face: { title: "", gist: "a usable gist", anchor: { heading: "S", line: 1 }, docType: "", status: "" },
   });
   assert.deepEqual(
     doc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
     [["docs/inbox/other.md", "sibling"]],
   );
+});
+
+test("plan: a candidate carries its face; boilerplate terms and a weak single term leave the list empty", () => {
+  const records = [
+    rec("docs/x/a.md", { hash: "h1" }),
+    rec("docs/y/b.md", { hash: "h2", title: "B", gist: "gist b", anchor: { heading: "S", line: 3 }, docType: "plan", status: "draft" }),
+  ];
+  // Two boilerplate terms and a score under the floor: nothing survives.
+  const weak = planWaves({ records, suggestions: [{ path: "docs/x/a.md", suggestions: [{ path: "docs/y/b.md", score: 0.12, shared: ["задевает", "сделал"] }] }] });
+  assert.deepEqual(weak.batches[0].documents.find((doc) => doc.path === "docs/x/a.md").candidates, []);
+
+  const strong = [
+    {
+      path: "docs/x/a.md",
+      suggestions: [
+        { path: "docs/y/b.md", score: 0.12, shared: ["pallet", "dock"] },
+        { path: "docs/y/b.md", score: 0.4, shared: ["pallet"] },
+      ],
+    },
+  ];
+  const kept = planWaves({ records, suggestions: strong }).batches[0].documents.find((doc) => doc.path === "docs/x/a.md");
+  assert.equal(kept.candidates.length, 2);
+  assert.deepEqual(kept.candidates[0].face, { title: "B", gist: "gist b", anchor: { heading: "S", line: 3 }, docType: "plan", status: "draft" });
+  assert.equal(kept.candidates[0].kind, "lexical");
+  // --candidates widens or narrows the lexical list.
+  assert.equal(planWaves({ records, suggestions: strong, candidates: 1 }).batches[0].documents[0].candidates.length, 1);
 });
 
 test("plan: the output is deterministic", () => {

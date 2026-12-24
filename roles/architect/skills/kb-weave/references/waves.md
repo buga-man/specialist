@@ -55,6 +55,13 @@ that changed between judging and applying is never written blind. `record` takes
 from the index, so it refuses while the index diverges from the files; `--rebuild` builds and
 records in one step.
 
+**The face of a candidate.** Every candidate carries the target's title, gist line, anchor, doc-type and
+status — a rejection costs no file read. A body-only document gets an anchor from its first
+heading, else from a leading `key: value` block (the inbox format), and its title from the same
+place. A lexical candidate needs two shared rare terms that are not format boilerplate
+(signal headers, generic verbs) or a score above the floor; **zero candidates is a legitimate
+answer**, and `plan --candidates <n>` (default 5) widens the list.
+
 **The candidate kinds.** A candidate is `lexical` (the shared rare terms), `entity` (the
 identifier both documents name — `Ф1-RB-09`, `!54`, `ADR-001`, or a frontmatter
 `source`/`origin` — with the two lines that prove it) or `structural` (a package sibling, a

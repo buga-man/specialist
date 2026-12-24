@@ -748,10 +748,66 @@ const ALIASES_OF = Object.entries(RELATION_ALIASES).reduce((map, [alias, canonic
  * @param {{ path: string, content: string, knownPaths: Set<string>, mtime: number, excluded?: boolean }} input
  * @returns {Record<string, unknown>} the record.
  */
+/**
+ * The leading `key: value` block of a body without frontmatter — the inbox signal
+ * format (`тип` / `карточка` / `кто` / `факт`). Two fields or more make a block; a
+ * single line is prose.
+ *
+ * @param {string} body
+ * @returns {{ fields: Record<string, string>, line: number } | null}
+ */
+export function parseLeadingBlock(body) {
+  const lines = String(body ?? "").split("\n");
+  const fields = {};
+  let line = 0;
+  for (let i = 0; i < Math.min(lines.length, 20); i++) {
+    const raw = lines[i].replace(/\r$/, "").trim();
+    if (!raw) {
+      if (Object.keys(fields).length) break;
+      continue;
+    }
+    const match = /^([^:]{1,20}):\s*(.+)$/.exec(raw);
+    if (!match) break;
+    if (!line) line = i + 1;
+    fields[match[1].trim().toLowerCase()] = match[2].trim();
+  }
+  return Object.keys(fields).length >= 2 ? { fields, line } : null;
+}
+
+/**
+ * The anchor of a document without a `##`/`###` section: the first heading of any
+ * level, else the leading `key: value` block. Null when the body has neither.
+ *
+ * @param {string} body
+ * @returns {{ heading: string, line: number, chars: number } | null}
+ */
+export function fallbackAnchor(body) {
+  const lines = String(body ?? "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^#{1,6}\s+(.*)$/.exec(lines[i].replace(/\r$/, "").trim());
+    if (match) return { heading: match[1].trim(), line: i + 1, chars: 0 };
+  }
+  const block = parseLeadingBlock(body);
+  if (block) return { heading: Object.values(block.fields)[0] || "block", line: block.line, chars: 0 };
+  return null;
+}
+
+/** The title a body carries when the frontmatter does not: its first heading, else the
+ *  first value of the leading `key: value` block. */
+export function leadingTitle(body) {
+  const lines = String(body ?? "").split("\n");
+  for (const raw of lines) {
+    const match = /^#{1,6}\s+(.*)$/.exec(raw.replace(/\r$/, "").trim());
+    if (match) return match[1].trim();
+  }
+  const block = parseLeadingBlock(body);
+  return block ? Object.values(block.fields)[0] || "" : "";
+}
+
 export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
   const { data, body, bodyStartLine } = parseFrontmatter(content);
   const str = (value) => (typeof value === "string" ? value : "");
-  const anchor = excluded ? null : extractAnchor(body);
+  const anchor = excluded ? null : extractAnchor(body) || fallbackAnchor(body);
   // Aliases — the search words of the task, not of the document. A manual,
   // frontmatter-defined synonym: "пропускной пункт" on REQ-015 is found without
   // any vector magic. An excluded document gives them up with the rest of its text.
@@ -765,7 +821,7 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
   const record = {
     path,
     id: str(data.id),
-    title: str(data.title),
+    title: str(data.title) || (excluded ? "" : leadingTitle(body)),
     status: str(data.status),
     owner: str(data.owner),
     service: str(data.service),

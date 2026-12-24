@@ -28,6 +28,28 @@ function digestOfCandidates(candidates) {
 /** How many entity candidates one document offers: one per shared identifier. */
 const ENTITY_CANDIDATE_LIMIT = 5;
 
+/** The lexical candidates a document keeps: boilerplate shared terms do not count, and a
+ *  candidate needs two rare shared terms or a score above the floor. */
+export const CANDIDATE_MIN_SHARED = 2;
+export const CANDIDATE_FLOOR_SCORE = 0.3;
+
+/** Signal headers and generic verbs: shared by every document of a format, never a relation. */
+export const BOILERPLATE_TERMS = new Set([
+  "задевает", "сделал", "оформить", "проверить", "сигнал", "карточка", "кто", "факт", "тип",
+  "signal", "card", "type", "who", "fact", "the", "and", "doc", "docs",
+]);
+
+/** The lexical candidates of a document, boilerplate dropped, the weakest refused. */
+function lexicalCandidates(suggestions, limit) {
+  const kept = [];
+  for (const suggestion of Array.isArray(suggestions) ? suggestions : []) {
+    const shared = (suggestion.shared || []).filter((term) => !BOILERPLATE_TERMS.has(term));
+    if (shared.length < CANDIDATE_MIN_SHARED && suggestion.score < CANDIDATE_FLOOR_SCORE) continue;
+    kept.push({ path: suggestion.path, score: suggestion.score, shared, kind: "lexical" });
+  }
+  return kept.slice(0, limit);
+}
+
 /** The directory of a path; "" for the project root. */
 function dirOfPath(path) {
   const cut = path.lastIndexOf("/");
@@ -148,6 +170,7 @@ export function planWaves({
   config = {},
   limit,
   prefix = "",
+  candidates: candidateLimit = 5,
 } = {}) {
   const canonical = canonicalOf(records, config);
   const graph = buildGraph(records, { canonical: true });
@@ -159,6 +182,18 @@ export function planWaves({
   }
 
   const decisionEntries = decisionMap(decisions);
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  /** The face a candidate carries, so a rejection costs no file read. */
+  const faceOf = (path) => {
+    const target = byPath.get(path);
+    return {
+      title: (target && target.title) || "",
+      gist: (target && target.gist) || "",
+      anchor: target && target.anchor ? { heading: target.anchor.heading, line: target.anchor.line } : null,
+      docType: (target && target.docType) || "",
+      status: (target && target.status) || "",
+    };
+  };
   // What points at a document: the corpus's own edges and the ledger's decisions,
   // so a hub judged later is not blind to the documents already aiming at it.
   const inboundOf = new Map();
@@ -193,7 +228,11 @@ export function planWaves({
     const path = record.path;
     if (scope && path !== scope && !path.startsWith(`${scope}/`)) continue;
     const decided = decisionEntries.get(path);
-    const candidates = suggestionEntries.get(path) || [];
+    const candidates = [
+      ...lexicalCandidates(suggestionEntries.get(path) || [], candidateLimit),
+      ...entityCandidates(path, entities),
+      ...structuralCandidates(record, canonical, inboundOf.get(path)),
+    ].map((candidate) => ({ ...candidate, face: faceOf(candidate.path) }));
     const digest = digestOfCandidates(candidates);
     // A document is planned when it was never judged, when its hash moved, or when
     // the candidates around it changed although the document itself did not.
@@ -210,7 +249,7 @@ export function planWaves({
           : digestState(record) === "fresh"
             ? "rest"
             : "no-digest";
-    working.push({ record, priority, reopen, digest });
+    working.push({ record, priority, reopen, digest, candidates });
   }
 
   const dirOf = (path) => {
@@ -225,7 +264,7 @@ export function planWaves({
   );
 
   const bounded = Number.isFinite(limit) && limit > 0 ? working.slice(0, Math.floor(limit)) : working;
-  const documents = bounded.map(({ record, priority, reopen, digest }) => {
+  const documents = bounded.map(({ record, priority, reopen, digest, candidates }) => {
     const state = digestState(record);
     const facts = Array.isArray(record.digest) && record.digest.length ? record.digest.slice() : null;
     // A document is in the working set because its stored decision is missing or
@@ -257,16 +296,7 @@ export function planWaves({
       digestState: state,
       // A stale digest still carries its facts on the face — the judge reads them.
       digest: state === "fresh" || state === "stale" ? facts : null,
-      candidates: [
-        ...(suggestionEntries.get(record.path) || []).map((suggestion) => ({
-          path: suggestion.path,
-          score: suggestion.score,
-          shared: suggestion.shared.slice(),
-          kind: "lexical",
-        })),
-        ...entityCandidates(record.path, entities),
-        ...structuralCandidates(record, canonical, inboundOf.get(record.path)),
-      ],
+      candidates,
       ...(previous ? { previous } : {}),
       inbound: (() => {
         const bucket = inboundOf.get(record.path) || { links: [], refs: [], mentions: [], ledger: [] };

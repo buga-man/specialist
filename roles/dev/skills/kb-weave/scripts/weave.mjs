@@ -56,7 +56,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -79,6 +79,10 @@ export function parseArgs(argv) {
       const value = argv[++i];
       if (!value) args.error = "--from-apply needs a file (or - for stdin)";
       else args.fromApply = value;
+    } else if (arg === "--candidates") {
+      const value = Number(argv[++i]);
+      if (!Number.isInteger(value) || value < 1) args.error = "--candidates needs a positive integer";
+      else args.candidates = value;
     } else if (arg === "--type") {
       const value = argv[++i];
       if (!value) args.error = "--type needs an edge type";
@@ -974,6 +978,7 @@ function cmdPlan(projectDir, options = {}) {
     suggestions: suggester.suggestAll(),
     decisions: decisionsMap(projectDir),
     entities: readEntities(projectDir)?.entities ?? [],
+    candidates: options.candidates ?? 5,
     config,
     limit: options.limit ?? undefined,
     prefix: options.prefix ?? "",
@@ -1010,7 +1015,7 @@ function main(argv) {
   }
   if (args.help || args._.length === 0) {
     out(
-        "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]\n" +
+        "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--candidates <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--from-apply <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
@@ -1031,7 +1036,7 @@ function main(argv) {
   }
   switch (command) {
     case "plan":
-      cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
+      cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix, candidates: args.candidates });
       break;
     case "ledger":
       cmdLedger(args.project, positional[0], positional[1], { json: args.json });
