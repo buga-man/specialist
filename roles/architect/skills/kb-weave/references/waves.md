@@ -49,6 +49,12 @@ A document that re-enters the working set after a hash change carries its previo
 (`previous` in `plan --json`): the re-judge starts from what was already accepted and
 rejected instead of from nothing.
 
+**The judged hash.** `plan --json` prints each document's `hash`; a decisions entry may carry it as
+`judgedHash`, and `apply` refuses a mismatch (`stale-decision`) unless `--force` — a document
+that changed between judging and applying is never written blind. `record` takes the hash
+from the index, so it refuses while the index diverges from the files; `--rebuild` builds and
+records in one step.
+
 ## Budget and resumability
 
 - **Resume from the ledger.** A document with a decision entry at its current hash is not

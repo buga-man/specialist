@@ -134,6 +134,11 @@ export function renderWeaveReport({
     lines.push(
       `- ledger: ${wave.total} judged document(s) in ${wave.waves} wave(s); this report covers wave ${wave.current}`,
     );
+    if (entries.length === 0) {
+      lines.push(
+        `- no decisions recorded for wave ${wave.current} — run \`record\`, then \`verify\` again`,
+      );
+    }
   }
   for (const entry of entries) {
     for (const edge of entry.accepted || []) {

@@ -50,7 +50,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, json: false, write: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -69,6 +69,10 @@ export function parseArgs(argv) {
       const value = Number(argv[++i]);
       if (!Number.isInteger(value) || value < 0) args.error = "--wave needs a non-negative integer";
       else args.wave = value;
+    } else if (arg === "--force") {
+      args.force = true;
+    } else if (arg === "--rebuild") {
+      args.rebuild = true;
     } else if (arg === "--write") {
       args.write = true;
     } else if (arg === "--json") {
@@ -111,6 +115,28 @@ function decisionsMap(projectDir) {
 /** Records the decisions handed in as JSON — the hash always comes from the
  *  index at record time (the post-apply hash, D2), never from the caller. */
 function cmdRecord(projectDir, source, options = {}) {
+  const config = readConfig(projectDir);
+  // The hash comes from the index, so a diverging index would stamp a stale hash
+  // and leave every woven document stale — the guard `plan` already has.
+  const divergence = indexDivergence(projectDir, selectPaths(listMarkdownFiles(projectDir), config));
+  if (divergence && !options.rebuild) {
+    const counts = `${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed`;
+    if (options.json) {
+      out(`${JSON.stringify({
+        entries: 0,
+        refused: "index-diverged",
+        index: {
+          changed: divergence.changed.length,
+          added: divergence.added.length,
+          missing: divergence.missing.length,
+        },
+      })}\n`);
+    } else {
+      out(`kb-weave record: the index diverges from the files (${counts}) — run build, then record (or pass --rebuild)\n`);
+    }
+    return;
+  }
+  if (divergence && options.rebuild) runKb(projectDir, ["build"]);
   const index = readIndex(projectDir);
   if (!index) {
     if (options.json) out(`${JSON.stringify({ entries: 0, notIndexed: true })}\n`);
@@ -131,7 +157,6 @@ function cmdRecord(projectDir, source, options = {}) {
   }
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
-  const config = readConfig(projectDir);
   // The ledger may not hold what the tool would refuse: an entry that carries a
   // finding is not merged, so the document stays in the working set instead of
   // leaving it with nothing written.
@@ -178,6 +203,12 @@ function cmdRecord(projectDir, source, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** A decisions entry with the hash it was judged at — an input-only field: the
+ *  ledger never stores it, `apply` only compares it with the index. */
+function withJudged(entry) {
+  return { ...normalizeEntry(entry), judgedHash: String(entry?.judgedHash ?? "") };
+}
+
 /** The decisions to apply: the file when one is given, else the ledger. The file
  *  is what makes the documented flow work — judge → apply → verify → record at
  *  the post-apply hash — since `record` comes after `apply`. */
@@ -187,7 +218,7 @@ function readDecisions(projectDir, source) {
     // the whole ledger would rewrite the Related block of every judged document.
     const ledger = readWeaveLedger(projectDir);
     const wave = highestWave(ledger.entries);
-    return { entries: entriesOfWave(ledger.entries, wave).map((entry) => normalizeEntry(entry)), corrupt: ledger.corrupt, wave };
+    return { entries: entriesOfWave(ledger.entries, wave).map((entry) => withJudged(entry)), corrupt: ledger.corrupt, wave };
   }
   const raw = source === "-" ? readFileSync(0, "utf8") : readFileSync(source, "utf8");
   let parsed;
@@ -198,7 +229,7 @@ function readDecisions(projectDir, source) {
     process.exit(1);
   }
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
-  return { entries: incoming.map((entry) => normalizeEntry(entry)), corrupt: false, wave: null };
+  return { entries: incoming.map((entry) => withJudged(entry)), corrupt: false, wave: null };
 }
 
 /** Applies the accepted metadata and the marked Related block. Dry-run is the
@@ -225,6 +256,7 @@ function cmdApply(projectDir, options = {}, source) {
   };
   const changes = [];
   const findings = [];
+  const unjudged = [];
   for (const entry of decisions.entries) {
     // Only a canonical document of the index is ever written: an unknown path, a
     // non-canonical spelling, a mirror and an excluded document stop here.
@@ -239,6 +271,17 @@ function cmdApply(projectDir, options = {}, source) {
       });
       continue;
     }
+    const judgedHash = String(entry.judgedHash ?? "");
+    if (judgedHash && judgedHash !== record.hash && !options.force) {
+      findings.push({
+        path,
+        rule: "stale-decision",
+        field: "judgedHash",
+        detail: `the document was judged at ${judgedHash.slice(0, 8)} and the index holds ${String(record.hash).slice(0, 8)} — the decisions are not applied (pass --force to apply anyway)`,
+      });
+      continue;
+    }
+    if (!judgedHash) unjudged.push(path);
     const abs = join(projectDir, ...path.split("/"));
     if (!existsSync(abs)) {
       findings.push({
@@ -349,6 +392,7 @@ function cmdApply(projectDir, options = {}, source) {
         dryRun: !options.write,
         wave: decisions.wave ?? null,
         ...(findings.some((finding) => finding.rule === "unapproved-taxonomy") ? { taxonomy: "not configured" } : {}),
+        ...(unjudged.length ? { unjudged } : {}),
         ...(decisions.corrupt ? { ledger: "corrupt" } : {}),
       })}\n`,
     );
@@ -373,6 +417,9 @@ function cmdApply(projectDir, options = {}, source) {
   }
   if (findings.some((finding) => finding.rule === "unapproved-taxonomy")) {
     lines.push("  ! taxonomy not configured — no doc-type/status written; the wave may still run");
+  }
+  if (unjudged.length) {
+    lines.push(`  ! no judgedHash on ${unjudged.length} decision(s) — applied without the staleness check: ${unjudged.slice(0, 5).join(", ")}`);
   }
   if (changes.length) {
     lines.push(
@@ -554,10 +601,11 @@ function cmdPlan(projectDir, options = {}) {
   for (const batch of plan.batches) {
     lines.push(`batch ${batch.index} (${batch.documents.length} documents)`);
     for (const doc of batch.documents) {
+      const short = doc.hash ? ` ${String(doc.hash).slice(0, 8)}` : "";
       const judged = doc.previous
         ? `, judged in wave ${doc.previous.wave ?? 0} (${doc.previous.accepted.length} accepted, ${doc.previous.rejected.length} rejected)`
         : "";
-      lines.push(`  ${doc.path} [${doc.priority}] — ${doc.candidates.length} candidate(s)${judged}`);
+      lines.push(`  ${doc.path} [${doc.priority}]${short} — ${doc.candidates.length} candidate(s)${judged}`);
     }
   }
   out(`${lines.join("\n")}\n`);
@@ -572,9 +620,9 @@ function main(argv) {
   if (args.help || args._.length === 0) {
     out(
         "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]\n" +
-        "       node weave.mjs record <decisions.json|-> [--wave <n>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
-        "       node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]\n" +
+        "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
         "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n",
     );
     return;
@@ -591,13 +639,13 @@ function main(argv) {
       cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
       break;
     case "record":
-      cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave });
+      cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave, rebuild: args.rebuild });
       break;
     case "decisions":
       cmdDecisions(args.project, { json: args.json });
       break;
     case "apply":
-      cmdApply(args.project, { json: args.json, write: args.write }, positional[0]);
+      cmdApply(args.project, { json: args.json, write: args.write, force: args.force }, positional[0]);
       break;
     case "verify":
       cmdVerify(args.project, { json: args.json, wave: args.wave });

@@ -650,6 +650,52 @@ test("apply: an edge never points at a mirror or an excluded document", () => {
   assert.equal(readFileSync(join(dir, "source-briefs", "brief.md"), "utf8"), brief);
 });
 
+test("apply: a decision judged at another hash is refused unless --force", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const planned = JSON.parse(weave(dir, "plan", "--json")).batches.flatMap((batch) => batch.documents);
+  const current = planned.find((entry) => entry.path === "docs/a.md").hash;
+  assert.ok(current);
+
+  const stale = join(dir, "stale.json");
+  writeFileSync(stale, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: "deadbeef", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const refused = JSON.parse(weave(dir, "apply", stale, "--json"));
+  assert.deepEqual(refused.changes, []);
+  assert.equal(refused.findings.filter((finding) => finding.rule === "stale-decision").length, 1);
+
+  const good = join(dir, "good.json");
+  writeFileSync(good, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: current, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const accepted = JSON.parse(weave(dir, "apply", good, "--json"));
+  assert.deepEqual(accepted.changes.map((change) => change.path), ["docs/a.md"]);
+  assert.equal(accepted.findings.filter((finding) => finding.rule === "stale-decision").length, 0);
+
+  const forced = JSON.parse(weave(dir, "apply", stale, "--write", "--force", "--json"));
+  assert.deepEqual(forced.changes.map((change) => change.path), ["docs/a.md"]);
+});
+
+test("record: a diverging index is refused; --rebuild builds and records", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  weave(dir, "apply", decisions, "--write"); // the document changed — the index now lags
+
+  const refused = JSON.parse(weave(dir, "record", decisions, "--json"));
+  assert.equal(refused.refused, "index-diverged");
+  assert.ok(refused.index.changed >= 1);
+  assert.match(weave(dir, "record", decisions), /the index diverges from the files/);
+
+  const recorded = JSON.parse(weave(dir, "record", decisions, "--rebuild", "--json"));
+  assert.equal(recorded.recorded, 1);
+  assert.equal(recorded.wave, 1);
+});
+
+test("verify: a wave with no recorded decisions is a finding, not a silent empty report", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet") });
+  kb(dir, "build");
+  assert.match(weave(dir, "verify"), /no decisions recorded for wave 0/);
+});
+
 test("verify: a broken edge fails the verdict and names the edge", () => {
   const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
   const dir = project({ "docs/a.md": docA });

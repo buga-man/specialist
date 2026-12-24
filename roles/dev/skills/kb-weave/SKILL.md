@@ -18,7 +18,7 @@ of that skill's SKILL.md (the host reports it when the skill loads).
 
 ```
 1 prepare → 2 plan → 3 ask the grant once → 4 judge per batch → 5 apply (dry-run → --write)
-→ 6 verify → 7 record at the post-apply hash → 8 report
+→ 6 record at the post-apply hash → 7 verify → 8 report
 ```
 
 ## 1. Prepare
@@ -91,7 +91,29 @@ markdown links relative to the document's directory, one line per accepted edge 
 reason. A document under `docs/plans/**` or `docs/chains/**` is refused for every field,
 and a hand-written `## Related` section is left alone and reported.
 
-## 6. Verify
+A decisions entry may carry `judgedHash` — the hash `plan --json` printed for the document.
+`apply` compares it with the index and refuses a mismatch (`stale-decision`) unless
+`--force`, so a document that changed between judging and applying is never written blind.
+
+## 6. Record at the post-apply hash
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" record decisions.json --json
+node "<skill-dir>/scripts/weave.mjs" decisions
+```
+
+Recording before `apply` would leave every woven document `stale` in both ledgers and
+make `verify`'s `pass` unreachable — the stored hash is the index hash at record time.
+After `apply --write` the index lags the files, so `record` refuses until it is rebuilt:
+pass `--rebuild` (it runs `build`, then records) or run `kb.mjs build` yourself.
+Every entry carries the **wave** it was judged in: `record` opens the next one
+(`--wave <n>` names it explicitly) and a re-record at the same hash keeps it, so the
+report of a wave is that wave's, not the ledger's whole history.
+The ledger is `.kbindex/weave-ledger.json` (derived, never committed, `clean` removes it
+with the store): accepted edges, rejected candidates, metadata, body-edit summaries,
+proposals and the digest flag — one-line reasons only, never prose.
+
+## 7. Verify
 
 ```bash
 node "<skill-dir>/scripts/weave.mjs" verify
@@ -107,23 +129,8 @@ Report core: Summary / Findings / Verdict / Next actions.
 unknown, never pass. The report names each half's result, quotes every body edit (before
 and after, at most two lines each, from the wave's `git diff`), lists the rejections and
 the proposals awaiting a human, and states how many records were skipped as mirrors or
-excluded documents. `verify` writes no document.
-
-## 7. Record at the post-apply hash
-
-```bash
-node "<skill-dir>/scripts/weave.mjs" record decisions.json --json
-node "<skill-dir>/scripts/weave.mjs" decisions
-```
-
-Recording before `apply` would leave every woven document `stale` in both ledgers and
-make `verify`'s `pass` unreachable — the stored hash is the index hash at record time.
-Every entry carries the **wave** it was judged in: `record` opens the next one
-(`--wave <n>` names it explicitly) and a re-record at the same hash keeps it, so the
-report of a wave is that wave's, not the ledger's whole history.
-The ledger is `.kbindex/weave-ledger.json` (derived, never committed, `clean` removes it
-with the store): accepted edges, rejected candidates, metadata, body-edit summaries,
-proposals and the digest flag — one-line reasons only, never prose.
+excluded documents. A wave with no recorded decisions is a finding, never a silent empty
+report. `verify` writes no document.
 
 ## 8. Report
 

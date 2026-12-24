@@ -198,6 +198,13 @@ test("plan: a document re-planned after a hash change carries its previous decis
   assert.equal(fresh.batches[0].documents[0].previous, undefined);
 });
 
+test("plan: each document carries the hash it is planned at", () => {
+  const plan = planWaves({ records: [rec("docs/a.md", { hash: "h1" }), rec("docs/b.md", { hash: "h2" })] });
+  const docs = plan.batches[0].documents;
+  assert.equal(docs.find((doc) => doc.path === "docs/a.md").hash, "h1");
+  assert.equal(docs.find((doc) => doc.path === "docs/b.md").hash, "h2");
+});
+
 test("plan: the output is deterministic", () => {
   const records = [rec("docs/b.md"), rec("docs/a.md")];
   const first = planWaves({ records, coverage: coverageOf(["docs/b.md", "docs/a.md"]) });
