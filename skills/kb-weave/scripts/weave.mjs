@@ -31,6 +31,7 @@ import {
   listMarkdownFiles,
   readConfig,
   readDoc,
+  readEntities,
   readIndex,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
@@ -972,6 +973,7 @@ function cmdPlan(projectDir, options = {}) {
     records: index,
     suggestions: suggester.suggestAll(),
     decisions: decisionsMap(projectDir),
+    entities: readEntities(projectDir)?.entities ?? [],
     config,
     limit: options.limit ?? undefined,
     prefix: options.prefix ?? "",

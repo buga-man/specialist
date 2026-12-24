@@ -120,7 +120,18 @@ export function createSuggester(termMaps, overrides = {}) {
     if (terms.size === 0) continue;
     const map = weightsOf(terms, df, total, options);
     if (map.size === 0) continue;
-    weights.set(path, { map, norm: Math.sqrt(sumSquares(map)) });
+    // The stem index: a word of four characters or more also matches by its stem, the
+    // fallback the face search already has. On an inflected corpus that is the recall
+    // the exact-term comparison loses. Bucketed by the first three characters, sorted,
+    // so the answer stays deterministic.
+    const buckets = new Map();
+    for (const [term, weight] of [...map].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+      if (term.length < 4) continue;
+      const key = term.slice(0, 3);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push({ term, weight });
+    }
+    weights.set(path, { map, buckets, norm: Math.sqrt(sumSquares(map)) });
   }
 
   const suggestForPath = (targetPath) => {
@@ -131,9 +142,20 @@ export function createSuggester(termMaps, overrides = {}) {
       if (path === targetPath) continue;
       let dot = 0;
       const shared = [];
-      const [small, large] = target.map.size <= other.map.size ? [target.map, other.map] : [other.map, target.map];
+      const targetIsSmall = target.map.size <= other.map.size;
+      const [small, large] = targetIsSmall ? [target.map, other.map] : [other.map, target.map];
+      const largeBuckets = targetIsSmall ? other.buckets : target.buckets;
       for (const [term, weight] of small) {
-        const value = large.get(term);
+        let value = large.get(term);
+        if (value === undefined && term.length >= 4) {
+          const stem = term.slice(0, -1);
+          for (const candidate of largeBuckets.get(stem.slice(0, 3)) || []) {
+            if (candidate.term.startsWith(stem)) {
+              value = candidate.weight;
+              break;
+            }
+          }
+        }
         if (value === undefined) continue;
         dot += weight * value;
         shared.push({ term, contribution: weight * value });

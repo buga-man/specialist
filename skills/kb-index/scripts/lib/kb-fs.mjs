@@ -388,6 +388,7 @@ const KNOWN_CONFIG_KEYS = new Set([
   "linkPass",
   "docTypes",
   "statuses",
+  "entityFields",
 ]);
 
 const warnedConfigProjects = new Set();
@@ -406,13 +407,13 @@ function warnUnknownKeys(projectDir, parsed) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report", docTypes: [], statuses: [] };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report", docTypes: [], statuses: [], entityFields: ["source", "origin"] };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
     warnUnknownKeys(projectDir, parsed);
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived", "docTypes", "statuses"]) {
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived", "docTypes", "statuses", "entityFields"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {
@@ -533,6 +534,25 @@ export function writeLinkPass(projectDir, entries) {
 /** The section statistics, or null when there is no usable artifact — the same
  *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
  *  same once-per-project warning. */
+/** Writes the identifier map — paths and lines only, never the text around them. */
+export function writeEntities(projectDir, entities) {
+  const dir = indexDir(projectDir);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "entities.json"), `${JSON.stringify({ schema: 1, entities })}\n`, { encoding: "utf8" });
+}
+
+/** The identifier map, or null when there is no usable artifact. */
+export function readEntities(projectDir) {
+  const file = join(indexDir(projectDir), "entities.json");
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || parsed.schema !== 1 || !Array.isArray(parsed.entities)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function readSections(projectDir, options = {}) {
   const file = join(indexDir(projectDir), "sections.json");
   try {

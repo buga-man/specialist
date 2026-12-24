@@ -8,7 +8,7 @@ digest:
   - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
   - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
-digest-of: 0be03d2538794b9a064a2097d5dc966a94bf08da
+digest-of: e6a944f788af8ee2252d83969adc47f5452e73ac
 ---
 # kb-index — a map of documentation for agents
 
@@ -645,6 +645,18 @@ the build keeps reading the working tree.
 
 Without the stamp and `delta` the silence on a feature branch would be invisible,
 so the two land with the scope.
+
+## Evolution 2026-12-24. The identifier map.
+
+Lexical similarity over prose misses the relation two documents state by naming the same
+thing: a card id, a merge request, a decision code, an import origin. `build` now extracts
+those identifiers from every canonical document (`kb-entities.mjs`) and writes
+`.kbindex/entities.json` — `entity → { kind, documents: [{ path, line }] }`, paths and
+lines only, never the text around them, and an identifier that appears in a single
+document is kept. `weave plan` offers the shared identifiers as candidates beside the
+lexical ones, each with the two lines that prove it, and the suggester gained the stem
+fallback the face search already had — on an inflected corpus the exact-term comparison
+was the recall loss.
 
 ## Evolution 2026-12-24. The portable weave ledger.
 

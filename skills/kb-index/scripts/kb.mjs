@@ -90,6 +90,7 @@ import {
   readLinkPass,
   readSections,
   writeIndex,
+  writeEntities,
   writeLinkPass,
   writeMaps,
   writeSections,
@@ -274,6 +275,7 @@ function cmdBuild(projectDir) {
   writeIndex(projectDir, built.records, { config: built.configFingerprint });
   writeMaps(projectDir, built.maps);
   writeSections(projectDir, built.sections);
+  writeEntities(projectDir, built.entities);
   writeWeaveMarker(projectDir, built.records);
   out(`${buildReport(built)}\n`);
 }

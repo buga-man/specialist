@@ -55,6 +55,13 @@ that changed between judging and applying is never written blind. `record` takes
 from the index, so it refuses while the index diverges from the files; `--rebuild` builds and
 records in one step.
 
+**The candidate kinds.** A candidate is `lexical` (the shared rare terms), `entity` (the
+identifier both documents name — `Ф1-RB-09`, `!54`, `ADR-001`, or a frontmatter
+`source`/`origin` — with the two lines that prove it) or `structural` (a package sibling, a
+document that links here, a document that names this one through a relation field). A
+target the document already links or declares is never a candidate. `build` writes the
+identifier map to `.kbindex/entities.json` — paths and lines only.
+
 **The measurement.** `verify` prints three lines: `network:` (judged of canonical, documents with a typed
 edge, edges by type, the reciprocal share of symmetric edges, orphans, weak components),
 `precision@5:` (accepted of candidates, with the rejections by class) and `cost:` (the plan
