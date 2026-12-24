@@ -17,11 +17,11 @@
  * `apply`, behind the same dry-run default.
  */
 import { posix } from "node:path";
-import { fencedLines } from "../../../kb-index/scripts/lib/kb-core.mjs";
+import { WEAVE_REGION_END, WEAVE_REGION_START, fencedLines } from "../../../kb-index/scripts/lib/kb-core.mjs";
 
-/** The markers that own the region. */
-export const RELATED_START = "<!-- kb-weave:related -->";
-export const RELATED_END = "<!-- /kb-weave:related -->";
+/** The markers that own the region — kb-core's, so the writer and the reader agree. */
+export const RELATED_START = WEAVE_REGION_START;
+export const RELATED_END = WEAVE_REGION_END;
 
 /** The heading a hand-written related section is recognised by. */
 const RELATED_HEADING = /^#{1,6}\s+Related\s*$/;
@@ -30,9 +30,10 @@ const RELATED_HEADING = /^#{1,6}\s+Related\s*$/;
  * Renders the block from the accepted edges.
  *
  * @param {Array<{ target: string, type: string, reason: string }>} accepted
- * @param {(target: string) => { path: string, label: string }} resolve
- *   maps a ledger target (path, id or slug) to its corpus path and link label;
- *   a target that resolves to nothing falls back to itself.
+ * @param {(target: string) => { path: string, id?: string }} resolve
+ *   maps a ledger target (path, id or slug) to its corpus path and id; a target
+ *   that resolves to nothing falls back to itself. The link text is the target's
+ *   id, else its slug — never a title, so the line stays a token the parser reads.
  * @param {string} [fromPath] — the document the block is written into: the href
  *   is relative to its directory, so the markdown link resolves the way the
  *   corpus's own links do.
@@ -48,10 +49,11 @@ export function renderRelatedBlock(
       const target = String(edge.target ?? "");
       const type = String(edge.type ?? "");
       if (!target || !type) return null;
-      const where = resolve(target) || { path: target, label: target };
+      const where = resolve(target) || { path: target, id: "" };
       const dir = fromPath ? posix.dirname(fromPath) : ".";
       const href = dir === "." ? where.path : posix.relative(dir, where.path) || where.path;
-      return { type, path: where.path, href, label: where.label || where.path, reason: String(edge.reason ?? "").trim() };
+      const token = where.id || posix.basename(where.path, posix.extname(where.path));
+      return { type, path: where.path, href, label: token, reason: String(edge.reason ?? "").trim() };
     })
     .filter(Boolean)
     .sort((a, b) =>

@@ -18,9 +18,9 @@ const ACCEPTED = [
 ];
 
 const resolve = (target) => {
-  if (target === "B-1") return { path: "docs/b.md", label: "B-1" };
-  if (target === "docs/b.md") return { path: "docs/b.md", label: "B-1" };
-  return { path: target, label: target };
+  if (target === "B-1") return { path: "docs/b.md", id: "B-1" };
+  if (target === "docs/b.md") return { path: "docs/b.md", id: "B-1" };
+  return { path: target, id: "" };
 };
 
 test("related: the block is rendered from accepted edges grouped by type, as markdown links with reasons", () => {
@@ -32,7 +32,7 @@ test("related: the block is rendered from accepted edges grouped by type, as mar
   assert.deepEqual(lines, [
     "- depends_on: [B-1](docs/b.md) — waits for the spec",
     "- related: [B-1](docs/b.md) — shared pallet terms",
-    "- related: [docs/c.md](docs/c.md) — same chain",
+    "- related: [c](docs/c.md) — same chain", // no id — the slug is the token, never a title
   ]);
 });
 
@@ -40,7 +40,7 @@ test("related: the href is relative to the document's directory when the from-pa
   const block = renderRelatedBlock(ACCEPTED, resolve, "docs/a.md");
   assert.match(block, /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
   const nested = renderRelatedBlock([{ target: "docs/sub/c.md", type: "related", reason: "r" }], resolve, "docs/plans/p.md");
-  assert.match(nested, /- related: \[docs\/sub\/c\.md\]\(\.\.\/sub\/c\.md\)/);
+  assert.match(nested, /- related: \[c\]\(\.\.\/sub\/c\.md\)/);
 });
 
 test("related: a document without the block gets one appended at the end of the body", () => {
@@ -127,7 +127,7 @@ test("related: a smaller block names the lines it would drop", () => {
   assert.equal(smaller.action, "replaced");
   assert.deepEqual(smaller.removed, [
     "- depends_on: [B-1](docs/b.md) — waits for the spec",
-    "- related: [docs/c.md](docs/c.md) — same chain",
+    "- related: [c](docs/c.md) — same chain",
   ]);
   assert.deepEqual(applyRelatedBlock(first.content, renderRelatedBlock(ACCEPTED, resolve)).removed, []);
 });

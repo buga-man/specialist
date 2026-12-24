@@ -8,7 +8,7 @@ digest:
   - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
   - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
-digest-of: 69fb3ab646052d7b0496aae0b128aa6d9eec4a59
+digest-of: df0435222ecb38c76d6be01dd4c292e37a8688be
 ---
 # kb-index — a map of documentation for agents
 
@@ -645,6 +645,33 @@ the build keeps reading the working tree.
 
 Without the stamp and `delta` the silence on a feature branch would be invisible,
 so the two land with the scope.
+
+## Evolution 2026-12-24. The typed edges of the Related block.
+
+`kb-weave` writes a document's typed edges into one marked region
+(`<!-- kb-weave:related -->` … `<!-- /kb-weave:related -->`), one line per edge:
+`- <type>: [<token>](<href>) — <reason>`. Until this evolution the block was, to
+kb-index, ordinary markdown links: the type and the reason were lost on read, and the
+weave ledger — the only place that kept them — was local, derived and removed by
+`clean`.
+
+What changed:
+
+1. **The record carries them** — `buildRecord` parses the marked region into
+   `weaveEdges` (`{ target, type, reason, anchor }`); `INDEX_SHAPE_VERSION` is 10, so
+   an incremental build never reuses a record built before the region was written. An
+   excluded document gives them up with the rest of its body.
+2. **The graph has a fourth kind** — `buildGraph` emits `weave` edges with the type as
+   `key`, `shortestPath` weighs them like a resolved relation, `graph`/`backlinks` count
+   them, `related` prints the reason, and `search` appends a `relations:` suffix to a hit
+   that has typed edges.
+3. **Only the marked region is read** — a hand-written `## Related` is prose, and a
+   marker inside a fence or without a region of its own yields nothing. The link text is
+   the target's id, else its slug, never a title.
+4. **A cheap marker** — `build` writes `.kbindex/weave-edges.json`
+   (`{ schema: 1, documents, edges }`) when the index holds at least one typed edge and
+   removes it when it holds none, so a session-start hook learns that a graph exists with
+   one `existsSync` and never parses `index.json`.
 
 ## Evolution 2026-12-23. The visible link graph.
 

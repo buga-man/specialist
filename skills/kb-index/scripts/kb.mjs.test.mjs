@@ -527,6 +527,38 @@ test("audit: an excluded document and a mirror are never read — their broken l
   assert.match(kb(dir, "audit"), /1 mirror record\(s\), 1 excluded record\(s\) — neither is read/);
 });
 
+test("graph: a marked Related block is parsed into typed weave edges and the marker is written", () => {
+  const body = [
+    "---", "id: A-1", "---", "", "## S", "text", "",
+    "<!-- kb-weave:related -->", "## Related", "",
+    "- related: [B-1](b.md) — shared pallet terms",
+    "- depends_on: [b](b.md) — waits for the spec",
+    "<!-- /kb-weave:related -->", "",
+  ].join("\n");
+  const dir = project({
+    "docs/a.md": body,
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "pallet", ""].join("\n"),
+  });
+  kb(dir, "build");
+  const graph = JSON.parse(kb(dir, "graph", "--json"));
+  assert.deepEqual(graph.edges.filter((edge) => edge.kind === "weave"), [
+    { from: "docs/a.md", to: "docs/b.md", kind: "weave", key: "depends_on" },
+    { from: "docs/a.md", to: "docs/b.md", kind: "weave", key: "related" },
+  ]);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, ".kbindex", "weave-edges.json"), "utf8")), { schema: 1, documents: 1, edges: 2 });
+  assert.match(kb(dir, "related", "A-1"), /shared pallet terms/); // the reason rides on the edge
+  assert.match(kb(dir, "search", "text"), /relations: depends_on 1, related 1/);
+
+  // A hand-written Related section is prose, never an edge, and no marker is written.
+  const plain = project({
+    "docs/c.md": ["---", "id: C-1", "---", "", "## S", "text", "", "## Related", "", "- [d](d.md) — hand written", ""].join("\n"),
+    "docs/d.md": ["---", "id: D-1", "---", "", "## S", "x", ""].join("\n"),
+  });
+  kb(plain, "build");
+  assert.deepEqual(JSON.parse(kb(plain, "graph", "--json")).edges.filter((edge) => edge.kind === "weave"), []);
+  assert.equal(existsSync(join(plain, ".kbindex", "weave-edges.json")), false);
+});
+
 test("audit: a dependency cycle is reported", () => {
   const doc = (id, parent) =>
     ["---", `id: ${id}`, `parent: ${parent}`, "---", "", "## S", "text"].join("\n");
@@ -1362,7 +1394,7 @@ test("graph: the text mode names the counts by kind", () => {
   const dir = project(GRAPH_DOCS);
   kb(dir, "build");
   const out = kb(dir, "graph");
-  assert.match(out, /edges: 3 \(link 1, mention 1, ref 1\)/);
+  assert.match(out, /edges: 3 \(link 1, mention 1, ref 1, weave 0\)/);
 });
 
 test("backlinks: every document pointing at the target, grouped by kind", () => {
@@ -1370,7 +1402,7 @@ test("backlinks: every document pointing at the target, grouped by kind", () => 
   kb(dir, "build");
   const out = kb(dir, "backlinks", "docs/b.md");
   assert.match(out, /docs\/b\.md/);
-  assert.match(out, /backlinks: 2 \(link 1, mention 0, ref 1\)/);
+  assert.match(out, /backlinks: 2 \(link 1, mention 0, ref 1, weave 0\)/);
   assert.match(out, /  link:\n    docs\/a\.md/);
   assert.match(out, /  ref:\n    docs\/a\.md \(parent\)/);
   const parsed = JSON.parse(kb(dir, "backlinks", "docs/b.md", "--json"));
@@ -1378,7 +1410,7 @@ test("backlinks: every document pointing at the target, grouped by kind", () => 
     ["docs/a.md", "link", "link"],
     ["docs/a.md", "ref", "parent"],
   ]);
-  assert.deepEqual(parsed.byKind, { link: 1, mention: 0, ref: 1 });
+  assert.deepEqual(parsed.byKind, { link: 1, mention: 0, ref: 1, weave: 0 });
 });
 
 test("backlinks: an ambiguous argument returns candidates instead of a guess", () => {
