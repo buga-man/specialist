@@ -139,7 +139,8 @@ test("plan: each document carries its face, its digest when fresh, its candidate
   assert.equal(doc.face.id, "A-1");
   assert.equal(doc.face.title, "Pallet");
   assert.equal(doc.face.status, "approved");
-  assert.equal(doc.digest, null); // no digest-of stamp match — not fresh
+  assert.equal(doc.digestState, "stale");
+  assert.deepEqual(doc.digest, ["Fact. [§S]"]); // stale — the facts are still on the face
   assert.deepEqual(doc.candidates[0].shared, ["pallet", "dock"]);
   assert.deepEqual(doc.edges.links, ["docs/b.md"]);
   assert.deepEqual(doc.edges.refs, [{ key: "related", resolved: "docs/b.md" }]);
@@ -203,6 +204,28 @@ test("plan: each document carries the hash it is planned at", () => {
   const docs = plan.batches[0].documents;
   assert.equal(docs.find((doc) => doc.path === "docs/a.md").hash, "h1");
   assert.equal(docs.find((doc) => doc.path === "docs/b.md").hash, "h2");
+});
+
+test("plan: a judged document comes back when its candidates change, and says why", () => {
+  const records = [rec("docs/a.md", { hash: "h1" })];
+  const suggestions = [{ path: "docs/a.md", suggestions: [{ path: "docs/b.md", score: 0.5, shared: ["x"] }] }];
+  const first = planWaves({ records, suggestions });
+  const digest = first.batches[0].documents[0].candidateDigest;
+  assert.ok(digest);
+  assert.equal(first.batches[0].documents[0].reopen, "never-judged");
+
+  const judged = { "docs/a.md": { path: "docs/a.md", hash: "h1", candidateDigest: digest, accepted: [], rejected: [] } };
+  assert.deepEqual(planWaves({ records, suggestions, decisions: judged }).batches, []); // same hash, same candidates
+
+  const changed = planWaves({
+    records,
+    suggestions: [{ path: "docs/a.md", suggestions: [{ path: "docs/c.md", score: 0.4, shared: ["y"] }] }],
+    decisions: judged,
+  });
+  assert.equal(changed.batches[0].documents[0].reopen, "candidates-changed");
+
+  const moved = planWaves({ records: [rec("docs/a.md", { hash: "h2" })], suggestions, decisions: judged });
+  assert.equal(moved.batches[0].documents[0].reopen, "hash-changed");
 });
 
 test("plan: the output is deterministic", () => {

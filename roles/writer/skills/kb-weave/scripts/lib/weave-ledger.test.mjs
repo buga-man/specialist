@@ -25,6 +25,8 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
     "path",
     "hash",
     "wave",
+    "candidateDigest",
+    "planBytes",
     "accepted",
     "rejected",
     "metadata",
@@ -140,6 +142,20 @@ test("ledger: a reason is mandatory and one line — an empty or over-long reaso
   );
   const atTheLimit = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "x".repeat(REASON_MAX) }] });
   assert.deepEqual(entryFindings(atTheLimit, {}), []);
+});
+
+test("ledger: a rejection may carry a class; a class outside the list is a finding", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    rejected: [
+      { target: "docs/b.md", reason: "the index page mentions the host", class: "index-page" },
+      { target: "docs/c.md", reason: "no class at all" },
+      { target: "docs/d.md", reason: "an invented class", class: "because-i-said-so" },
+    ],
+  });
+  assert.deepEqual(entry.rejected.map((item) => item.class), ["index-page", undefined, "because-i-said-so"]);
+  const findings = entryFindings(entry, {});
+  assert.deepEqual(findings.map((finding) => [finding.rule, finding.field]), [["unknown-rejection-class", "because-i-said-so"]]);
 });
 
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {

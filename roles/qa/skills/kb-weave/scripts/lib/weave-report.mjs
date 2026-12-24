@@ -120,6 +120,8 @@ export function renderWeaveReport({
   wave = null,
   waveBrokenLinks = null,
   baselineBrokenLinks = null,
+  network = null,
+  measurement = null,
 } = {}) {
   const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const accepted = entries.flatMap((entry) => entry.accepted || []);
@@ -188,6 +190,30 @@ export function renderWeaveReport({
     `- skipped: ${skipped.mirrors ?? Math.max(0, (audit.documents ?? 0) - (audit.canonicalDocuments ?? audit.documents ?? 0))} mirror(s), ${skipped.excluded ?? 0} excluded document(s)`,
   );
   lines.push(`- coverage: unprocessed ${coverage.unprocessed ?? 0}, stale ${coverage.stale ?? 0}, pending ${coverage.pending ?? 0}, linked ${coverage.linked ?? 0}, mentioned ${coverage.mentioned ?? 0}, no-suggestions ${coverage.noSuggestions ?? 0}`);
+  if (network) {
+    const types =
+      Object.entries(network.edgesByType)
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+        .map(([type, count]) => `${type} ${count}`)
+        .join(", ") || "none";
+    lines.push(
+      `- network: judged ${network.judged} of ${network.canonical} canonical, ${network.documentsWithEdges} document(s) with a typed edge, edges ${types}, reciprocal ${network.reciprocal} of ${network.symmetric} symmetric, orphans ${network.orphans}, components ${network.components}`,
+    );
+  }
+  if (measurement) {
+    const rate = measurement.candidates ? Math.round((measurement.accepted / measurement.candidates) * 100) : 0;
+    const classes =
+      Object.entries(measurement.classes)
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+        .map(([name, count]) => `${name} ${count}`)
+        .join(", ") || "none";
+    lines.push(
+      `- precision@5: ${measurement.accepted} accepted of ${measurement.candidates} candidate(s) (${rate}%) — rejections by class: ${classes}`,
+    );
+    lines.push(
+      `- cost: plan ${measurement.planBytes === null ? "n/a" : `${measurement.planBytes} byte(s)`}, candidates ${measurement.candidates}, rejections ${measurement.rejected}`,
+    );
+  }
   if (waveBrokenLinks) {
     lines.push(`- wave edges: ${waveBrokenLinks.length} broken (a link this wave wrote that no longer resolves)`);
     lines.push(

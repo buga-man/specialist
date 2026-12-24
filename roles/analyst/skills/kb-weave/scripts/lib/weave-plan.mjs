@@ -15,7 +15,15 @@
  * Fail-safe: an empty working set plans nothing; a mirror or an excluded
  * document never enters a batch.
  */
+import { createHash } from "node:crypto";
 import { buildGraph, digestState, isExcluded } from "../../../kb-index/scripts/lib/kb-core.mjs";
+
+/** The digest of a document's candidate set: the sorted paths, hashed. A judged
+ *  document comes back when this changes although its own hash did not. */
+function digestOfCandidates(candidates) {
+  const paths = candidates.map((candidate) => candidate.path).sort();
+  return createHash("sha1").update(paths.join("\n")).digest("hex").slice(0, 16);
+}
 
 /** The batch bounds: at most this many documents per batch, and the smallest
  *  batch the splitter aims for (a corpus smaller than the minimum is one batch). */
@@ -105,7 +113,14 @@ export function planWaves({
     const path = record.path;
     if (scope && path !== scope && !path.startsWith(`${scope}/`)) continue;
     const decided = decisionEntries.get(path);
-    if (decided && decided.hash === record.hash) continue; // already judged at this hash
+    const candidates = suggestionEntries.get(path) || [];
+    const digest = digestOfCandidates(candidates);
+    // A document is planned when it was never judged, when its hash moved, or when
+    // the candidates around it changed although the document itself did not.
+    let reopen = "never-judged";
+    if (decided && decided.hash !== record.hash) reopen = "hash-changed";
+    else if (decided && decided.candidateDigest && decided.candidateDigest !== digest) reopen = "candidates-changed";
+    else if (decided) continue; // judged at this hash, with the same candidates
     const degree = inDegree.get(path) || 0;
     const priority =
       degree === 0
@@ -115,7 +130,7 @@ export function planWaves({
           : digestState(record) === "fresh"
             ? "rest"
             : "no-digest";
-    working.push({ record, priority });
+    working.push({ record, priority, reopen, digest });
   }
 
   const dirOf = (path) => {
@@ -130,8 +145,9 @@ export function planWaves({
   );
 
   const bounded = Number.isFinite(limit) && limit > 0 ? working.slice(0, Math.floor(limit)) : working;
-  const documents = bounded.map(({ record, priority }) => {
-    const fresh = digestState(record) === "fresh";
+  const documents = bounded.map(({ record, priority, reopen, digest }) => {
+    const state = digestState(record);
+    const facts = Array.isArray(record.digest) && record.digest.length ? record.digest.slice() : null;
     // A document is in the working set because its stored decision is missing or
     // older than its hash — the earlier decision rides along, so a re-judge
     // starts from what was already accepted and rejected.
@@ -146,7 +162,9 @@ export function planWaves({
     return {
       path: record.path,
       priority,
+      reopen,
       hash: record.hash || "",
+      candidateDigest: digest,
       face: {
         id: record.id || "",
         title: record.title || "",
@@ -156,7 +174,9 @@ export function planWaves({
         anchor: record.anchor || null,
         lastUpdated: record.lastUpdated || "",
       },
-      digest: fresh && Array.isArray(record.digest) && record.digest.length ? record.digest.slice() : null,
+      digestState: state,
+      // A stale digest still carries its facts on the face — the judge reads them.
+      digest: state === "fresh" || state === "stale" ? facts : null,
       candidates: (suggestionEntries.get(record.path) || []).map((suggestion) => ({
         path: suggestion.path,
         score: suggestion.score,

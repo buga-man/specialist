@@ -30,6 +30,19 @@ export const LEGACY_LEDGER_SCHEMA = 1;
 /** The closed edge vocabulary (D3): an edge is typed or it is not written. */
 export const EDGE_TYPES = ["related", "depends_on", "supersedes", "parent", "children", "decisions"];
 
+/** The closed list of rejection classes: why a candidate was not an edge. An
+ *  unknown class is a finding, never a silent `other`. */
+export const REJECTION_CLASSES = [
+  "not-the-object",
+  "index-page",
+  "same-vocabulary",
+  "already-linked",
+  "transitive",
+  "duplicate-direction",
+  "out-of-scope",
+  "other",
+];
+
 /** A reason is one line: at most this many characters. */
 export const REASON_MAX = 240;
 
@@ -74,7 +87,10 @@ function normalizeRejected(list) {
     const target = String(item.target ?? "");
     if (!target || seen.has(target)) continue;
     seen.add(target);
-    out.push({ target, reason: oneLine(item.reason) });
+    const entry = { target, reason: oneLine(item.reason) };
+    const rejectionClass = String(item.class ?? "").trim();
+    if (rejectionClass) entry.class = rejectionClass;
+    out.push(entry);
   }
   return out.sort((a, b) => (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
 }
@@ -146,6 +162,8 @@ export function normalizeEntry(input = {}) {
     path: String(input.path ?? ""),
     hash: String(input.hash ?? ""),
     wave: normalizeWave(input.wave),
+    candidateDigest: String(input.candidateDigest ?? ""),
+    planBytes: Number.isInteger(input.planBytes) && input.planBytes >= 0 ? input.planBytes : null,
     accepted: normalizeAccepted(input.accepted),
     rejected: normalizeRejected(input.rejected),
     metadata: normalizeMetadata(input.metadata),
@@ -260,7 +278,18 @@ export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {})
     }
     checkReason(edge, "accepted edge");
   }
-  for (const item of entry.rejected ?? []) checkReason(item, "rejected candidate");
+  for (const item of entry.rejected ?? []) {
+    checkReason(item, "rejected candidate");
+    const rejectionClass = String(item.class ?? "").trim();
+    if (rejectionClass && !REJECTION_CLASSES.includes(rejectionClass)) {
+      findings.push({
+        path,
+        rule: "unknown-rejection-class",
+        field: rejectionClass,
+        detail: `"${rejectionClass}" is not one of the rejection classes (${REJECTION_CLASSES.join(", ")}) — the decision is not recorded`,
+      });
+    }
+  }
   for (const [field, value] of Object.entries(entry.metadata ?? {})) {
     if (!FIELD_NAME.test(field)) {
       findings.push({

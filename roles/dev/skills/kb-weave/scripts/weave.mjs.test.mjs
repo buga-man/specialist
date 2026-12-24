@@ -737,6 +737,39 @@ test("verify: a pre-existing broken link is the baseline — a clean wave reads 
   assert.match(report, /- baseline: 1 pre-existing broken link\(s\) outside the wave/);
 });
 
+test("plan: a judged document re-enters when its candidates change; plan --json carries its own cost", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock") });
+  kb(dir, "build");
+  const planned = JSON.parse(weave(dir, "plan", "--json"));
+  const entry = planned.batches.flatMap((batch) => batch.documents).find((document) => document.path === "docs/a.md");
+  assert.ok(planned.cost.planBytes > 0);
+
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          candidateDigest: entry.candidateDigest,
+          planBytes: planned.cost.planBytes,
+          rejected: [{ target: "docs/b.md", reason: "the index page mentions the host", class: "index-page" }],
+        },
+      ],
+    }),
+  );
+  assert.equal(JSON.parse(weave(dir, "record", decisions, "--json")).recorded, 1);
+  const steady = JSON.parse(weave(dir, "plan", "--json"));
+  assert.ok(!steady.batches.flatMap((batch) => batch.documents).some((document) => document.path === "docs/a.md"));
+
+  writeFileSync(join(dir, "docs", "b.md"), doc("B-1", "pallet dock storage")); // a new candidate appears
+  kb(dir, "build");
+  const reopened = JSON.parse(weave(dir, "plan", "--json"));
+  const back = reopened.batches.flatMap((batch) => batch.documents).find((document) => document.path === "docs/a.md");
+  assert.equal(back.reopen, "candidates-changed");
+  assert.match(weave(dir, "plan"), /docs\/a\.md \[orphan\].*\(candidates-changed\)/);
+});
+
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");

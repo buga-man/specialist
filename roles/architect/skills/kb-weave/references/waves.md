@@ -55,6 +55,14 @@ that changed between judging and applying is never written blind. `record` takes
 from the index, so it refuses while the index diverges from the files; `--rebuild` builds and
 records in one step.
 
+**The measurement.** `verify` prints three lines: `network:` (judged of canonical, documents with a typed
+edge, edges by type, the reciprocal share of symmetric edges, orphans, weak components),
+`precision@5:` (accepted of candidates, with the rejections by class) and `cost:` (the plan
+payload's byte size, candidates, rejections — no invented token estimate). A rejection may
+carry a class from the closed list `not-the-object | index-page | same-vocabulary |
+already-linked | transitive | duplicate-direction | out-of-scope | other`; a class outside it
+is a finding, never a silent `other`.
+
 ## Budget and resumability
 
 - **Resume from the ledger.** A document with a decision entry at its current hash is not

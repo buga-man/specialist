@@ -30,7 +30,7 @@ import {
   readIndex,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
-import { fencedLines, isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
+import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
@@ -564,6 +564,58 @@ function cmdVerify(projectDir, options = {}) {
       waveLinks.add(`${entry.path}\u0000${posix.join(dir, href)}`);
     }
   }
+  // The web the ledger describes, and the wave's own numbers.
+  const edgeList = [];
+  for (const entry of ledger.entries) {
+    for (const edge of entry.accepted || []) {
+      const resolved = resolveTarget(records, edge.target);
+      edgeList.push({ from: entry.path, to: resolved.path || String(edge.target ?? ""), type: edge.type });
+    }
+  }
+  const edgesByType = {};
+  for (const edge of edgeList) edgesByType[edge.type] = (edgesByType[edge.type] || 0) + 1;
+  const mark = (from, to, type) => `${from}\u0000${to}\u0000${type}`;
+  const written = new Set(edgeList.map((edge) => mark(edge.from, edge.to, edge.type)));
+  const symmetric = edgeList.filter((edge) => SYMMETRIC_RELATION_FIELDS.includes(edge.type));
+  const reciprocal = symmetric.filter((edge) => written.has(mark(edge.to, edge.from, edge.type))).length;
+  const parent = new Map();
+  const find = (node) => {
+    let root = node;
+    while (parent.get(root) !== root) root = parent.get(root);
+    return root;
+  };
+  for (const edge of edgeList) {
+    for (const node of [edge.from, edge.to]) if (!parent.has(node)) parent.set(node, node);
+    const a = find(edge.from);
+    const b = find(edge.to);
+    if (a !== b) parent.set(a, b);
+  }
+  const network = {
+    judged: ledger.entries.length,
+    canonical: audit.canonicalDocuments ?? 0,
+    documentsWithEdges: new Set(edgeList.map((edge) => edge.from)).size,
+    edgesByType,
+    symmetric: symmetric.length,
+    reciprocal,
+    orphans: Array.isArray(audit.orphans) ? audit.orphans.length : 0,
+    components: new Set([...parent.keys()].map((node) => find(node))).size,
+  };
+  const accepted = scoped.reduce((total, entry) => total + (entry.accepted || []).length, 0);
+  const rejected = scoped.reduce((total, entry) => total + (entry.rejected || []).length, 0);
+  const classes = {};
+  for (const entry of scoped) {
+    for (const item of entry.rejected || []) {
+      const name = String(item.class || "other");
+      classes[name] = (classes[name] || 0) + 1;
+    }
+  }
+  const measurement = {
+    accepted,
+    rejected,
+    candidates: accepted + rejected,
+    classes,
+    planBytes: scoped.map((entry) => entry.planBytes).find((value) => Number.isInteger(value)) ?? null,
+  };
   const allBroken = Array.isArray(audit.brokenLinks) ? audit.brokenLinks : [];
   const isWaveLink = (item) => waveLinks.has(`${item.path}\u0000${item.target}`);
   const waveBrokenLinks = allBroken.filter(isWaveLink);
@@ -588,6 +640,8 @@ function cmdVerify(projectDir, options = {}) {
           brokenLinks: audit.brokenLinks,
           waveBrokenLinks,
           baselineBrokenLinks,
+          network,
+          measurement,
           orphans: audit.orphans.length,
           weakOrphans: audit.weakOrphans.length,
           closureCandidates: audit.closureCandidates.length,
@@ -614,6 +668,8 @@ function cmdVerify(projectDir, options = {}) {
       wave,
       waveBrokenLinks,
       baselineBrokenLinks,
+      network,
+      measurement,
     }),
   );
 }
@@ -685,7 +741,9 @@ function cmdPlan(projectDir, options = {}) {
   });
 
   if (options.json) {
-    out(`${JSON.stringify(plan)}\n`);
+    // The plan payload's own size is the input the judge reads — the cost line of the wave.
+    const payload = JSON.stringify(plan);
+    out(`${JSON.stringify({ ...plan, cost: { planBytes: Buffer.byteLength(payload, "utf8") } })}\n`);
     return;
   }
   const lines = [`kb-weave plan: ${plan.documents} documents in ${plan.batches.length} batch(es)`];
@@ -694,10 +752,11 @@ function cmdPlan(projectDir, options = {}) {
     lines.push(`batch ${batch.index} (${batch.documents.length} documents)`);
     for (const doc of batch.documents) {
       const short = doc.hash ? ` ${String(doc.hash).slice(0, 8)}` : "";
+      const why = doc.reopen && doc.reopen !== "never-judged" ? ` (${doc.reopen})` : "";
       const judged = doc.previous
         ? `, judged in wave ${doc.previous.wave ?? 0} (${doc.previous.accepted.length} accepted, ${doc.previous.rejected.length} rejected)`
         : "";
-      lines.push(`  ${doc.path} [${doc.priority}]${short} — ${doc.candidates.length} candidate(s)${judged}`);
+      lines.push(`  ${doc.path} [${doc.priority}]${short} — ${doc.candidates.length} candidate(s)${why}${judged}`);
     }
   }
   out(`${lines.join("\n")}\n`);

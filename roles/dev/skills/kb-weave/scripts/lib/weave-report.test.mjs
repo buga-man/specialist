@@ -170,6 +170,31 @@ test("report: a broken link the wave wrote fails the verdict, a baseline one doe
   assert.match(baseline, /- baseline: 1 pre-existing broken link\(s\) outside the wave/);
 });
 
+test("report: the network, the precision and the cost lines", () => {
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 0, excluded: 0 },
+    network: {
+      judged: 3,
+      canonical: 10,
+      documentsWithEdges: 2,
+      edgesByType: { related: 2, depends_on: 1 },
+      symmetric: 2,
+      reciprocal: 1,
+      orphans: 4,
+      components: 2,
+    },
+    measurement: { accepted: 2, rejected: 3, candidates: 5, classes: { "not-the-object": 2, other: 1 }, planBytes: 1234 },
+  });
+  assert.match(md, /- network: judged 3 of 10 canonical, 2 document\(s\) with a typed edge, edges related 2, depends_on 1, reciprocal 1 of 2 symmetric, orphans 4, components 2/);
+  assert.match(md, /- precision@5: 2 accepted of 5 candidate\(s\) \(40%\) — rejections by class: not-the-object 2, other 1/);
+  assert.match(md, /- cost: plan 1234 byte\(s\), candidates 5, rejections 3/);
+});
+
 test("report: an empty wave still renders the core and says so", () => {
   const md = renderWeaveReport({ ledgerEntries: [], audit: audit(), coverage: coverage(), lint: lint(), diff: "", skipped: { mirrors: 0, excluded: 0 } });
   assert.match(md, /edges by type: none/);
