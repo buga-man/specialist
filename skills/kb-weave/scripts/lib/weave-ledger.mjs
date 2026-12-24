@@ -1,7 +1,8 @@
 /**
  * weave-ledger.mjs — the decision ledger of the weave (D2, D7).
  *
- * One entry per judged document: the hash it was judged at, the accepted edges
+ * One entry per judged document: the hash it was judged at, the wave it was
+ * judged in, the accepted edges
  * (target, type, one-line reason), the rejected candidates (target, one-line
  * reason), the accepted metadata, the body-edit summaries, the split/merge/
  * rename/move proposals and the digest flag — never document prose and never
@@ -20,7 +21,11 @@
  */
 
 /** The ledger's on-disk contract marker. */
-export const WEAVE_LEDGER_SCHEMA = 1;
+export const WEAVE_LEDGER_SCHEMA = 2;
+
+/** The marker a ledger written before waves existed carries. It still reads, and
+ *  its entries come back with `wave: null` — wave 0 when a command selects one. */
+export const LEGACY_LEDGER_SCHEMA = 1;
 
 /** The closed edge vocabulary (D3): an edge is typed or it is not written. */
 export const EDGE_TYPES = ["related", "depends_on", "supersedes", "parent", "children", "decisions"];
@@ -119,18 +124,25 @@ function normalizeDigests(digests) {
   return { authored: Boolean(digests && digests.authored === true) };
 }
 
+/** The wave an entry was judged in: a non-negative integer, or null — a ledger
+ *  written before waves existed carries none. Nothing else survives. */
+function normalizeWave(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
+
 /**
- * One ledger entry in canonical shape: `path`, `hash`, `accepted`, `rejected`,
- * `metadata`, `bodyEdits`, `digests` — nothing else survives.
+ * One ledger entry in canonical shape: `path`, `hash`, `wave`, `accepted`, `rejected`,
+ * `metadata`, `bodyEdits`, `proposals`, `digests` — nothing else survives.
  *
  * @param {object} input
- * @returns {{ path: string, hash: string, accepted: object[], rejected: object[],
+ * @returns {{ path: string, hash: string, wave: number | null, accepted: object[], rejected: object[],
  *   metadata: Record<string, unknown>, bodyEdits: object[], digests: { authored: boolean } }}
  */
 export function normalizeEntry(input = {}) {
   return {
     path: String(input.path ?? ""),
     hash: String(input.hash ?? ""),
+    wave: normalizeWave(input.wave),
     accepted: normalizeAccepted(input.accepted),
     rejected: normalizeRejected(input.rejected),
     metadata: normalizeMetadata(input.metadata),
@@ -140,21 +152,45 @@ export function normalizeEntry(input = {}) {
   };
 }
 
+/** The highest wave the entries hold. An entry without a wave (a ledger written
+ *  before waves existed) reads as wave 0, and an empty ledger answers 0. */
+export function highestWave(entries = []) {
+  let highest = 0;
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    const wave = normalizeWave(entry?.wave);
+    if (wave !== null && wave > highest) highest = wave;
+  }
+  return highest;
+}
+
+/** The entries of one wave; an entry without a wave belongs to wave 0. */
+export function entriesOfWave(entries = [], wave = 0) {
+  const wanted = Number.isInteger(wave) && wave >= 0 ? wave : 0;
+  return (Array.isArray(entries) ? entries : []).filter((entry) => (normalizeWave(entry?.wave) ?? 0) === wanted);
+}
+
 /**
  * Merges incoming decisions into the previous ledger. The hash always comes from
  * the index at record time (`hashes`), never from the caller — the protocol
  * records after `apply`, so the stored hash is the post-apply one. An incoming
  * path the index does not know is skipped and reported.
  *
- * @param {{ previous?: object[], incoming?: object[], hashes: Map<string, string> }} input
- * @returns {{ entries: object[], skipped: string[] }}
+ * The wave: `wave` stamps every incoming entry; without it a new wave opens at
+ * the highest existing one plus one, and an entry re-recorded at the hash it
+ * already carries keeps its wave — so a second record of the same state stays
+ * byte-identical.
+ *
+ * @param {{ previous?: object[], incoming?: object[], hashes: Map<string, string>, wave?: number }} input
+ * @returns {{ entries: object[], skipped: string[], wave: number }}
  */
-export function mergeDecisions({ previous = [], incoming = [], hashes = new Map() } = {}) {
+export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(), wave } = {}) {
   const byPath = new Map();
   for (const entry of Array.isArray(previous) ? previous : []) {
     const normalized = normalizeEntry(entry);
     if (normalized.path) byPath.set(normalized.path, normalized);
   }
+  const explicit = Number.isInteger(wave) && wave >= 0 ? wave : null;
+  const opened = highestWave([...byPath.values()]) + 1;
   const skipped = [];
   for (const entry of Array.isArray(incoming) ? incoming : []) {
     if (!entry || typeof entry !== "object") continue;
@@ -164,10 +200,12 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
       if (path) skipped.push(path);
       continue;
     }
-    byPath.set(path, normalizeEntry({ ...entry, path, hash }));
+    const prior = byPath.get(path);
+    const kept = prior && prior.hash === hash ? normalizeWave(prior.wave) : null;
+    byPath.set(path, normalizeEntry({ ...entry, path, hash, wave: explicit ?? kept ?? opened }));
   }
   const entries = [...byPath.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  return { entries, skipped: [...new Set(skipped)].sort() };
+  return { entries, skipped: [...new Set(skipped)].sort(), wave: explicit ?? opened };
 }
 
 /**
@@ -248,7 +286,10 @@ export function parseLedger(text) {
   if (typeof text !== "string" || text.trim() === "") return { entries: [], corrupt: false };
   try {
     const parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || parsed.schema !== WEAVE_LEDGER_SCHEMA || !Array.isArray(parsed.entries)) {
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.entries)) {
+      return { entries: [], corrupt: true };
+    }
+    if (parsed.schema !== WEAVE_LEDGER_SCHEMA && parsed.schema !== LEGACY_LEDGER_SCHEMA) {
       return { entries: [], corrupt: true };
     }
     const entries = parsed.entries

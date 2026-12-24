@@ -114,6 +114,20 @@ test("report: an unknown coverage verdict is reported as unknown, never as pass"
   assert.doesNotMatch(md, /^## Verdict\n\npass/m);
 });
 
+test("report: the summary names the wave and the ledger's history", () => {
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff,
+    skipped: { mirrors: 0, excluded: 0 },
+    wave: { current: 3, total: 20, waves: 3 },
+  });
+  assert.match(md, /^Wave 3 over 1 judged document\(s\):/m);
+  assert.match(md, /- ledger: 20 judged document\(s\) in 3 wave\(s\); this report covers wave 3/);
+});
+
 test("report: an empty wave still renders the core and says so", () => {
   const md = renderWeaveReport({ ledgerEntries: [], audit: audit(), coverage: coverage(), lint: lint(), diff: "", skipped: { mirrors: 0, excluded: 0 } });
   assert.match(md, /edges by type: none/);

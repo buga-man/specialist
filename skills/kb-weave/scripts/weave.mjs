@@ -5,10 +5,10 @@
  *
  * Usage:
  *   node weave.mjs plan  [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]
- *   node weave.mjs record <decisions.json|-> [--project <dir>] [--json]
+ *   node weave.mjs record <decisions.json|-> [--wave <n>] [--project <dir>] [--json]
  *   node weave.mjs decisions [--project <dir>] [--json]
  *   node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]
- *   node weave.mjs verify [--project <dir>] [--json]
+ *   node weave.mjs verify [--wave <n>] [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -37,7 +37,7 @@ import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
 import { applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
-import { entryFindings, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
+import { entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
 /** Writes to stdout as UTF-8, whatever the console encoding is. */
 function out(text) {
@@ -50,7 +50,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", json: false, write: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, json: false, write: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -65,6 +65,10 @@ export function parseArgs(argv) {
       const value = argv[++i];
       if (!value) args.error = "--prefix needs a directory";
       else args.prefix = String(value).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    } else if (arg === "--wave") {
+      const value = Number(argv[++i]);
+      if (!Number.isInteger(value) || value < 0) args.error = "--wave needs a non-negative integer";
+      else args.wave = value;
     } else if (arg === "--write") {
       args.write = true;
     } else if (arg === "--json") {
@@ -134,7 +138,7 @@ function cmdRecord(projectDir, source, options = {}) {
       .filter((record) => !record.mirrorOf && !isExcluded(record.path, config))
       .map((record) => [record.path, record.hash]),
   );
-  const merged = mergeDecisions({ previous: previous.entries, incoming, hashes });
+  const merged = mergeDecisions({ previous: previous.entries, incoming, hashes, wave: options.wave ?? undefined });
 
   writeFileSync(weaveLedgerPath(projectDir), serializeLedger(merged.entries), { encoding: "utf8" });
   if (options.json) {
@@ -143,12 +147,13 @@ function cmdRecord(projectDir, source, options = {}) {
         entries: merged.entries.length,
         recorded: incoming.length,
         skipped: merged.skipped,
+        wave: merged.wave,
         ...(previous.corrupt ? { previousLedger: "corrupt" } : {}),
       })}\n`,
     );
     return;
   }
-  const lines = [`kb-weave record: ${incoming.length} decision(s) recorded, ${merged.entries.length} in the ledger`];
+  const lines = [`kb-weave record: ${incoming.length} decision(s) recorded, ${merged.entries.length} in the ledger (wave ${merged.wave})`];
   if (merged.skipped.length) lines.push(`  skipped (not in the index): ${merged.skipped.join(", ")}`);
   if (previous.corrupt) lines.push("  the previous ledger was unreadable and was rebuilt");
   out(`${lines.join("\n")}\n`);
@@ -159,8 +164,11 @@ function cmdRecord(projectDir, source, options = {}) {
  *  the post-apply hash — since `record` comes after `apply`. */
 function readDecisions(projectDir, source) {
   if (!source) {
+    // Without a file the ledger is the source — and only its last wave: applying
+    // the whole ledger would rewrite the Related block of every judged document.
     const ledger = readWeaveLedger(projectDir);
-    return { entries: ledger.entries.map((entry) => normalizeEntry(entry)), corrupt: ledger.corrupt };
+    const wave = highestWave(ledger.entries);
+    return { entries: entriesOfWave(ledger.entries, wave).map((entry) => normalizeEntry(entry)), corrupt: ledger.corrupt, wave };
   }
   const raw = source === "-" ? readFileSync(0, "utf8") : readFileSync(source, "utf8");
   let parsed;
@@ -171,7 +179,7 @@ function readDecisions(projectDir, source) {
     process.exit(1);
   }
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
-  return { entries: incoming.map((entry) => normalizeEntry(entry)), corrupt: false };
+  return { entries: incoming.map((entry) => normalizeEntry(entry)), corrupt: false, wave: null };
 }
 
 /** Applies the accepted metadata and the marked Related block. Dry-run is the
@@ -292,12 +300,14 @@ function cmdApply(projectDir, options = {}, source) {
         findings,
         written: options.write ? changes.length : 0,
         dryRun: !options.write,
+        wave: decisions.wave ?? null,
         ...(decisions.corrupt ? { ledger: "corrupt" } : {}),
       })}\n`,
     );
     return;
   }
   const lines = [];
+  if (Number.isInteger(decisions.wave)) lines.push(`kb-weave apply: the ledger's wave ${decisions.wave}`);
   if (decisions.corrupt) lines.push("kb-weave: the decision ledger is unreadable — no metadata read");
   if (!changes.length && !findings.length) lines.push("kb-weave apply: nothing to apply");
   for (const change of changes) {
@@ -362,7 +372,14 @@ function cmdVerify(projectDir, options = {}) {
   const lint = JSON.parse(runKb(projectDir, ["lint", "--json"]));
 
   const ledger = readWeaveLedger(projectDir);
-  const editedPaths = [...new Set(ledger.entries.flatMap((entry) => (entry.bodyEdits || []).map(() => entry.path)))];
+  const waveNumber = Number.isInteger(options.wave) ? options.wave : highestWave(ledger.entries);
+  const scoped = entriesOfWave(ledger.entries, waveNumber);
+  const wave = {
+    current: waveNumber,
+    total: ledger.entries.length,
+    waves: new Set(ledger.entries.map((entry) => (Number.isInteger(entry.wave) ? entry.wave : 0))).size,
+  };
+  const editedPaths = [...new Set(scoped.flatMap((entry) => (entry.bodyEdits || []).map(() => entry.path)))];
   const diff = waveDiff(projectDir, editedPaths);
 
   const records = readIndex(projectDir) || [];
@@ -389,7 +406,8 @@ function cmdVerify(projectDir, options = {}) {
         },
         lint: { findings: lint.findings.length },
         skipped,
-        ledger: { documents: ledger.entries.length, corrupt: ledger.corrupt },
+        wave,
+        ledger: { documents: scoped.length, total: ledger.entries.length, corrupt: ledger.corrupt },
         ...(ledger.corrupt ? { ledgerCorrupt: true } : {}),
       })}\n`,
     );
@@ -398,12 +416,13 @@ function cmdVerify(projectDir, options = {}) {
 
   out(
     renderWeaveReport({
-      ledgerEntries: ledger.entries,
+      ledgerEntries: scoped,
       audit,
       coverage,
       lint,
       diff,
       skipped,
+      wave,
     }),
   );
 }
@@ -483,7 +502,10 @@ function cmdPlan(projectDir, options = {}) {
   for (const batch of plan.batches) {
     lines.push(`batch ${batch.index} (${batch.documents.length} documents)`);
     for (const doc of batch.documents) {
-      lines.push(`  ${doc.path} [${doc.priority}] — ${doc.candidates.length} candidate(s)`);
+      const judged = doc.previous
+        ? `, judged in wave ${doc.previous.wave ?? 0} (${doc.previous.accepted.length} accepted, ${doc.previous.rejected.length} rejected)`
+        : "";
+      lines.push(`  ${doc.path} [${doc.priority}] — ${doc.candidates.length} candidate(s)${judged}`);
     }
   }
   out(`${lines.join("\n")}\n`);
@@ -498,10 +520,10 @@ function main(argv) {
   if (args.help || args._.length === 0) {
     out(
         "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]\n" +
-        "       node weave.mjs record <decisions.json|-> [--project <dir>] [--json]\n" +
+        "       node weave.mjs record <decisions.json|-> [--wave <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]\n" +
-        "       node weave.mjs verify [--project <dir>] [--json]\n",
+        "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n",
     );
     return;
   }
@@ -517,7 +539,7 @@ function main(argv) {
       cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
       break;
     case "record":
-      cmdRecord(args.project, positional[0], { json: args.json });
+      cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave });
       break;
     case "decisions":
       cmdDecisions(args.project, { json: args.json });
@@ -526,7 +548,7 @@ function main(argv) {
       cmdApply(args.project, { json: args.json, write: args.write }, positional[0]);
       break;
     case "verify":
-      cmdVerify(args.project, { json: args.json });
+      cmdVerify(args.project, { json: args.json, wave: args.wave });
       break;
     default:
       note(`kb-weave: unknown command "${command}"\n`);
