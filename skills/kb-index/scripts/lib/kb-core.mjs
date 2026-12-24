@@ -1688,23 +1688,29 @@ export function relatedOf(path, graph) {
  * without the extension, a unique `id`, or a unique file slug. An ambiguous
  * `id` or slug is never guessed — the candidates come back.
  *
+ * Canonical by construction: a path that names a mirror resolves to the document
+ * it mirrors, and ids and slugs are matched over the records without `mirrorOf` —
+ * a mirror repeats its source's id and would make every such token ambiguous.
+ *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {string} arg — the argument of the command.
  * @returns {{ path: string } | { error: string, value: string, candidates: string[] }}
  */
 export function resolveTarget(records, arg) {
   const target = String(arg ?? "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
-  if (records.some((record) => record.path === target)) return { path: target };
-  if (records.some((record) => record.path === `${target}.md`)) return { path: `${target}.md` };
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  if (byPath.has(target)) return { path: canonicalPath(target, byPath) };
+  if (byPath.has(`${target}.md`)) return { path: canonicalPath(`${target}.md`, byPath) };
 
-  const byId = records.filter((record) => record.id === target);
+  const canonical = records.filter((record) => !record.mirrorOf);
+  const byId = canonical.filter((record) => record.id === target);
   if (byId.length === 1) return { path: byId[0].path };
   if (byId.length > 1) {
     return { error: "ambiguous", value: target, candidates: byId.map((record) => record.path).sort() };
   }
 
   const slug = posix.basename(target, posix.extname(target));
-  const bySlug = records.filter((record) => slugOf(record.path) === slug);
+  const bySlug = canonical.filter((record) => slugOf(record.path) === slug);
   if (bySlug.length === 1) return { path: bySlug[0].path };
   if (bySlug.length > 1) {
     return { error: "ambiguous", value: target, candidates: bySlug.map((record) => record.path).sort() };
