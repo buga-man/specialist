@@ -309,6 +309,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test hooks/lib/plan-context-core.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; a fresh clone without `.kbindex/` and without a ledger stays silent.
 - Commit: `feat(hooks): the documentation graph is on the session's default read path`
+- Done: c939ced, b8d7c3b. The hook and weave suites pass (154 tests); `compliance` and `skill-size` report no finding. `kbGraphBlock` speaks when the ledger or the `weave-edges.json` marker exists, names the block and a CLI path resolved from the module's own location, and stays silent otherwise and in mode `off`; `kb-index/SKILL.md` and `dispatch/SKILL.md` carry the relations-first line; `verify --out <file>` writes the wave report to a named path.
 
 ### Task 15: the web has a human view
 - Source: P7 (owner-ruled: committed), D9
