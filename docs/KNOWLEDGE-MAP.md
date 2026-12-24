@@ -7,7 +7,7 @@ Index state: 686 records, 279 canonical documents, shape 9.
 
 ## Edges
 
-Typed edges over canonical documents: 681 (link 138, mention 530, ref 13).
+Edges over canonical documents: 681 — typed 151 (link 138, relation 13), mentions 530 (a mention is not a typed edge and never links a document).
 
 ## Documents by directory
 

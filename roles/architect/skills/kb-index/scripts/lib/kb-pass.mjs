@@ -82,8 +82,11 @@ export function deriveCoverage({ records = [], entries = new Map(), config = {} 
     if (!entry) states.unprocessed.push(record.path);
     else if (entry.hash !== record.hash) states.stale.push(record.path);
     else if (typed.has(record.path)) states.linked.push(record.path);
-    else if (!Array.isArray(entry.proposals) || entry.proposals.length === 0) states.noSuggestions.push(record.path);
+    // A document only a mention reaches is `mentioned` even when it carries no
+    // proposals: the mention is what the reader has, and `noSuggestions` must
+    // not hide it (the state a report counts as "reached by a mention").
     else if (mentioned.has(record.path)) states.mentioned.push(record.path);
+    else if (!Array.isArray(entry.proposals) || entry.proposals.length === 0) states.noSuggestions.push(record.path);
     else states.pending.push(record.path);
   }
 

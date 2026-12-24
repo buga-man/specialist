@@ -119,7 +119,7 @@ export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersio
   lines.push("## Edges");
   lines.push("");
   lines.push(
-    `Typed edges over canonical documents: ${graph.edges.length} (link ${edgeCounts.link}, mention ${edgeCounts.mention}, ref ${edgeCounts.ref}).`,
+    `Edges over canonical documents: ${graph.edges.length} — typed ${edgeCounts.link + edgeCounts.ref} (link ${edgeCounts.link}, relation ${edgeCounts.ref}), mentions ${edgeCounts.mention} (a mention is not a typed edge and never links a document).`,
   );
   lines.push("");
 

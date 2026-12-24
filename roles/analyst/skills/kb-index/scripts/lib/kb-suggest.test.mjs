@@ -136,10 +136,10 @@ test("emit: the patch renders a frontmatter block and a ## Related variant, with
     ],
     idOf: (path) => (path === "docs/b.md" ? "B-1" : ""),
   });
-  assert.match(patch, /related: \[B-1, docs\/c\.md\]/);
+  assert.match(patch, /related: \[B-1, c\]/);
   assert.match(patch, /## Related/);
-  assert.match(patch, /\[B-1\]\(docs\/b\.md\) — shared: pallet, dock \(score 0\.43\)/);
-  assert.match(patch, /\[docs\/c\.md\]\(docs\/c\.md\) — shared: invoice/);
+  assert.match(patch, /\[B-1\]\(b\.md\) — shared: pallet, dock \(score 0\.43\)/);
+  assert.match(patch, /\[docs\/c\.md\]\(c\.md\) — shared: invoice/);
   assert.match(patch, /proposal/i); // the block says it is a proposal to paste
   assert.match(patch, /never edits/i);
 });
@@ -155,10 +155,26 @@ test("emit: an already declared target is not proposed again", () => {
     idOf: () => "",
   });
   assert.doesNotMatch(patch, /docs\/b\.md/);
-  assert.match(patch, /related: \[docs\/c\.md\]/);
+  assert.match(patch, /related: \[c\]/);
 });
 
 test("emit: nothing to suggest renders null — the CLI prints its own line", () => {
   assert.equal(renderSuggestPatch({ path: "docs/a.md", suggestions: [] }), null);
   assert.equal(renderSuggestPatch({ path: "docs/a.md", suggestions: [{ path: "docs/b.md", score: 0.4, shared: [] }], existing: new Set(["docs/b.md"]) }), null);
+});
+
+test("emit: the href is relative to the document's directory and the token is the id or the slug", () => {
+  // A pasted block must resolve where it lands: a root-relative href breaks in
+  // every subdirectory, and a path token resolves to nothing in the resolver.
+  const patch = renderSuggestPatch({
+    path: "docs/plans/p.md",
+    suggestions: [
+      { path: "docs/specs/x.md", score: 0.5, shared: ["pallet"] },
+      { path: "README.md", score: 0.4, shared: ["dock"] },
+    ],
+    idOf: () => "",
+  });
+  assert.match(patch, /related: \[x, README\]/);
+  assert.match(patch, /\[docs\/specs\/x\.md\]\(\.\.\/specs\/x\.md\)/);
+  assert.match(patch, /\[README\.md\]\(\.\.\/\.\.\/README\.md\)/);
 });

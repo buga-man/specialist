@@ -583,6 +583,25 @@ Failure modes this plan implies and no task tests:
 - Verify: `npm test` → exit 0, no previously-passing test regressed; `node skills/kb-index/scripts/kb.mjs health` → `verdict: pass`.
 - Done: 7ba8c62 (branch tip). Result on a clean clone of the branch: kb-index + hooks + compliance suites 503/503; whole `npm test` 1327 pass / 5 fail — the same five failures `main` has on this macOS machine (the `/var` → `/private/var` tmpdir symlink in product-index / product-gate / plan-context), confirmed against a clean clone of `main` (1180 pass / 5 fail); on the ubuntu CI job they pass. 147 new tests, none failing; compliance, skill-size, digest health and the CI index step are green in a clean clone; the gates leave the tree untouched.
 
+### Task 16: the review findings of the branch (2026-12-23)
+- Source: the branch review of PR #74 — the findings the owner asked to fix on 2026-12-23. This task opens the files the review touched; the fixes themselves are its "Do" list.
+- Files: `skills/kb-index/scripts/kb.mjs`, `skills/kb-index/scripts/kb.mjs.test.mjs`, `skills/kb-index/scripts/lib/kb-pass.mjs`, `skills/kb-index/scripts/lib/kb-pass.test.mjs`, `skills/kb-index/scripts/lib/kb-suggest.mjs`, `skills/kb-index/scripts/lib/kb-suggest.test.mjs`, `skills/kb-index/scripts/lib/kb-export.mjs`, `skills/kb-index/scripts/lib/kb-export.test.mjs`, `hooks/lib/kb-gate-core.mjs`, `hooks/lib/kb-gate-core.test.mjs`, `hooks/lib/kb-gate.test.mjs`, `hooks/lib/kb-gate-codex.test.mjs`, `hooks/lib/kb-gate-minimax.test.mjs`, `scripts/compliance.mjs`, `scripts/compliance.test.mjs`, `docs/KNOWLEDGE-MAP.md`, `roles/**`
+- Do:
+  1. `coverage --json` keeps `stale` a number in every scenario: the divergence object moves to `index` (it collided with the count exactly when the index lags the files), and a project without an index answers the six contract keys with 0 plus `verdict: unknown`.
+  2. `export --write` no longer requires a stored index — the render is a fresh in-memory build, and the command compliance names must work on a clean clone; a `knowledgeMap` path that leaves the project (`..`) is refused with exit 2.
+  3. `suggest --emit-patch` prints a block that survives the paste: every href is relative to the document's directory, and the `related:` token is the target's id or slug (a path token resolves to nothing — the resolver tokenizes it on "/").
+  4. `coverage` counts a document only a mention reaches as `mentioned`, not as `noSuggestions` — the mention is what the reader has.
+  5. The knowledge map's edge line names typed edges and mentions separately (a mention is never a typed edge).
+  6. The Stop gate's link-pass sentence stops saying "N of N".
+  7. compliance's map parity reads the configured `knowledgeMap` path instead of the hardcoded one.
+  8. `suggest` without a target is a usage error (exit 2); the usage text names `--emit-patch` and `pass --json`.
+  9. A regression test per fix, in the test file of the module it covers; then `node scripts/compliance.mjs --fix` (the derived `roles/**` and `docs/skill-index.md` follow) and `node skills/kb-index/scripts/kb.mjs export --write` (the map parity).
+- Interfaces: consumes nothing new; keeps every existing contract — `coverage --json`'s keys stay the weave planner's contract, with `stale` numeric again.
+- Risk: the map and the mirrors are derived artifacts — a source change without the regeneration leaves `npm test` red.
+- Revert: `git revert` the commit, then `node scripts/compliance.mjs --fix` and `kb.mjs export --write`.
+- Verify: `node --test skills/kb-index/scripts/kb.mjs.test.mjs skills/kb-index/scripts/lib/kb-pass.test.mjs skills/kb-index/scripts/lib/kb-suggest.test.mjs skills/kb-index/scripts/lib/kb-export.test.mjs hooks/lib/kb-gate-core.test.mjs hooks/lib/kb-gate.test.mjs hooks/lib/kb-gate-codex.test.mjs hooks/lib/kb-gate-minimax.test.mjs scripts/compliance.test.mjs` → pass; `node scripts/compliance.mjs` → no finding; `npm test` → exit 0.
+- Commit: `fix(kb-index): the review findings — the coverage contract, export on a clean clone, a pasteable patch`
+
 ## Revert
 
 Undos in reverse execution order, then one post-rollback verify:

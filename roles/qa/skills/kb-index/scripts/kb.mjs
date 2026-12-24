@@ -11,7 +11,7 @@
  *   node kb.mjs digest  <path|id> [--project <dir>] [--json]
  *   node kb.mjs health  [--project <dir>] [--json]
  *   node kb.mjs related <path|id> [--project <dir>] [--json]
- *   node kb.mjs suggest <path|id> [--limit <n>] [--project <dir>] [--json]
+ *   node kb.mjs suggest <path|id> [--limit <n>] [--emit-patch] [--project <dir>] [--json]
  *   node kb.mjs suggest --orphans|--all [--limit <n>] [--project <dir>] [--json]
  *   node kb.mjs path    <path|id> <path|id> [--project <dir>] [--json]
  *   node kb.mjs status  [--project <dir>]
@@ -37,7 +37,7 @@
  * Dependencies: only Node (no npm packages).
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve as resolvePath, sep } from "node:path";
 import process from "node:process";
 import {
   buildGraph,
@@ -893,8 +893,9 @@ function cmdBacklinks(projectDir, arg, options = {}) {
  *  the same build compliance parity renders from — so the committed map never
  *  disagrees with the check because one side read a stale index. */
 function cmdExport(projectDir, options = {}) {
-  const index = readIndex(projectDir);
-  if (!index) {
+  // The map is rendered from a fresh in-memory build, so `--write` needs no
+  // stored index — the command compliance names must work on a clean clone.
+  if (!options.write && !readIndex(projectDir)) {
     out("kb-index: not indexed — run build\n");
     return;
   }
@@ -914,6 +915,12 @@ function cmdExport(projectDir, options = {}) {
   }
   const rel = built.config.knowledgeMap;
   const abs = join(projectDir, ...rel.split("/"));
+  // The map is the one document this CLI writes: it must stay inside the project.
+  const root = resolvePath(projectDir);
+  if (abs !== root && !abs.startsWith(root + sep)) {
+    note(`kb-index: knowledgeMap "${rel}" points outside the project — refused\n`);
+    process.exit(2);
+  }
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, map, { encoding: "utf8" });
   out(`kb-index: knowledge map written to ${rel}\n`);
@@ -1008,7 +1015,11 @@ function cmdPass(projectDir, options = {}) {
 function cmdCoverage(projectDir, options = {}) {
   const records = readIndex(projectDir);
   if (!records) {
-    if (options.json) out(`${JSON.stringify({ verdict: "unknown", notIndexed: true })}\n`);
+    if (options.json) {
+      out(
+        `${JSON.stringify({ documents: 0, unprocessed: 0, stale: 0, pending: 0, linked: 0, mentioned: 0, noSuggestions: 0, verdict: "unknown", notIndexed: true })}\n`,
+      );
+    }
     else out("kb-index: not indexed — run build\n");
     return;
   }
@@ -1025,9 +1036,11 @@ function cmdCoverage(projectDir, options = {}) {
         ...coverage.counts,
         verdict,
         ...(ledger?.corrupt ? { ledger: "corrupt" } : {}),
+        // The divergence lives under `index`: `stale` is a count of this
+        // command's contract and must stay a number in every scenario.
         ...(divergence
           ? {
-              stale: {
+              index: {
                 changed: divergence.changed.length,
                 added: divergence.added.length,
                 missing: divergence.missing.length,
@@ -1483,7 +1496,7 @@ function main(argv) {
         "        graph [--kind <k>] [--mirrors] [--json]  ·  backlinks <path|id> [--json]",
         "        export [--write]  ·  lint [<prefix>]  ·  pass  ·  coverage",
         "        search [--status <s>] [--type <t>] [--service <s>] [--updated-since <date>]",
-        "        map|digest|health|related|path|delta|audit|suggest|graph|backlinks|coverage|lint|export [--json]",
+        "        map|digest|health|related|path|delta|audit|suggest|graph|backlinks|coverage|lint|pass|export [--json]",
         "  build              — rebuild the index, the sections and the maps, print the report",
         "  search <query>     — find documents by their face, then by their body sections;",
         "                       a word with a leading - must not appear; the filters narrow",
@@ -1571,7 +1584,11 @@ function main(argv) {
       cmdPath(args.project, a, b, { json: args.json });
       break;
     }
-    case "suggest":
+    case "suggest": {
+      if (!args._[1] && !args.all && !args.orphans) {
+        note("kb-index: suggest needs a document path or an id (or --orphans / --all)\n");
+        process.exit(2);
+      }
       cmdSuggest(args.project, args._[1], {
         json: args.json,
         limit: args.limit,
@@ -1581,6 +1598,7 @@ function main(argv) {
         emitPatch: args.emitPatch,
       });
       break;
+    }
     case "graph":
       cmdGraph(args.project, { json: args.json, kind: args.kind, mirrors: args.mirrors });
       break;

@@ -168,7 +168,7 @@ export function gateMessage({ staleness, digests, linkPass = null }, cliPath, pr
   }
   if (linkPass) {
     lines.push(
-      `kb-index: link pass incomplete: ${linkPass.incomplete} of ${linkPass.unprocessed.length + linkPass.stale.length} canonical documents unprocessed or stale ` +
+      `kb-index: link pass incomplete: ${linkPass.incomplete} canonical document(s) unprocessed or stale ` +
         `(${linkPass.unprocessed.length} unprocessed, ${linkPass.stale.length} stale). ` +
         `Run the pass: node "${cliPath}" pass --project "${projectDir}"`,
     );

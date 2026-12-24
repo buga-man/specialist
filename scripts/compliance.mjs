@@ -1655,11 +1655,12 @@ function main() {
   }
 
   // The knowledge map is a committed derived artifact like the catalog: compared
-  // with a fresh in-process render, never regenerated here.
+  // with a fresh in-process render, never regenerated here. The path comes from
+  // the configuration — the same one `export --write` writes.
   {
-    const mapRel = "docs/KNOWLEDGE-MAP.md";
+    const { mapRel, rendered } = repositoryKnowledgeMap();
     const committed = existsSync(join(REPO_ROOT, mapRel)) ? read(mapRel) : null;
-    if (committed !== null) findings.push(...knowledgeMapFindings({ committed, rendered: renderRepositoryKnowledgeMap(), mapRel }));
+    if (committed !== null) findings.push(...knowledgeMapFindings({ committed, rendered, mapRel }));
   }
 
   // The roles trees are derived artifacts like the catalog: committed, and flagged
@@ -1744,17 +1745,21 @@ export function knowledgeMapFindings({ committed, rendered, mapRel = "docs/KNOWL
   ];
 }
 
-/** Renders the knowledge map of this repository in process: the same fresh build
- *  `kb.mjs export` renders from, no store write and no CLI spawn. */
-function renderRepositoryKnowledgeMap() {
+/** The knowledge map of this repository in process — the same fresh build
+ *  `kb.mjs export` renders from, no store write and no CLI spawn — and the
+ *  configured path it belongs at. */
+function repositoryKnowledgeMap() {
   const built = buildIndex(REPO_ROOT, { trackedOnly: true });
   const broken = collectBrokenLinks(REPO_ROOT, built.records);
-  return renderKnowledgeMap({
-    records: built.records,
-    brokenLinks: broken,
-    shapeVersion: INDEX_SHAPE_VERSION,
-    config: built.config,
-  });
+  return {
+    mapRel: built.config.knowledgeMap,
+    rendered: renderKnowledgeMap({
+      records: built.records,
+      brokenLinks: broken,
+      shapeVersion: INDEX_SHAPE_VERSION,
+      config: built.config,
+    }),
+  };
 }
 
 // The script runs both as a CLI and as an import in tests — main() only when executed.

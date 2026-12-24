@@ -154,3 +154,17 @@ test("coverage: an empty corpus passes; the output is deterministic", () => {
   assert.equal(first.verdict, "pass");
   assert.deepEqual(first, second);
 });
+
+test("coverage: a document only a mention reaches is mentioned, even without proposals", () => {
+  const records = [
+    rec("docs/src.md", "h1", { mentions: ["docs/only-mentioned.md"] }),
+    rec("docs/only-mentioned.md", "h2"),
+  ];
+  const entries = new Map([
+    ["docs/src.md", { path: "docs/src.md", hash: "h1", proposals: [] }],
+    ["docs/only-mentioned.md", { path: "docs/only-mentioned.md", hash: "h2", proposals: [] }],
+  ]);
+  const coverage = deriveCoverage({ records, entries });
+  assert.deepEqual(coverage.states.mentioned, ["docs/only-mentioned.md"]);
+  assert.deepEqual(coverage.states.noSuggestions, ["docs/src.md"]);
+});

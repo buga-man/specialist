@@ -16,6 +16,7 @@
  *
  * Fail-safe: an empty or missing statistics artifact answers with nothing.
  */
+import { posix } from "node:path";
 
 /** The defaults. The similarity floor is a constant on purpose — tuning it is a
  *  follow-up once a second corpus has been measured (Decision 6). */
@@ -195,6 +196,11 @@ export function suggestAll(termMaps, overrides = {}) {
  * nothing here touches a file; a target the document already declares is
  * dropped, and an empty set answers `null`.
  *
+ * The block must survive the paste: the relation token is what `resolveRefs`
+ * reads (an id, else the slug — a path token resolves to nothing, the tokenizer
+ * splits it on "/"), and every href is relative to the document's directory, the
+ * way the corpus's own links resolve.
+ *
  * @param {{ path: string, suggestions?: Array<{ path: string, score: number, shared: string[] }>,
  *   existing?: Set<string>, idOf?: (path: string) => string }} input
  * @returns {string | null} the block, or null when nothing remains to propose.
@@ -202,21 +208,27 @@ export function suggestAll(termMaps, overrides = {}) {
 export function renderSuggestPatch({ path, suggestions = [], existing = new Set(), idOf = () => "" } = {}) {
   const fresh = suggestions.filter((suggestion) => !existing.has(suggestion.path));
   if (!fresh.length) return null;
+  const dir = path ? posix.dirname(path) : ".";
   const targets = fresh.map((suggestion) => {
     const id = typeof idOf(suggestion.path) === "string" ? idOf(suggestion.path) : "";
-    return { ...suggestion, label: id || suggestion.path };
+    return {
+      ...suggestion,
+      token: id || posix.basename(suggestion.path, posix.extname(suggestion.path)),
+      label: id || suggestion.path,
+      href: dir === "." ? suggestion.path : posix.relative(dir, suggestion.path) || suggestion.path,
+    };
   });
   const lines = [
     `# Proposal for ${path} — suggestions to review, never an edit: kb.mjs never edits a document; paste the block yourself.`,
     "",
-    `related: [${targets.map((target) => target.label).join(", ")}]`,
+    `related: [${targets.map((target) => target.token).join(", ")}]`,
     "",
     "## Related",
     "",
   ];
   for (const target of targets) {
     lines.push(
-      `- [${target.label}](${target.path}) — shared: ${target.shared.join(", ")} (score ${target.score.toFixed(2)})`,
+      `- [${target.label}](${target.href}) — shared: ${target.shared.join(", ")} (score ${target.score.toFixed(2)})`,
     );
   }
   lines.push("");

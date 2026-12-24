@@ -1426,6 +1426,27 @@ test("export --write: writes exactly the configured path and nothing else", () =
   assert.equal(readFileSync(join(dir, "docs", "KNOWLEDGE-MAP.md"), "utf8"), before); // the old path untouched
 });
 
+test("export --write: writes the map on a clean clone, with no stored index", () => {
+  // The store is never committed, so the command compliance names as the way
+  // out of a stale map must work where no build has ever run.
+  const dir = project(GRAPH_DOCS);
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["docs/KNOWLEDGE-MAP.md"], conventions: ["docs/KNOWLEDGE-MAP.md"] }),
+  );
+  const out = kb(dir, "export", "--write");
+  assert.match(out, /knowledge map written to docs\/KNOWLEDGE-MAP\.md/);
+  assert.equal(existsSync(join(dir, "docs", "KNOWLEDGE-MAP.md")), true);
+});
+
+test("export --write: a knowledgeMap that leaves the project is refused", () => {
+  const dir = project(GRAPH_DOCS);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeMap: "../escaped.md" }));
+  const r = spawnSync(process.execPath, [KB, "export", "--write", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /outside the project/);
+});
+
 test("export: the generated map is excluded from body indexing and exempt from the orphan noise", () => {
   const dir = project(GRAPH_DOCS);
   writeFileSync(
@@ -1662,6 +1683,38 @@ test("coverage: a stale index answers verdict unknown with the stamp; it never p
   const out = kb(dir, "coverage");
   assert.match(out, /verdict: unknown/);
   assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
+});
+
+test("coverage --json: stale stays a number when the index diverges; the divergence lives under index", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  kb(dir, "pass");
+  const inSync = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(typeof inSync.stale, "number");
+  assert.equal(inSync.index, undefined);
+
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nmore text\n");
+  const diverged = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(diverged.verdict, "unknown");
+  assert.equal(typeof diverged.stale, "number"); // the count, not the divergence object
+  assert.deepEqual(diverged.index, { changed: 1, added: 0, missing: 0 });
+});
+
+test("coverage --json: without an index the six contract keys are zero and the verdict is unknown", () => {
+  const dir = project(SUGGEST_DOCS);
+  const parsed = JSON.parse(kb(dir, "coverage", "--json"));
+  assert.equal(parsed.verdict, "unknown");
+  assert.equal(parsed.notIndexed, true);
+  for (const key of ["unprocessed", "stale", "pending", "linked", "mentioned", "noSuggestions"]) {
+    assert.equal(parsed[key], 0, key);
+  }
+});
+
+test("suggest: without a target it is a usage error, not a runtime one", () => {
+  const dir = project(SUGGEST_DOCS);
+  const r = spawnSync(process.execPath, [KB, "suggest", "--project", dir], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /suggest needs a document/);
 });
 
 test("coverage: a mirror and an excluded document never appear as unprocessed; clean removes the ledger", () => {

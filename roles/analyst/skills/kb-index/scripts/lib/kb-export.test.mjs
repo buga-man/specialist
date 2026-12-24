@@ -80,3 +80,11 @@ test("export: an empty corpus renders a valid empty map", () => {
   assert.match(md, /Index state: 0 records, 0 canonical documents, shape 8/);
   assert.match(md, /\(none\)/);
 });
+
+test("export: typed edges and mentions are counted apart — a mention is never a typed edge", () => {
+  const md = renderKnowledgeMap(input());
+  assert.match(
+    md,
+    /Edges over canonical documents: 2 — typed 1 \(link 1, relation 0\), mentions 1 \(a mention is not a typed edge/,
+  );
+});
