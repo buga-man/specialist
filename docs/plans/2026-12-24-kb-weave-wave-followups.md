@@ -225,7 +225,8 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Risk: SKILL.md is 77 lines under its budget — the new step must stay short.
 - Revert: `git revert` the commit; the module disappears with it.
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-query.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; on the field wave's shape, `explain` returns signal → checklist → cutover with the reasons.
-- Commit: `feat(kb-weave): the web has queries — neighbors, explain, context, pending reciprocity`
+- Commit: `feat(kb-weave): the web has queries — neighbors, explain, context, reciprocal writes`
+- Done: 52d8edb, fe63ae1. The weave suites pass (93 tests); `compliance` reports no finding. `weave-query.mjs` answers `neighbors`, `explain` and `context` over the committed blocks with the ledger's decisions over them; a symmetric edge is written to **both** sides in one `apply` — merging, never dropping a line, never into a mirror or an excluded document, and only when the source block was written; the source entry records `reciprocal: [{ to, type, reason }]` and the target is never marked judged; `plan` prints inbound links, refs and ledger edges.
 
 ### Task 10: the ledger is portable
 - Source: O-14, §5.2 Layer 1 item 3, P6.5, decision 6
