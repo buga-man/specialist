@@ -385,6 +385,7 @@ const KNOWN_CONFIG_KEYS = new Set([
   "gistMaxChars",
   "bodySearch",
   "knowledgeMap",
+  "knowledgeGraph",
   "linkPass",
   "docTypes",
   "statuses",
@@ -407,7 +408,7 @@ function warnUnknownKeys(projectDir, parsed) {
 
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", linkPass: "report", docTypes: [], statuses: [], entityFields: ["source", "origin"] };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", knowledgeGraph: "docs/KNOWLEDGE-MAP.html", linkPass: "report", docTypes: [], statuses: [], entityFields: ["source", "origin"] };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
@@ -420,6 +421,9 @@ export function readConfig(projectDir) {
       config.gistMaxChars = Math.floor(parsed.gistMaxChars);
     }
     if (typeof parsed.bodySearch === "boolean") config.bodySearch = parsed.bodySearch;
+    if (typeof parsed.knowledgeGraph === "string" && parsed.knowledgeGraph.trim()) {
+      config.knowledgeGraph = parsed.knowledgeGraph.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    }
     if (typeof parsed.knowledgeMap === "string" && parsed.knowledgeMap.trim()) {
       config.knowledgeMap = parsed.knowledgeMap.trim().replace(/\\/g, "/").replace(/^\/+/, "");
     }

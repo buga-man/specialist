@@ -177,6 +177,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     derived: [],
     gistMaxChars: 120,
     knowledgeMap: "docs/KNOWLEDGE-MAP.md",
+    knowledgeGraph: "docs/KNOWLEDGE-MAP.html",
     linkPass: "report",
     docTypes: [],
     statuses: [],

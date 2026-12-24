@@ -13,6 +13,7 @@
  *   node weave.mjs explain <a> <b> [--project <dir>] [--json]
  *   node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]
  *   node weave.mjs ledger export|import <file> | ledger sync [--project <dir>] [--json]
+ *   node weave.mjs graph [--ego <path>] [--depth <n>] [--wave <n>] [--html] [--out <file>] [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -41,6 +42,7 @@ import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
 import { RELATED_END, RELATED_START, anchorSlug, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { contextOf, explain, neighborsOf, webEdges } from "./lib/weave-query.mjs";
+import { graphModel, renderGraphHtml } from "./lib/weave-graph.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
 import { entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
@@ -56,7 +58,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, out: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, out: null, ego: null, html: false, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -79,6 +81,12 @@ export function parseArgs(argv) {
       const value = argv[++i];
       if (!value) args.error = "--from-apply needs a file (or - for stdin)";
       else args.fromApply = value;
+    } else if (arg === "--ego") {
+      const value = argv[++i];
+      if (!value) args.error = "--ego needs a document";
+      else args.ego = String(value);
+    } else if (arg === "--html") {
+      args.html = true;
     } else if (arg === "--out") {
       const value = argv[++i];
       if (!value) args.error = "--out needs a file";
@@ -1015,6 +1023,66 @@ function cmdLedger(projectDir, action, target, options = {}) {
   process.exit(2);
 }
 
+/** The short commit of the project, or "" when git cannot answer. */
+function headCommit(projectDir) {
+  const result = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: projectDir, encoding: "utf8" });
+  return result.error || result.status !== 0 ? "" : String(result.stdout || "").trim();
+}
+
+/** `weave graph` — the model as JSON, or the human view as one self-contained page. */
+function cmdGraph(projectDir, options = {}) {
+  const web = webOf(projectDir);
+  if (!web) {
+    out("kb-weave: not indexed — run build\n");
+    return;
+  }
+  const mode = options.ego ? "ego" : options.wave === null || options.wave === undefined ? "corpus" : "wave";
+  const seed = options.ego ? targetOrExit(web.index, options.ego) : "";
+  const waveEntries = mode === "wave" ? entriesOfWave(web.ledger.entries, options.wave) : [];
+  const rejections = waveEntries.flatMap((entry) =>
+    (entry.rejected || []).map((item) => ({ path: entry.path, target: item.target, reason: item.reason })),
+  );
+  // The corpus page is a committed artifact with a configured path and must render
+  // byte-identically, so it carries no stamp; the wave page is written once, beside
+  // the wave report, stamped with its wave and the commit it was rendered at.
+  const destination = options.out || (mode === "corpus" ? readConfig(projectDir).knowledgeGraph : null);
+  if (options.html && !destination) {
+    note("kb-weave: graph --html needs --out for this mode\n");
+    process.exit(2);
+  }
+  // The page's own directory, relative to the project — the hrefs of the documents.
+  const projectPosix = String(projectDir ?? "").replace(/\\/g, "/");
+  const destinationPosix = destination ? String(destination).replace(/\\/g, "/") : "";
+  const inside = destinationPosix && projectPosix && destinationPosix.startsWith(projectPosix)
+    ? posix.relative(projectPosix, destinationPosix)
+    : destinationPosix;
+  const dir = inside ? posix.dirname(inside) : ".";
+  const model = graphModel({
+    edges: web.edges,
+    faces: new Map(web.index.map((record) => [record.path, record])),
+    mode,
+    seed,
+    depth: options.depth ?? 2,
+    wave: options.wave ?? null,
+    rejections,
+    baseDir: dir === "." ? "" : dir,
+    stamp: mode === "wave" ? { wave: options.wave ?? null, commit: headCommit(projectDir) } : {},
+  });
+  if (options.json) {
+    out(`${JSON.stringify(model)}\n`);
+    return;
+  }
+  if (!options.html) {
+    out(`kb-weave graph: mode ${mode}, ${model.nodes.length} document(s), ${model.edges.length} edge(s), ${model.rejections.length} rejection(s)\n`);
+    return;
+  }
+  const target = destinationPosix && projectPosix && destinationPosix.startsWith(projectPosix)
+    ? destination
+    : join(projectDir, ...String(destination).split("/"));
+  writeFileSync(target, renderGraphHtml(model, { title: `kb-weave — ${mode}` }), { encoding: "utf8" });
+  out(`kb-weave graph: ${model.nodes.length} document(s), ${model.edges.length} edge(s) written to ${destination}\n`);
+}
+
 function cmdPlan(projectDir, options = {}) {
   const index = readIndex(projectDir);
   const sections = readSections(projectDir);
@@ -1097,7 +1165,8 @@ function main(argv) {
         "       node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]\n" +
         "       node weave.mjs explain <a> <b> [--project <dir>] [--json]\n" +
         "       node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]\n" +
-        "       node weave.mjs ledger export|import <file> · ledger sync [--project <dir>] [--json]\n",
+        "       node weave.mjs ledger export|import <file> · ledger sync [--project <dir>] [--json]\n" +
+        "       node weave.mjs graph [--ego <path>] [--depth <n>] [--wave <n>] [--html] [--out <file>] [--project <dir>] [--json]\n",
     );
     return;
   }
@@ -1114,6 +1183,9 @@ function main(argv) {
       break;
     case "ledger":
       cmdLedger(args.project, positional[0], positional[1], { json: args.json });
+      break;
+    case "graph":
+      cmdGraph(args.project, { json: args.json, html: args.html, out: args.out, ego: args.ego, depth: args.depth, wave: args.wave });
       break;
     case "neighbors":
       if (!positional[0]) {
