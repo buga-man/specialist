@@ -14,6 +14,7 @@
  * Pure: no file system, no git, no process access — the command outputs, the
  * ledger, the diff text and the skipped counts are handed in.
  */
+import { RELATED_END, RELATED_START } from "./weave-related.mjs";
 
 /** The accepted edges grouped by their type, sorted by count then name. */
 function edgeCounts(entries) {
@@ -26,23 +27,34 @@ function edgeCounts(entries) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
-/** The first two removed and first two added lines of a file in a unified diff. */
-function quotesOf(diff, path) {
+/** The first two removed and first two added lines of a file in a unified diff. For a
+ *  `related-block` edit the added lines are read inside the marked region, so the quote
+ *  names the block the tool wrote instead of the last body line it re-terminated. */
+function quotesOf(diff, path, kind = "") {
   const lines = String(diff ?? "").split("\n");
   let active = false;
+  let inBlock = false;
   const before = [];
   const after = [];
+  const block = [];
   for (const line of lines) {
     if (line.startsWith("diff --git ")) {
       active = line.includes(` b/${path}`);
+      inBlock = false;
       continue;
     }
     if (!active) continue;
     if (line.startsWith("---") || line.startsWith("+++") || line.startsWith("@@")) continue;
     if (line.startsWith("-") && before.length < 2) before.push(line.slice(1).trim());
-    else if (line.startsWith("+") && after.length < 2) after.push(line.slice(1).trim());
+    else if (line.startsWith("+")) {
+      const text = line.slice(1).trim();
+      if (after.length < 2) after.push(text);
+      if (text === RELATED_START) inBlock = true;
+      if (inBlock && block.length < 2) block.push(text);
+      if (text === RELATED_END) inBlock = false;
+    }
   }
-  return { before, after };
+  return { before, after: kind === "related-block" && block.length ? block : after };
 }
 
 /**
@@ -85,8 +97,10 @@ export function waveVerdict({ coverage = {}, audit = {}, lint = {} } = {}) {
  * Renders the wave report.
  *
  * @param {{ ledgerEntries?: object[], audit?: object, coverage?: object, lint?: object,
- *   diff?: string, skipped?: { mirrors?: number, excluded?: number },
+ *   diff?: string, diffAvailable?: boolean, skipped?: { mirrors?: number, excluded?: number },
  *   wave?: { current: number, total: number, waves: number } }} input
+ *   `diffAvailable` false — no git, everything committed, nothing changed — makes the
+ *   report say that the quotes are omitted instead of printing none in silence.
  *   `wave` names the wave the report covers and the ledger's history behind it;
  *   without it the report speaks of "the wave" as before.
  * @returns {string} the markdown report.
@@ -97,6 +111,7 @@ export function renderWeaveReport({
   coverage = {},
   lint = {},
   diff = "",
+  diffAvailable = true,
   skipped = {},
   wave = null,
 } = {}) {
@@ -150,10 +165,10 @@ export function renderWeaveReport({
     lines.push(`  - ${entry.path}: ${Object.keys(entry.metadata).sort().join(", ")}`);
   }
   lines.push(`- digests authored: ${digestsAuthored}`);
-  lines.push(`- body edits: ${bodyEdits.length}`);
+  lines.push(`- body edits: ${bodyEdits.length}${diffAvailable ? "" : " (no diff available — quotes omitted)"}`);
   for (const edit of bodyEdits) {
     lines.push(`  - ${edit.path} — ${edit.kind}: ${edit.summary}`);
-    const quote = quotesOf(diff, edit.path);
+    const quote = quotesOf(diff, edit.path, edit.kind);
     if (quote.before.length) lines.push(`    before: ${quote.before.join(" / ")}`);
     if (quote.after.length) lines.push(`    after: ${quote.after.join(" / ")}`);
   }

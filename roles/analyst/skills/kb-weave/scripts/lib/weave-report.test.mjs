@@ -128,6 +128,19 @@ test("report: the summary names the wave and the ledger's history", () => {
   assert.match(md, /- ledger: 20 judged document\(s\) in 3 wave\(s\); this report covers wave 3/);
 });
 
+test("report: with no diff available the body edits say so", () => {
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff: "",
+    diffAvailable: false,
+    skipped: { mirrors: 0, excluded: 0 },
+  });
+  assert.match(md, /body edits: 1 \(no diff available — quotes omitted\)/);
+});
+
 test("report: an empty wave still renders the core and says so", () => {
   const md = renderWeaveReport({ ledgerEntries: [], audit: audit(), coverage: coverage(), lint: lint(), diff: "", skipped: { mirrors: 0, excluded: 0 } });
   assert.match(md, /edges by type: none/);

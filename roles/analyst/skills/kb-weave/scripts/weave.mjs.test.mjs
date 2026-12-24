@@ -696,6 +696,34 @@ test("verify: a wave with no recorded decisions is a finding, not a silent empty
   assert.match(weave(dir, "verify"), /no decisions recorded for wave 0/);
 });
 
+test("record --from-apply keeps the body edits; verify quotes them from HEAD and says so without a diff", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock warehouse"), "docs/b.md": doc("B-1", "pallet storage") });
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd: dir, encoding: "utf8" });
+  git("init");
+  git("add", "-A");
+  git("commit", "-m", "fixture");
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const applied = join(dir, "apply.json");
+  writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
+
+  // apply wrote the document, so the index lags — record needs --rebuild (Task 4).
+  const recorded = JSON.parse(weave(dir, "record", decisions, "--from-apply", applied, "--rebuild", "--json"));
+  assert.equal(recorded.recorded, 1);
+  const ledger = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.deepEqual(ledger.entries[0].bodyEdits.map((edit) => edit.kind), ["related-block"]);
+
+  assert.match(weave(dir, "verify"), /body edits: 1/);
+  assert.match(weave(dir, "verify"), /after: <!-- kb-weave:related -->/); // the inserted block is quoted
+
+  git("add", "-A"); // staged — the quotes must survive
+  assert.match(weave(dir, "verify"), /after: <!-- kb-weave:related -->/);
+
+  git("commit", "-m", "the wave");
+  assert.match(weave(dir, "verify"), /body edits: 1 \(no diff available — quotes omitted\)/);
+});
+
 test("verify: a broken edge fails the verdict and names the edge", () => {
   const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
   const dir = project({ "docs/a.md": docA });

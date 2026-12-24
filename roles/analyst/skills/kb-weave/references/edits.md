@@ -19,6 +19,11 @@ left alone and reported: the tool never rewrites prose it did not write.
 Only a **canonical document of the index** is ever written: an unknown path, a mirror, an
 excluded document and a document missing from disk are findings, never a write.
 
+The wave's own accounting: `apply --write --json` prints what it wrote, and
+`record <decisions> --from-apply <result>` turns it into the ledger's `bodyEdits` (kind and
+one-line summary, never the text) — so the report quotes the blocks the tool itself wrote
+instead of "0 body edits".
+
 Dry-run is the default: without `--write` the command prints the diff and changes nothing —
 and the diff carries the rendered lines of the region it would insert or replace, so the
 block is read before it is written. A second apply over the same state writes nothing

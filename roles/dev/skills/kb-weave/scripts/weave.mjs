@@ -50,7 +50,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -69,6 +69,10 @@ export function parseArgs(argv) {
       const value = Number(argv[++i]);
       if (!Number.isInteger(value) || value < 0) args.error = "--wave needs a non-negative integer";
       else args.wave = value;
+    } else if (arg === "--from-apply") {
+      const value = argv[++i];
+      if (!value) args.error = "--from-apply needs a file (or - for stdin)";
+      else args.fromApply = value;
     } else if (arg === "--force") {
       args.force = true;
     } else if (arg === "--rebuild") {
@@ -155,6 +159,11 @@ function cmdRecord(projectDir, source, options = {}) {
     note(`kb-weave: the decisions file is not valid JSON — ${error.message}\n`);
     process.exit(1);
   }
+  if (options.fromApply === "-" && source === "-") {
+    note("kb-weave: the decisions and the apply result cannot both come from stdin\n");
+    process.exit(2);
+  }
+  const applyEdits = options.fromApply ? applyEditsByPath(options.fromApply) : new Map();
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
   // The ledger may not hold what the tool would refuse: an entry that carries a
@@ -170,7 +179,8 @@ function cmdRecord(projectDir, source, options = {}) {
       refused.push({ path: String(entry.path ?? ""), rules: problems.map((problem) => problem.rule) });
       continue;
     }
-    judged.push(entry);
+    const written = applyEdits.get(String(entry.path ?? ""));
+    judged.push(written ? { ...entry, bodyEdits: [...(entry.bodyEdits || []), ...written] } : entry);
   }
   // D8: a mirror and an excluded document are never judged and never written.
   const hashes = new Map(
@@ -207,6 +217,32 @@ function cmdRecord(projectDir, source, options = {}) {
  *  ledger never stores it, `apply` only compares it with the index. */
 function withJudged(entry) {
   return { ...normalizeEntry(entry), judgedHash: String(entry?.judgedHash ?? "") };
+}
+
+/** The body edits an `apply --write --json` result carries, by path: the kinds and
+ *  one-line summaries the ledger keeps, never the edited text. */
+function applyEditsByPath(fromApply) {
+  const raw = fromApply === "-" ? readFileSync(0, "utf8") : readFileSync(fromApply, "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    note(`kb-weave: the apply result is not valid JSON — ${error.message}\n`);
+    process.exit(1);
+  }
+  const byPath = new Map();
+  for (const change of Array.isArray(parsed?.changes) ? parsed.changes : []) {
+    const edits = [];
+    if (change.related) {
+      const lines = Array.isArray(change.block) ? change.block.length : 0;
+      edits.push({ kind: "related-block", summary: `${change.related}, ${lines} line(s)` });
+    }
+    if (change.added && Object.keys(change.added).length) {
+      edits.push({ kind: "frontmatter", summary: Object.keys(change.added).sort().join(", ") });
+    }
+    if (edits.length) byPath.set(String(change.path ?? ""), edits);
+  }
+  return byPath;
 }
 
 /** The decisions to apply: the file when one is given, else the ledger. The file
@@ -450,11 +486,21 @@ function runKb(projectDir, args) {
 /** The `git diff` of the wave's files — the before/after quotes of the report.
  *  A directory without git answers with empty diff; the report simply has no
  *  quotes. */
+/** The paths of the wave git sees as changed against HEAD — staged and unstaged. */
+function gitChangedPaths(projectDir, paths) {
+  if (!paths.length) return [];
+  const result = spawnSync("git", ["diff", "--name-only", "HEAD", "--", ...paths], { cwd: projectDir, encoding: "utf8" });
+  if (result.error || result.status !== 0) return [];
+  return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
 function waveDiff(projectDir, paths) {
   if (!paths.length) return "";
+  // Against HEAD, not the index: a staged wave must still be quoted, and a
+  // repository without commits answers with no diff instead of an error.
   const result = spawnSync(
     "git",
-    ["diff", "--no-color", "-U0", "--", ...paths],
+    ["diff", "--no-color", "-U0", "HEAD", "--", ...paths],
     { cwd: projectDir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   if (result.error || result.status !== 0) return "";
@@ -478,7 +524,8 @@ function cmdVerify(projectDir, options = {}) {
     total: ledger.entries.length,
     waves: new Set(ledger.entries.map((entry) => (Number.isInteger(entry.wave) ? entry.wave : 0))).size,
   };
-  const editedPaths = [...new Set(scoped.flatMap((entry) => (entry.bodyEdits || []).map(() => entry.path)))];
+  const ledgerEdited = scoped.filter((entry) => (entry.bodyEdits || []).length).map((entry) => entry.path);
+  const editedPaths = [...new Set([...ledgerEdited, ...gitChangedPaths(projectDir, [...new Set(scoped.map((entry) => entry.path))])])];
   const diff = waveDiff(projectDir, editedPaths);
 
   const records = readIndex(projectDir) || [];
@@ -520,6 +567,7 @@ function cmdVerify(projectDir, options = {}) {
       coverage,
       lint,
       diff,
+      diffAvailable: diff !== "",
       skipped,
       wave,
     }),
@@ -620,7 +668,7 @@ function main(argv) {
   if (args.help || args._.length === 0) {
     out(
         "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]\n" +
-        "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--project <dir>] [--json]\n" +
+        "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--from-apply <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
         "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n",
@@ -639,7 +687,7 @@ function main(argv) {
       cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
       break;
     case "record":
-      cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave, rebuild: args.rebuild });
+      cmdRecord(args.project, positional[0], { json: args.json, wave: args.wave, rebuild: args.rebuild, fromApply: args.fromApply });
       break;
     case "decisions":
       cmdDecisions(args.project, { json: args.json });
