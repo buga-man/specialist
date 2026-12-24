@@ -192,6 +192,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-report.test.mjs skills/kb-weave/scripts/lib/weave-plan.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; a fixture where a new document links to a judged document → the judged document re-enters the plan with `candidates-changed`.
 - Commit: `feat(kb-weave): measure the wave — network, precision@5, rejection classes, cost, candidate digest`
+- Done: 9d9e25a, 8c926d6. The six weave suites pass (87 tests); `compliance` reports no finding. `verify` prints `network:`, `precision@5:` and `cost:`; a rejection may carry a class from the closed list and an unknown class is a finding; the entry stores a digest of its candidate set, so a judged document re-enters the plan with `candidates-changed`; the plan prints the digest state and the facts of a stale digest.
 
 ### Phase C — reading the web
 
