@@ -145,7 +145,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: apply → record without verify → the guard fires or rebuilds, never a silently stale hash; `node --test skills/kb-weave/scripts/weave.mjs.test.mjs skills/kb-weave/scripts/lib/weave-plan.test.mjs` → pass.
 - Commit: `fix(kb-weave): the write path carries the judged hash and refuses a diverging index`
-- Done: 993426e, warning: in the working copy of 'docs/KNOWLEDGE-MAP.md', LF will be replaced by CRLF the next time Git touches it. The six weave suites pass (79 tests); `compliance` reports no finding. `plan --json` prints each document's hash; a decisions entry may carry it as `judgedHash` and `apply` refuses a mismatch (`stale-decision`) unless `--force`, reporting an entry without one once; `record` refuses while the index diverges from the files and `--rebuild` builds and records in one step; a wave with no recorded decisions is a finding in `verify`.
+- Done: 993426e, 40d66ba. The six weave suites pass (79 tests); `compliance` reports no finding. `plan --json` prints each document's hash; a decisions entry may carry it as `judgedHash` and `apply` refuses a mismatch (`stale-decision`) unless `--force`, reporting an entry without one once; `record` refuses while the index diverges from the files and `--rebuild` builds and records in one step; a wave with no recorded decisions is a finding in `verify`.
 
 ### Phase B — the wave's own accounting and verdict
 
