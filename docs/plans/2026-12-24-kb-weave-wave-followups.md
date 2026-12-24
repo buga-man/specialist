@@ -329,7 +329,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 
 ### Task 16: the repository can carry the rule in a managed block
 - Source: §5.7, decision 10
-- Files: `skills/bootstrap/SKILL.md`, `skills/bootstrap/references/harnesses.md`, `hooks/lib/plan-context-core.mjs`, `hooks/lib/plan-context-core.test.mjs`, `docs/skills.md`
+- Files: `skills/bootstrap/SKILL.md`, `skills/bootstrap/references/harnesses.md`, `hooks/lib/managed-block.mjs`, `hooks/lib/managed-block.test.mjs`, `docs/skills.md`
 - Do:
   1. The managed block (8–12 lines) is created or refreshed by the **bootstrap** skill **with the user's explicit consent**: an existing file is only appended to; an existing managed region (`<!-- specialist:start -->` … `<!-- specialist:end -->`) is the only text that may be replaced; a hand-written fragment covering the same rule is reported as an overlap and never duplicated; a symlink or generated `CLAUDE.md` is never overwritten.
   2. The block names commands and skills, never a hard-coded plugin path; `CLAUDE.md` gets a one-line pointer, never a second copy.
@@ -339,6 +339,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit; a block already written into a foreign repository stays there and is the owner's to remove.
 - Verify: a fixture repository with an existing `AGENTS.md` → the block is appended and every existing byte is unchanged; a declined consent writes nothing; `node --test hooks/lib/plan-context-core.test.mjs` → pass.
 - Commit: `feat(bootstrap): the repository can carry the graph rule in a managed block`
+- Done: 373096d, 90bcf12. The hook suites pass (57 tests); `compliance` and `skill-size` report no finding. `hooks/lib/managed-block.mjs` appends the block to an existing file without touching a byte, replaces only the managed region, reports a hand-written rule as an overlap, refuses unbalanced markers and answers `blockState` (`absent | fresh | stale`) so a stale block is reported, never fixed; the bootstrap skill offers it only with the user's explicit consent and never overwrites a symlink or a generated `CLAUDE.md`. The task's file list gained the new module and its test.
 
 ### Task 17: full suite green, and the second measured wave
 - Source: plan rule (multi-task plans end with the full-suite gate); the acceptance lines of the field report §3 and §6
