@@ -98,6 +98,7 @@ test("record: writes the ledger from a decisions file, hash from the index, docu
     "docs/a.md": doc("A-1", "pallet dock warehouse"),
     "docs/b.md": doc("B-1", "pallet dock storage"),
   });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ statuses: ["approved"] })); // the entry's status is approved
   kb(dir, "build");
   const before = readFileSync(join(dir, "docs", "a.md"), "utf8");
   const decisions = join(dir, "decisions.json");
@@ -534,6 +535,83 @@ test("record --wave stamps the wave; verify --wave scopes the report; apply with
   assert.deepEqual(applied.changes.map((change) => change.path), ["docs/b.md"]);
   assert.ok(!readFileSync(join(dir, "docs", "a.md"), "utf8").includes("kb-weave:related"));
   assert.match(readFileSync(join(dir, "docs", "b.md"), "utf8"), /kb-weave:related/);
+});
+
+test("record: an entry that carries a finding is not recorded — the document stays in the plan", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "  " }] }] }));
+  const out = JSON.parse(weave(dir, "record", decisions, "--json"));
+  assert.equal(out.recorded, 0);
+  assert.deepEqual(out.refused, [{ path: "docs/a.md", rules: ["empty-reason"] }]);
+  assert.match(weave(dir, "record", decisions), /refused \(a finding — not recorded\): docs\/a\.md — empty-reason/);
+  const plan = JSON.parse(weave(dir, "plan", "--json"));
+  const paths = plan.batches.flatMap((batch) => batch.documents.map((entry) => entry.path));
+  assert.ok(paths.includes("docs/a.md")); // still in the working set
+});
+
+test("apply: a block that would drop a committed edge is reported and nothing is written", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "storage"), "docs/c.md": doc("C-1", "invoices") });
+  kb(dir, "build");
+  const first = join(dir, "first.json");
+  writeFileSync(
+    first,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "B-1", type: "related", reason: "the pallet side" },
+            { target: "C-1", type: "related", reason: "the invoice side" },
+          ],
+        },
+      ],
+    }),
+  );
+  weave(dir, "apply", first, "--write");
+  const written = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(written, /- related: \[C-1\]\(c\.md\) — the invoice side/);
+
+  const second = join(dir, "second.json");
+  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "the pallet side" }] }] }));
+  const parsed = JSON.parse(weave(dir, "apply", second, "--write", "--json"));
+  assert.deepEqual(parsed.changes, []);
+  const removed = parsed.findings.filter((finding) => finding.rule === "removed-edge");
+  assert.equal(removed.length, 1);
+  assert.match(removed[0].field, /\[C-1\]\(c\.md\)/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), written); // untouched
+});
+
+test("apply: dry-run prints the block it would write; an open fence and an unapproved taxonomy are named", () => {
+  const open = ["---", "id: A-1", "---", "", "## S", "text", "", "```md", "code"].join("\n");
+  const dir = project({ "docs/a.md": open, "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }], metadata: { status: "approved" } }] }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--json"));
+  assert.deepEqual(parsed.changes, []); // the open fence stops it
+  assert.equal(parsed.findings.filter((finding) => finding.rule === "open-fence").length, 1);
+  assert.equal(parsed.taxonomy, "not configured");
+  const text = weave(dir, "apply", decisions);
+  assert.match(text, /open-fence/);
+  assert.match(text, /taxonomy not configured — no doc-type\/status written/);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), open);
+
+  const closed = ["---", "id: C-1", "---", "", "## S", "text", ""].join("\n");
+  const other = project({ "docs/c.md": closed, "docs/b.md": doc("B-1", "pallet storage") });
+  kb(other, "build");
+  const second = join(other, "decisions.json");
+  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/c.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const dry = JSON.parse(weave(other, "apply", second, "--json"));
+  assert.equal(dry.dryRun, true);
+  assert.ok(dry.changes[0].block.some((line) => line.includes("- related: [B-1](b.md) — shared pallet terms")));
+  assert.match(weave(other, "apply", second), /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
+  assert.equal(readFileSync(join(other, "docs", "c.md"), "utf8"), closed); // nothing written
 });
 
 test("verify: a broken edge fails the verdict and names the edge", () => {
