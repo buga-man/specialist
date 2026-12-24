@@ -420,6 +420,7 @@ Failure modes this plan implies and no task tests:
 - Revert: `git revert` the commit, then `node scripts/compliance.mjs --fix`.
 - Verify: `node --test skills/kb-weave/scripts/weave.mjs.test.mjs skills/kb-weave/scripts/lib/weave-apply.test.mjs skills/kb-weave/scripts/lib/weave-related.test.mjs skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/lib/weave-plan.test.mjs skills/kb-weave/scripts/lib/weave-report.test.mjs` → pass; `node scripts/skill-size.mjs` → no finding for kb-weave; `node scripts/compliance.mjs` → no finding; `npm test` → exit 0.
 - Commit: `fix(kb-weave): the review findings — apply reads its decisions, the write path is validated, the markers are line-anchored`
+- Done: 0ca3157. Result on the branch: the six weave suites pass (64 tests); `skill-size` and `compliance` report no finding; `npm test` 1407 pass / 2 fail — both `copy-skills` failures are environmental on this Windows machine (`scripts/copy-skills.sh: line 65: node: command not found`), unrelated to this task.
 
 ## Revert
 

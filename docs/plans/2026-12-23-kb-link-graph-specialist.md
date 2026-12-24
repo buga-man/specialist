@@ -601,6 +601,7 @@ Failure modes this plan implies and no task tests:
 - Revert: `git revert` the commit, then `node scripts/compliance.mjs --fix` and `kb.mjs export --write`.
 - Verify: `node --test skills/kb-index/scripts/kb.mjs.test.mjs skills/kb-index/scripts/lib/kb-pass.test.mjs skills/kb-index/scripts/lib/kb-suggest.test.mjs skills/kb-index/scripts/lib/kb-export.test.mjs hooks/lib/kb-gate-core.test.mjs hooks/lib/kb-gate.test.mjs hooks/lib/kb-gate-codex.test.mjs hooks/lib/kb-gate-minimax.test.mjs scripts/compliance.test.mjs` → pass; `node scripts/compliance.mjs` → no finding; `npm test` → exit 0.
 - Commit: `fix(kb-index): the review findings — the coverage contract, export on a clean clone, a pasteable patch`
+- Done: b4c68b7. Result on the branch: the kb-index, hooks and compliance suites pass (272 tests); `compliance` reports no finding and the knowledge-map parity holds; `npm test` 1407 pass / 2 fail — the same two environmental `copy-skills` failures.
 
 ## Revert
 
