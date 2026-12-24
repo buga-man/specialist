@@ -59,6 +59,7 @@ class before anything is written or run:
 | `docs/decisions/` | opt-in per project — the directory plus the README index skeleton (ADR, Title, Status, Date — newest last); the first ADR belongs to the `decision-record` skill (technical mode) |
 | Existing agent rules/skills | propose the reconciliation map — reuse/map/retain/propose/drop, canonical owner, loading scope and one pilot; no second autoloaded copy by default |
 | OMP subagents | propose narrow agent profiles by mission — model role, tools, MCP, skills and memory explicitly scoped; verify with a real minimal spawn |
+| `AGENTS.md` managed block | offer the framework's own block (the relations rule) — **appended only with the user's explicit consent**; an existing file is never rewritten, and a file whose own prose already states the rule is reported as an overlap, never duplicated |
 
 An existing piece is never re-created — its current content is echoed back in one
 line so the user sees what the framework will read.
@@ -86,6 +87,30 @@ line so the user sees what the framework will read.
   `omp/agents/` with `bash scripts/install-omp-agents.sh`; never move them to the plugin's root
   `agents/`, which other hosts would discover. Re-run the installer to refresh changed
   profiles and verify one minimal spawn.
+
+## 3a. The managed block in `AGENTS.md` / `CLAUDE.md`
+
+A repository's own context files belong to its owners: they may hold project rules the
+plugin knows nothing about. The framework may therefore only **add** its block, and only
+with the user's explicit consent — never delete, never rewrite, never reorder an existing
+byte outside the region it owns.
+
+The mechanics live in `hooks/lib/managed-block.mjs` (pure; the skill calls it, it
+never decides on its own):
+
+- an existing file without a region gets the block **appended** — every existing byte stays;
+- an existing managed region (`<!-- specialist:start -->` … `<!-- specialist:end -->`) is the
+  **only** text that may be replaced;
+- a hand-written fragment already covering the rule is reported as an **overlap** and left
+  alone — the block is never duplicated over a rule the owner wrote;
+- unbalanced markers are **refused** — nothing is guessed;
+- a symlink or a generated `CLAUDE.md` is never overwritten; `CLAUDE.md` gets a one-line
+  pointer to `AGENTS.md` when the host supports it, never a second copy of the block;
+- the block names commands and skills, never a hard-coded plugin path;
+- a later run **reports** a stale block (`blockState` answers `absent | fresh | stale`) and
+  never fixes it on its own — the owner decides.
+
+A declined consent writes nothing, and the session-start hook line stays the only carrier.
 
 ## 4. Migrate existing documentation and agent harness — port, never rewrite
 
