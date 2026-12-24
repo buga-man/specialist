@@ -52,8 +52,7 @@ The scripts live in the skill itself: the CLI is `<skill-dir>/scripts/kb.mjs`.
    node "<skill-dir>/scripts/kb.mjs" map docs/product/requirements
    ```
 
-3. **Relations first** — how documents relate: read `kb.mjs related <path>` and the document's
-   `## Related` block before guessing — a typed edge carries its one-line reason.
+3. **Relations first** — how documents relate: read `kb.mjs related <path>` and the `## Related` block before guessing.
 
 4. Read **from the anchor**, not from the top. The anchor is
    `§<heading>:<line>` — the line of the file. Read a window from the anchor;
