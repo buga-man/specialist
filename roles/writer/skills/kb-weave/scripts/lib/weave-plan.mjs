@@ -70,6 +70,7 @@ function splitBatches(ordered) {
  * @returns {{ documents: number, total: number, batches: Array<{ index: number,
  *   documents: Array<{ path: string, priority: string, face: object, digest: string[] | null,
  *     candidates: Array<{ path: string, score: number, shared: string[] }>,
+ *     previous?: { wave: number | null, accepted: object[], rejected: object[] },
  *     edges: { links: string[], refs: Array<{ key: string, resolved: string }>, mentions: string[] } }> }> }}
  */
 export function planWaves({
@@ -131,6 +132,17 @@ export function planWaves({
   const bounded = Number.isFinite(limit) && limit > 0 ? working.slice(0, Math.floor(limit)) : working;
   const documents = bounded.map(({ record, priority }) => {
     const fresh = digestState(record) === "fresh";
+    // A document is in the working set because its stored decision is missing or
+    // older than its hash — the earlier decision rides along, so a re-judge
+    // starts from what was already accepted and rejected.
+    const decided = decisionEntries.get(record.path);
+    const previous = decided
+      ? {
+          wave: Number.isInteger(decided.wave) ? decided.wave : null,
+          accepted: (decided.accepted || []).map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason })),
+          rejected: (decided.rejected || []).map((item) => ({ target: item.target, reason: item.reason })),
+        }
+      : null;
     return {
       path: record.path,
       priority,
@@ -149,6 +161,7 @@ export function planWaves({
         score: suggestion.score,
         shared: suggestion.shared.slice(),
       })),
+      ...(previous ? { previous } : {}),
       edges: {
         links: (record.links || []).slice().sort(),
         refs: (record.refs || [])

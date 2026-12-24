@@ -81,8 +81,8 @@ node "<skill-dir>/scripts/weave.mjs" apply decisions.json
 node "<skill-dir>/scripts/weave.mjs" apply decisions.json --write
 ```
 
-Without an argument `apply` reads the ledger instead — what a re-run over an already
-recorded wave uses.
+Without an argument `apply` reads the ledger's **last wave** — what a re-run over an already
+recorded wave uses; it never rewrites the whole ledger.
 
 Dry-run is the default and changes nothing. `--write` merges accepted metadata into the
 frontmatter (key order, quoting, CRLF and the body preserved; a conflicting value is a
@@ -95,6 +95,7 @@ and a hand-written `## Related` section is left alone and reported.
 
 ```bash
 node "<skill-dir>/scripts/weave.mjs" verify
+node "<skill-dir>/scripts/weave.mjs" verify --wave <n>
 ```
 
 Runs `build` → `pass` → `audit` → `coverage` → `lint` in that order and renders the report
@@ -117,6 +118,9 @@ node "<skill-dir>/scripts/weave.mjs" decisions
 
 Recording before `apply` would leave every woven document `stale` in both ledgers and
 make `verify`'s `pass` unreachable — the stored hash is the index hash at record time.
+Every entry carries the **wave** it was judged in: `record` opens the next one
+(`--wave <n>` names it explicitly) and a re-record at the same hash keeps it, so the
+report of a wave is that wave's, not the ledger's whole history.
 The ledger is `.kbindex/weave-ledger.json` (derived, never committed, `clean` removes it
 with the store): accepted edges, rejected candidates, metadata, body-edit summaries,
 proposals and the digest flag — one-line reasons only, never prose.

@@ -173,6 +173,31 @@ test("plan: an empty working set plans nothing; mirrors and excluded documents n
   assert.deepEqual(plan.batches.flatMap((b) => b.documents.map((d) => d.path)), ["skills/a.md"]);
 });
 
+test("plan: a document re-planned after a hash change carries its previous decision", () => {
+  const records = [rec("docs/a.md", { hash: "h-new" })];
+  const plan = planWaves({
+    records,
+    decisions: {
+      "docs/a.md": {
+        path: "docs/a.md",
+        hash: "h-old",
+        wave: 2,
+        accepted: [{ target: "docs/b.md", type: "related", reason: "r" }],
+        rejected: [{ target: "docs/c.md", reason: "noise" }],
+      },
+    },
+  });
+  const doc = plan.batches[0].documents[0];
+  assert.deepEqual(doc.previous, {
+    wave: 2,
+    accepted: [{ target: "docs/b.md", type: "related", reason: "r" }],
+    rejected: [{ target: "docs/c.md", reason: "noise" }],
+  });
+  // A document with no decision at all carries none.
+  const fresh = planWaves({ records: [rec("docs/z.md")] });
+  assert.equal(fresh.batches[0].documents[0].previous, undefined);
+});
+
 test("plan: the output is deterministic", () => {
   const records = [rec("docs/b.md"), rec("docs/a.md")];
   const first = planWaves({ records, coverage: coverageOf(["docs/b.md", "docs/a.md"]) });

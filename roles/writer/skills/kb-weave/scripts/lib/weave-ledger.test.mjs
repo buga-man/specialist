@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WEAVE_LEDGER_SCHEMA, entryFindings, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
+import { WEAVE_LEDGER_SCHEMA, entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
 
 test("ledger: normalization keeps the declared fields, one-line reasons, sorted order and no prose", () => {
   const entry = normalizeEntry({
@@ -24,6 +24,7 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
   assert.deepEqual(Object.keys(entry), [
     "path",
     "hash",
+    "wave",
     "accepted",
     "rejected",
     "metadata",
@@ -86,6 +87,37 @@ test("ledger: an unknown path is skipped and reported; a second record at the sa
     hashes,
   });
   assert.equal(serializeLedger(second.entries), json);
+});
+
+test("ledger: a wave is stamped, kept on a re-record at the same hash, and a v1 ledger reads with no wave", () => {
+  const hashes = new Map([["docs/a.md", "h1"], ["docs/b.md", "h2"]]);
+  const first = mergeDecisions({ previous: [], incoming: [{ path: "docs/a.md" }], hashes });
+  assert.equal(first.wave, 1);
+  assert.equal(first.entries[0].wave, 1);
+
+  const explicit = mergeDecisions({ previous: first.entries, incoming: [{ path: "docs/b.md" }], hashes, wave: 7 });
+  assert.equal(explicit.wave, 7);
+  assert.equal(explicit.entries.find((entry) => entry.path === "docs/b.md").wave, 7);
+
+  const opened = mergeDecisions({
+    previous: explicit.entries,
+    incoming: [{ path: "docs/c.md" }],
+    hashes: new Map([["docs/c.md", "h3"]]),
+  });
+  assert.equal(opened.wave, 8); // the highest existing wave plus one
+
+  // A re-record at the hash the entry already carries keeps its wave.
+  const again = mergeDecisions({ previous: first.entries, incoming: [{ path: "docs/a.md" }], hashes });
+  assert.equal(again.entries[0].wave, 1);
+  assert.equal(serializeLedger(again.entries), serializeLedger(first.entries));
+
+  // A ledger written before waves existed still reads; its entries carry no wave.
+  const legacy = parseLedger(JSON.stringify({ schema: 1, entries: [{ path: "docs/a.md", hash: "h1" }] }));
+  assert.equal(legacy.corrupt, false);
+  assert.equal(legacy.entries[0].wave, null);
+  assert.equal(highestWave(legacy.entries), 0);
+  assert.equal(entriesOfWave(legacy.entries, 0).length, 1);
+  assert.equal(entriesOfWave([{ path: "docs/a.md", wave: 2 }], 2).length, 1);
 });
 
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {

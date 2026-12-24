@@ -37,6 +37,18 @@ Per document:
   terms that produced the match (a candidate, never an edge);
 - **edges** — links, resolved refs and mentions the document already has.
 
+## The wave
+
+Every ledger entry carries the **wave** it was judged in — a number, never a timestamp, so a
+second record of the same state stays byte-identical. `record` opens the next wave
+(`--wave <n>` names one explicitly), `verify` reports the last wave and `--wave <n>` names
+another, and `apply` without a decisions file applies the last wave only. A ledger written
+before waves existed still reads: its entries carry no wave and answer as wave 0.
+
+A document that re-enters the working set after a hash change carries its previous decision
+(`previous` in `plan --json`): the re-judge starts from what was already accepted and
+rejected instead of from nothing.
+
 ## Budget and resumability
 
 - **Resume from the ledger.** A document with a decision entry at its current hash is not

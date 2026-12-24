@@ -85,7 +85,10 @@ export function waveVerdict({ coverage = {}, audit = {}, lint = {} } = {}) {
  * Renders the wave report.
  *
  * @param {{ ledgerEntries?: object[], audit?: object, coverage?: object, lint?: object,
- *   diff?: string, skipped?: { mirrors?: number, excluded?: number } }} input
+ *   diff?: string, skipped?: { mirrors?: number, excluded?: number },
+ *   wave?: { current: number, total: number, waves: number } }} input
+ *   `wave` names the wave the report covers and the ledger's history behind it;
+ *   without it the report speaks of "the wave" as before.
  * @returns {string} the markdown report.
  */
 export function renderWeaveReport({
@@ -95,6 +98,7 @@ export function renderWeaveReport({
   lint = {},
   diff = "",
   skipped = {},
+  wave = null,
 } = {}) {
   const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const accepted = entries.flatMap((entry) => entry.accepted || []);
@@ -115,7 +119,7 @@ export function renderWeaveReport({
   lines.push("## Summary");
   lines.push("");
   lines.push(
-    `Wave over ${entries.length} judged document(s): ${accepted.length} accepted edge(s), ${metadataFields} metadata field(s) written to ${metadataDocs.length} document(s), ${digestsAuthored} digest(s) authored, ${bodyEdits.length} body edit(s), ${rejected.length} rejection(s), ${proposals.length} proposal(s) awaiting a human.`,
+    `${wave ? `Wave ${wave.current}` : "Wave"} over ${entries.length} judged document(s): ${accepted.length} accepted edge(s), ${metadataFields} metadata field(s) written to ${metadataDocs.length} document(s), ${digestsAuthored} digest(s) authored, ${bodyEdits.length} body edit(s), ${rejected.length} rejection(s), ${proposals.length} proposal(s) awaiting a human.`,
   );
   lines.push("");
 
@@ -126,6 +130,11 @@ export function renderWeaveReport({
       ? `- edges by type: ${edges.map(([type, count]) => `${type} ${count}`).join(", ")}`
       : "- edges by type: none",
   );
+  if (wave) {
+    lines.push(
+      `- ledger: ${wave.total} judged document(s) in ${wave.waves} wave(s); this report covers wave ${wave.current}`,
+    );
+  }
   for (const entry of entries) {
     for (const edge of entry.accepted || []) {
       lines.push(`  - ${entry.path} → ${edge.target} (${edge.type}) — ${edge.reason}`);

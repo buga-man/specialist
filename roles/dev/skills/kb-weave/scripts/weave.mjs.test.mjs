@@ -494,6 +494,48 @@ test("verify: runs the deterministic chain, renders the report core and writes n
   assert.equal(parsed.skipped.mirrors, 0);
 });
 
+test("record --wave stamps the wave; verify --wave scopes the report; apply without a file applies the last wave", () => {
+  const dir = project({
+    "docs/a.md": doc("A-1", "pallet dock warehouse"),
+    "docs/b.md": doc("B-1", "pallet storage"),
+  });
+  kb(dir, "build");
+  const first = join(dir, "first.json");
+  writeFileSync(
+    first,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+  );
+  const second = join(dir, "second.json");
+  writeFileSync(
+    second,
+    JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side" }] }] }),
+  );
+
+  const one = JSON.parse(weave(dir, "record", first, "--json"));
+  assert.equal(one.wave, 1);
+  const two = JSON.parse(weave(dir, "record", second, "--json"));
+  assert.equal(two.wave, 2); // the highest existing wave plus one
+
+  const stored = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.equal(stored.schema, 2);
+  assert.deepEqual(stored.entries.map((entry) => [entry.path, entry.wave]), [["docs/a.md", 1], ["docs/b.md", 2]]);
+
+  const last = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(last.wave.current, 2);
+  assert.equal(last.ledger.documents, 1);
+  assert.equal(last.ledger.total, 2);
+  const firstWave = JSON.parse(weave(dir, "verify", "--wave", "1", "--json"));
+  assert.equal(firstWave.wave.current, 1);
+  assert.equal(firstWave.ledger.documents, 1);
+
+  // Without a decisions file apply takes the ledger's last wave only.
+  const applied = JSON.parse(weave(dir, "apply", "--write", "--json"));
+  assert.equal(applied.wave, 2);
+  assert.deepEqual(applied.changes.map((change) => change.path), ["docs/b.md"]);
+  assert.ok(!readFileSync(join(dir, "docs", "a.md"), "utf8").includes("kb-weave:related"));
+  assert.match(readFileSync(join(dir, "docs", "b.md"), "utf8"), /kb-weave:related/);
+});
+
 test("verify: a broken edge fails the verdict and names the edge", () => {
   const docA = ["---", "id: A-1", "---", "", "## S", "see [gone](missing.md) and pallet", ""].join("\n");
   const dir = project({ "docs/a.md": docA });
