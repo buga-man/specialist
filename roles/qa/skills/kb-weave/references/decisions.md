@@ -66,6 +66,25 @@ for the owner, not a guess. The written frontmatter key is **`doc-type`** (a led
 `docType` is normalized to it). A review's verdict (`clean`, `findings`,
 `rework-required`) is a separate `verdict` field, never a status.
 
+## The portable ledger
+
+`.kbindex/` is derived and erased by `kb.mjs clean`, so the memory of a wave survives
+only if it is written somewhere else:
+
+```bash
+node "<skill-dir>/scripts/weave.mjs" ledger export .kbindex-weave.json   # an explicit destination
+node "<skill-dir>/scripts/weave.mjs" ledger import .kbindex-weave.json
+node "<skill-dir>/scripts/weave.mjs" ledger sync                        # from the Related blocks
+```
+
+`export` writes the ledger verbatim — schema 2, entries sorted, no timestamps, so a
+second export of the same decisions is byte-identical; the destination is always named,
+never a default. `import` merges it back: a local decision at the index's current hash
+wins and nothing is deleted. `sync` rebuilds the **accepted** edges from the marked
+`## Related` regions the build parsed (`weaveEdges`) — the committed truth, so a fresh
+clone recovers the graph without any ledger; the rejections survive only through the
+export.
+
 ## Digests
 
 A digest is 3 to 8 facts in the frontmatter, each ending in a `[§<heading>]` anchor,

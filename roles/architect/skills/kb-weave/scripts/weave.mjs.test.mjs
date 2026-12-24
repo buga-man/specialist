@@ -825,6 +825,52 @@ test("apply: a symmetric edge is written to both sides; neighbors, explain and c
   assert.deepEqual(tree.edges.map((edge) => edge.path), ["docs/checklist.md"]);
 });
 
+test("ledger: export, clean and import restore it; sync rebuilds the accepted edges from the blocks", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }],
+          rejected: [{ target: "docs/z.md", reason: "noise", class: "index-page" }],
+        },
+      ],
+    }),
+  );
+  const applied = join(dir, "apply.json");
+  writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
+  weave(dir, "record", decisions, "--from-apply", applied, "--rebuild", "--json");
+  const before = readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8");
+
+  const exported = join(dir, "weave-ledger.json");
+  assert.match(weave(dir, "ledger", "export", exported), /1 entr\(ies\) written/);
+  assert.equal(readFileSync(exported, "utf8"), before); // the same bytes
+
+  kb(dir, "clean");
+  assert.equal(existsSync(join(dir, ".kbindex", "weave-ledger.json")), false);
+  kb(dir, "build");
+  assert.match(weave(dir, "ledger", "import", exported), /1 entr\(ies\) imported/);
+  assert.equal(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"), before);
+
+  // A clone without a ledger: sync rebuilds the accepted edges from the Related blocks.
+  kb(dir, "clean");
+  kb(dir, "build");
+  assert.match(weave(dir, "ledger", "sync"), /2 entr\(ies\) rebuilt/);
+  const synced = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.deepEqual(
+    synced.entries.map((entry) => [entry.path, entry.accepted.map((edge) => [edge.type, edge.target, edge.reason])]),
+    [
+      ["docs/a.md", [["related", "docs/b.md", "shared pallet terms"]]],
+      ["docs/b.md", [["related", "docs/a.md", "shared pallet terms"]]], // the reciprocal side
+    ],
+  );
+  assert.deepEqual(synced.entries[0].rejected, []); // the rejections survive only through the export
+});
+
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");

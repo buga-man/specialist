@@ -12,6 +12,7 @@
  *   node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]
  *   node weave.mjs explain <a> <b> [--project <dir>] [--json]
  *   node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]
+ *   node weave.mjs ledger export|import <file> | ledger sync [--project <dir>] [--json]
  *
  * The deterministic layer narrows and computes; the agent judges; the script
  * applies the mechanical parts; the agent applies the prose parts through its
@@ -858,6 +859,83 @@ function cmdContext(projectDir, arg, options = {}) {
   out(`${lines.join("\n")}\n`);
 }
 
+/** `weave ledger export|import <file>` and `weave ledger sync` — the portable memory. */
+function cmdLedger(projectDir, action, target, options = {}) {
+  const ledgerPath = weaveLedgerPath(projectDir);
+  const previous = readWeaveLedger(projectDir);
+  if (action === "export") {
+    if (!target) {
+      note("kb-weave: ledger export needs a destination file\n");
+      process.exit(2);
+    }
+    // The destination is always explicit: an export is a committed artifact, never a default.
+    writeFileSync(target, serializeLedger(previous.entries), { encoding: "utf8" });
+    out(`kb-weave ledger export: ${previous.entries.length} entr(ies) written to ${target}\n`);
+    return;
+  }
+  if (action === "import") {
+    if (!target) {
+      note("kb-weave: ledger import needs a file\n");
+      process.exit(2);
+    }
+    let parsed;
+    try {
+      parsed = parseLedger(readFileSync(target, "utf8"));
+    } catch (error) {
+      note(`kb-weave: the export file cannot be read — ${error.message}\n`);
+      process.exit(1);
+    }
+    if (parsed.corrupt) {
+      out("kb-weave: the export file is not a weave ledger — nothing imported\n");
+      return;
+    }
+    const index = readIndex(projectDir) || [];
+    const current = new Map(index.map((record) => [record.path, record.hash]));
+    const byPath = new Map(previous.entries.map((entry) => [entry.path, entry]));
+    let imported = 0;
+    for (const entry of parsed.entries) {
+      const local = byPath.get(entry.path);
+      // A local decision at the index's current hash is authoritative; nothing is deleted.
+      if (local && local.hash && local.hash === current.get(entry.path)) continue;
+      byPath.set(entry.path, normalizeEntry(entry));
+      imported++;
+    }
+    writeFileSync(ledgerPath, serializeLedger([...byPath.values()]), { encoding: "utf8" });
+    out(`kb-weave ledger import: ${imported} entr(ies) imported, ${byPath.size} in the ledger\n`);
+    return;
+  }
+  if (action === "sync") {
+    const index = readIndex(projectDir);
+    if (!index) {
+      out("kb-weave: not indexed — run build\n");
+      return;
+    }
+    const config = readConfig(projectDir);
+    const byPath = new Map(previous.entries.map((entry) => [entry.path, entry]));
+    let rebuilt = 0;
+    for (const record of index) {
+      if (record.mirrorOf || isExcluded(record.path, config)) continue;
+      const edges = record.weaveEdges || [];
+      if (!edges.length) continue;
+      const accepted = edges.map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason }));
+      const local = byPath.get(record.path);
+      // The blocks are the committed truth for the accepted edges; a local entry at
+      // the same hash keeps its rejections and its wave.
+      if (local && local.hash === record.hash) {
+        byPath.set(record.path, normalizeEntry({ ...local, accepted }));
+      } else {
+        byPath.set(record.path, normalizeEntry({ path: record.path, hash: record.hash, accepted }));
+        rebuilt++;
+      }
+    }
+    writeFileSync(ledgerPath, serializeLedger([...byPath.values()]), { encoding: "utf8" });
+    out(`kb-weave ledger sync: ${rebuilt} entr(ies) rebuilt from the Related blocks, ${byPath.size} in the ledger\n`);
+    return;
+  }
+  note(`kb-weave: unknown ledger action "${action ?? ""}" — export, import or sync\n`);
+  process.exit(2);
+}
+
 function cmdPlan(projectDir, options = {}) {
   const index = readIndex(projectDir);
   const sections = readSections(projectDir);
@@ -937,13 +1015,14 @@ function main(argv) {
         "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n" +
         "       node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]\n" +
         "       node weave.mjs explain <a> <b> [--project <dir>] [--json]\n" +
-        "       node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]\n",
+        "       node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs ledger export|import <file> · ledger sync [--project <dir>] [--json]\n",
     );
     return;
   }
   const command = args._[0];
   const positional = args._.slice(1);
-  const takes = { record: 1, apply: 1, neighbors: 1, explain: 2, context: 1 }[command] ?? 0;
+  const takes = { record: 1, apply: 1, neighbors: 1, explain: 2, context: 1, ledger: 2 }[command] ?? 0;
   if (positional.length > takes) {
     note(`kb-weave: ${command} takes ${takes} argument(s), got ${positional.length}\n`);
     process.exit(2);
@@ -951,6 +1030,9 @@ function main(argv) {
   switch (command) {
     case "plan":
       cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix });
+      break;
+    case "ledger":
+      cmdLedger(args.project, positional[0], positional[1], { json: args.json });
       break;
     case "neighbors":
       if (!positional[0]) {
