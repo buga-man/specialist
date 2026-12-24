@@ -325,6 +325,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit; the committed pages leave with it.
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-graph.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; `weave graph --html --ego <signal> --depth 2` opens offline and shows the neighbours with reasons and provenance; a second render is byte-identical; the wave page lists the batch's edges and rejections and appears in the wave commit's diff.
 - Commit: `feat(kb-weave): the web has a human view — a deterministic, committed HTML render`
+- Done: d586f39, d4eb3fd. The weave and kb-fs suites pass (139 tests); `compliance` and `skill-size` report no finding and the design document's digest is fresh. `weave-graph.mjs` renders one self-contained page over the Task 9 model — ego, wave delta or corpus clusters — with the model embedded as JSON and no timestamp or random seed, so a second render is byte-identical; `weave graph --html --out <file>` writes it, the corpus page defaults to the configured `knowledgeGraph` path, the wave page is stamped with its wave and the commit. The task's file list gained `kb-fs.mjs` and its test — the new config key must not read as an unknown one.
 
 ### Task 16: the repository can carry the rule in a managed block
 - Source: §5.7, decision 10
