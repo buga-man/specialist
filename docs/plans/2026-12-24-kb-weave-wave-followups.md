@@ -114,6 +114,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/lib/weave-related.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass; a fixture where a re-judge drops an edge → `apply` reports `removed-edge` and writes nothing.
 - Commit: `fix(kb-weave): the write gate refuses what it must — reasons, removals, open fences, unvalidated records`
+- Done: 96fdea6, 1829722. The six weave suites pass (74 tests); `skill-size` and `compliance` report no finding. An empty or over-long reason is a finding and is not written; `record` refuses an entry that carries a finding, so the document stays in the working set; a block that would drop a committed line stops the document (`removed-edge`); an append into an open fence is refused (`open-fence`); the dry-run prints the block it would write.
 
 ### Task 3: an edge points at a canonical document
 - Source: O-19, O-20, D4
