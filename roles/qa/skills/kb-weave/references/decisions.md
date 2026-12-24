@@ -26,6 +26,10 @@ tokenizes on `/`, so a path token there resolves to nothing.) A token that resol
 several documents is ambiguous: `apply` reports it (`unresolved-target`) and writes no
 line for it.
 
+The rendered line's link text is the target's `id`, else its slug — never a title — so
+kb-index reads the block back as typed edges (kind `weave`, record shape 10) and
+`kb.mjs related` prints the reason.
+
 **The target is canonical**: an edge never points at a mirror (`roles/**`) or at an
 excluded document. A token that names a mirror resolves to the document it mirrors; a
 target the configuration excludes is an `excluded-target` finding and no line is

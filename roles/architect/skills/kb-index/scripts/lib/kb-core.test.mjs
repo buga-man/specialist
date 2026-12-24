@@ -35,6 +35,7 @@ import {
   isExcluded,
   parseDigest,
   parseFrontmatter,
+  parseWeaveRegion,
   planClosureFindings,
   planCitedPaths,
   relatedOf,
@@ -52,6 +53,30 @@ import {
   snippetOf,
   switchLayout,
 } from "./kb-core.mjs";
+
+test("weave: the marked Related region parses into typed edges; a hand-written one does not", () => {
+  const body = [
+    "## S", "text", "",
+    "<!-- kb-weave:related -->", "## Related", "",
+    "- related: [B-1](b.md) — shared pallet terms",
+    "- depends_on: [b](sub/b.md#0-4) — waits for the spec",
+    "<!-- /kb-weave:related -->", "",
+    "## Related", "", "- [c](c.md) — hand written", "",
+  ].join("\n");
+  const known = new Set(["docs/a.md", "docs/b.md", "docs/sub/b.md", "docs/c.md"]);
+  assert.deepEqual(parseWeaveRegion(body, "docs/a.md", known), [
+    { target: "docs/b.md", type: "related", reason: "shared pallet terms", anchor: "" },
+    { target: "docs/sub/b.md", type: "depends_on", reason: "waits for the spec", anchor: "0-4" },
+  ]);
+  assert.deepEqual(parseWeaveRegion(body, "docs/a.md", new Set(["docs/a.md"])), []); // an unknown target is dropped
+  const fenced = ["## S", "", "```md", "<!-- kb-weave:related -->", "- related: [b](b.md) — example", "<!-- /kb-weave:related -->", "```", ""].join("\n");
+  assert.deepEqual(parseWeaveRegion(fenced, "docs/a.md", known), []); // a marker inside a fence is an example
+
+  const record = buildRecord({ path: "docs/a.md", content: `---\nid: A-1\n---\n\n${body}`, knownPaths: known, mtime: 1 });
+  assert.equal(record.weaveEdges.length, 2);
+  const graph = buildGraph([record, { path: "docs/b.md", id: "B-1", links: [], refs: [], mentions: [] }]);
+  assert.deepEqual(graph.edges.filter((edge) => edge.kind === "weave").map((edge) => edge.key), ["related", "depends_on"]);
+});
 
 test("frontmatter: flat scalars, quotes are stripped", () => {
   const r = parseFrontmatter(

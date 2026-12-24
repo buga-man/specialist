@@ -246,11 +246,35 @@ function nearestMap(projectDir, dir) {
   }
 }
 
+/** The typed edges of a record as `type count` pairs — count desc, then name. */
+function relationsOf(edges) {
+  const counts = new Map();
+  for (const edge of edges) counts.set(edge.type, (counts.get(edge.type) || 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([type, count]) => `${type} ${count}`)
+    .join(", ");
+}
+
+/** The cheap marker the session-start hook reads: does the index hold typed edges?
+ *  Written only when it does, removed when it does not — two existsSync calls decide. */
+function writeWeaveMarker(projectDir, records) {
+  const typed = records.filter((record) => (record.weaveEdges || []).length);
+  const file = join(indexDir(projectDir), "weave-edges.json");
+  if (!typed.length) {
+    rmSync(file, { force: true });
+    return;
+  }
+  const edges = typed.reduce((total, record) => total + record.weaveEdges.length, 0);
+  writeFileSync(file, `${JSON.stringify({ schema: 1, documents: typed.length, edges })}\n`, { encoding: "utf8" });
+}
+
 function cmdBuild(projectDir) {
   const built = buildIndex(projectDir);
   writeIndex(projectDir, built.records, { config: built.configFingerprint });
   writeMaps(projectDir, built.maps);
   writeSections(projectDir, built.sections);
+  writeWeaveMarker(projectDir, built.records);
   out(`${buildReport(built)}\n`);
 }
 
@@ -314,6 +338,10 @@ function cmdSearch(projectDir, query, limit, options = {}) {
   const freshDigests = new Set(
     records.filter((record) => digestState(record) === "fresh").map((record) => record.path),
   );
+  // The typed edges a hit carries — the web is visible where the agent already reads.
+  const typedEdges = new Map(
+    records.filter((record) => (record.weaveEdges || []).length).map((record) => [record.path, record.weaveEdges]),
+  );
 
   if (options.json) {
     // The same economy as the text mode: --limit bounds both tiers, and the
@@ -328,10 +356,11 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       `${JSON.stringify({
         query,
         filters: { ...(options.face || {}), ...(options.updatedSince ? { updatedSince: options.updatedSince } : {}) },
-        face: cutFace.map((hit) => ({ ...hit, ...(freshDigests.has(hit.path) ? { digest: true } : {}), ...dated(hit) })),
+        face: cutFace.map((hit) => ({ ...hit, ...(freshDigests.has(hit.path) ? { digest: true } : {}), ...(typedEdges.has(hit.path) ? { relations: typedEdges.get(hit.path).length } : {}), ...dated(hit) })),
         body: cutBody.map((hit, index) => ({
           ...hit,
           ...(freshDigests.has(hit.path) ? { digest: true } : {}),
+          ...(typedEdges.has(hit.path) ? { relations: typedEdges.get(hit.path).length } : {}),
           ...dated(hit),
           snippet: index < FULL_HITS ? bodySnippet(projectDir, hit, query) : null,
         })),
@@ -380,7 +409,8 @@ function cmdSearch(projectDir, query, limit, options = {}) {
       .join("/");
     const tier = index >= face.length ? "~ " : "";
     const date = changed && changed.has(hit.path) ? ` (changed ${changed.get(hit.path)})` : "";
-    const head = `${tier}${hit.id}  ${hit.path}${date}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}`;
+    const typed = typedEdges.get(hit.path);
+    const head = `${tier}${hit.id}  ${hit.path}${date}${tags ? `  [${tags}]` : ""}${anchor ? `  ${anchor}` : ""}${typed ? `  relations: ${relationsOf(typed)}` : ""}`;
     lines.push(head);
     if (index >= FULL_HITS) return; // the tail carries the path — nothing more
     if (index >= face.length) {
@@ -628,7 +658,13 @@ function cmdRelated(projectDir, arg, options = {}) {
     const other = graph.byPath.get(neighbor.path);
     for (const relation of neighbor.relations) {
       const arrow = relation.dir === "out" ? "→" : "←";
-      lines.push(`  ${arrow} ${relation.key}: ${neighbor.path}${neighborLabel(other)}`);
+      // A typed edge carries its one-line reason: it lives on the record that wrote it.
+      const source = relation.dir === "out" ? record : other;
+      const typed =
+        relation.kind === "weave"
+          ? (source?.weaveEdges || []).find((edge) => edge.type === relation.key && edge.target === (relation.dir === "out" ? neighbor.path : path))
+          : null;
+      lines.push(`  ${arrow} ${relation.key}: ${neighbor.path}${neighborLabel(other)}${typed && typed.reason ? ` — ${typed.reason}` : ""}`);
     }
     // The gist decides the follow-up without opening the neighbor: most
     // neighbors are visited only to be ruled out.
@@ -808,13 +844,13 @@ function cmdGraph(projectDir, options = {}) {
     return;
   }
 
-  const counts = { link: 0, mention: 0, ref: 0 };
+  const counts = { link: 0, mention: 0, ref: 0, weave: 0 };
   for (const edge of edges) counts[edge.kind] = (counts[edge.kind] || 0) + 1;
   const lines = [
-    `kb-index: ${nodes.length} nodes, edges: ${edges.length} (link ${counts.link}, mention ${counts.mention}, ref ${counts.ref})`,
+    `kb-index: ${nodes.length} nodes, edges: ${edges.length} (link ${counts.link}, mention ${counts.mention}, ref ${counts.ref}, weave ${counts.weave})`,
   ];
   for (const edge of edges.slice(0, 50)) {
-    const key = edge.kind === "ref" ? `:${edge.key}` : "";
+    const key = edge.kind === "ref" || edge.kind === "weave" ? `:${edge.key}` : "";
     lines.push(`  ${edge.from} → ${edge.to}  ${edge.kind}${key}`);
   }
   if (edges.length > 50) lines.push(`… and ${edges.length - 50} more (--json for all)`);
@@ -849,7 +885,7 @@ function cmdBacklinks(projectDir, arg, options = {}) {
     .sort((a, b) =>
       a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.from < b.from ? -1 : a.from > b.from ? 1 : 0,
     );
-  const byKind = { link: 0, mention: 0, ref: 0 };
+  const byKind = { link: 0, mention: 0, ref: 0, weave: 0 };
   for (const entry of backlinks) byKind[entry.kind] = (byKind[entry.kind] || 0) + 1;
   const { stamp, divergence } = indexStamp(projectDir, "these backlinks may lag the files");
 
@@ -873,8 +909,8 @@ function cmdBacklinks(projectDir, arg, options = {}) {
     return;
   }
 
-  const lines = [`${path} — backlinks: ${backlinks.length} (link ${byKind.link}, mention ${byKind.mention}, ref ${byKind.ref})`];
-  for (const kind of ["link", "ref", "mention"]) {
+  const lines = [`${path} — backlinks: ${backlinks.length} (link ${byKind.link}, mention ${byKind.mention}, ref ${byKind.ref}, weave ${byKind.weave})`];
+  for (const kind of ["link", "ref", "weave", "mention"]) {
     const group = backlinks.filter((entry) => entry.kind === kind);
     if (!group.length) continue;
     lines.push(`  ${kind}:`);

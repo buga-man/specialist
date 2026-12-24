@@ -5,7 +5,10 @@ The index holds the edges between documents in three kinds, never merged:
 - **link** — a markdown link `[text](path.md)`;
 - **ref** — a resolved frontmatter relation field: `parent`, `depends_on`,
   `children`, `br`, `us`, `supersedes`, `related`, `decisions`;
-- **mention** — a `.md` path named in backticks (outside fenced code).
+- **mention** — a `.md` path named in backticks (outside fenced code);
+- **weave** — a typed edge of the marked `## Related` region kb-weave writes
+  (`- <type>: [<token>](<href>) — <reason>`); the type is the edge's `key` and the
+  reason rides on the record (`weaveEdges`, shape 10).
 
 A mention is a weaker statement than a link — an example path is not a relation — so a
 mention never makes a document `linked` and never ends an orphan in the strict count.
@@ -64,6 +67,30 @@ node "<skill-dir>/scripts/kb.mjs" graph --mirrors --json
 
 Canonical documents only by default; `--mirrors` shows the raw view with the derived
 copies (`mirrorOf`) as nodes of their own.
+
+## Typed edges — the marked `## Related` region
+
+`kb-weave` writes a document's typed edges into one marked region:
+
+```
+<!-- kb-weave:related -->
+## Related
+
+- related: [REQ-015](req/REQ-015.md) — the review walks the plan it governs
+<!-- /kb-weave:related -->
+```
+
+`build` parses that region into `record.weaveEdges` (`{ target, type, reason, anchor }`)
+and `buildGraph` emits them as kind `weave`, weighed like a resolved relation in `path`.
+`related` prints the reason beside the edge, `backlinks` and `graph` count the kind, and
+`search` appends a `relations:` suffix to a hit that carries typed edges. Only the marked
+region is read: a hand-written `## Related` is prose, and a marker named inside a fence or
+without a region of its own yields nothing. The link text is the target's id, else its
+slug — never a title, so the line stays a token the parser reads back.
+
+`build` also writes `.kbindex/weave-edges.json` (`{ schema: 1, documents, edges }`) when
+the index holds at least one typed edge, and removes it when it holds none — the cheap
+marker a session-start hook tests with one `existsSync`.
 
 ## Mirrors — one document, several paths
 

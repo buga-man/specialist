@@ -311,8 +311,8 @@ function cmdApply(projectDir, options = {}, source) {
     const record = byPath.get(resolved.path);
     if (!record) return null;
     // An excluded document is never read beyond its metadata, and no edge points at it.
-    if (isExcluded(record.path, config)) return { path: record.path, label: record.path, excluded: true };
-    return { path: resolved.path, label: record.id || record.title || resolved.path };
+    if (isExcluded(record.path, config)) return { path: record.path, id: "", excluded: true };
+    return { path: resolved.path, id: record.id || "" };
   };
   const changes = [];
   const findings = [];

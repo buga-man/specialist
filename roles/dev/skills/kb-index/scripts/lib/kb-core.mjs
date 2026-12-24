@@ -508,6 +508,50 @@ export function extractLinks(body, fromPath, knownPaths) {
   return linkTargets(body, fromPath, knownPaths).resolved;
 }
 
+/** The markers of the region kb-weave writes its typed edges into. */
+export const WEAVE_REGION_START = "<!-- kb-weave:related -->";
+export const WEAVE_REGION_END = "<!-- /kb-weave:related -->";
+
+/**
+ * The typed edges of a document's marked `## Related` region — one line per
+ * edge, `- <type>: [<token>](<href>) — <reason>`. Only the marked region is
+ * read: a hand-written `## Related` is prose, not an edge, and a marker named
+ * inside a fence or without a region of its own yields nothing.
+ *
+ * @param {string} body — the body of the document.
+ * @param {string} fromPath — the path of the document, relative to the root.
+ * @param {Set<string>} [knownPaths] — every path of the corpus; an edge to an
+ *   unknown target is dropped, the way an unknown link is.
+ * @returns {Array<{ target: string, type: string, reason: string, anchor: string }>} in document order.
+ */
+export function parseWeaveRegion(body, fromPath, knownPaths) {
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
+  const dir = dirOf(fromPath);
+  const edges = [];
+  let region = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const line = lines[i].replace(/\r$/, "").trim();
+    if (line === WEAVE_REGION_START) {
+      region = true;
+      continue;
+    }
+    if (line === WEAVE_REGION_END) {
+      region = false;
+      continue;
+    }
+    if (!region) continue;
+    const match = /^- ([a-z_]+): \[[^\]]*\]\(([^)]+)\)(?:\s+\u2014\s+(.*))?$/.exec(line);
+    if (!match) continue;
+    const [rawPath, fragment = ""] = match[2].trim().split("#");
+    const target = posix.join(dir, rawPath.trim());
+    if (knownPaths && !knownPaths.has(target)) continue;
+    edges.push({ target, type: match[1], reason: (match[3] || "").trim(), anchor: fragment.trim() });
+  }
+  return edges;
+}
+
 /** The link targets of a body that resolve to no known document — dead cross-references,
  *  the corpus-health signal the build and audit reports surface. */
 export function brokenLinks(body, fromPath, knownPaths) {
@@ -749,6 +793,8 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     // The implicit edges: the `.md` paths named in backticks. A weaker statement
     // than a link, so its own kind in the graph and in every report (kb-mentions.mjs).
     mentions: excluded ? [] : extractMentions(body, path, knownPaths),
+    // The typed edges of the marked `## Related` region kb-weave writes (shape 10).
+    weaveEdges: excluded ? [] : parseWeaveRegion(body, path, knownPaths),
     refs: [],
     hash: computeHash(content),
     bytes: Buffer.byteLength(String(content ?? ""), "utf8"),
@@ -1297,8 +1343,11 @@ function wordWeight(record, word) {
  *  8 — the record carries the mirror mark (`mirrorOf`).
  *  9 — links are extracted outside fenced code and inline code spans only; the
  *      `links` and the broken targets of a document with a template example
- *      change. */
-export const INDEX_SHAPE_VERSION = 9;
+ *      change.
+ *  10 — the record carries the typed edges of the marked `## Related` region
+ *      (`weaveEdges`): a document the region was written into after the build
+ *      must not be reused. */
+export const INDEX_SHAPE_VERSION = 10;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1640,6 +1689,7 @@ export function buildGraph(records, { canonical = false } = {}) {
       if (ref.resolved) push(record.path, ref.resolved, "ref", ref.key);
     }
     for (const target of record.mentions || []) push(record.path, target, "mention", "mention");
+    for (const edge of record.weaveEdges || []) push(record.path, edge.target, "weave", edge.type);
   }
   return { records, byPath, edges };
 }
@@ -1761,7 +1811,7 @@ export function shortestPath(fromPath, toPath, graph) {
   const dist = new Map([[fromPath, 0]]);
   const prev = new Map();
   const settled = new Set();
-  const weight = (edge) => (edge.kind === "ref" ? 1 : 2);
+  const weight = (edge) => (edge.kind === "ref" || edge.kind === "weave" ? 1 : 2);
 
   for (;;) {
     // The nearest unsettled node; the graphs here are small, a linear scan
