@@ -180,6 +180,7 @@ test("config: .kbindex.json is read, without it — the defaults", () => {
     linkPass: "report",
     docTypes: [],
     statuses: [],
+    entityFields: ["source", "origin"],
     bodySearch: true,
   });
   writeFileSync(
