@@ -211,7 +211,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit; `INDEX_SHAPE_VERSION` returns to 9 and a `build` drops `weaveEdges`.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-core.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs skills/kb-weave/scripts/lib/weave-related.test.mjs` → pass; a fixture document with a marked block → `graph --json` shows the `weave` edge with its type; a fresh clone without `.kbindex/` answers typed edges after `build`.
 - Commit: `feat(kb-index): the Related block is parsed into typed edges (shape 10)`
-- Done: undefined, e34c795. The kb-index and kb-weave suites pass (350 tests); `compliance` reports no finding and the design document's digest is fresh. `buildRecord` parses the marked region into `weaveEdges` (shape 10); `buildGraph` emits kind `weave` weighed like a relation; `graph`, `backlinks`, `related` (with the reason) and `search` (`relations:`) carry it; `build` writes `.kbindex/weave-edges.json` only when the index holds typed edges.
+- Done: 5654563, e34c795, e2704b3. The kb-index and kb-weave suites pass (350 tests); `compliance` reports no finding and the design document's digest is fresh. `buildRecord` parses the marked region into `weaveEdges` (shape 10); `buildGraph` emits kind `weave` weighed like a relation; `graph`, `backlinks`, `related` (with the reason) and `search` (`relations:`) carry it; `build` writes `.kbindex/weave-edges.json` only when the index holds typed edges.
 
 ### Task 9: the web has queries — neighbors, explain, context, pending reciprocity
 - Source: O-6, O-12, P3, D9, decision 7
