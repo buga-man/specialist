@@ -129,6 +129,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` both commits.
 - Verify: `node --test skills/kb-index/scripts/lib/kb-core.test.mjs skills/kb-index/scripts/kb.mjs.test.mjs skills/kb-weave/scripts/weave.mjs.test.mjs` → pass.
 - Commit: `fix(kb-index): resolveTarget resolves over canonical documents` + `fix(kb-weave): an edge never points at a mirror or an excluded document`
+- Done: 6f4776a, e2308c3, 6898768. The kb-index and kb-weave suites pass (408 tests); `compliance` reports no finding. `resolveTarget` resolves ids and slugs over the records without `mirrorOf` and maps a mirror path to its source, so a mirrored id is never ambiguous; `apply` refuses an excluded target (`excluded-target`) and writes the canonical source for a mirror token; `references/decisions.md` states the rule and that a path token is valid for a weave edge (a frontmatter relation field still tokenizes on `/`).
 
 ### Task 4: the judged hash and the two guards
 - Source: O-11, O-24, P6.2, D5
