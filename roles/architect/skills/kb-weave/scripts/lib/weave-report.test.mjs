@@ -200,3 +200,27 @@ test("report: an empty wave still renders the core and says so", () => {
   assert.match(md, /edges by type: none/);
   assert.match(md, /^## Verdict\n\npass/m);
 });
+
+test("report: reciprocal documents outside the batch are named with their quotes, and verify findings are listed", () => {
+  const reciprocalDiff = [
+    "diff --git a/docs/b.md b/docs/b.md",
+    "@@ -1,1 +1,3 @@",
+    "+<!-- kb-weave:related -->",
+    "+- related: [A-1](a.md) — shared pallet terms",
+  ].join("\n");
+  const md = renderWeaveReport({
+    ledgerEntries: ledger(),
+    audit: audit(),
+    coverage: coverage(),
+    lint: lint(),
+    diff: reciprocalDiff,
+    skipped: { mirrors: 0, excluded: 0 },
+    reciprocalDocuments: ["docs/b.md"],
+    verifyFindings: [{ path: "docs/a.md", rule: "unsafe-evidence", field: "docs/z.md", detail: "not read" }],
+  });
+  assert.match(md, /- reciprocal documents \(written outside the batch\): 1/);
+  assert.match(md, /  - docs\/b\.md/);
+  assert.match(md, /after: <!-- kb-weave:related --> \/ - related: \[A-1\]\(a\.md\) — shared pallet terms/);
+  assert.match(md, /- verify findings: 1/);
+  assert.match(md, /docs\/a\.md — unsafe-evidence: not read/);
+});

@@ -139,8 +139,8 @@ export function parseArgs(argv) {
       args.emitPatch = true;
     } else if (arg === "--kind") {
       const value = argv[++i];
-      if (!value) args.error = "--kind needs a value (link, mention or ref)";
-      else if (!["link", "mention", "ref"].includes(value)) args.error = "--kind needs one of link, mention, ref";
+      if (!value) args.error = "--kind needs a value (link, mention, ref or weave)";
+      else if (!["link", "mention", "ref", "weave"].includes(value)) args.error = "--kind needs one of link, mention, ref, weave";
       else args.kind = value;
     } else if (arg === "--json") {
       args.json = true;
@@ -270,13 +270,19 @@ function writeWeaveMarker(projectDir, records) {
   writeFileSync(file, `${JSON.stringify({ schema: 1, documents: typed.length, edges })}\n`, { encoding: "utf8" });
 }
 
-function cmdBuild(projectDir) {
-  const built = buildIndex(projectDir);
+/** Writes every artifact of one build: the explicit build and the auto-build
+ *  of a command without an index must leave the same store behind. */
+function writeBuiltArtifacts(projectDir, built) {
   writeIndex(projectDir, built.records, { config: built.configFingerprint });
   writeMaps(projectDir, built.maps);
   writeSections(projectDir, built.sections);
   writeEntities(projectDir, built.entities);
   writeWeaveMarker(projectDir, built.records);
+}
+
+function cmdBuild(projectDir) {
+  const built = buildIndex(projectDir);
+  writeBuiltArtifacts(projectDir, built);
   out(`${buildReport(built)}\n`);
 }
 
@@ -598,9 +604,7 @@ function recordsOf(projectDir) {
   let records = readIndex(projectDir);
   if (!records) {
     const built = buildIndex(projectDir);
-    writeIndex(projectDir, built.records, { config: built.configFingerprint });
-    writeMaps(projectDir, built.maps);
-    writeSections(projectDir, built.sections);
+    writeBuiltArtifacts(projectDir, built);
     records = built.records;
   }
   return records;
@@ -630,7 +634,7 @@ function cmdRelated(projectDir, arg, options = {}) {
   const records = recordsOf(projectDir);
   const path = targetOf(records, arg);
   const record = records.find((entry) => entry.path === path);
-  const graph = buildGraph(records);
+  const graph = buildGraph(records, { canonical: true });
   const neighbors = relatedOf(path, graph);
 
   if (options.json) {
@@ -689,7 +693,8 @@ function cmdSuggest(projectDir, arg, options = {}) {
     return;
   }
 
-  const canonical = index.filter((record) => !record.mirrorOf);
+  const config = readConfig(projectDir);
+  const canonical = index.filter((record) => !record.mirrorOf && !isExcluded(record.path, config));
   const canonicalPaths = new Set(canonical.map((record) => record.path));
   const allMaps = documentTermMaps(sections);
   const termMaps = new Map([...allMaps].filter(([path]) => canonicalPaths.has(path)));
@@ -697,7 +702,7 @@ function cmdSuggest(projectDir, arg, options = {}) {
 
   let targets;
   if (options.all) {
-    targets = [...termMaps.keys()].sort();
+    targets = canonical.map((record) => record.path).sort();
   } else if (options.orphans) {
     const graph = buildGraph(index, { canonical: true });
     const referenced = new Set();
@@ -736,6 +741,7 @@ function cmdSuggest(projectDir, arg, options = {}) {
     const existing = new Set([
       ...((record && record.links) || []),
       ...((record && record.refs) || []).map((ref) => ref.resolved).filter(Boolean),
+      ...((record && record.weaveEdges) || []).map((edge) => edge.target).filter(Boolean),
     ]);
     const byPath = new Map(index.map((item) => [item.path, item]));
     const patch = renderSuggestPatch({
@@ -750,7 +756,7 @@ function cmdSuggest(projectDir, arg, options = {}) {
 
   const divergence = indexDivergence(
     projectDir,
-    selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir)),
+    selectPaths(listMarkdownFiles(projectDir), config),
   );
   const stamp = divergence
     ? `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — these suggestions may lag the files; kb.mjs delta lists them`
@@ -952,7 +958,7 @@ function cmdExport(projectDir, options = {}) {
     return;
   }
   const rel = built.config.knowledgeMap;
-  const abs = join(projectDir, ...rel.split("/"));
+  const abs = resolvePath(projectDir, ...rel.split("/"));
   // The map is the one document this CLI writes: it must stay inside the project.
   const root = resolvePath(projectDir);
   if (abs !== root && !abs.startsWith(root + sep)) {
@@ -990,6 +996,7 @@ function cmdLint(projectDir, prefix, options = {}) {
     frontmatter,
     bodies,
     knownPaths: records.filter((record) => !record.mirrorOf).map((record) => record.path),
+    corpusRecords: records,
     docTypes: config.docTypes,
     statuses: config.statuses,
   });
@@ -1107,7 +1114,7 @@ function cmdPath(projectDir, argA, argB, options = {}) {
     process.exit(2);
   }
 
-  const steps = shortestPath(from, to, buildGraph(records));
+  const steps = shortestPath(from, to, buildGraph(records, { canonical: true }));
   if (!steps) {
     note(`kb-index: no chain of documents between ${from} and ${to}\n`);
     process.exit(1);
@@ -1363,12 +1370,12 @@ function renderAudit(report) {
   }
 
   lines.push(
-    `hub documents (most pointed at — in-degree by kind, ranked by markdown links and resolved relations; a mention is shown but never makes a hub): ${report.hubs.length}`,
+    `hub documents (most pointed at — in-degree by kind, ranked by markdown links, resolved relations and weave edges; a mention is shown but never makes a hub): ${report.hubs.length}`,
   );
   const marked = new Set(report.loadBearing);
-  for (const { path, links, refs, mentions } of report.hubs) {
+  for (const { path, links, refs, weave, mentions } of report.hubs) {
     lines.push(
-      `  ${path} — ${links} links in, ${refs} relations in, ${mentions} mentions in${marked.has(path) ? " [load-bearing]" : ""}`,
+      `  ${path} — ${links} links in, ${refs} relations in${weave ? `, ${weave} weave in` : ""}, ${mentions} mentions in${marked.has(path) ? " [load-bearing]" : ""}`,
     );
   }
   lines.push(`load-bearing documents (marked load-bearing in the frontmatter): ${report.loadBearing.length}`);
@@ -1556,7 +1563,7 @@ function main(argv) {
         "  delta              — the documents the index does not describe: changed, added, removed, with their live faces",
         "  audit              — report on the quality of the data",
         "  suggest            — lexical neighbours from shared rare terms, read-only; --emit-patch prints a block to paste",
-        "  graph · backlinks  — the typed edge list (link, mention, ref) and who points at a document",
+        "  graph · backlinks  — the typed edge list (link, mention, ref, weave) and who points at a document",
         "  export [--write]   — print or write the committed knowledge map (docs/KNOWLEDGE-MAP.md)",
         "  lint [<prefix>]    — the frontmatter contract as a report (never edits, exit 0)",
         "  pass · coverage    — record the link pass (.kbindex/link-pass.json) and derive its coverage verdict",

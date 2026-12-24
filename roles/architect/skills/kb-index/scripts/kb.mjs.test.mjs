@@ -1806,3 +1806,116 @@ test("lint: the approved docTypes and statuses vocabulary reports values outside
     ["docs/odd.md", "unknown-status"],
   ]);
 });
+
+// ---- review fixes: entities, relative export, weave kind, canonical path, suggest ----
+
+test("build: an auto-built index writes entities and an unchanged build repopulates a deleted entity map", () => {
+  const dir = project({
+    "docs/a.md": ["---", "id: A-1", "---", "", "## S", "card ADR-001 and pallet dock"].join("\n"),
+  });
+  kb(dir, "search", "pallet"); // auto-build without an explicit build
+  const entitiesFile = join(dir, ".kbindex", "entities.json");
+  assert.equal(existsSync(entitiesFile), true);
+  const first = JSON.parse(readFileSync(entitiesFile, "utf8"));
+  assert.ok(first.entities.some((entry) => entry.entity === "ADR-001"));
+  rmSync(entitiesFile);
+  const out = kb(dir, "build");
+  assert.match(out, /incremental: 1 of 1 documents reused/);
+  assert.deepEqual(JSON.parse(readFileSync(entitiesFile, "utf8")), first);
+});
+
+test("export --write: a relative --project resolves the map inside the project", () => {
+  const dir = project(GRAPH_DOCS);
+  writeFileSync(
+    join(dir, ".kbindex.json"),
+    JSON.stringify({ exclude: ["docs/KNOWLEDGE-MAP.md"], conventions: ["docs/KNOWLEDGE-MAP.md"] }),
+  );
+  const r = spawnSync(process.execPath, [KB, "export", "--write", "--project", "."], {
+    cwd: dir,
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /knowledge map written to docs\/KNOWLEDGE-MAP\.md/);
+  assert.equal(existsSync(join(dir, "docs", "KNOWLEDGE-MAP.md")), true);
+});
+
+test("graph --kind weave: weave is an accepted edge kind", () => {
+  const body = [
+    "---", "id: A-1", "---", "", "## S", "text", "",
+    "<!-- kb-weave:related -->", "## Related", "",
+    "- related: [B-1](b.md) — shared terms",
+    "<!-- /kb-weave:related -->", "",
+  ].join("\n");
+  const dir = project({
+    "docs/a.md": body,
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "pallet", ""].join("\n"),
+  });
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "graph", "--json", "--kind", "weave"));
+  assert.deepEqual(
+    parsed.edges.map((edge) => [edge.from, edge.to, edge.kind]),
+    [["docs/a.md", "docs/b.md", "weave"]],
+  );
+  const bad = spawnSync(process.execPath, [KB, "graph", "--kind", "nope", "--project", dir], { encoding: "utf8" });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /weave/);
+});
+
+test("related and path: an edge onto a mirror is remapped to its canonical document", () => {
+  const body = ["---", "id: M-1", "---", "", "## S", "mirror source text", ""].join("\n");
+  const dir = project({
+    "skills/m.md": body,
+    "roles/dev/skills/m.md": body,
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "see [m](../roles/dev/skills/m.md)", ""].join("\n"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const related = JSON.parse(kb(dir, "related", "docs/b.md", "--json"));
+  assert.deepEqual(related.neighbors.map((neighbor) => neighbor.path), ["skills/m.md"]);
+  const path = JSON.parse(kb(dir, "path", "docs/b.md", "skills/m.md", "--json"));
+  assert.equal(path.hops, 1);
+  assert.equal(path.steps[0].to, "skills/m.md");
+});
+
+test("suggest --orphans: an excluded document is not a canonical orphan", () => {
+  const dir = project({
+    ...SUGGEST_DOCS,
+    "docs/KNOWLEDGE-MAP.md": ["---", "id: MAP-1", "---", "", "## S", "generated map pallet dock", ""].join("\n"),
+  });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ exclude: ["docs/KNOWLEDGE-MAP.md"] }));
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "--orphans", "--json"));
+  const paths = parsed.entries.map((entry) => entry.path);
+  assert.ok(!paths.includes("docs/KNOWLEDGE-MAP.md"));
+  assert.ok(paths.includes("docs/a.md"));
+});
+
+test("suggest --all: a canonical document without indexed sections still gets an entry", () => {
+  const dir = project({
+    ...SUGGEST_DOCS,
+    "docs/empty.md": ["---", "id: EMPTY-1", "---", ""].join("\n"),
+  });
+  kb(dir, "build");
+  const parsed = JSON.parse(kb(dir, "suggest", "--all", "--json"));
+  assert.deepEqual(
+    parsed.entries.map((entry) => entry.path),
+    ["docs/a.md", "docs/b.md", "docs/c.md", "docs/empty.md"],
+  );
+  assert.deepEqual(parsed.entries.find((entry) => entry.path === "docs/empty.md").suggestions, []);
+});
+
+test("suggest --emit-patch: a target declared in the marked Related block is not proposed again", () => {
+  const dir = project({
+    "docs/a.md": [
+      "---", "id: A-1", "---", "", "## S", "pallet dock warehouse receiving", "",
+      "<!-- kb-weave:related -->", "## Related", "",
+      "- related: [B`](b.md) — shared pallet dock`",
+      "<!-- /kb-weave:related -->", "",
+    ].join("\n"),
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "pallet dock storage capacity", ""].join("\n"),
+  });
+  kb(dir, "build");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.doesNotMatch(out, /docs\/b\.md/);
+  assert.match(out, /nothing to suggest/i);
+});

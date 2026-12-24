@@ -103,12 +103,12 @@ because the refreshed frontmatter changes the documents.
 
 ## How to walk the graph
 
-The index holds the edges between documents in three kinds, never merged:
-**link** (a markdown link), **ref** (a resolved relation field — `parent`,
-`depends_on`, `children`, `supersedes`, `related`, `decisions`; `depends-on`
-with a hyphen is read as `depends_on`) and **mention** (a `.md` path in
-backticks, outside fenced code). A mention is weaker than a link and never makes
-a document linked.
+The index holds the edges between documents in four kinds, never merged: **link** (a
+markdown link), **ref** (a resolved relation field — `parent`, `depends_on`, `children`,
+`br`, `us`, `supersedes`, `related`, `decisions`; `depends-on` with a hyphen reads as
+`depends_on`), **mention** (a `.md` path in backticks, outside fenced code) and **weave**
+(a typed edge of the marked `## Related` region kb-weave writes). A mention is weaker
+than a link and never makes a document linked.
 
 The neighbours (`related`), the chain (`path`), `backlinks`, `graph --json`
 (`--kind`, `--mirrors`), `suggest` (`--orphans`, `--all`, `--emit-patch`),
@@ -193,9 +193,9 @@ and the freshness semantics are documented in `references/audit.md`:
 node "<skill-dir>/scripts/kb.mjs" audit        # add --json for machine output
 ```
 
-The frontmatter contract of new documents is a report, never a gate — one rule
-per defect (`no-id`, `id-in-prose`, `duplicate-id`, `empty-gist`,
-`hyphenated-relation`, `unresolvable-relation`, `dead-link`), exit code 0:
+The frontmatter contract of new documents is a report, never a gate — one rule per defect
+(`no-id`, `id-in-prose`, `duplicate-id`, `empty-gist`, `hyphenated-relation`, `unresolvable-relation`, `dead-link`,
+plus `unknown-doc-type` and `unknown-status` when `docTypes` / `statuses` are approved), exit code 0:
 
 ```bash
 node "<skill-dir>/scripts/kb.mjs" lint docs    # optional path prefix, --json

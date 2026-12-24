@@ -130,3 +130,11 @@ test("apply: the output is deterministic and idempotent", () => {
   const again = applyMetadata(content, { "doc-type": "spec", status: "approved" }, { path: "docs/a.md" });
   assert.equal(again.content, first.content);
 });
+
+test("apply: a thematic --- with no fields is body, not frontmatter — refused as no-frontmatter", () => {
+  const content = "---\n\n# Title\n\ntext\n\n---\n\nmore\n";
+  const out = applyMetadata(content, { status: "approved" }, { path: "docs/a.md" });
+  assert.equal(out.changed, false);
+  assert.equal(out.content, content);
+  assert.deepEqual(out.findings.map((f) => f.rule), ["no-frontmatter"]);
+});

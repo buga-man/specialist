@@ -297,3 +297,29 @@ test("plan: the output is deterministic", () => {
   const second = planWaves({ records, coverage: coverageOf(["docs/a.md", "docs/b.md"]) });
   assert.deepEqual(first, second);
 });
+
+test("plan: an anchored ledger edge resolves its target document and keeps the anchor", () => {
+  const records = [rec("docs/a.md", { hash: "h1" }), rec("docs/b.md", { hash: "h2" })];
+  const plan = planWaves({
+    records,
+    decisions: {
+      "docs/a.md": {
+        path: "docs/a.md",
+        hash: "h1",
+        accepted: [{ target: "docs/b.md#04-phase", type: "addresses", reason: "answers it" }],
+        rejected: [],
+      },
+    },
+  });
+  const b = plan.batches.flatMap((batch) => batch.documents).find((doc) => doc.path === "docs/b.md");
+  assert.equal(b.inbound.ledger.length, 1);
+  assert.equal(b.inbound.ledger[0].from, "docs/a.md");
+  assert.equal(b.inbound.ledger[0].anchor, "04-phase");
+
+  const reopened = planWaves({
+    records,
+    decisions: { "docs/a.md": { path: "docs/a.md", hash: "old", accepted: [{ target: "docs/b.md", type: "addresses", reason: "r", anchor: "04-phase" }] } },
+  });
+  const a = reopened.batches.flatMap((batch) => batch.documents).find((doc) => doc.path === "docs/a.md");
+  assert.equal(a.previous.accepted[0].anchor, "04-phase");
+});

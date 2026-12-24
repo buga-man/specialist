@@ -8,7 +8,9 @@ import {
   RELATED_END,
   RELATED_START,
   anchorSlug,
+  appendRelatedLine,
   applyRelatedBlock,
+  currentRelatedRegion,
   renderRelatedBlock,
 } from "./weave-related.mjs";
 
@@ -162,5 +164,48 @@ test("related: CRLF documents stay CRLF and the output is deterministic", () => 
   const out = applyRelatedBlock(content, block);
   assert.ok(!out.content.replace(/\r\n/g, "").includes("\n"));
   const again = applyRelatedBlock(content, block);
+  assert.equal(again.content, out.content);
+});
+
+test("related: marker pairing needs exactly one closed pair — a stray start or a second pair is unbalanced", () => {
+  const block = renderRelatedBlock(ACCEPTED, resolve);
+  const strayStart = `${RELATED_START}\nstray prose\n\n${block}\n`;
+  const one = applyRelatedBlock(strayStart, renderRelatedBlock(ACCEPTED.slice(0, 1), resolve));
+  assert.equal(one.changed, false);
+  assert.equal(one.content, strayStart);
+  assert.deepEqual(one.findings.map((f) => f.rule), ["unbalanced-markers"]);
+
+  const doubled = `${block}\n\n${block}\n`;
+  const two = applyRelatedBlock(doubled, renderRelatedBlock(ACCEPTED.slice(0, 1), resolve));
+  assert.equal(two.changed, false);
+  assert.equal(two.content, doubled);
+  assert.deepEqual(two.findings.map((f) => f.rule), ["unbalanced-markers"]);
+});
+
+test("related: an appended line keeps the region's evidence and anchored edge and is idempotent by type and target", () => {
+  const content = [
+    "---", "id: B-1", "---", "", "## S", "text", "",
+    RELATED_START, "## Related", "",
+    "- addresses: [A-1](a.md#04-phase) — anchored edge",
+    "  - evidence: docs/a.md:12",
+    RELATED_END, "",
+  ].join("\n");
+  const region = currentRelatedRegion(content);
+  assert.equal(region.found, true);
+  assert.match(region.text, /- addresses: \[A-1\]\(a\.md#04-phase\) — anchored edge/);
+  assert.match(region.text, /\n {2}- evidence: docs\/a\.md:12/);
+
+  const line = "- related: [S-1](signal.md) — the other side";
+  const out = appendRelatedLine(content, line, { path: "docs/b.md" });
+  assert.equal(out.changed, true);
+  assert.equal(out.action, "inserted");
+  assert.ok(out.content.includes("- addresses: [A-1](a.md#04-phase) — anchored edge"));
+  assert.ok(out.content.includes("  - evidence: docs/a.md:12"));
+  assert.ok(out.content.indexOf(line) > out.content.indexOf("evidence: docs/a.md:12"));
+  assert.ok(out.content.indexOf(line) < out.content.indexOf(RELATED_END));
+
+  const again = appendRelatedLine(out.content, "- related: [other](signal.md) — another reason", { path: "docs/b.md" });
+  assert.equal(again.changed, false);
+  assert.equal(again.action, "unchanged");
   assert.equal(again.content, out.content);
 });

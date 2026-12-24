@@ -55,6 +55,7 @@ import {
   statusChainFindings,
   snippetOf,
   switchLayout,
+  unresolvedRelationTokens,
 } from "./kb-core.mjs";
 
 test("weave: the marked Related region parses into typed edges; a hand-written one does not", () => {
@@ -1845,4 +1846,41 @@ test("links: a link inside a fenced code block is neither a link nor a broken on
   ].join("\n");
   assert.deepEqual(extractLinks(body, "docs/x.md", known), ["docs/a.md"]);
   assert.deepEqual(brokenLinks(body, "docs/x.md", known), []);
+});
+
+test("hubs: a weave edge is typed in its own counter and makes a hub", () => {
+  const records = [
+    { path: "docs/hub.md", id: "H", refs: [], links: [], mentions: [] },
+    {
+      path: "docs/x.md",
+      id: "X",
+      refs: [],
+      links: [],
+      mentions: [],
+      weaveEdges: [{ target: "docs/hub.md", type: "related", reason: "shared", anchor: "" }],
+    },
+    { path: "docs/y.md", id: "Y", refs: [], links: [], mentions: ["docs/hub.md"] },
+  ];
+  const hubs = hubDocuments(records);
+  assert.deepEqual(
+    hubs.map((hub) => [hub.path, hub.links, hub.refs, hub.weave, hub.mentions]),
+    [["docs/hub.md", 0, 0, 1, 1]],
+  );
+});
+
+test("resolver: unresolvedRelationTokens reports id-shaped zero-candidate tokens from raw fields", () => {
+  const records = [
+    { path: "docs/b.md", id: "B-1" },
+    {
+      path: "docs/a.md",
+      id: "A-1",
+      related: ["GHOST-9", "B-1", "see the warehouse guide"],
+      parent: "MISSING-2",
+      "depends-on": ["GHOST-9"],
+    },
+    { path: "docs/m.md", id: "M-1", mirrorOf: "docs/b.md", parent: "GHOST-9" },
+  ];
+  assert.deepEqual(unresolvedRelationTokens(records, RELATION_FIELDS), {
+    "docs/a.md": ["GHOST-9", "MISSING-2"],
+  });
 });

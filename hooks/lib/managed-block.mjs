@@ -31,13 +31,43 @@ export function renderManagedBlock(lines = DEFAULT_BLOCK_LINES) {
   return [BLOCK_START, ...lines, BLOCK_END].join("\n");
 }
 
-/** The offsets of the managed region, or null when the file owns none. */
+/** The offsets of the managed region, or null when no marker appears; repeated
+ *  or out-of-order markers are reported as malformed. */
 function regionOf(text) {
+  const count = (needle) => {
+    let found = 0;
+    let at = 0;
+    for (;;) {
+      const index = text.indexOf(needle, at);
+      if (index === -1) return found;
+      found++;
+      at = index + needle.length;
+    }
+  };
+  const starts = count(BLOCK_START);
+  const ends = count(BLOCK_END);
+  if (starts === 0 && ends === 0) return null;
+  if (starts !== 1 || ends !== 1) return { malformed: true };
   const start = text.indexOf(BLOCK_START);
-  if (start === -1) return null;
-  const end = text.indexOf(BLOCK_END, start);
-  if (end === -1) return null;
+  const end = text.indexOf(BLOCK_END);
+  if (end < start) return { malformed: true };
   return { start, end: end + BLOCK_END.length };
+}
+
+/** Normalizes CRLF (and a lone CR) to LF for comparisons. */
+function normalizeEol(text) {
+  return String(text ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
+/** The line ending the file already uses; LF for a file without one. */
+function eolOf(text) {
+  return String(text ?? "").includes("\r\n") ? "\r\n" : "\n";
+}
+
+/** The block rendered in the file's own line endings. */
+function withEol(block, eol) {
+  const normalized = normalizeEol(block);
+  return eol === "\n" ? normalized : normalized.replace(/\n/g, eol);
 }
 
 /**
@@ -52,7 +82,8 @@ export function blockState(text, block = renderManagedBlock()) {
   const source = String(text ?? "");
   const region = regionOf(source);
   if (!region) return "absent";
-  return source.slice(region.start, region.end) === block ? "fresh" : "stale";
+  if (region.malformed) return "stale";
+  return normalizeEol(source.slice(region.start, region.end)) === normalizeEol(block) ? "fresh" : "stale";
 }
 
 /**
@@ -71,24 +102,33 @@ export function blockState(text, block = renderManagedBlock()) {
  */
 export function applyManagedBlock(text, block = renderManagedBlock()) {
   const source = String(text ?? "");
+  const eol = eolOf(source);
   const region = regionOf(source);
   if (!region) {
-    if (source.includes(BLOCK_START) || source.includes(BLOCK_END)) {
-      return { text: source, action: "refused", detail: "the markers are named but do not own a closed region — nothing is written" };
-    }
     // A hand-written fragment already covering the rule: report, never duplicate.
     if (/##\s*Related/.test(source) && /kb\.mjs\s+related/.test(source)) {
       return { text: source, action: "overlap", detail: "the file already states the relations rule in its own words — nothing is added" };
     }
-    const separator = source === "" || source.endsWith("\n") ? "" : "\n";
-    const gap = source === "" ? "" : "\n";
-    return { text: source + separator + gap + block + "\n", action: "appended", detail: "the block is appended; every existing byte is untouched" };
+    const separator = source === "" || source.endsWith("\n") ? "" : eol;
+    const gap = source === "" ? "" : eol;
+    return {
+      text: source + separator + gap + withEol(block, eol) + eol,
+      action: "appended",
+      detail: "the block is appended; every existing byte is untouched",
+    };
   }
-  if (source.slice(region.start, region.end) === block) {
+  if (region.malformed) {
+    return {
+      text: source,
+      action: "refused",
+      detail: "the markers are repeated or out of order — nothing is written",
+    };
+  }
+  if (normalizeEol(source.slice(region.start, region.end)) === normalizeEol(block)) {
     return { text: source, action: "unchanged", detail: "the region already holds this block" };
   }
   return {
-    text: source.slice(0, region.start) + block + source.slice(region.end),
+    text: source.slice(0, region.start) + withEol(block, eol) + source.slice(region.end),
     action: "replaced",
     detail: "only the managed region was replaced",
   };

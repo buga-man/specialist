@@ -7,7 +7,7 @@ Index state: 688 records, 281 canonical documents, shape 10.
 
 ## Edges
 
-Edges over canonical documents: 715 — typed 151 (link 138, relation 13), mentions 553 (a mention is not a typed edge and never links a document).
+Edges over canonical documents: 718 — typed 162 (link 138, relation 13, weave 11), mentions 556 (a mention is not a typed edge and never links a document).
 
 ## Documents by directory
 
@@ -521,7 +521,7 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← CHANGELOG.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
   - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
-- docs/hooks.md — 5 link in, 0 relation in, 19 mention in
+- docs/hooks.md — 5 link in, 0 relation in, 1 weave in, 18 mention in
   - ← README.md (link)
   - ← docs/guides/task-flow.md (link)
   - ← docs/installation.md (link)
@@ -557,6 +557,16 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (link)
   - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (ref:parent)
   - ← docs/chains/2026-12-21-hardening-audit-findings/spec.md (ref:children)
+- docs/docs-sanity-design.md — 2 link in, 0 relation in, 2 weave in, 5 mention in
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
+  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
+  - ← docs/plans/2026-12-08-docs-sanity-specialist.md (mention)
+  - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
+  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (weave)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (weave)
 - docs/guides/roles-and-skills.md — 4 link in, 0 relation in, 2 mention in
   - ← README.md (link)
   - ← docs/business-layer.md (link)
@@ -571,6 +581,17 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← docs/guides/roles-and-skills.md (link)
   - ← docs/plans/2026-12-14-business-layer.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
+- docs/plans/2026-12-08-docs-sanity-specialist.md — 2 link in, 0 relation in, 2 weave in, 6 mention in
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
+  - ← docs/docs-sanity-design.md (mention)
+  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
+  - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
+  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (weave)
+  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (weave)
 - docs/skills.md — 4 link in, 0 relation in, 30 mention in
   - ← README.md (link)
   - ← docs/business-layer.md (link)
@@ -624,7 +645,7 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← docs/plans/2026-12-14-business-layer.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
   - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
-- docs/installation.md — 3 link in, 0 relation in, 9 mention in
+- docs/installation.md — 3 link in, 0 relation in, 10 mention in
   - ← README.md (link)
   - ← docs/guides/pm-ba-start.md (link)
   - ← docs/guides/roles-and-skills.md (link)
@@ -634,6 +655,7 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← docs/plans/2026-12-14-business-layer.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
   - ← docs/plans/2026-12-23-kb-weave-specialist.md (mention)
+  - ← docs/plans/2026-12-24-kb-weave-wave-followups.md (mention)
   - ← docs/reviews/2026-12-11-plugin-review.md (mention)
   - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
   - ← docs/specs/2026-11-23-omp-specialist-quality.md (mention)
@@ -643,16 +665,6 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← docs/chains/2026-12-21-hardening-audit-findings/repos/specialist.md (ref:related)
   - ← docs/chains/2026-12-21-hardening-audit-findings/spec.md (ref:related)
   - ← docs/chains/2026-12-21-hardening-audit-findings/system.md (ref:related)
-- docs/docs-sanity-design.md — 2 link in, 0 relation in, 7 mention in
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
-  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
-  - ← docs/plans/2026-12-08-docs-sanity-specialist.md (mention)
-  - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
-  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (weave)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (weave)
 - docs/examples/pm-ba-sample-initiative.md — 2 link in, 0 relation in, 0 mention in
   - ← docs/examples/pm-ba-sample-roadmap.md (link)
   - ← docs/guides/pm-ba-start.md (link)
@@ -667,22 +679,13 @@ Edges over canonical documents: 715 — typed 151 (link 138, relation 13), menti
   - ← skills/dispatch/references/geography.md (mention)
   - ← skills/retro/SKILL.md (mention)
   - ← skills/triage/references/queue.md (mention)
-- docs/plans/2026-12-08-docs-sanity-specialist.md — 2 link in, 0 relation in, 8 mention in
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (link)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (link)
-  - ← docs/docs-sanity-design.md (mention)
-  - ← docs/plans/2026-12-08-docs-sanity-followup-quick.md (mention)
+- docs/plans/2026-12-07-knowledge-control-specialist.md — 1 link in, 0 relation in, 1 weave in, 4 mention in
+  - ← docs/specs/2026-12-08-knowledge-control-specialist-quality.md (link)
   - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
   - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
   - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (mention)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (mention)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-arch.md (weave)
-  - ← docs/specs/2026-12-08-docs-sanity-specialist-review.md (weave)
-- docs/specs/2026-12-11-kb-search-adoption-implementation.md — 0 link in, 2 relation in, 2 mention in
-  - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (mention)
-  - ← docs/reviews/2026-12-23-kb-weave-pilot.md (mention)
-  - ← docs/plans/2026-12-11-kb-search-adoption-specialist.md (ref:parent)
-  - ← docs/specs/2026-12-11-kb-search-adoption.md (ref:children)
+  - ← docs/specs/2026-12-08-knowledge-control-specialist-quality.md (mention)
+  - ← docs/specs/2026-12-08-knowledge-control-specialist-quality.md (weave)
 
 ## Orphans
 

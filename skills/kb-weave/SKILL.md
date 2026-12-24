@@ -124,6 +124,7 @@ proposals and the digest flag — one-line reasons only, never prose.
 ```bash
 node "<skill-dir>/scripts/weave.mjs" verify
 node "<skill-dir>/scripts/weave.mjs" verify --wave <n>
+node "<skill-dir>/scripts/weave.mjs" verify --out docs/reviews/<date>-<topic>-wave.md
 ```
 
 Runs `build` → `pass` → `audit` → `coverage` → `lint` in that order and renders the report
@@ -136,13 +137,15 @@ unknown, never pass. The report names each half's result, quotes every body edit
 and after, at most two lines each, from the wave's `git diff`), lists the rejections and
 the proposals awaiting a human, and states how many records were skipped as mirrors or
 excluded documents. A wave with no recorded decisions is a finding, never a silent empty
-report. `verify` writes no document.
+report. `verify` writes no document — the one exception is `--out <file>`, which writes the
+wave report as markdown to a path you name (the convention: `docs/reviews/<date>-<topic>-wave.md`),
+so the wave's review surface is a file next to the wave commit, not only stdout.
 
 ## 8. The human view
 
-@@T@@weave.mjs graph --html --out <file>@@T@@ renders the web as one self-contained page: the
-ego graph of a document (@@T@@--ego <path> --depth <n>@@T@@), the delta of a wave
-(@@T@@--wave <n>@@T@@, written next to the wave report) or the whole corpus. The page is a
+`weave.mjs graph --html --out <file>` renders the web as one self-contained page: the
+ego graph of a document (`--ego <path> --depth <n>`), the delta of a wave
+(`--wave <n>`, written next to the wave report) or the whole corpus. The page is a
 deterministic render of the same model the queries answer with — no inference of its own.
 
 ## 9. Report

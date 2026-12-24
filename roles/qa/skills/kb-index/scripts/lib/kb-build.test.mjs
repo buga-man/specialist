@@ -66,3 +66,22 @@ test("build: an excluded document keeps a stub and its body stays out of the sec
   assert.equal(stub.gist, "");
   assert.equal(built.sections.some((entry) => entry.path === "source-briefs/b.md"), false);
 });
+
+test("build: a reused record whose entities are missing from the artifact is re-read and repopulates the map", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock ADR-001") });
+  const first = buildIndex(dir);
+  assert.deepEqual(
+    first.entities.find((entry) => entry.entity === "ADR-001").documents.map((doc) => doc.path),
+    ["docs/a.md"],
+  );
+  // The store an auto-build used to leave behind: index and sections, no entities.
+  return import("./kb-fs.mjs").then(({ writeIndex, writeSections }) => {
+    writeIndex(dir, first.records, { config: first.configFingerprint });
+    writeSections(dir, first.sections);
+    const second = buildIndex(dir);
+    assert.equal(second.reused, 1);
+    const entry = second.entities.find((item) => item.entity === "ADR-001");
+    assert.ok(entry);
+    assert.deepEqual(entry.documents.map((doc) => doc.path), ["docs/a.md"]);
+  });
+});

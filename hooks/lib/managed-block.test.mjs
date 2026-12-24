@@ -39,3 +39,31 @@ test("block: a hand-written rule is an overlap, unbalanced markers are refused",
   assert.equal(refused.text, broken);
   assert.equal(blockState("no region here"), "absent");
 });
+
+test("block: a CRLF checkout reads fresh, stays unchanged and keeps its line endings", () => {
+  const crlfOwner = OWNER.replace(/\n/g, "\r\n");
+  const appended = applyManagedBlock(crlfOwner);
+  assert.equal(appended.action, "appended");
+  assert.ok(appended.text.startsWith(crlfOwner));
+  assert.ok(!/[^\r]\n/.test(appended.text)); // no bare LF inside the CRLF file
+  assert.equal(blockState(appended.text), "fresh");
+  assert.equal(applyManagedBlock(appended.text).action, "unchanged");
+  const other = renderManagedBlock(["## specialist", "", "- another line"]);
+  const replaced = applyManagedBlock(appended.text, other);
+  assert.equal(replaced.action, "replaced");
+  assert.ok(!/[^\r]\n/.test(replaced.text));
+  assert.equal(blockState(replaced.text, other), "fresh");
+  assert.equal(blockState(replaced.text), "stale");
+});
+
+test("block: repeated or out-of-order markers are refused and never read as absent", () => {
+  const block = renderManagedBlock();
+  const twiceStart = "# Project\n\n" + BLOCK_START + "\n" + block + "\n";
+  const twiceEnd = "# Project\n\n" + block + "\n" + BLOCK_END + "\n";
+  const reversed = "# Project\n\n" + BLOCK_END + "\n" + BLOCK_START + "\n";
+  for (const text of [twiceStart, twiceEnd, reversed]) {
+    assert.equal(applyManagedBlock(text).action, "refused");
+    assert.notEqual(blockState(text), "absent");
+    assert.equal(blockState(text), "stale");
+  }
+});

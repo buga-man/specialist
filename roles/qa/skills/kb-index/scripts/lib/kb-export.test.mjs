@@ -88,3 +88,14 @@ test("export: typed edges and mentions are counted apart — a mention is never 
     /Edges over canonical documents: 2 — typed 1 \(link 1, relation 0\), mentions 1 \(a mention is not a typed edge/,
   );
 });
+
+test("export: a weave edge is a typed edge in the total and in the hubs", () => {
+  const woven = records();
+  woven[0].weaveEdges = [{ target: "docs/b.md", type: "depends_on", reason: "waits", anchor: "" }];
+  const md = renderKnowledgeMap(input({ records: woven }));
+  assert.match(
+    md,
+    /Edges over canonical documents: 3 — typed 2 \(link 1, relation 0, weave 1\), mentions 1 \(a mention is not a typed edge/,
+  );
+  assert.match(md, /docs\/b\.md — 1 link in, 0 relation in, 1 weave in, 0 mention in/);
+});

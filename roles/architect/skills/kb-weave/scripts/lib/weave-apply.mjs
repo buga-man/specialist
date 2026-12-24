@@ -87,6 +87,16 @@ function scalarOf(raw) {
   return text;
 }
 
+/** Whether a frontmatter block holds at least one field — the same rule
+ *  `parseFrontmatter` in kb-core applies: a block that starts with a thematic
+ *  `---` and holds no field is body, not metadata. */
+function hasFrontmatterField(block) {
+  return block.some((line) => {
+    const text = line.replace(/\r$/, "");
+    return text.trim() === text && /^[^:\s][^:]*:/.test(text);
+  });
+}
+
 /** The frontmatter block's offsets: the end of the opening fence line and the
  *  start and end of the closing fence line, or null when there is no block. */
 function frontmatterBounds(text) {
@@ -99,6 +109,8 @@ function frontmatterBounds(text) {
     const nextBreak = text.indexOf("\n", cursor);
     const lineEnd = nextBreak === -1 ? text.length : nextBreak;
     if (text.slice(cursor, lineEnd).replace(/\r$/, "") === "---") {
+      const block = text.slice(openEnd, cursor).replace(/\n$/, "").split("\n");
+      if (!hasFrontmatterField(block)) return null;
       return { openEnd, closeStart: cursor, closeEnd: lineEnd };
     }
     if (nextBreak === -1) return null;

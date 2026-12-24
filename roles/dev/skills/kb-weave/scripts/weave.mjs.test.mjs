@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -972,4 +972,229 @@ test("verify: a link the wave wrote that no longer resolves fails the verdict", 
   const parsed = JSON.parse(weave(dir, "verify", "--json"));
   assert.equal(parsed.verdict, "fail");
   assert.match(parsed.reason, /broken link/);
+});
+
+// ---- Task 18: the write gate refuses what it reports, the pair stays whole, the ledger keeps anchors ----
+
+test("apply: an accepted edge with a reason or provenance finding is not written; record refuses the entry", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "storage"), "docs/c.md": doc("C-1", "invoices") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "B-1", type: "related", reason: "  " },
+            { target: "C-1", type: "related", reason: "x".repeat(241) },
+            { target: "B-1", type: "depends_on", reason: "shared pallet terms", provenance: "because" },
+            { target: "C-1", type: "depends_on", reason: "the one good edge" },
+          ],
+        },
+      ],
+    }),
+  );
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(parsed.findings.map((f) => f.rule).sort(), ["empty-reason", "long-reason", "unknown-provenance"]);
+  const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
+  assert.match(after, /- depends_on: \[C-1\]\(c\.md\) — the one good edge/);
+  assert.ok(!after.includes("shared pallet terms")); // the unknown-provenance edge is not written
+  assert.equal((after.match(/^- /gm) || []).length, 1); // only the good edge
+
+  const recorded = JSON.parse(weave(dir, "record", decisions, "--rebuild", "--json"));
+  assert.equal(recorded.recorded, 0);
+  assert.equal(recorded.refused[0].path, "docs/a.md");
+  assert.deepEqual(recorded.refused[0].rules.slice().sort(), ["empty-reason", "long-reason", "unknown-provenance"]);
+});
+
+test("apply: the reciprocal write appends one line to the target's region, keeping evidence and anchored edges", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const docB = [
+    "---", "id: B-1", "---", "", "## S", "pallet storage", "",
+    "<!-- kb-weave:related -->", "## Related", "",
+    "- addresses: [C-1](c.md#04-phase) — anchored edge",
+    "  - evidence: docs/c.md:9",
+    "<!-- /kb-weave:related -->", "",
+  ].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "invoices") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(parsed.changes.map((change) => change.path), ["docs/a.md", "docs/b.md"]);
+  const b = readFileSync(join(dir, "docs", "b.md"), "utf8");
+  assert.match(b, /- addresses: \[C-1\]\(c\.md#04-phase\) — anchored edge/);
+  assert.match(b, /\n {2}- evidence: docs\/c\.md:9/);
+  assert.match(b, /- related: \[A-1\]\(a\.md\) — shared pallet terms/);
+  assert.ok(b.indexOf("shared pallet terms") < b.indexOf("<!-- /kb-weave:related -->"));
+
+  const again = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(again.changes, []); // idempotent on both sides
+  assert.equal(readFileSync(join(dir, "docs", "b.md"), "utf8"), b);
+});
+
+test("apply: a refused reciprocal target leaves the source unwritten too", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const docB = [
+    "---", "id: B-1", "---", "", "## S", "pallet storage", "",
+    "<!-- kb-weave:related -->", "## Related", "", "- addresses: [C-1](c.md) — stray", "",
+  ].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "invoices") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+  assert.deepEqual(parsed.changes, []);
+  assert.equal(parsed.written, 0);
+  const rules = parsed.findings.map((f) => f.rule);
+  assert.ok(rules.includes("unbalanced-markers"));
+  assert.ok(rules.includes("reciprocal-refused"));
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+  assert.equal(readFileSync(join(dir, "docs", "b.md"), "utf8"), docB);
+});
+
+test("apply and record refuse an unsafe evidence path; verify reads only a canonical non-mirror record", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock", ""].join("\n");
+  const mirror = doc("M-1", "mirror text");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage"), "skills/m.md": mirror, "roles/dev/skills/m.md": mirror });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ derived: ["roles/**"] }));
+  kb(dir, "build");
+  const bad = join(dir, "bad.json");
+  writeFileSync(
+    bad,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "B-1", type: "related", reason: "newline path", evidence: { path: "docs/a.md\n<!-- /kb-weave:related -->", line: 1 } },
+            { target: "B-1", type: "depends_on", reason: "relative escape", evidence: { path: "../secret.md", line: 1 } },
+          ],
+        },
+      ],
+    }),
+  );
+  const applied = JSON.parse(weave(dir, "apply", bad, "--write", "--json"));
+  assert.deepEqual(applied.changes, []);
+  assert.equal(applied.findings.filter((f) => f.rule === "unsafe-evidence").length, 2);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+  const refused = JSON.parse(weave(dir, "record", bad, "--json"));
+  assert.equal(refused.recorded, 0);
+  assert.equal(refused.refused[0].rules.filter((rule) => rule === "unsafe-evidence").length, 2);
+
+  // A safe path to a mirror record is recorded but verify must not read it.
+  const mirrorEvidence = join(dir, "mirror.json");
+  writeFileSync(
+    mirrorEvidence,
+    JSON.stringify({
+      entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "points at a mirror line", evidence: { path: "roles/dev/skills/m.md", line: 1 } }] }],
+    }),
+  );
+  weave(dir, "record", mirrorEvidence, "--json");
+  const verified = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(verified.audit.evidence.length, 0);
+  assert.ok(verified.audit.verifyFindings.some((f) => f.rule === "unsafe-evidence" && f.path === "docs/a.md"));
+  assert.match(weave(dir, "verify"), /unsafe-evidence/);
+});
+
+test("anchors survive the ledger: record canonicalizes, apply writes, sync keeps the anchor and clears a gone block", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "see the phase", ""].join("\n");
+  const docB = ["---", "id: B-1", "---", "", "## 0.4 Phase", "the answer", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "pallet") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md#04-phase", type: "addresses", reason: "phase 0.4 answers it" }] }] }));
+  assert.equal(JSON.parse(weave(dir, "record", decisions, "--json")).recorded, 1);
+  const ledger = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.deepEqual(ledger.entries[0].accepted[0], { target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase" });
+
+  weave(dir, "apply", "--write"); // from the ledger alone: the stored anchor is rendered
+  assert.match(readFileSync(join(dir, "docs", "a.md"), "utf8"), /- addresses: \[B-1\]\(b\.md#04-phase\) — phase 0\.4 answers it/);
+
+  kb(dir, "build");
+  weave(dir, "ledger", "sync"); // rebuilds from the committed block and keeps the anchor
+  const synced = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.equal(synced.entries.find((entry) => entry.path === "docs/a.md").accepted[0].anchor, "04-phase");
+
+  writeFileSync(join(dir, "docs", "a.md"), docA); // the committed block is gone
+  kb(dir, "build");
+  weave(dir, "ledger", "sync");
+  const cleared = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  assert.deepEqual(cleared.entries.find((entry) => entry.path === "docs/a.md").accepted, []);
+});
+
+test("apply and record refuse a non-canonical path spelling — never a write, never a silent skip", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "storage") });
+  kb(dir, "build");
+  for (const spelling of ["./docs/a.md", "docs\\a.md", "docs//a.md"]) {
+    const decisions = join(dir, "decisions.json");
+    writeFileSync(decisions, JSON.stringify({ entries: [{ path: spelling, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+    const applied = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
+    assert.deepEqual(applied.changes, [], spelling);
+    assert.ok(applied.findings.some((f) => f.rule === "not-canonical"), spelling);
+    assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA, spelling);
+    const recorded = JSON.parse(weave(dir, "record", decisions, "--json"));
+    assert.equal(recorded.recorded, 0, spelling);
+    assert.deepEqual(recorded.refused, [{ path: spelling, rules: ["not-canonical"] }], spelling);
+  }
+});
+
+test("verify names reciprocal documents, quotes their diff and checks their links", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const docB = ["---", "id: B-1", "---", "", "## S", "pallet storage", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": docB });
+  const git = (...args) => execFileSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd: dir, encoding: "utf8" });
+  git("init");
+  git("add", "-A");
+  git("commit", "-m", "fixture");
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  const applied = join(dir, "apply.json");
+  writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
+  weave(dir, "record", decisions, "--from-apply", applied, "--rebuild", "--json");
+
+  const report = weave(dir, "verify");
+  assert.match(report, /- reciprocal documents \(written outside the batch\): 1/);
+  assert.match(report, /  - docs\/b\.md\n    after: <!-- kb-weave:related -->/);
+  const parsed = JSON.parse(weave(dir, "verify", "--json"));
+  assert.deepEqual(parsed.audit.reciprocalDocuments, ["docs/b.md"]);
+  assert.deepEqual(parsed.reciprocalDocuments, ["docs/b.md"]);
+
+  // The reciprocal document's own link is part of the wave's broken-link check.
+  const bNow = readFileSync(join(dir, "docs", "b.md"), "utf8").replace("(a.md)", "(gone.md)");
+  writeFileSync(join(dir, "docs", "b.md"), bNow);
+  const failed = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(failed.verdict, "fail");
+  assert.ok(failed.audit.waveBrokenLinks.some((item) => item.path === "docs/b.md" && item.target === "docs/gone.md"));
+});
+
+test("graph --html writes exactly where --out names, creates parents, and refuses a configured graph outside the project", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  weave(dir, "apply", decisions, "--write");
+  kb(dir, "build");
+
+  const outRoot = mkdtempSync(join(tmpdir(), "kb-weave-out-"));
+  dirs.push(outRoot);
+  const target = join(outRoot, "nested", "dir", "wave.html");
+  weave(dir, "graph", "--html", "--out", target);
+  assert.equal(existsSync(target), true);
+  assert.match(readFileSync(target, "utf8"), /shared pallet terms/);
+  assert.equal(existsSync(join(dir, "tmp")), false); // an absolute --out is not re-rooted in the project
+
+  // A configured knowledgeGraph outside the project is refused — even a sibling
+  // whose name shares the project's prefix.
+  const sibling = join(dirname(dir), basename(dir) + "-backup", "map.html");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ knowledgeGraph: "../" + basename(dir) + "-backup/map.html" }));
+  const refused = spawnSync(process.execPath, [WEAVE, "graph", "--html", "--project", dir], { encoding: "utf8" });
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /outside the project/);
+  assert.equal(existsSync(sibling), false);
 });

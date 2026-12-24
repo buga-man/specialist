@@ -29,23 +29,26 @@ function canonicalOf(records) {
 function hubsOf(records, graph) {
   const counts = new Map();
   for (const edge of graph.edges) {
-    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, mentions: 0, backlinks: [] };
+    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, weave: 0, mentions: 0, backlinks: [] };
     if (edge.kind === "link") entry.links += 1;
     else if (edge.kind === "ref") entry.refs += 1;
+    else if (edge.kind === "weave") entry.weave += 1;
     else entry.mentions += 1;
     entry.backlinks.push({ from: edge.from, kind: edge.kind, key: edge.key });
     counts.set(edge.to, entry);
   }
   return [...counts.entries()]
-    .filter(([, entry]) => entry.links + entry.refs > 0)
+    .filter(([, entry]) => entry.links + entry.refs + entry.weave > 0)
     .sort(
       (a, b) =>
-        b[1].links + b[1].refs - (a[1].links + a[1].refs) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+        b[1].links + b[1].refs + b[1].weave - (a[1].links + a[1].refs + a[1].weave) ||
+        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
     )
     .map(([path, entry]) => ({
       path,
       links: entry.links,
       refs: entry.refs,
+      weave: entry.weave,
       mentions: entry.mentions,
       backlinks: entry.backlinks
         .slice()
@@ -71,7 +74,7 @@ export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersio
   const graph = buildGraph(recordsInMap, { canonical: true });
   const hubs = hubsOf(records, graph).slice(0, hubLimit);
 
-  const edgeCounts = { link: 0, mention: 0, ref: 0 };
+  const edgeCounts = { link: 0, mention: 0, ref: 0, weave: 0 };
   for (const edge of graph.edges) edgeCounts[edge.kind] = (edgeCounts[edge.kind] || 0) + 1;
 
   const referenced = new Set();
@@ -118,8 +121,9 @@ export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersio
 
   lines.push("## Edges");
   lines.push("");
+  const typedTotal = edgeCounts.link + edgeCounts.ref + edgeCounts.weave;
   lines.push(
-    `Edges over canonical documents: ${graph.edges.length} — typed ${edgeCounts.link + edgeCounts.ref} (link ${edgeCounts.link}, relation ${edgeCounts.ref}), mentions ${edgeCounts.mention} (a mention is not a typed edge and never links a document).`,
+    `Edges over canonical documents: ${graph.edges.length} — typed ${typedTotal} (link ${edgeCounts.link}, relation ${edgeCounts.ref}${edgeCounts.weave ? `, weave ${edgeCounts.weave}` : ""}), mentions ${edgeCounts.mention} (a mention is not a typed edge and never links a document).`,
   );
   lines.push("");
 
@@ -137,7 +141,7 @@ export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersio
   if (!hubs.length) lines.push("(none)");
   for (const hub of hubs) {
     lines.push(
-      `- ${hub.path} — ${hub.links} link in, ${hub.refs} relation in, ${hub.mentions} mention in`,
+      `- ${hub.path} — ${hub.links} link in, ${hub.refs} relation in${hub.weave ? `, ${hub.weave} weave in` : ""}, ${hub.mentions} mention in`,
     );
     for (const backlink of hub.backlinks) {
       const key = backlink.kind === "ref" ? `:${backlink.key}` : "";

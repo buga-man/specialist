@@ -118,10 +118,14 @@ const escape = (text) =>
  */
 export function renderGraphHtml(model, { title = "kb-weave — the web" } = {}) {
   const payload = JSON.stringify(model);
+  // Node hrefs are already relative to the page's own directory (graphModel took
+  // baseDir); the edge list reuses them so source and target link correctly.
+  const nodeHrefs = new Map((model.nodes || []).map((node) => [node.path, node.href]));
+  const hrefFor = (path) => nodeHrefs.get(path) || hrefOf("", path);
   const edgeRows = model.edges
     .map(
       (edge) =>
-        `  <li><span class="t">${escape(edge.type)}</span> <a href="${escape(hrefOf("", edge.to))}">${escape(edge.from)}</a> → <a href="${escape(hrefOf("", edge.to))}">${escape(edge.to)}</a>` +
+        `  <li><span class="t">${escape(edge.type)}</span> <a href="${escape(hrefFor(edge.from))}">${escape(edge.from)}</a> → <a href="${escape(hrefFor(edge.to))}">${escape(edge.to)}</a>` +
         `${edge.provenance ? ` <span class="p">${escape(edge.provenance)}</span>` : ""}${edge.reason ? ` — ${escape(edge.reason)}` : ""}</li>`,
     )
     .join("\n");

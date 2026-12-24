@@ -9,10 +9,12 @@
  *
  * Incremental by default: a document whose mtime and size still match the
  * previous index record is reused without re-reading the file (the sections
- * artifact is reused with it). A full re-extract happens when the corpus file
- * set changed, the index configuration changed (fingerprint mismatch), or a
- * record predates the mtime/bytes fields — those also change every derived
- * value, so nothing may be trusted.
+ * artifact is reused with it). A reused record whose entities the entity
+ * artifact does not hold is re-read for them, so a missing or deleted
+ * `entities.json` repopulates instead of emptying the map. A full re-extract
+ * happens when the corpus file set changed, the index configuration changed
+ * (fingerprint mismatch), or a record predates the mtime/bytes fields — those
+ * also change every derived value, so nothing may be trusted.
  *
  * Fail-safe: a missing or corrupt artifact reads as "no previous index" — the
  * build simply computes everything.
@@ -106,8 +108,9 @@ export function buildIndex(projectDir, options = {}) {
   const entityDocs = [];
   // A reused record keeps its identifiers: the previous artifact is inverted back to
   // path → entities, so an incremental build does not re-read the document for them.
+  const entitiesArtifact = readEntities(projectDir);
   const previousEntities = new Map();
-  for (const entry of readEntities(projectDir)?.entities ?? []) {
+  for (const entry of entitiesArtifact?.entities ?? []) {
     for (const doc of entry.documents || []) {
       if (!previousEntities.has(doc.path)) previousEntities.set(doc.path, []);
       previousEntities.get(doc.path).push({ entity: entry.entity, kind: entry.kind, line: doc.line });
@@ -139,7 +142,18 @@ export function buildIndex(projectDir, options = {}) {
         }
       }
       reused++;
-      if (previousEntities.has(path)) entityDocs.push({ path, entities: previousEntities.get(path) });
+      if (!excluded) {
+        if (previousEntities.has(path)) {
+          entityDocs.push({ path, entities: previousEntities.get(path) });
+        } else {
+          // The entity artifact is missing or predates this document: an
+          // incremental reuse must never silently drop its identifiers.
+          const content = readDoc(projectDir, path);
+          const parsed = parseFrontmatter(content);
+          const entities = documentEntities(parsed.body, parsed.bodyStartLine, parsed.data, config.entityFields);
+          if (entities.length) entityDocs.push({ path, entities });
+        }
+      }
       continue;
     }
 

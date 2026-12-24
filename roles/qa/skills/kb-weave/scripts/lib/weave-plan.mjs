@@ -209,9 +209,12 @@ export function planWaves({
   }
   for (const entry of decisionEntries.values()) {
     for (const edge of entry.accepted || []) {
-      const resolved = resolveTarget(records, edge.target);
+      // A section-anchored target: resolve the token, not the fragment.
+      const [token, fragment = ""] = String(edge.target ?? "").split("#");
+      const resolved = resolveTarget(records, token);
       if (!resolved.path || resolved.path === entry.path) continue;
-      bucketOf(resolved.path).ledger.push({ from: entry.path, type: edge.type, reason: edge.reason });
+      const anchor = String(edge.anchor ?? "").trim() || fragment.trim();
+      bucketOf(resolved.path).ledger.push({ from: entry.path, type: edge.type, reason: edge.reason, ...(anchor ? { anchor } : {}) });
     }
   }
   const suggestionEntries = new Map(
@@ -274,7 +277,12 @@ export function planWaves({
     const previous = decided
       ? {
           wave: Number.isInteger(decided.wave) ? decided.wave : null,
-          accepted: (decided.accepted || []).map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason })),
+          accepted: (decided.accepted || []).map((edge) => ({
+            target: edge.target,
+            type: edge.type,
+            reason: edge.reason,
+            ...(edge.anchor ? { anchor: edge.anchor } : {}),
+          })),
           rejected: (decided.rejected || []).map((item) => ({ target: item.target, reason: item.reason })),
         }
       : null;

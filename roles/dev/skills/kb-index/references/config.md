@@ -12,7 +12,11 @@ The project may hold a `.kbindex.json` in its root:
   "conventions": ["meta/**", "templates/**"],
   "derived": ["roles/**"],
   "knowledgeMap": "docs/KNOWLEDGE-MAP.md",
+  "knowledgeGraph": "docs/KNOWLEDGE-MAP.html",
   "linkPass": "report",
+  "docTypes": ["spec", "design", "plan"],
+  "statuses": ["draft", "approved", "done"],
+  "entityFields": ["source", "origin"],
   "gistMaxChars": 120,
   "bodySearch": true
 }
@@ -38,11 +42,16 @@ The project may hold a `.kbindex.json` in its root:
   guessed; suggestions, hubs, orphans and the exported map count canonical documents only;
 - `knowledgeMap` — the path `kb.mjs export --write` writes the knowledge map to
   (`docs/KNOWLEDGE-MAP.md` by default; add it to `exclude` and `conventions` so the map
-  never indexes itself and never reads as an orphan);
+  never indexes itself — the audit still lists it among `orphans` and names it in
+  `conventionOrphans`);
 - `linkPass` — the Stop gate's third half: `"report"` (default, the half is silent) or
   `"enforce"` (a base branch blocks while a canonical document is `unprocessed` or `stale`
   in `.kbindex/link-pass.json`). A malformed value reads as the default — a config never
   turns a gate on by accident;
+- `knowledgeGraph` — the path `weave.mjs graph --html` writes the corpus page of the human view to (`docs/KNOWLEDGE-MAP.html` by default; a path that leaves the project is refused);
+- `docTypes` — the approved `doc-type` vocabulary: a document's `docType` outside it is a `lint` finding (`unknown-doc-type`) and kb-weave refuses to write it; empty means nothing is approved yet;
+- `statuses` — the approved `status` vocabulary, the same contract as `docTypes` (`unknown-status`);
+- `entityFields` — the frontmatter fields the identifier map reads beside the body's identifiers (`["source", "origin"]` by default);
 - `gistMaxChars` — how long the gist of a map row may be (120 by default);
 - `bodySearch` — `false` turns the body tier off: no section statistics, the search
   stays face-only. On by default.

@@ -21,7 +21,13 @@
  * bodies are handed in. Fail-safe: a corpus without frontmatter yields findings,
  * not a crash; a missing body skips the rules that need it.
  */
-import { brokenLinks, duplicateIds, RELATION_ALIASES, RELATION_FIELDS } from "./kb-core.mjs";
+import {
+  brokenLinks,
+  duplicateIds,
+  RELATION_ALIASES,
+  RELATION_FIELDS,
+  unresolvedRelationTokens,
+} from "./kb-core.mjs";
 
 /** An id-shaped relation token: an identifier, not a sentence word. */
 const ID_SHAPED = /^[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9-]+$/;
@@ -62,18 +68,6 @@ export function proseIdOf(body) {
   return "";
 }
 
-/** The id-shaped tokens of a relation value that resolved to nothing. */
-function unresolvedTokens(record) {
-  const out = [];
-  for (const ref of record.refs || []) {
-    if (ref.resolved) continue;
-    const token = String(ref.token ?? "");
-    if (!ID_SHAPED.test(token)) continue; // free text is not a broken reference
-    out.push(token);
-  }
-  return out;
-}
-
 /**
  * Lints the corpus.
  *
@@ -82,6 +76,9 @@ function unresolvedTokens(record) {
  *   docTypes?: string[], statuses?: string[] }} input
  *   `knownPaths` — the whole corpus's paths, so a scoped lint still resolves a
  *   link to a document outside the scope; defaults to the records' own paths.
+ *   `corpusRecords` — the whole corpus's records, so a scoped lint still
+ *   resolves a relation token to a document outside the scope; defaults to
+ *   `records`.
  *   `docTypes` / `statuses` — the approved vocabulary; empty means no constraint
  *   (an unapproved taxonomy must read as "not set", never as "everything fails").
  * @returns {Array<{ path: string, rule: string, detail: string }>} findings,
@@ -92,6 +89,7 @@ export function lintCorpus({
   frontmatter = {},
   bodies = {},
   knownPaths,
+  corpusRecords,
   docTypes = [],
   statuses = [],
 } = {}) {
@@ -103,6 +101,7 @@ export function lintCorpus({
   const { duplicates } = duplicateIds(records);
   const duplicatePaths = new Set(duplicates.flatMap((entry) => entry.paths));
   const known = new Set(knownPaths ?? records.map((record) => record.path));
+  const zeroCandidateTokens = unresolvedRelationTokens(corpusRecords ?? records, RELATION_FIELDS, records);
 
   for (const record of records) {
     const path = record.path;
@@ -130,7 +129,25 @@ export function lintCorpus({
     if (record.status && approvedStatuses.size > 0 && !approvedStatuses.has(record.status)) {
       add(path, "unknown-status", `status "${record.status}" is outside the approved vocabulary`);
     }
-    for (const token of unresolvedTokens(record)) {
+    const reportedTokens = new Set();
+    for (const ref of record.refs || []) {
+      if (ref.resolved) continue;
+      const token = String(ref.token ?? "");
+      if (!ID_SHAPED.test(token)) continue; // free text is not a broken reference
+      if (reportedTokens.has(token)) continue;
+      reportedTokens.add(token);
+      const candidates = Array.isArray(ref.candidates) ? ref.candidates : [];
+      add(
+        path,
+        "unresolvable-relation",
+        candidates.length
+          ? `relation token "${token}" matches several documents: ${candidates.join(", ")}`
+          : `relation token "${token}" resolves to no document`,
+      );
+    }
+    for (const token of zeroCandidateTokens[path] || []) {
+      if (reportedTokens.has(token)) continue;
+      reportedTokens.add(token);
       add(path, "unresolvable-relation", `relation token "${token}" resolves to no document`);
     }
     if (body !== undefined) {

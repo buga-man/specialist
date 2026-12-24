@@ -24,8 +24,8 @@
  * Dependencies: only Node (no npm packages).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 import {
@@ -36,16 +36,16 @@ import {
   readIndex,
   readSections,
 } from "../../kb-index/scripts/lib/kb-fs.mjs";
-import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, parseWeaveRegion, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
+import { SYMMETRIC_RELATION_FIELDS, fencedLines, isExcluded, resolveTarget, selectPaths } from "../../kb-index/scripts/lib/kb-core.mjs";
 import { createSuggester, documentTermMaps } from "../../kb-index/scripts/lib/kb-suggest.mjs";
 import { indexDivergence } from "../../kb-index/scripts/lib/kb-staleness.mjs";
 import { applyMetadata, normalizePath } from "./lib/weave-apply.mjs";
-import { RELATED_END, RELATED_START, anchorSlug, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
+import { RELATED_END, RELATED_START, anchorSlug, appendRelatedLine, applyRelatedBlock, renderRelatedBlock } from "./lib/weave-related.mjs";
 import { contextOf, explain, neighborsOf, webEdges } from "./lib/weave-query.mjs";
 import { graphModel, renderGraphHtml } from "./lib/weave-graph.mjs";
 import { renderWeaveReport, waveVerdict } from "./lib/weave-report.mjs";
 import { planWaves } from "./lib/weave-plan.mjs";
-import { entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
+import { edgeFindings, entriesOfWave, entryFindings, highestWave, isSafeEvidencePath, mergeDecisions, normalizeEntry, parseLedger, serializeLedger } from "./lib/weave-ledger.mjs";
 
 /** Writes to stdout as UTF-8, whatever the console encoding is. */
 function out(text) {
@@ -196,6 +196,12 @@ function cmdRecord(projectDir, source, options = {}) {
   const applied = options.fromApply ? applyResult(options.fromApply) : { edits: new Map(), reciprocal: new Map() };
   const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
   const previous = readWeaveLedger(projectDir);
+  // D8: a mirror and an excluded document are never judged and never written.
+  const hashes = new Map(
+    index
+      .filter((record) => !record.mirrorOf && !isExcluded(record.path, config))
+      .map((record) => [record.path, record.hash]),
+  );
   // The ledger may not hold what the tool would refuse: an entry that carries a
   // finding is not merged, so the document stays in the working set instead of
   // leaving it with nothing written.
@@ -204,24 +210,36 @@ function cmdRecord(projectDir, source, options = {}) {
   const judged = [];
   for (const entry of incoming) {
     if (!entry || typeof entry !== "object") continue;
-    const problems = entryFindings(normalizeEntry(entry), vocabulary);
-    if (problems.length) {
-      refused.push({ path: String(entry.path ?? ""), rules: problems.map((problem) => problem.rule) });
+    const rawPath = String(entry.path ?? "");
+    // The index key is the canonical spelling; a ./ or backslash or doubled-slash
+    // spelling is a finding, never silently skipped or written.
+    if (rawPath !== normalizePath(rawPath)) {
+      refused.push({ path: rawPath, rules: ["not-canonical"] });
       continue;
     }
-    const written = applied.edits.get(String(entry.path ?? ""));
-    const back = applied.reciprocal.get(String(entry.path ?? ""));
-    const next = { ...entry };
-    if (written) next.bodyEdits = [...(entry.bodyEdits || []), ...written];
-    if (back) next.reciprocal = [...(entry.reciprocal || []), ...back];
-    judged.push(written || back ? next : entry);
+    const normalized = normalizeEntry(entry);
+    const problems = entryFindings(normalized, vocabulary);
+    if (problems.length) {
+      refused.push({ path: rawPath, rules: problems.map((problem) => problem.rule) });
+      continue;
+    }
+    // Canonicalize an accepted target through the index: split the fragment and
+    // keep it as the anchor; an unresolved token stays raw.
+    const accepted = (normalized.accepted || []).map((edge) => {
+      const [token, fragment = ""] = String(edge.target ?? "").split("#");
+      const resolved = resolveTarget(index, token);
+      if (!resolved.path) return edge;
+      const anchor = String(edge.anchor ?? "").trim() || fragment.trim();
+      return { ...edge, target: resolved.path, ...(anchor ? { anchor } : {}) };
+    });
+    const base = { ...normalized, accepted };
+    const written = applied.edits.get(rawPath);
+    const back = applied.reciprocal.get(rawPath);
+    const next = { ...base };
+    if (written) next.bodyEdits = [...(normalized.bodyEdits || []), ...written];
+    if (back) next.reciprocal = [...(normalized.reciprocal || []), ...back];
+    judged.push(written || back ? next : base);
   }
-  // D8: a mirror and an excluded document are never judged and never written.
-  const hashes = new Map(
-    index
-      .filter((record) => !record.mirrorOf && !isExcluded(record.path, config))
-      .map((record) => [record.path, record.hash]),
-  );
   const merged = mergeDecisions({ previous: previous.entries, incoming: judged, hashes, wave: options.wave ?? undefined });
 
   writeFileSync(weaveLedgerPath(projectDir), serializeLedger(merged.entries), { encoding: "utf8" });
@@ -248,9 +266,17 @@ function cmdRecord(projectDir, source, options = {}) {
 }
 
 /** A decisions entry with the hash it was judged at — an input-only field: the
- *  ledger never stores it, `apply` only compares it with the index. */
+ *  ledger never stores it, `apply` only compares it with the index. The raw
+ *  accepted edges ride along (not enumerable) so the write gate can still see an
+ *  evidence reference normalization had to drop. */
 function withJudged(entry) {
-  return { ...normalizeEntry(entry), judgedHash: String(entry?.judgedHash ?? "") };
+  const normalized = normalizeEntry(entry);
+  normalized.judgedHash = String(entry?.judgedHash ?? "");
+  Object.defineProperty(normalized, "rawAccepted", {
+    value: Array.isArray(entry?.accepted) ? entry.accepted : [],
+    enumerable: false,
+  });
+  return normalized;
 }
 
 /** The hrefs of a document's marked `## Related` region — the links the tool wrote. */
@@ -372,17 +398,19 @@ function cmdApply(projectDir, options = {}, source) {
   const findings = [];
   const unjudged = [];
   const reciprocal = [];
+  const sourcePlans = [];
   for (const entry of decisions.entries) {
     // Only a canonical document of the index is ever written: an unknown path, a
     // non-canonical spelling, a mirror and an excluded document stop here.
-    const path = normalizePath(entry.path);
+    const rawPath = String(entry.path ?? "");
+    const path = normalizePath(rawPath);
     const record = byPath.get(path);
-    if (!record || record.mirrorOf || isExcluded(path, config)) {
+    if (rawPath !== path || !record || record.mirrorOf || isExcluded(path, config)) {
       findings.push({
-        path: entry.path,
+        path: rawPath,
         rule: "not-canonical",
         field: "*",
-        detail: "not a canonical document of the index (unknown, a mirror or excluded) — never written",
+        detail: "not a canonical document of the index (unknown, a non-canonical spelling, a mirror or excluded) — never written",
       });
       continue;
     }
@@ -413,19 +441,33 @@ function cmdApply(projectDir, options = {}, source) {
     const problems = entryFindings(entry, { docTypes: config.docTypes, statuses: config.statuses });
     findings.push(...problems);
     const badFields = new Set();
-    const badTypes = new Set();
     for (const problem of problems) {
-      if (problem.rule === "edge-type") badTypes.add(problem.field);
-      else badFields.add(problem.field);
+      if (["field-name", "unapproved-taxonomy", "unknown-doc-type", "unknown-status"].includes(problem.rule)) {
+        badFields.add(problem.field);
+      }
     }
     const metadata = {};
     for (const [field, value] of Object.entries(entry.metadata ?? {})) {
       if (!badFields.has(field)) metadata[field] = value;
     }
+    // An accepted edge that carries any finding is not written. The per-edge rule
+    // is the same entryFindings applied above; the raw edges are checked too so a
+    // dropped unsafe evidence reference still stops its edge.
+    const markEdge = (edge) => `${String(edge?.target ?? "")}\u0000${String(edge?.type ?? "")}`;
+    const blocked = new Set();
+    for (const edge of entry.accepted ?? []) {
+      if (edgeFindings(edge, { path }).length) blocked.add(markEdge(edge));
+    }
+    for (const edge of entry.rawAccepted ?? []) {
+      if (edgeFindings(edge, { path }).length) blocked.add(markEdge(edge));
+    }
     const accepted = [];
     for (const edge of entry.accepted ?? []) {
-      if (badTypes.has(edge.type)) continue;
-      const where = resolve(edge.target);
+      if (blocked.has(markEdge(edge))) continue;
+      // A stored anchor is resolved the same way as a target fragment.
+      const [targetToken, targetFragment = ""] = String(edge.target ?? "").split("#");
+      const anchorWanted = String(edge.anchor ?? "").trim() || targetFragment.trim();
+      const where = resolve(anchorWanted ? `${targetToken}#${anchorWanted}` : targetToken);
       if (!where) {
         findings.push({
           path,
@@ -464,6 +506,7 @@ function cmdApply(projectDir, options = {}, source) {
     let added = null;
     let relatedAction = null;
     let blockLines = null;
+    const wantedReciprocals = [];
     if (hasMetadata) {
       const result = applyMetadata(content, metadata, { path });
       findings.push(...result.findings);
@@ -503,46 +546,75 @@ function cmdApply(projectDir, options = {}, source) {
           if (!SYMMETRIC_RELATION_FIELDS.includes(edge.type) || edge.target === path) continue;
           const targetRecord = byPath.get(edge.target);
           if (!targetRecord || targetRecord.mirrorOf || isExcluded(edge.target, config)) continue;
-          reciprocal.push({ path: edge.target, from: path, type: edge.type, reason: edge.reason });
+          const item = { path: edge.target, from: path, type: edge.type, reason: edge.reason };
+          reciprocal.push(item);
+          wantedReciprocals.push(item);
         }
       }
     }
     if (!changed) continue;
-    changes.push({
+    const change = {
       path,
       ...(added ? { added } : {}),
       ...(relatedAction ? { related: relatedAction } : {}),
       ...(blockLines ? { block: blockLines } : {}),
-    });
-    if (options.write) writeFileSync(abs, content, { encoding: "utf8" });
+    };
+    sourcePlans.push({ change, path, content, abs });
   }
 
+  // Every write is computed before the first byte lands: a reciprocal target
+  // that refuses stops the pair, so the source is never left written alone.
+  const contents = new Map(sourcePlans.map((plan) => [plan.path, plan.content]));
+  const refusedSources = new Map();
+  const reciprocalChanges = [];
   const writtenReciprocal = [];
   for (const item of reciprocal) {
     const abs = join(projectDir, ...item.path.split("/"));
     if (!existsSync(abs)) {
       findings.push({ path: item.path, rule: "missing-document", field: "*", detail: "the reciprocal target is not on disk — nothing is written" });
+      refusedSources.set(item.from, { target: item.path, rules: ["missing-document"] });
       continue;
     }
-    const content = readDoc(projectDir, item.path);
-    const known = new Set(index.map((record) => record.path));
-    const existing = parseWeaveRegion(content, item.path, known).map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason }));
-    const mark = (edge) => `${edge.type}\u0000${edge.target}`;
-    const wanted = { target: item.from, type: item.type, reason: item.reason };
-    const merged = existing.some((edge) => mark(edge) === mark(wanted)) ? existing : [...existing, wanted];
-    const block = renderRelatedBlock(merged, resolve, item.path);
-    const result = applyRelatedBlock(content, block, { path: item.path });
+    const content = contents.has(item.path) ? contents.get(item.path) : readDoc(projectDir, item.path);
+    // One rendered line, appended to the target's existing region — the rest of
+    // the region (evidence, anchored edges) is never re-rendered.
+    const rendered = renderRelatedBlock([{ target: item.from, type: item.type, reason: item.reason }], resolve, item.path);
+    const edgeLine = rendered.split(/\r?\n/).find((line) => /^- [a-z_]+: \[/.test(line)) || "";
+    const result = appendRelatedLine(content, edgeLine, { path: item.path });
     findings.push(...result.findings);
-    if (result.removed.length) {
-      for (const line of result.removed) {
-        findings.push({ path: item.path, rule: "removed-edge", field: line, detail: "the reciprocal block would drop this line — the document is not written" });
-      }
+    if (result.findings.length) {
+      refusedSources.set(item.from, { target: item.path, rules: [...new Set(result.findings.map((finding) => finding.rule))] });
       continue;
     }
     writtenReciprocal.push(item);
     if (!result.changed) continue;
-    changes.push({ path: item.path, related: result.action, block: block.split(/\r?\n/), reciprocal: true });
-    if (options.write) writeFileSync(abs, result.content, { encoding: "utf8" });
+    contents.set(item.path, result.content);
+    reciprocalChanges.push({ path: item.path, related: result.action, block: [edgeLine], reciprocal: true });
+  }
+  const refusedPaths = new Set(refusedSources.keys());
+  for (const plan of sourcePlans) {
+    if (refusedPaths.has(plan.path)) {
+      const refusal = refusedSources.get(plan.path);
+      findings.push({
+        path: plan.path,
+        rule: "reciprocal-refused",
+        field: refusal.target,
+        detail: `the reciprocal write to ${refusal.target} refused (${refusal.rules.join(", ")}) — the source document is not written either`,
+      });
+      contents.delete(plan.path);
+      continue;
+    }
+    changes.push(plan.change);
+  }
+  for (const change of reciprocalChanges) {
+    if (refusedPaths.has(change.path)) continue;
+    changes.push(change);
+  }
+  if (options.write) {
+    for (const [changedPath, content] of contents) {
+      if (!changes.some((change) => change.path === changedPath)) continue;
+      writeFileSync(join(projectDir, ...changedPath.split("/")), content, { encoding: "utf8" });
+    }
   }
 
   if (options.json) {
@@ -638,7 +710,8 @@ function waveDiff(projectDir, paths) {
 }
 
 /** Verifies a wave (D10): build → pass → audit → coverage → lint, then the
- *  report. Writes no document — only the store the commands own. */
+ *  report. Writes no document — only the store the commands own; `--out` writes
+ *  the wave report to the named file. */
 function cmdVerify(projectDir, options = {}) {
   runKb(projectDir, ["build"]);
   runKb(projectDir, ["pass"]);
@@ -655,30 +728,63 @@ function cmdVerify(projectDir, options = {}) {
     waves: new Set(ledger.entries.map((entry) => (Number.isInteger(entry.wave) ? entry.wave : 0))).size,
   };
   const ledgerEdited = scoped.filter((entry) => (entry.bodyEdits || []).length).map((entry) => entry.path);
-  const editedPaths = [...new Set([...ledgerEdited, ...gitChangedPaths(projectDir, [...new Set(scoped.map((entry) => entry.path))])])];
+  // Documents written outside the batch by a reciprocal symmetric edge are the
+  // wave's too: they enter the diff and the wave's own broken-link check.
+  const reciprocalDocuments = [...new Set(
+    scoped.flatMap((entry) => (entry.reciprocal || []).map((item) => String(item.to ?? "").trim()).filter(Boolean)),
+  )].sort();
+  const wavePaths = [...new Set([...scoped.map((entry) => entry.path), ...reciprocalDocuments])];
+  const editedPaths = [...new Set([...ledgerEdited, ...reciprocalDocuments, ...gitChangedPaths(projectDir, wavePaths)])];
   const diff = waveDiff(projectDir, editedPaths);
 
   const records = readIndex(projectDir) || [];
   const config = readConfig(projectDir);
+  const recordByPath = new Map(records.map((record) => [record.path, record]));
+  // A path verify reads must be a canonical, non-mirror, non-excluded record of
+  // the index — never a traversal, a mirror or an excluded body.
+  const canonicalRecord = (path) => {
+    const text = String(path ?? "");
+    const record = recordByPath.get(text);
+    return record && !record.mirrorOf && !isExcluded(record.path, config) ? record : null;
+  };
+  const verifyFindings = [];
+  for (const entry of scoped) {
+    for (const problem of entryFindings(entry, { docTypes: config.docTypes, statuses: config.statuses })) {
+      if (problem.rule === "unsafe-evidence") verifyFindings.push(problem);
+    }
+  }
   // The wave's own broken edges: a link inside the marked `## Related` region of a
   // document this wave wrote that no longer resolves. Everything else the audit
   // reports is the corpus's baseline, not this wave's verdict.
   const waveLinks = new Set();
-  for (const entry of scoped) {
-    const dir = posix.dirname(entry.path) === "." ? "" : posix.dirname(entry.path);
-    for (const href of relatedHrefs(readDoc(projectDir, entry.path))) {
-      waveLinks.add(`${entry.path}\u0000${posix.join(dir, href)}`);
+  for (const path of wavePaths) {
+    if (!canonicalRecord(path)) {
+      verifyFindings.push({
+        path,
+        rule: "not-canonical",
+        field: "*",
+        detail: "the wave link is read only from a canonical, non-mirror, non-excluded document of the index — not read",
+      });
+      continue;
+    }
+    const dir = posix.dirname(path) === "." ? "" : posix.dirname(path);
+    for (const href of relatedHrefs(readDoc(projectDir, path))) {
+      waveLinks.add(`${path}\u0000${posix.join(dir, href)}`);
     }
   }
   // The web the ledger describes, and the wave's own numbers.
   const edgeList = [];
   for (const entry of ledger.entries) {
     for (const edge of entry.accepted || []) {
-      const resolved = resolveTarget(records, edge.target);
+      // Split the section fragment before resolving the target.
+      const [token, fragment = ""] = String(edge.target ?? "").split("#");
+      const resolved = resolveTarget(records, token);
+      const anchor = String(edge.anchor ?? "").trim() || fragment.trim();
       edgeList.push({
         from: entry.path,
         to: resolved.path || String(edge.target ?? ""),
         type: edge.type,
+        ...(anchor ? { anchor } : {}),
         provenance: String(edge.provenance ?? ""),
         reason: String(edge.reason ?? ""),
       });
@@ -721,16 +827,29 @@ function cmdVerify(projectDir, options = {}) {
     for (const edge of entry.accepted || []) {
       const missing = [!edge.provenance && "provenance", !edge.evidence && "evidence"].filter(Boolean).join(", ");
       if (missing) thin.push({ path: entry.path, target: edge.target, type: edge.type, missing });
-      if (edge.evidence) {
-        const line = readDoc(projectDir, edge.evidence.path).split(/\r?\n/)[edge.evidence.line - 1] ?? "";
-        evidence.push({
+      if (!edge.evidence) continue;
+      const evidencePath = String(edge.evidence.path ?? "");
+      const safe = isSafeEvidencePath(evidencePath);
+      const record = safe ? canonicalRecord(evidencePath) : null;
+      if (!record || record.path !== evidencePath) {
+        verifyFindings.push({
           path: entry.path,
-          target: edge.target,
-          type: edge.type,
-          reference: `${edge.evidence.path}:${edge.evidence.line}`,
-          quote: line.trim(),
+          rule: "unsafe-evidence",
+          field: edge.target,
+          detail: safe
+            ? `the evidence reference "${evidencePath}" is not a canonical, non-mirror, non-excluded document of the index — not read`
+            : `the evidence reference "${evidencePath}" is not a safe single-line relative path — not read`,
         });
+        continue;
       }
+      const line = readDoc(projectDir, record.path).split(/\r?\n/)[edge.evidence.line - 1] ?? "";
+      evidence.push({
+        path: entry.path,
+        target: edge.target,
+        type: edge.type,
+        reference: `${evidencePath}:${edge.evidence.line}`,
+        quote: line.trim(),
+      });
     }
   }
   const network = {
@@ -788,10 +907,13 @@ function cmdVerify(projectDir, options = {}) {
           measurement,
           thin,
           evidence,
+          verifyFindings,
+          reciprocalDocuments,
           orphans: audit.orphans.length,
           weakOrphans: audit.weakOrphans.length,
           closureCandidates: audit.closureCandidates.length,
         },
+        reciprocalDocuments,
         lint: { findings: lint.findings.length },
         skipped,
         wave,
@@ -817,6 +939,8 @@ function cmdVerify(projectDir, options = {}) {
       measurement,
       thin,
       evidence,
+      reciprocalDocuments,
+      verifyFindings,
     });
   // The wave's review surface as a file beside the wave commit — an explicit path,
   // never a default.
@@ -1003,11 +1127,22 @@ function cmdLedger(projectDir, action, target, options = {}) {
     for (const record of index) {
       if (record.mirrorOf || isExcluded(record.path, config)) continue;
       const edges = record.weaveEdges || [];
-      if (!edges.length) continue;
-      const accepted = edges.map((edge) => ({ target: edge.target, type: edge.type, reason: edge.reason }));
       const local = byPath.get(record.path);
-      // The blocks are the committed truth for the accepted edges; a local entry at
-      // the same hash keeps its rejections and its wave.
+      // The committed block is the truth: a previous entry whose block no longer
+      // holds an edge keeps no stale accepted edge.
+      if (!edges.length) {
+        if (local && (local.accepted || []).length) {
+          byPath.set(record.path, normalizeEntry({ ...local, hash: record.hash, accepted: [] }));
+        }
+        continue;
+      }
+      const accepted = edges.map((edge) => ({
+        target: edge.target,
+        type: edge.type,
+        reason: edge.reason,
+        ...(edge.anchor ? { anchor: edge.anchor } : {}),
+      }));
+      // A local entry at the same hash keeps its rejections and its wave.
       if (local && local.hash === record.hash) {
         byPath.set(record.path, normalizeEntry({ ...local, accepted }));
       } else {
@@ -1050,13 +1185,28 @@ function cmdGraph(projectDir, options = {}) {
     note("kb-weave: graph --html needs --out for this mode\n");
     process.exit(2);
   }
-  // The page's own directory, relative to the project — the hrefs of the documents.
-  const projectPosix = String(projectDir ?? "").replace(/\\/g, "/");
-  const destinationPosix = destination ? String(destination).replace(/\\/g, "/") : "";
-  const inside = destinationPosix && projectPosix && destinationPosix.startsWith(projectPosix)
-    ? posix.relative(projectPosix, destinationPosix)
-    : destinationPosix;
-  const dir = inside ? posix.dirname(inside) : ".";
+  const projectRoot = resolve(projectDir);
+  // --out writes exactly where the caller named; a configured knowledgeGraph is
+  // project-relative and must resolve inside the project root.
+  const destinationPath = destination
+    ? (options.out ? resolve(String(options.out)) : resolve(projectRoot, String(destination)))
+    : null;
+  if (options.html && !options.out && destinationPath) {
+    const rel = relative(projectRoot, destinationPath);
+    if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+      note(`kb-weave: configured knowledgeGraph "${destination}" resolves outside the project — refused\n`);
+      process.exit(2);
+    }
+  }
+  // The page's own directory inside the project — the hrefs of the documents.
+  let baseDir = "";
+  if (destinationPath) {
+    const rel = relative(projectRoot, destinationPath);
+    if (rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)) {
+      const dir = posix.dirname(rel.replace(/\\/g, "/"));
+      baseDir = dir === "." ? "" : dir;
+    }
+  }
   const model = graphModel({
     edges: web.edges,
     faces: new Map(web.index.map((record) => [record.path, record])),
@@ -1065,7 +1215,7 @@ function cmdGraph(projectDir, options = {}) {
     depth: options.depth ?? 2,
     wave: options.wave ?? null,
     rejections,
-    baseDir: dir === "." ? "" : dir,
+    baseDir,
     stamp: mode === "wave" ? { wave: options.wave ?? null, commit: headCommit(projectDir) } : {},
   });
   if (options.json) {
@@ -1076,10 +1226,8 @@ function cmdGraph(projectDir, options = {}) {
     out(`kb-weave graph: mode ${mode}, ${model.nodes.length} document(s), ${model.edges.length} edge(s), ${model.rejections.length} rejection(s)\n`);
     return;
   }
-  const target = destinationPosix && projectPosix && destinationPosix.startsWith(projectPosix)
-    ? destination
-    : join(projectDir, ...String(destination).split("/"));
-  writeFileSync(target, renderGraphHtml(model, { title: `kb-weave — ${mode}` }), { encoding: "utf8" });
+  mkdirSync(dirname(destinationPath), { recursive: true });
+  writeFileSync(destinationPath, renderGraphHtml(model, { title: `kb-weave — ${mode}` }), { encoding: "utf8" });
   out(`kb-weave graph: ${model.nodes.length} document(s), ${model.edges.length} edge(s) written to ${destination}\n`);
 }
 

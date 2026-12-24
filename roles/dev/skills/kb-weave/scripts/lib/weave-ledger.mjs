@@ -78,8 +78,25 @@ function oneLine(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** A sorted, deduplicated list of accepted edges. */
-function normalizeAccepted(list) {
+/** Whether an evidence reference is safe to render and read: one line, relative,
+ *  inside the project — no CR/LF, no backslash, no leading slash, no drive letter,
+ *  no `..` segment. The corpus speaks posix paths. */
+export function isSafeEvidencePath(path) {
+  const text = typeof path === "string" ? path : String(path ?? "");
+  if (!text || /[\r\n]/.test(text)) return false;
+  if (text.startsWith("/") || /^[A-Za-z]:/.test(text)) return false;
+  if (text.includes("\\")) return false;
+  return !text.split("/").some((segment) => segment === "..");
+}
+
+/** The accepted edges whose evidence reference normalization had to drop, keyed
+ *  by the normalized entry — never serialized; it exists only so `entryFindings`
+ *  can still report the refusal on a normalized entry. */
+const droppedEvidenceOf = new WeakMap();
+
+/** A sorted, deduplicated list of accepted edges. `dropped` collects unsafe
+ *  evidence references: the reference is dropped, the edge is kept. */
+function normalizeAccepted(list, dropped = []) {
   const out = [];
   const seen = new Set();
   for (const item of Array.isArray(list) ? list : []) {
@@ -91,13 +108,22 @@ function normalizeAccepted(list) {
     if (seen.has(mark)) continue;
     seen.add(mark);
     const edge = { target, type, reason: oneLine(item.reason) };
+    const anchor = String(item.anchor ?? "").trim();
+    if (anchor) edge.anchor = anchor;
     const provenance = String(item.provenance ?? "").trim();
     if (provenance) edge.provenance = provenance;
     // Evidence is a reference, never a quote: the ledger keeps no body text.
     const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : null;
-    const evidencePath = String(evidence?.path ?? "").trim();
+    const rawPath = String(evidence?.path ?? "");
+    const evidencePath = rawPath.trim();
     const evidenceLine = Number(evidence?.line) || 0;
-    if (evidencePath && evidenceLine > 0) edge.evidence = { path: evidencePath, line: evidenceLine };
+    if (evidence && rawPath) {
+      if (!isSafeEvidencePath(rawPath)) {
+        dropped.push({ target, type });
+      } else if (evidencePath && evidenceLine > 0) {
+        edge.evidence = { path: evidencePath, line: evidenceLine };
+      }
+    }
     out.push(edge);
   }
   return out.sort((a, b) =>
@@ -203,13 +229,16 @@ function normalizeWave(value) {
  *   metadata: Record<string, unknown>, bodyEdits: object[], digests: { authored: boolean } }}
  */
 export function normalizeEntry(input = {}) {
-  return {
+  // Re-normalizing an entry keeps the unsafe-evidence refusals gathered before
+  // its references were dropped from the stored shape.
+  const dropped = [...(droppedEvidenceOf.get(input) ?? [])];
+  const entry = {
     path: String(input.path ?? ""),
     hash: String(input.hash ?? ""),
     wave: normalizeWave(input.wave),
     candidateDigest: String(input.candidateDigest ?? ""),
     planBytes: Number.isInteger(input.planBytes) && input.planBytes >= 0 ? input.planBytes : null,
-    accepted: normalizeAccepted(input.accepted),
+    accepted: normalizeAccepted(input.accepted, dropped),
     rejected: normalizeRejected(input.rejected),
     metadata: normalizeMetadata(input.metadata),
     bodyEdits: normalizeBodyEdits(input.bodyEdits),
@@ -217,6 +246,8 @@ export function normalizeEntry(input = {}) {
     reciprocal: normalizeReciprocal(input.reciprocal),
     digests: normalizeDigests(input.digests),
   };
+  if (dropped.length) droppedEvidenceOf.set(entry, dropped);
+  return entry;
 }
 
 /** The highest wave the entries hold. An entry without a wave (a ledger written
@@ -289,6 +320,68 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
  * @param {{ docTypes?: string[], statuses?: string[] }} [vocabulary]
  * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
  */
+/**
+ * The findings of one accepted edge: the closed edge vocabulary, a mandatory
+ * one-line reason, a listed provenance and a safe evidence reference. The one
+ * rule the write gate and `entryFindings` share — an edge carrying a finding is
+ * never written.
+ *
+ * @param {object} edge
+ * @param {{ path?: string }} [meta]
+ * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
+ */
+export function edgeFindings(edge = {}, { path = "" } = {}) {
+  const findings = [];
+  const item = edge && typeof edge === "object" ? edge : {};
+  const field = String(item.target ?? "");
+  if (!EDGE_TYPES.includes(item.type)) {
+    findings.push({
+      path,
+      rule: "edge-type",
+      field: item.type,
+      detail: `"${item.type}" is not one of the closed edge types (${EDGE_TYPES.join(", ")}) — the edge is not written`,
+    });
+  }
+  const reason = String(item.reason ?? "").trim();
+  if (!reason) {
+    findings.push({
+      path,
+      rule: "empty-reason",
+      field,
+      detail: "an accepted edge carries a one-line reason — this one has none, so it is not written",
+    });
+  } else if (reason.length > REASON_MAX) {
+    findings.push({
+      path,
+      rule: "long-reason",
+      field,
+      detail: `a reason is one line of at most ${REASON_MAX} characters — this one is ${reason.length}, so it is not written`,
+    });
+  }
+  const provenance = String(item.provenance ?? "").trim();
+  if (provenance && !PROVENANCES.includes(provenance)) {
+    findings.push({
+      path,
+      rule: "unknown-provenance",
+      field: provenance,
+      detail: `"${provenance}" is not one of the provenances (${PROVENANCES.join(", ")}) — the edge is not written`,
+    });
+  }
+  const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : null;
+  if (evidence && String(evidence.path ?? "")) {
+    const rawPath = String(evidence.path ?? "");
+    if (!isSafeEvidencePath(rawPath)) {
+      findings.push({
+        path,
+        rule: "unsafe-evidence",
+        field,
+        detail: "an evidence path is one relative line inside the project (no CR/LF, no .., no drive letter) — the edge is not written",
+      });
+    }
+  }
+  return findings;
+}
+
 export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {}) {
   const findings = [];
   const path = String(entry.path ?? "");
@@ -314,24 +407,15 @@ export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {})
     }
   };
   for (const edge of entry.accepted ?? []) {
-    if (!EDGE_TYPES.includes(edge.type)) {
-      findings.push({
-        path,
-        rule: "edge-type",
-        field: edge.type,
-        detail: `"${edge.type}" is not one of the closed edge types (${EDGE_TYPES.join(", ")}) — the edge is not written`,
-      });
-    }
-    checkReason(edge, "accepted edge");
-    const provenance = String(edge.provenance ?? "").trim();
-    if (provenance && !PROVENANCES.includes(provenance)) {
-      findings.push({
-        path,
-        rule: "unknown-provenance",
-        field: provenance,
-        detail: `"${provenance}" is not one of the provenances (${PROVENANCES.join(", ")}) — the edge is not written`,
-      });
-    }
+    findings.push(...edgeFindings(edge, { path }));
+  }
+  for (const item of droppedEvidenceOf.get(entry) ?? []) {
+    findings.push({
+      path,
+      rule: "unsafe-evidence",
+      field: item.target,
+      detail: "an evidence path is one relative line inside the project (no CR/LF, no .., no drive letter) — the edge is not written",
+    });
   }
   for (const item of entry.rejected ?? []) {
     checkReason(item, "rejected candidate");

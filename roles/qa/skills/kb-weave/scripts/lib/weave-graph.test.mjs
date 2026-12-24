@@ -55,3 +55,10 @@ test("graph: the page is self-contained, embeds the payload and renders byte-ide
   assert.match(html, /commit abc1234/);
   assert.equal(build(), html); // no timestamp, no random seed
 });
+
+test("graph: the edge list links the source to the source and the target to the target, relative to the page directory", () => {
+  const html = renderGraphHtml(graphModel({ edges, faces, baseDir: "docs" }));
+  assert.match(html, /<a href="signal\.md">docs\/signal\.md<\/a> → <a href="checklist\.md">docs\/checklist\.md<\/a>/);
+  assert.match(html, /<a href="checklist\.md">docs\/checklist\.md<\/a> → <a href="cutover\.md">docs\/cutover\.md<\/a>/);
+  assert.ok(!html.includes("docs/docs/"));
+});

@@ -1057,6 +1057,70 @@ export function resolveRefs(records, keys) {
   return { resolved, ambiguous, freeText, refs };
 }
 
+/** An id-shaped relation token: an identifier, not a sentence word. */
+const ID_SHAPED = /^[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9-]+$/;
+
+/**
+ * The id-shaped tokens of the relation fields that name no document at all.
+ *
+ * `resolveRefs` drops such a token as free text and keeps no `refs` entry for
+ * it, so a report that reads only `record.refs` sees ambiguous tokens only.
+ * This helper tokenizes the relation fields the way `resolveRefs` does —
+ * canonical key plus its hyphenated aliases, one token once per key — and
+ * returns the zero-candidate tokens that still look like identifiers. The
+ * index shape is untouched.
+ *
+ * @param {Record<string, unknown>[]} records — the resolution corpus (ids and
+ *   slugs; mirrors are skipped the way the resolver skips them).
+ * @param {string[]} [keys] — the relation fields to read.
+ * @param {Record<string, unknown>[]} [targets] — the records to inspect;
+ *   defaults to `records`, so a scoped lint can resolve against the whole corpus.
+ * @returns {Record<string, string[]>} path → sorted id-shaped tokens that match
+ *   no id or slug.
+ */
+export function unresolvedRelationTokens(records, keys = RELATION_FIELDS, targets = records) {
+  const byId = new Map();
+  const bySlug = new Map();
+  const add = (map, key, value) => {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(value);
+  };
+  for (const record of Array.isArray(records) ? records : []) {
+    if (record.mirrorOf) continue;
+    const id = typeof record.id === "string" ? record.id : "";
+    if (id) add(byId, id, record.path);
+    add(bySlug, slugOf(record.path), record.path);
+  }
+  const out = {};
+  for (const record of Array.isArray(targets) ? targets : []) {
+    if (record.mirrorOf) continue;
+    for (const key of Array.isArray(keys) ? keys : []) {
+      const seen = new Set();
+      const sources = [record[key], ...(ALIASES_OF[key] ?? []).map((alias) => record[alias])];
+      for (const raw of sources) {
+        if (raw === undefined || raw === null) continue;
+        const values = Array.isArray(raw) ? raw : [raw];
+        for (const value of values) {
+          if (typeof value !== "string") continue;
+          const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
+          for (const token of tokens) {
+            if (/^\d+$/.test(token) || token.length < 3) continue;
+            if (seen.has(token)) continue;
+            seen.add(token);
+            const hits = (byId.get(token) || []).length + (bySlug.get(token) || []).length;
+            if (hits > 0) continue;
+            if (!ID_SHAPED.test(token)) continue;
+            if (!out[record.path]) out[record.path] = [];
+            if (!out[record.path].includes(token)) out[record.path].push(token);
+          }
+        }
+      }
+    }
+  }
+  for (const path of Object.keys(out)) out[path].sort();
+  return out;
+}
+
 /**
  * The frontmatter keys `buildRecord` reads as the face of a document — never a
  * relation field, so never a candidate.
@@ -2260,24 +2324,26 @@ export function classifyCycle(records, cycle) {
  *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {number} limit — how many hubs to return.
- * @returns {Array<{ path: string, links: number, refs: number, mentions: number }>}
- *   by typed in-degree (markdown links plus resolved relations), ties alphabetical.
+ * @returns {Array<{ path: string, links: number, refs: number, weave: number, mentions: number }>}
+ *   by typed in-degree (markdown links, resolved relations and weave edges), ties alphabetical.
  */
 export function hubDocuments(records, limit = 10, { canonical = false } = {}) {
   const graph = buildGraph(records, { canonical });
   const counts = new Map();
   for (const edge of graph.edges) {
-    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, mentions: 0 };
+    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, weave: 0, mentions: 0 };
     if (edge.kind === "link") entry.links += 1;
     else if (edge.kind === "ref") entry.refs += 1;
+    else if (edge.kind === "weave") entry.weave += 1;
     else entry.mentions += 1;
     counts.set(edge.to, entry);
   }
   return [...counts.entries()]
-    .filter(([path, entry]) => entry.links + entry.refs > 0 && !(canonical && graph.byPath.get(path)?.mirrorOf))
+    .filter(([path, entry]) => entry.links + entry.refs + entry.weave > 0 && !(canonical && graph.byPath.get(path)?.mirrorOf))
     .sort(
       (a, b) =>
-        b[1].links + b[1].refs - (a[1].links + a[1].refs) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+        b[1].links + b[1].refs + b[1].weave - (a[1].links + a[1].refs + a[1].weave) ||
+        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
     )
     .slice(0, limit)
     .map(([path, entry]) => ({ path, ...entry }));

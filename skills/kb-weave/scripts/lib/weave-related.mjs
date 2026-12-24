@@ -84,6 +84,62 @@ function edgeLines(text) {
     .filter((line) => /^- [a-z_]+: \[[^\]]*\]\([^)]+\)/.test(line));
 }
 
+/** The identity of one rendered edge line inside a document: type plus the
+ *  corpus target its href resolves to from `fromPath`. The fragment is not part
+ *  of the identity — an anchored edge and its plain form are the same edge. */
+function edgeMark(line, fromPath) {
+  const match = /^- ([a-z_]+): \[[^\]]*\]\(([^)]+)\)/.exec(String(line ?? "").trim());
+  if (!match) return "";
+  const raw = match[2].split("#")[0].trim();
+  if (!raw) return "";
+  const dir = fromPath ? posix.dirname(fromPath) : ".";
+  const target = raw.startsWith("/") || dir === "." ? raw : posix.join(dir, raw);
+  return `${match[1]}\u0000${target}`;
+}
+
+/** The markers outside fences: exactly one start and one end form a region;
+ *  none at all is an absent block; anything else is unbalanced. */
+function findRegion(text, path = "") {
+  const spans = lineSpans(text);
+  const inside = fencedLines(spans.map((span) => span.line));
+  const starts = [];
+  const ends = [];
+  for (let i = 0; i < spans.length; i++) {
+    if (inside[i]) continue; // a marker inside a code fence is an example, not a region
+    const trimmed = spans[i].line.trim();
+    if (trimmed === RELATED_START) starts.push(i);
+    else if (trimmed === RELATED_END) ends.push(i);
+  }
+  if (!starts.length && !ends.length) {
+    if (text.includes(RELATED_START) || text.includes(RELATED_END)) {
+      return {
+        status: "named",
+        spans,
+        inside,
+        findings: [{
+          path,
+          rule: "manual-related",
+          detail: "the related markers are named in the text but own no region of their own — the body is left alone",
+        }],
+      };
+    }
+    return { status: "absent", spans, inside, findings: [] };
+  }
+  if (starts.length !== 1 || ends.length !== 1 || ends[0] < starts[0]) {
+    return {
+      status: "unbalanced",
+      spans,
+      inside,
+      findings: [{
+        path,
+        rule: "unbalanced-markers",
+        detail: "the related markers are not exactly one closed pair — the body is left alone",
+      }],
+    };
+  }
+  return { status: "region", spans, inside, start: starts[0], end: ends[0], findings: [] };
+}
+
 /** The fragment a heading renders as: lower case, spaces to dashes, punctuation dropped. */
 export function anchorSlug(heading) {
   return String(heading ?? "")
@@ -126,33 +182,17 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
     .split(/\r?\n/)
     .join(eol);
 
-  const spans = lineSpans(text);
-  const inside = fencedLines(spans.map((span) => span.line));
-  const starts = [];
-  const ends = [];
-  for (let i = 0; i < spans.length; i++) {
-    if (inside[i]) continue; // a marker inside a code fence is an example, not a region
-    const trimmed = spans[i].line.trim();
-    if (trimmed === RELATED_START) starts.push(i);
-    else if (trimmed === RELATED_END) ends.push(i);
-  }
-  const start = starts.length ? starts[0] : -1;
-  const end = ends.find((index) => index > start) ?? -1;
-
-  // The markers are named in the text but own no closed, line-anchored region.
-  if ((start === -1 || end === -1) && (text.includes(RELATED_START) || text.includes(RELATED_END))) {
-    const named = start === -1 && end === -1;
-    findings.push({
-      path,
-      rule: named ? "manual-related" : "unbalanced-markers",
-      detail: named
-        ? "the related markers are named in the text but own no region of their own — the body is left alone"
-        : "the related markers are not a closed pair — the body is left alone",
-    });
+  const region = findRegion(text, path);
+  const { spans, inside } = region;
+  findings.push(...region.findings);
+  // The markers must be exactly one closed pair; named-not-owned or unbalanced
+  // markers leave the body alone.
+  if (region.status === "named" || region.status === "unbalanced") {
     return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
 
-  if (start !== -1) {
+  if (region.status === "region") {
+    const { start, end } = region;
     const regionStart = spans[start].start;
     const regionEnd = spans[end].end;
     const current = text.slice(regionStart, regionEnd).split(/\r?\n/).join("\n");
@@ -201,3 +241,103 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
     removed: [],
   };
 }
+
+/**
+ * The current marked region of a document: its text (markers included) and the
+ * offsets of its lines, or `found: false` with the marker finding when the
+ * markers do not form exactly one closed pair.
+ *
+ * @param {string} content
+ * @param {{ path?: string }} [meta]
+ * @returns {{ found: boolean, status: string, text: string, start: number, end: number,
+ *   findings: Array<{ path: string, rule: string, detail: string }> }}
+ */
+export function currentRelatedRegion(content, { path = "" } = {}) {
+  const text = typeof content === "string" ? content : "";
+  const region = findRegion(text, path);
+  if (region.status !== "region") {
+    return { found: false, status: region.status, text: "", start: -1, end: -1, findings: region.findings };
+  }
+  const start = region.spans[region.start].start;
+  const end = region.spans[region.end].end;
+  return {
+    found: true,
+    status: "region",
+    text: text.slice(start, end),
+    start,
+    end,
+    findings: [],
+  };
+}
+
+/**
+ * Adds one rendered edge line to a document without re-rendering its region: an
+ * existing region keeps every line it holds (evidence under an edge, anchored
+ * edges, prose) and the new line lands just before the end marker. The same
+ * type and target already present is an unchanged no-op; a document without a
+ * region gets a minimal block appended. A marker problem or an open fence is a
+ * finding and nothing is written.
+ *
+ * @param {string} content — the whole document text.
+ * @param {string} line — one rendered edge line (see renderRelatedBlock).
+ * @param {{ path?: string }} [meta]
+ * @returns {{ content: string, changed: boolean, action: "inserted" | "unchanged",
+ *   findings: Array<{ path: string, rule: string, detail: string }>, removed: string[] }}
+ */
+export function appendRelatedLine(content, line, { path = "" } = {}) {
+  const text = typeof content === "string" ? content : "";
+  const findings = [];
+  const single = String(line ?? "").replace(/\r?\n/g, " ").trim();
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const region = findRegion(text, path);
+
+  if (region.status === "named" || region.status === "unbalanced") {
+    findings.push(...region.findings);
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
+  }
+
+  if (region.status === "region") {
+    const { spans, start, end } = region;
+    const current = text.slice(spans[start].start, spans[end].end).split(/\r?\n/).join("\n");
+    const wanted = edgeMark(single, path);
+    if (wanted && edgeLines(current).map((existing) => edgeMark(existing, path)).includes(wanted)) {
+      return { content: text, changed: false, action: "unchanged", findings, removed: [] };
+    }
+    const at = spans[end].start;
+    return {
+      content: `${text.slice(0, at)}${single}${eol}${text.slice(at)}`,
+      changed: true,
+      action: "inserted",
+      findings,
+      removed: [],
+    };
+  }
+
+  if (region.spans.some((span, index) => !region.inside[index] && RELATED_HEADING.test(span.line))) {
+    findings.push({
+      path,
+      rule: "manual-related",
+      detail: "a hand-written `## Related` section exists without the markers — left alone",
+    });
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
+  }
+  if (region.spans.length && region.inside[region.spans.length - 1]) {
+    findings.push({
+      path,
+      rule: "open-fence",
+      detail: "the document ends inside a fenced code block — the Related block would land inside the fence; the body is left alone",
+    });
+    return { content: text, changed: false, action: "unchanged", findings, removed: [] };
+  }
+  const block = [RELATED_START, "## Related", "", single, RELATED_END].join(eol);
+  const separator = text.endsWith("\n") || text === "" ? "" : eol;
+  const gap = text === "" ? "" : eol;
+  return {
+    content: `${text}${separator}${gap}${block}${eol}`,
+    changed: true,
+    action: "inserted",
+    findings,
+    removed: [],
+  };
+}
+

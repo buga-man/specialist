@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REASON_MAX, WEAVE_LEDGER_SCHEMA, entriesOfWave, entryFindings, highestWave, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
+import { REASON_MAX, WEAVE_LEDGER_SCHEMA, entriesOfWave, entryFindings, highestWave, isSafeEvidencePath, mergeDecisions, normalizeEntry, serializeLedger, parseLedger } from "./weave-ledger.mjs";
 
 test("ledger: normalization keeps the declared fields, one-line reasons, sorted order and no prose", () => {
   const entry = normalizeEntry({
@@ -219,4 +219,31 @@ test("ledger: serialization sorts entries and fields deterministically", () => {
   const parsed = JSON.parse(text);
   assert.deepEqual(parsed.entries.map((e) => e.path), ["docs/a.md", "docs/b.md"]);
   assert.deepEqual(Object.keys(parsed.entries[0].metadata), ["a", "z"]);
+});
+
+test("ledger: an anchor is stored trimmed and omitted when empty", () => {
+  const entry = normalizeEntry({
+    path: "docs/a.md",
+    accepted: [
+      { target: "docs/b.md", type: "addresses", reason: "anchored", anchor: " 04-phase " },
+      { target: "docs/c.md", type: "related", reason: "plain", anchor: "  " },
+    ],
+  });
+  const anchored = entry.accepted.find((edge) => edge.target === "docs/b.md");
+  const plain = entry.accepted.find((edge) => edge.target === "docs/c.md");
+  assert.equal(anchored.anchor, "04-phase");
+  assert.equal("anchor" in plain, false);
+});
+
+test("ledger: an unsafe evidence path is a finding and is dropped while the edge stays", () => {
+  for (const bad of ["../secret.md", "docs/../../x.md", "docs/a.md\n- injected", "C:/x.md", "/etc/passwd", "docs\\a.md"]) {
+    assert.equal(isSafeEvidencePath(bad), false, bad);
+    const raw = { path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r", evidence: { path: bad, line: 4 } }] };
+    assert.deepEqual(entryFindings(raw, {}).map((f) => f.rule), ["unsafe-evidence"], bad);
+    const entry = normalizeEntry(raw);
+    assert.equal(entry.accepted.length, 1); // the edge survives
+    assert.equal(entry.accepted[0].evidence, undefined); // the reference is dropped
+    assert.deepEqual(entryFindings(entry, {}).map((f) => f.rule), ["unsafe-evidence"], bad);
+  }
+  assert.equal(isSafeEvidencePath("docs/a.md"), true);
 });

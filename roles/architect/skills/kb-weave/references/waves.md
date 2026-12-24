@@ -77,14 +77,14 @@ carry a class from the closed list `not-the-object | index-page | same-vocabular
 already-linked | transitive | duplicate-direction | out-of-scope | other`; a class outside it
 is a finding, never a silent `other`.
 
-**The human view.** @@T@@weave graph --html --out <file>@@T@@ writes one self-contained page: the
+**The human view.** `weave graph --html --out <file>` writes one self-contained page: the
 ego graph of a document, the delta of a wave (new edges highlighted, rejections listed,
 reasons and provenance on hover) or the whole corpus with its clusters. The page embeds
-the same model as @@T@@<script type="application/json">@@T@@ — the agent reads the JSON, never
+the same model as `<script type="application/json">` — the agent reads the JSON, never
 the markup — and renders byte-identically: no timestamp, no random seed. The corpus page
-defaults to the configured @@T@@knowledgeGraph@@T@@ path (@@T@@docs/KNOWLEDGE-MAP.html@@T@@) and is a
+defaults to the configured `knowledgeGraph` path (`docs/KNOWLEDGE-MAP.html`) and is a
 committed artifact a parity check can guard; the wave page is written once beside the wave
-report, stamped with its wave and the commit.
+report (`verify --out <file>` writes that report), stamped with its wave and the commit.
 
 **The queries.** `weave neighbors <path> [--type <t>]` prints a document's typed edges both
 ways with their reasons; `weave explain <a> <b>` the cheapest chain with edge labels;

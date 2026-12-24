@@ -230,8 +230,8 @@ The framework installs as one full plugin or as five skills-only role plugins
 `specialist-qa`) —
 install one role and the session carries only that role's skills (the role sets do not
 overlap; every role also carries the nine shared skills — `dispatch`, the classifier/routing
-entry point, `bootstrap`, `scouts`, `retro`, `sh-contracts`, `kb-index`,
-`test-design` — and its stage skills). Role switching mid-session is governed by
+entry point, `bootstrap`, `scouts`, `retro`, `sh-contracts`, `decision-record`,
+`kb-index`, `kb-weave`, `test-design` — and its stage skills). Role switching mid-session is governed by
 `dispatch`: only with the user's explicit consent — switch here / a new session with the role /
 a role subagent / stay and record the task for the other role.
 

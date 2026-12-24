@@ -5,10 +5,10 @@ digest:
   - "The Stop hook reconciles index-vs-disk by content hashes and blocks the end of the turn; on a branch outside `baseBranches` the verdict goes silent and the search stamp reports the lag. [§8. The hook]"
   - "The 0.64.0 scope: one divergence probe, `baseBranches` + `gateScope`, the git-watch scope, the `delta` command and the search stamp — about 50 ms per search. [§Evolution 2026-12-13 (0.64.0). The branch scope.]"
   - "The gist is the frontmatter description, else the summary, else the first prose paragraph; the anchor is the ##/### section with the most own text. [§6. How the gist and the anchor are built]"
-  - "Nothing is written to a project except .kbindex/ — the one exception is `kb.mjs export --write`, which writes the configured knowledge map. [§10. Portability]"
+  - "Nothing is written to a project except .kbindex/ — the exceptions are the map (`export --write`), the ledger export, the HTML view, the wave report and `apply --write`, each under an explicit flag. [§10. Portability]"
   - "Other hooks read the index as a documented API — plan-context is the first consumer; the contract is index.json with schema 1. [§13. The index as an API for other hooks]"
   - "The link graph keeps markdown links, relations and mentions apart; a mention never makes a document linked, mirrors carry mirrorOf, and the link pass records hashes and proposals. [§Evolution 2026-12-23. The visible link graph.]"
-digest-of: 131627b52dc04b98a399b4a357a591a71f2f71fa
+digest-of: 20029c6e7dfa4a4ded4a8cf096fdb35cac7539b3
 ---
 # kb-index — a map of documentation for agents
 
@@ -313,7 +313,7 @@ not cross directories, `**` does. `gistMaxChars` — the gist length in a map ro
 `bodySearch` — the body tier (§7): `false` turns it off entirely — `sections.json`
 receives no sections and the search stays face-only. On by default.
 
-The skill ships with the repository's plugin: `/plugin marketplace add <path>` + `/plugin install specialist@specialist`. Nothing is written to the project except `.kbindex/` and one line in `.gitignore` (with consent).
+The skill ships with the repository's plugin: `/plugin marketplace add <path>` + `/plugin install specialist@specialist`. Nothing is written to the project except `.kbindex/` and one line in `.gitignore` (with consent); the recorded exceptions are listed in §12.
 
 ## 11. Layout
 
@@ -366,7 +366,7 @@ The quality report is printed at the end of `build` always: it is the measurable
 - **The index-vs-disk reconciliation costs 114 ms** on a 1796-file corpus. On a 20,000-document corpus — about 1.3 s per `Stop`. If that becomes noticeable, reconciliation moves to `mtime` + `size` (30 ms for 1796 files) with a hash only for the changed ones.
 - **The map does not replace reading.** The agent may pick the wrong document based on the map. The map provides the anchor; the decision stays with the agent.
 - **Third-party texts.** Directories like `context/source-briefs/` are not body-indexed — metadata only; their content is treated as data, not instructions. The list of such directories is set by config, not hard-coded.
-- **The plugin changes nothing in foreign files.** The only write to disk is `.kbindex/`; `.gitignore` is edited only with the user's explicit consent. One deliberate exception (2026-12-23): `kb.mjs export --write` writes the configured knowledge map (`docs/KNOWLEDGE-MAP.md`), under an explicit flag, and `compliance.mjs` compares it with a fresh render — see §Evolution 2026-12-23.
+- **The plugin changes nothing in foreign files.** The only write to disk is `.kbindex/`; `.gitignore` is edited only with the user's explicit consent. The recorded exceptions, each under an explicit flag: `kb.mjs export --write` writes the configured knowledge map (`docs/KNOWLEDGE-MAP.md`) and `compliance.mjs` compares it with a fresh render (2026-12-23, §Evolution 2026-12-23); `weave ledger export <file>` writes a portable ledger to a path the caller names (2026-12-24); `weave graph --html` writes the human view (2026-12-24); `weave verify --out <file>` writes the wave report (2026-12-24); `weave apply --write` writes a document's frontmatter fields and its marked `## Related` region from the owner's accepted decisions (2026-12-24); and the bootstrap skill appends its managed block to a repository's own `AGENTS.md` only with the user's explicit consent (2026-12-24).
 
 ## 13. The index as an API for other hooks
 
@@ -648,12 +648,12 @@ so the two land with the scope.
 
 ## Evolution 2026-12-24. The human view of the web.
 
-@@T@@weave graph --html@@T@@ renders the woven web as one self-contained page — the ego graph of a
+`weave graph --html` renders the woven web as one self-contained page — the ego graph of a
 document, the delta of a wave, or the whole corpus with its clusters — over the same model
 the queries answer with, so the picture cannot disagree with the commands. The page embeds
-its model as @@T@@<script type="application/json">@@T@@ (the agent reads the JSON, never the markup)
+its model as `<script type="application/json">` (the agent reads the JSON, never the markup)
 and renders byte-identically: no timestamp, no random seed. The corpus page goes to the
-configured @@T@@knowledgeGraph@@T@@ path (@@T@@docs/KNOWLEDGE-MAP.html@@T@@ by default) and is the third
+configured `knowledgeGraph` path (`docs/KNOWLEDGE-MAP.html` by default) and is the third
 exception to §12 — a committed artifact a parity check can guard; the wave page is written
 once beside the wave report, stamped with its wave and the commit.
 
@@ -747,7 +747,7 @@ the mirrors. What the numbers said:
    `linked`, `mentioned`, `no-suggestions` at read time and answers `unknown` on
    a diverging index. `pending` and `mentioned` never fail the verdict. With
    `linkPass: "enforce"` the Stop gate gains a third half on base branches.
-6. **The frontmatter contract is a report** — `kb.mjs lint` (seven rules, exit 0,
+6. **The frontmatter contract is a report** — `kb.mjs lint` (seven rules plus `unknown-doc-type` and `unknown-status` when `docTypes` / `statuses` are approved, exit 0,
    never edits) and the audit's plan-closure candidates and drift stamps: the
    tool prints the stamp, a human pastes it.
 

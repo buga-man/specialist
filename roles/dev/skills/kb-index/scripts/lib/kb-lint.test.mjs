@@ -153,3 +153,36 @@ test("vocabulary: a document without a docType or a status is not a finding", ()
   });
   assert.deepEqual(out, []);
 });
+
+test("lint: an id-shaped relation token that resolves to nothing is reported from the raw field", () => {
+  const records = [
+    record("docs/a.md", { id: "A-1", related: ["GHOST-9"], refs: [] }),
+    record("docs/b.md", { id: "B-1", parent: "see the warehouse guide", refs: [] }),
+  ];
+  const frontmatter = {
+    "docs/a.md": { id: "A-1", related: ["GHOST-9"] },
+    "docs/b.md": { id: "B-1", parent: "see the warehouse guide" },
+  };
+  const bodies = {
+    "docs/a.md": doc(["id: A-1", "related: [GHOST-9]"]),
+    "docs/b.md": doc(["id: B-1", "parent: see the warehouse guide"]),
+  };
+  const out = lintCorpus({ records, frontmatter, bodies });
+  assert.deepEqual(out.map((finding) => [finding.path, finding.rule]), [["docs/a.md", "unresolvable-relation"]]);
+  assert.match(out[0].detail, /resolves to no document/);
+});
+
+test("lint: an ambiguous relation token says it matches several documents", () => {
+  const records = [
+    record("x/a.md", { id: "DUP-1" }),
+    record("y/b.md", { id: "DUP-1" }),
+    record("docs/c.md", {
+      id: "C-1",
+      related: ["DUP-1"],
+      refs: [{ key: "related", value: "DUP-1", token: "DUP-1", resolved: null, candidates: ["x/a.md", "y/b.md"] }],
+    }),
+  ];
+  const out = lintCorpus({ records, frontmatter: {}, bodies: {} });
+  assert.deepEqual(out.map((finding) => [finding.path, finding.rule]), [["docs/c.md", "unresolvable-relation"]]);
+  assert.match(out[0].detail, /matches several documents: x\/a\.md, y\/b\.md/);
+});

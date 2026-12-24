@@ -66,11 +66,11 @@ The lazy discipline (smallest complete change, reuse ladder, no deliberation loo
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. Eight skills ride in
+install a role and the session carries only that role's skills. Nine skills ride in
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
-real work), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the documentation map), `kb-weave` (the typed documentation network), and `test-design` (the cases
+real work), `sh-contracts` (the shared traceability and tracker contracts), `decision-record` (technical ADRs and product decisions), `kb-index` (the documentation map), `kb-weave` (the typed documentation network), and `test-design` (the cases
 artifact). Dispatch routes to each pack's stage skills; packs switch only with the user's
 explicit consent — the options live in `dispatch`.
 
@@ -681,8 +681,8 @@ edges — this spec governs that plan, this review covers that design — is wha
 can walk. The deterministic layer narrows and computes; the agent judges; the script
 applies the mechanical parts.
 
-- **Input → output:** the canonical documents `coverage` reports `unprocessed` or
-  `stale` → typed frontmatter edges (`related`, `depends_on`, `supersedes`,
+- **Input → output:** the canonical documents without a recorded weave decision at their
+  current hash → typed frontmatter edges (`related`, `depends_on`, `supersedes`,
   `parent`/`children`, `decisions`), accepted metadata (`doc-type`, `status`), a marked
   `## Related` block, authored digests where the project asks; the decision ledger
   `.kbindex/weave-ledger.json` (derived, never committed).
@@ -695,8 +695,8 @@ applies the mechanical parts.
 - **When:** "link these documents", "structure the documentation corpus", "add typed
   edges between specs, plans and reviews", "write digests for the corpus", "weave the
   documentation".
-- **Key rules:** the tool proposes and never edits a document on its own (`export
-  --write` of kb-index is the one exception); a conflicting value is a finding, never an
+- **Key rules:** nothing is written without `--write` — dry-run is the default of every
+  writing command, and a rejected candidate is never an edge; a conflicting value is a finding, never an
   overwrite; the frontmatter of `docs/plans/**` and `docs/chains/**` is never written
   (the gate's contract); the taxonomy (`docTypes`, `statuses`) belongs to the owner;
   split/merge/rename/move stay proposals; mirrors are never edited.

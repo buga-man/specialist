@@ -124,6 +124,8 @@ export function renderWeaveReport({
   measurement = null,
   thin = [],
   evidence = [],
+  reciprocalDocuments = [],
+  verifyFindings = [],
 } = {}) {
   const entries = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const accepted = entries.flatMap((entry) => entry.accepted || []);
@@ -182,6 +184,14 @@ export function renderWeaveReport({
     if (quote.before.length) lines.push(`    before: ${quote.before.join(" / ")}`);
     if (quote.after.length) lines.push(`    after: ${quote.after.join(" / ")}`);
   }
+  const reciprocalPaths = Array.isArray(reciprocalDocuments) ? reciprocalDocuments : [];
+  lines.push(`- reciprocal documents (written outside the batch): ${reciprocalPaths.length}`);
+  for (const reciprocalPath of reciprocalPaths) {
+    lines.push(`  - ${reciprocalPath}`);
+    const quote = quotesOf(diff, reciprocalPath, "related-block");
+    if (quote.before.length) lines.push(`    before: ${quote.before.join(" / ")}`);
+    if (quote.after.length) lines.push(`    after: ${quote.after.join(" / ")}`);
+  }
   lines.push(`- rejections: ${rejected.length}`);
   for (const rejection of rejected) lines.push(`  - ${rejection.path} → ${rejection.target} — ${rejection.reason}`);
   lines.push(`- proposals awaiting a human: ${proposals.length}`);
@@ -230,6 +240,11 @@ export function renderWeaveReport({
   if (thin.length) {
     lines.push(`- edges without provenance or evidence: ${thin.length}`);
     for (const item of thin) lines.push(`  - ${item.path} → ${item.target} (${item.type}) — missing ${item.missing}`);
+  }
+  const checks = Array.isArray(verifyFindings) ? verifyFindings : [];
+  if (checks.length) {
+    lines.push(`- verify findings: ${checks.length}`);
+    for (const item of checks) lines.push(`  - ${item.path} — ${item.rule}: ${item.detail}`);
   }
   if (waveBrokenLinks) {
     lines.push(`- wave edges: ${waveBrokenLinks.length} broken (a link this wave wrote that no longer resolves)`);

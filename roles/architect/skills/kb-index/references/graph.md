@@ -1,6 +1,6 @@
 # The graph — links, mentions, relations, suggestions, the map
 
-The index holds the edges between documents in three kinds, never merged:
+The index holds the edges between documents in four kinds, never merged:
 
 - **link** — a markdown link `[text](path.md)`;
 - **ref** — a resolved frontmatter relation field: `parent`, `depends_on`,
@@ -53,7 +53,7 @@ node "<skill-dir>/scripts/kb.mjs" backlinks "docs/hooks.md"
 node "<skill-dir>/scripts/kb.mjs" backlinks "docs/hooks.md" --json
 ```
 
-Grouped by kind (link, ref, mention) with the counts; an ambiguous argument returns the
+Grouped by kind (link, ref, weave, mention) with the counts; an ambiguous argument returns the
 candidates, never a guess. Both this command and `graph` print the stale-index stamp when
 the index lags the files.
 
