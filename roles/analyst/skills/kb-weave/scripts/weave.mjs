@@ -56,7 +56,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, out: null, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -79,6 +79,10 @@ export function parseArgs(argv) {
       const value = argv[++i];
       if (!value) args.error = "--from-apply needs a file (or - for stdin)";
       else args.fromApply = value;
+    } else if (arg === "--out") {
+      const value = argv[++i];
+      if (!value) args.error = "--out needs a file";
+      else args.out = String(value);
     } else if (arg === "--candidates") {
       const value = Number(argv[++i]);
       if (!Number.isInteger(value) || value < 1) args.error = "--candidates needs a positive integer";
@@ -790,8 +794,7 @@ function cmdVerify(projectDir, options = {}) {
     return;
   }
 
-  out(
-    renderWeaveReport({
+  const report = renderWeaveReport({
       ledgerEntries: scoped,
       audit,
       coverage,
@@ -806,8 +809,15 @@ function cmdVerify(projectDir, options = {}) {
       measurement,
       thin,
       evidence,
-    }),
-  );
+    });
+  // The wave's review surface as a file beside the wave commit — an explicit path,
+  // never a default.
+  if (options.out) {
+    writeFileSync(options.out, report, { encoding: "utf8" });
+    out("kb-weave verify: the wave report written to " + options.out + "\n");
+    return;
+  }
+  out(report);
 }
 
 /** Prints the decision ledger back. */
@@ -1083,7 +1093,7 @@ function main(argv) {
         "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--from-apply <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
-        "       node weave.mjs verify [--wave <n>] [--project <dir>] [--json]\n" +
+        "       node weave.mjs verify [--wave <n>] [--out <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs neighbors <path|id> [--type <t>] [--project <dir>] [--json]\n" +
         "       node weave.mjs explain <a> <b> [--project <dir>] [--json]\n" +
         "       node weave.mjs context <path|id> [--depth <n>] [--project <dir>] [--json]\n" +
@@ -1136,7 +1146,7 @@ function main(argv) {
       cmdApply(args.project, { json: args.json, write: args.write, force: args.force }, positional[0]);
       break;
     case "verify":
-      cmdVerify(args.project, { json: args.json, wave: args.wave });
+      cmdVerify(args.project, { json: args.json, wave: args.wave, out: args.out });
       break;
     default:
       note(`kb-weave: unknown command "${command}"\n`);

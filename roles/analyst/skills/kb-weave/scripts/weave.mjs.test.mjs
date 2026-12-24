@@ -918,6 +918,14 @@ test("apply: a section-anchored edge is written, an unknown anchor refused; veri
   assert.match(report, /docs\/a\.md:6: see the phase/);
 });
 
+test("verify --out writes the wave report to a named file", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock") });
+  kb(dir, "build");
+  const target = join(dir, "wave.md");
+  assert.match(weave(dir, "verify", "--out", target), /the wave report written to/);
+  assert.match(readFileSync(target, "utf8"), /^## Summary/m);
+});
+
 test("verify: a link the wave wrote that no longer resolves fails the verdict", () => {
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");

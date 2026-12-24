@@ -21,3 +21,7 @@ artifacts; do not duplicate it here.
 Switch packs only with the user's explicit consent; otherwise stay in the current
 pack and record any hand-off artifact. For independent read-only recon, use `scouts`
 under its explicit-grant protocol. Every scout starts with a fresh context.
+
+When a session starts with no role and the repository holds a documentation index,
+read the graph before answering how documents relate: `kb.mjs related <path>` and the
+document's `## Related` block — typed edges with one-line reasons, not guesses.
