@@ -96,6 +96,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test skills/kb-weave/scripts/weave.mjs.test.mjs skills/kb-weave/scripts/lib/weave-ledger.test.mjs skills/kb-weave/scripts/lib/weave-report.test.mjs` → pass; a two-wave fixture: `verify` names wave 2 and lists only wave 2's documents; `apply` without a source touches only wave 2's documents.
 - Commit: `feat(kb-weave): a wave is a unit — the ledger carries it, verify and apply scope to it`
+- Done: a39b7b1, 49c5b50. The six weave suites pass (68 tests); `skill-size` and `compliance` report no finding; a two-wave fixture names wave 2 in `verify` and applies only wave 2 without a decisions file. The ledger's marker is `schema: 2` and a v1 ledger still reads with `wave: null`.
 
 ### Task 2: the write gate refuses what it must
 - Source: O-21, O-22, O-23, O-27, O-31, P8, P9, D2, D3
