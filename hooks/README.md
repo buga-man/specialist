@@ -19,7 +19,7 @@ plugin in `../plugins/opencode/`.
 The registered set — the adapters `hooks/hooks.json` and `hooks/hooks-codex.json` wire,
 one per hook: spec-gate, config-guard, skill-gate, bash-policy, mutation-guard,
 secrets-guard, vuln-guard, suite-gate (PreToolUse), git-watch, edit-guard
-(PostToolUse), plan-context, codestyle-reminder (SessionStart), product-gate, kb-gate
+(PostToolUse), plan-context, codestyle-reminder, agents-block-reminder (SessionStart), product-gate, kb-gate
 (Stop). The pi and oh-my-pi counterparts are the ten files in `../extensions/`.
 
 Invariants:

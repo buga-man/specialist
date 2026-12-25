@@ -108,7 +108,11 @@ never decides on its own):
   pointer to `AGENTS.md` when the host supports it, never a second copy of the block;
 - the block names commands and skills, never a hard-coded plugin path;
 - a later run **reports** a stale block (`blockState` answers `absent | fresh | stale`) and
-  never fixes it on its own — the owner decides.
+  never fixes it on its own — the owner decides;
+- after consent the block is one command away: `node <plugin>/hooks/lib/managed-block.mjs
+  apply <path>` (appends, or replaces the region only; overlap and refused write nothing) and
+  `report <path>` (prints the state); the SessionStart hook `agents-block-reminder` carries
+  the same state as one context line — absent or stale, never fresh, never blocks, never writes.
 
 A declined consent writes nothing, and the session-start hook line stays the only carrier.
 

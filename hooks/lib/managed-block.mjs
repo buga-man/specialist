@@ -9,7 +9,14 @@
  *
  * Pure: the text goes in, the new text and what happened come out. The skill asks
  * first; this module never decides on its own.
+ *
+ * The functions below are pure and side-effect free. The CLI entry at the bottom of
+ * the file is the only I/O: it lets the bootstrap skill (or the owner, with consent)
+ * apply or report the block with one command.
  */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const BLOCK_START = "<!-- specialist:start -->";
 export const BLOCK_END = "<!-- specialist:end -->";
@@ -132,4 +139,50 @@ export function applyManagedBlock(text, block = renderManagedBlock()) {
     action: "replaced",
     detail: "only the managed region was replaced",
   };
+}
+
+// ---------------------------------------------------------------------------
+// CLI entry — one command to apply or report the block after the owner's consent.
+// The pure functions above never touch the disk; only main() does.
+//
+//   node managed-block.mjs report <path>   → prints absent | fresh | stale (or "no file")
+//   node managed-block.mjs apply <path>    → appends the block to a file without a region,
+//                                            replaces only an existing managed region;
+//                                            overlap and refused write nothing
+// ---------------------------------------------------------------------------
+
+const USAGE = "Usage: node managed-block.mjs <report|apply> <path-to-AGENTS.md>";
+
+function main(argv) {
+  const [command, file] = argv;
+  if ((command !== "report" && command !== "apply") || !file || argv.length !== 2) {
+    console.error(USAGE);
+    return 2;
+  }
+  const path = resolve(file);
+  if (command === "report") {
+    if (!existsSync(path)) {
+      console.log(`${file}: no file`);
+      return 0;
+    }
+    console.log(`${file}: ${blockState(readFileSync(path, "utf8"))}`);
+    return 0;
+  }
+  const existed = existsSync(path);
+  const result = applyManagedBlock(existed ? readFileSync(path, "utf8") : "");
+  if (result.action === "refused") {
+    console.error(`${file}: refused — ${result.detail}`);
+    return 1;
+  }
+  if (result.action === "overlap" || result.action === "unchanged") {
+    console.log(`${file}: ${result.action} — ${result.detail}`);
+    return 0;
+  }
+  writeFileSync(path, result.text);
+  console.log(`${file}: ${existed ? result.action : "created"} — ${result.detail}`);
+  return 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exit(main(process.argv.slice(2)));
 }
