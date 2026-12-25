@@ -13,12 +13,15 @@
  * decide what silence means for their host protocol.
  */
 import { isExcluded, matchesPattern, selectPaths } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
+import { deriveCoverage } from "../../skills/kb-index/scripts/lib/kb-pass.mjs";
+import { indexDivergence } from "../../skills/kb-index/scripts/lib/kb-staleness.mjs";
 import {
   currentBranch,
   digestVerdict,
   listMarkdownFiles,
   readConfig,
   readIndex,
+  readLinkPass,
 } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 // The divergence probe lives with the skill (hooks import from skills, never the
@@ -98,18 +101,57 @@ export function digestStaleness(projectDir, paths) {
 }
 
 /**
+ * The third half of the Stop verdict: the link pass is incomplete — a canonical
+ * document is unprocessed or its ledger entry holds an older hash. Opt-in: the
+ * half exists only when `.kbindex.json` sets `linkPass: "enforce"` (the default
+ * is `"report"`), and it is silence in every case it cannot trust — no index,
+ * no ledger, a broken ledger, a diverging index (the first half already asks for
+ * a build), a project without the key. A `pending` proposal never fails: the
+ * pass is complete at the current hash (D10).
+ *
+ * @param {string} projectDir
+ * @param {string[]} [paths] — the corpus paths, when the caller already listed them.
+ * @param {{ changed: string[], added: string[], missing: string[] } | null} [staleness] —
+ *   the stale-index verdict the adapter already computed; when given it is trusted
+ *   instead of recomputing `indexDivergence` (the corpus pass runs once per Stop).
+ *   A non-null verdict (a diverging index) returns null at once — the stale-index half
+ *   names the rebuild; null (a fresh index) skips the recomputation. Omitted: compute.
+ * @returns {{ incomplete: number, unprocessed: string[], stale: string[] } | null}
+ */
+export function linkPassStaleness(projectDir, paths, staleness) {
+  if (staleness) return null; // already computed by the adapter — the stale-index half names the rebuild
+  const config = readConfig(projectDir);
+  if (config.linkPass !== "enforce") return null;
+  const index = readIndex(projectDir);
+  if (!index) return null;
+  const ledger = readLinkPass(projectDir);
+  if (!ledger || ledger.corrupt) return null;
+  const corpus = paths || selectPaths(listMarkdownFiles(projectDir), config);
+  // A diverging index yields no verdict — the stale-index half names the rebuild.
+  if (staleness === undefined && indexDivergence(projectDir, corpus)) return null;
+  const coverage = deriveCoverage({ records: index, entries: ledger.entries, config });
+  if (coverage.verdict === "pass") return null;
+  return {
+    incomplete: coverage.counts.unprocessed + coverage.counts.stale,
+    unprocessed: coverage.states.unprocessed,
+    stale: coverage.states.stale,
+  };
+}
+
+/**
  * The one Stop block: the stale-index sentence (unchanged), then the digest
  * verdict and the whole way forward — refresh each digest (the digest command
  * prints what is wrong and the stamp), then rebuild once, because the
  * refreshed frontmatter changes the documents. The plugin blocks once per
  * turn, so both halves ride in the same message.
  *
- * @param {{ staleness: object | null, digests: Array<{ path: string, state: string, issues: string[] }> | null }} verdicts
+ * @param {{ staleness: object | null, digests: Array<{ path: string, state: string, issues: string[] }> | null,
+ *   linkPass?: { incomplete: number, unprocessed: string[], stale: string[] } | null }} verdicts
  * @param {string} cliPath — the path of kb.mjs, for the commands.
  * @param {string} projectDir
- * @returns {string} the block text; empty when both verdicts are null.
+ * @returns {string} the block text; empty when every verdict is null.
  */
-export function gateMessage({ staleness, digests }, cliPath, projectDir) {
+export function gateMessage({ staleness, digests, linkPass = null }, cliPath, projectDir) {
   const lines = [];
   if (staleness) {
     const parts = [
@@ -128,6 +170,13 @@ export function gateMessage({ staleness, digests }, cliPath, projectDir) {
     lines.push(
       `Refresh each digest — node "${cliPath}" digest "<document>" --project "${projectDir}" prints what is wrong and the stamp — ` +
         `then rebuild once: node "${cliPath}" build --project "${projectDir}"`,
+    );
+  }
+  if (linkPass) {
+    lines.push(
+      `kb-index: link pass incomplete: ${linkPass.incomplete} canonical document(s) unprocessed or stale ` +
+        `(${linkPass.unprocessed.length} unprocessed, ${linkPass.stale.length} stale). ` +
+        `Run the pass: node "${cliPath}" pass --project "${projectDir}"`,
     );
   }
   return lines.join("\n");

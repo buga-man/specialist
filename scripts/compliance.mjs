@@ -61,6 +61,9 @@ import {
   validateRoleMap,
 } from "./roles.mjs";
 import { VALIDATOR_EXEMPTIONS } from "./validator-exemptions.mjs";
+import { buildIndex, collectBrokenLinks } from "../skills/kb-index/scripts/lib/kb-build.mjs";
+import { renderKnowledgeMap } from "../skills/kb-index/scripts/lib/kb-export.mjs";
+import { INDEX_SHAPE_VERSION } from "../skills/kb-index/scripts/lib/kb-core.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url)); // this file sits in <root>/scripts/
 
@@ -361,6 +364,43 @@ function sameContent(actualBuf, expected) {
   const norm = (data) =>
     (Buffer.isBuffer(data) ? data.toString("utf8") : data).replace(/\r\n/g, "\n");
   return norm(actualBuf) === norm(expected);
+}
+
+/**
+ * Findings for one role's committed tree against its expected files: the tree
+ * absent, every unexpected file, and every missing or stale file — not only the
+ * first, so one run names every drifted mirror. Pure: `actual` is the tree's
+ * relative posix paths (null when the tree is absent), `readFile` returns the
+ * actual bytes for a relative path.
+ *
+ * @param {string} role
+ * @param {Map<string, string | Buffer>} expected
+ * @param {string[] | null} actual
+ * @param {(rel: string) => string | Buffer} readFile
+ * @returns {string[]} findings without the rebuild suffix
+ */
+export function roleTreeFindings(role, expected, actual, readFile) {
+  if (!actual) return [`roles/${role}/ is missing`];
+  const out = [];
+  const actualSet = new Set(actual);
+  for (const rel of actual) {
+    if (!expected.has(rel)) out.push(`roles/${role}/ has unexpected files (${rel})`);
+  }
+  for (const [rel, content] of expected) {
+    if (!actualSet.has(rel)) {
+      out.push(`roles/${role}/${rel} is missing`);
+      continue;
+    }
+    let actualBuf;
+    try {
+      actualBuf = readFile(rel);
+    } catch {
+      out.push(`roles/${role}/${rel} is missing`);
+      continue;
+    }
+    if (!sameContent(actualBuf, content)) out.push(`roles/${role}/${rel} is stale`);
+  }
+  return out;
 }
 
 /** Hook adapter basenames registered in both host manifests. */
@@ -667,6 +707,7 @@ export const REPORT_CORE_SKILLS = [
   "review-code",
   "delivery-report",
   "docs-audit",
+  "kb-weave",
   "refactor",
   "retro",
   "root-cause",
@@ -1650,6 +1691,15 @@ function main() {
     }
   }
 
+  // The knowledge map is a committed derived artifact like the catalog: compared
+  // with a fresh in-process render, never regenerated here. The path comes from
+  // the configuration — the same one `export --write` writes.
+  {
+    const { mapRel, rendered } = repositoryKnowledgeMap();
+    const committed = existsSync(join(REPO_ROOT, mapRel)) ? read(mapRel) : null;
+    if (committed !== null) findings.push(...knowledgeMapFindings({ committed, rendered, mapRel }));
+  }
+
   // The roles trees are derived artifacts like the catalog: committed, and flagged
   // when they drift from the map + skills/ + version. --fix rebuilds them wholesale.
   const version = JSON.parse(read("package.json")).version;
@@ -1658,27 +1708,10 @@ function main() {
     const expected = expectedRoleFiles(role, version);
     const roleDir = join(rolesRoot, role);
     const actual = existsSync(roleDir) ? walkFiles(roleDir) : null;
-    let stale = null;
-    if (!actual) {
-      stale = `roles/${role}/ is missing`;
-    } else {
-      const extra = actual.filter((p) => !expected.has(p));
-      if (extra.length) {
-        stale = `roles/${role}/ has unexpected files (${extra[0]})`;
-      } else {
-        for (const [rel, content] of expected) {
-          if (!existsSync(join(roleDir, rel))) {
-            stale = `roles/${role}/${rel} is missing`;
-            break;
-          }
-          if (!sameContent(readFileSync(join(roleDir, rel)), content)) {
-            stale = `roles/${role}/${rel} is stale`;
-            break;
-          }
-        }
-      }
-    }
-    if (!stale) continue;
+    const stale = roleTreeFindings(role, expected, actual, (rel) =>
+      readFileSync(join(roleDir, rel)),
+    );
+    if (!stale.length) continue;
     if (fix) {
       rmSync(roleDir, { recursive: true, force: true });
       for (const [rel, content] of expected) {
@@ -1688,7 +1721,9 @@ function main() {
       }
       process.stdout.write(Buffer.from(`rebuilt roles/${role}/ (${expected.size} files)\n`, "utf8"));
     } else {
-      findings.push(`${stale} — rebuild with: node scripts/compliance.mjs --fix`);
+      for (const finding of stale) {
+        findings.push(`${finding} — rebuild with: node scripts/compliance.mjs --fix`);
+      }
     }
   }
   if (existsSync(rolesRoot)) {
@@ -1711,6 +1746,42 @@ function main() {
       "utf8",
     ),
   );
+}
+
+/**
+ * The committed knowledge map must match a fresh in-process render of the corpus
+ * (D7/docs parity): a stale map is worse than no map. Pure and newline-insensitive
+ * — a Windows checkout with core.autocrlf rewrites the file to CRLF, and the
+ * content, not the line endings, is the contract. A project that never exported
+ * has no map — the check is silent there, not a failure.
+ *
+ * @param {{ committed: string | null, rendered: string, mapRel?: string }} input
+ * @returns {string[]} findings; [] when the map is current or absent.
+ */
+export function knowledgeMapFindings({ committed, rendered, mapRel = "docs/KNOWLEDGE-MAP.md" }) {
+  if (committed === null || committed === undefined) return [];
+  const normalize = (text) => String(text ?? "").replace(/\r\n/g, "\n");
+  if (normalize(committed) === normalize(rendered)) return [];
+  return [
+    `${mapRel} is stale — rebuild with: node skills/kb-index/scripts/kb.mjs export --write`,
+  ];
+}
+
+/** The knowledge map of this repository in process — the same fresh build
+ *  `kb.mjs export` renders from, no store write and no CLI spawn — and the
+ *  configured path it belongs at. */
+function repositoryKnowledgeMap() {
+  const built = buildIndex(REPO_ROOT, { trackedOnly: true });
+  const broken = collectBrokenLinks(REPO_ROOT, built.records);
+  return {
+    mapRel: built.config.knowledgeMap,
+    rendered: renderKnowledgeMap({
+      records: built.records,
+      brokenLinks: broken,
+      shapeVersion: INDEX_SHAPE_VERSION,
+      config: built.config,
+    }),
+  };
 }
 
 // The script runs both as a CLI and as an import in tests — main() only when executed.

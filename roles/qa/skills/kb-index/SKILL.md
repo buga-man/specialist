@@ -52,7 +52,9 @@ The scripts live in the skill itself: the CLI is `<skill-dir>/scripts/kb.mjs`.
    node "<skill-dir>/scripts/kb.mjs" map docs/product/requirements
    ```
 
-3. Read **from the anchor**, not from the top. The anchor is
+3. **Relations first** — how documents relate: read `kb.mjs related <path>` and the `## Related` block before guessing.
+
+4. Read **from the anchor**, not from the top. The anchor is
    `§<heading>:<line>` — the line of the file. Read a window from the anchor;
    the index says how long the section is (`anchor.chars` in `index.json`).
    Do not read a whole document to decide whether it matters.
@@ -101,10 +103,19 @@ because the refreshed frontmatter changes the documents.
 
 ## How to walk the graph
 
-The index holds the links between documents: markdown links and the resolved
-relation fields. The neighbours of a document and the shortest chain between two
-are two commands away — the commands, their arguments and their output are in
-[references/graph.md](references/graph.md).
+The index holds the edges between documents in four kinds, never merged: **link** (a
+markdown link), **ref** (a resolved relation field — `parent`, `depends_on`, `children`,
+`br`, `us`, `supersedes`, `related`, `decisions`; `depends-on` with a hyphen reads as
+`depends_on`), **mention** (a `.md` path in backticks, outside fenced code) and **weave**
+(a typed edge of the marked `## Related` region kb-weave writes). A mention is weaker
+than a link and never makes a document linked.
+
+The neighbours (`related`), the chain (`path`), `backlinks`, `graph --json`
+(`--kind`, `--mirrors`), `suggest` (`--orphans`, `--all`, `--emit-patch`),
+`pass`/`coverage`, `export [--write]` and the mirror rule (`mirrorOf`) are in
+[references/graph.md](references/graph.md). `suggest` is read-only and a
+candidate, never a link; `--emit-patch` prints a block to paste. The CLI never
+edits a document — the single exception is `export --write` for the map.
 
 
 ## When the document is not in the output
@@ -171,15 +182,35 @@ paragraph into the document itself**, not into the index — the index is derive
 files are the source of truth, and the lead serves the human reader too.
 
 Quality report — duplicate ids within one domain, template ids, ambiguous
-relations, supersession, broken links, orphans and convention orphans, the
-classified dependency cycles, status chains, hub documents, load-bearing
-marks, and freshness. Every counter names its criterion; the classes, their
-vocabulary and the freshness semantics are documented in
-`references/audit.md`:
+relations, supersession, broken links, mirror groups without a canonical, orphans
+and weak orphans (reached only by a mention), convention orphans, the classified
+dependency cycles, status chains, hub documents by edge kind, load-bearing marks,
+plan-closure candidates, drift stamps, relation-field spellings and candidates,
+and freshness. Every counter names its criterion; the classes, their vocabulary
+and the freshness semantics are documented in `references/audit.md`:
 
 ```bash
 node "<skill-dir>/scripts/kb.mjs" audit        # add --json for machine output
 ```
+
+The frontmatter contract of new documents is a report, never a gate — one rule per defect
+(`no-id`, `id-in-prose`, `duplicate-id`, `empty-gist`, `hyphenated-relation`, `unresolvable-relation`, `dead-link`,
+plus `unknown-doc-type` and `unknown-status` when `docTypes` / `statuses` are approved), exit code 0:
+
+```bash
+node "<skill-dir>/scripts/kb.mjs" lint docs    # optional path prefix, --json
+```
+
+## The link pass — coverage of the corpus
+
+`pass` records every canonical document's hash and proposed targets in
+`.kbindex/link-pass.json` (derived, never committed); `coverage` derives the
+states at read time — `unprocessed`, `stale`, `pending`, `linked`, `mentioned`,
+`no-suggestions` — and prints `verdict: pass | fail | unknown` (`unknown` when
+the index lags the files). `pending` and `mentioned` never fail the verdict; a
+proposal that became a typed edge counts as accepted with no ledger change. With
+`linkPass: "enforce"` the Stop gate blocks a base branch while a document is
+`unprocessed` or `stale` and names the `pass` command.
 
 ## Configuration
 

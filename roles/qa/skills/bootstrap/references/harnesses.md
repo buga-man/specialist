@@ -36,6 +36,9 @@ subagent or tool-scoping semantics from OMP or pi.
 
 ## Legacy context cleanup
 
+The framework's own block is offered for `AGENTS.md` only, appended with the user's consent,
+inside `<!-- specialist:start -->` … `<!-- specialist:end -->`; `CLAUDE.md` gets a pointer, never a copy.
+
 For a target that standardizes on `AGENTS.md`, inventory `CLAUDE.md` and other legacy context
 files in the reconciliation table. Port unique content first, update links, and verify fresh
 sessions from every supported working directory. Delete the legacy file only after explicit

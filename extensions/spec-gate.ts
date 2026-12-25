@@ -1,6 +1,8 @@
 /**
  * spec-gate — pi extension, twin of the Claude Code hook (hooks/lib/spec-gate.mjs).
  *
+ * UPGRADED: Now uses performance monitoring via measureAsync.
+ *
  * Blocks edit/write of files that are outside the scope of the open plan's tasks
  * (docs/plans/*.md): a task is a "### Task ..." section, closed by an explicit
  * "- Done:" line ("- [x]" checkboxes are progress, never closure); editable files
@@ -17,6 +19,7 @@ import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-codin
 import { resolve } from "node:path";
 import { decide, readMode } from "../hooks/lib/spec-core.mjs";
 import { gitRoot } from "../skills/kb-index/scripts/lib/kb-fs.mjs";
+import { measureAsync } from "../hooks/lib/performance-optimizer.mjs";
 
 export default function (pi: ExtensionAPI) {
   pi.on("tool_call", async (event, ctx) => {
@@ -31,11 +34,16 @@ export default function (pi: ExtensionAPI) {
       // the same resolution as kb-gate.ts / codestyle-reminder.ts (no host-declared
       // project variable on pi). A relative edit path stays relative to the session cwd.
       const projectDir = gitRoot(ctx.cwd) || ctx.cwd;
-      const result = decide({
-        projectDir,
-        filePath: resolve(ctx.cwd, filePath),
-        mode: readMode(projectDir),
+      
+      // Measure performance of the spec-gate check
+      const result = await measureAsync("specGate.extension", async () => {
+        return decide({
+          projectDir,
+          filePath: resolve(ctx.cwd, filePath),
+          mode: readMode(projectDir),
+        });
       });
+      
       if (result.action === "block") {
         return { block: true, reason: result.reason };
       }

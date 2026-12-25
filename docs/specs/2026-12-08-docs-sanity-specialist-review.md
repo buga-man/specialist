@@ -258,4 +258,12 @@ number precisions (F-4, F-5), and no claim otherwise failed: the commit map,
 the 983/983 suite, the health verdict, the mirror integrity, the baseline
 isolation and every recorded A/B grade reproduce from evidence.
 
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/docs-sanity-design.md](../docs-sanity-design.md) — the design the acceptance criteria are judged against
+- related: [docs-sanity-specialist](../plans/2026-12-08-docs-sanity-specialist.md) — spec-review of that plan's implementation
+- related: [docs/specs/2026-12-08-docs-sanity-specialist-arch.md](2026-12-08-docs-sanity-specialist-arch.md) — the pre-build arch pass of the same chain
+<!-- /kb-weave:related -->
+
 Recurring: none (first spec-review report on this topic).

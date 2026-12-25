@@ -46,6 +46,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { matchesPattern } from "../../skills/kb-index/scripts/lib/kb-core.mjs";
 import { digestVerdict, readConfig, readIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 import { activePlanInfo, readGateConfig, readMode } from "./spec-core.mjs";
@@ -448,6 +449,28 @@ function productBlock(projectDir) {
   );
 }
 
+/**
+ * The documentation-graph line, or null: the session-start hint that the corpus
+ * carries typed relations. Two `existsSync` calls decide — the ledger, or the marker
+ * `build` writes when the index holds typed edges — and the CLI path comes from this
+ * module's own location, so the line is runnable with no skill loaded. Advisory,
+ * never a gate; silent when nothing is woven.
+ */
+function kbGraphBlock(projectDir) {
+  const ledger = existsSync(join(projectDir, ".kbindex", "weave-ledger.json"));
+  const marker = existsSync(join(projectDir, ".kbindex", "weave-edges.json"));
+  if (!ledger && !marker) return null;
+  const cli = fileURLToPath(new URL("../../skills/kb-index/scripts/kb.mjs", import.meta.url)).replace(/\\/g, "/");
+  const tail = ledger ? " and in `.kbindex/weave-ledger.json`" : "";
+  return (
+    "Documentation graph: typed links with one-line reasons live in each document's `## Related` block" +
+    tail +
+    " — before answering how documents relate, read the graph (`node \"" +
+    cli +
+    "\" related <path>`), not guesses."
+  );
+}
+
 export function buildPlanContext(projectDir) {
   try {
     const mode = readMode(projectDir);
@@ -456,7 +479,8 @@ export function buildPlanContext(projectDir) {
     const onboarding = onboardingBlock(projectDir);
     const bootstrap = bootstrapBlock(projectDir);
     const product = productBlock(projectDir);
-    const extras = [role, onboarding, bootstrap, product].filter(Boolean).join("\n");
+    const graph = kbGraphBlock(projectDir);
+    const extras = [role, onboarding, bootstrap, product, graph].filter(Boolean).join("\n");
     const withExtras = (text) => (extras ? `${text}\n${extras}` : text);
 
     const info = activePlanInfo(projectDir);

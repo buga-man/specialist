@@ -366,4 +366,11 @@ place (A5), the `git log` flags, the date kind and the fallback granularity (A2)
 `conventions` report fields and the `*-NNN` pattern (A7), the `cycles` JSON shape (A6),
 the A/B isolation (A9).
 
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/docs-sanity-design.md](../docs-sanity-design.md) — the design the plan is walked against
+- related: [docs-sanity-specialist](../plans/2026-12-08-docs-sanity-specialist.md) — pre-build arch review of that plan
+<!-- /kb-weave:related -->
+
 Recurring: none

@@ -152,4 +152,10 @@ All findings are live code. Directions, not patches:
 - Finding 3 — `skills/kb-index/scripts/kb.mjs` (`54884a2`): the jammed line
   split; the mirror follows via compliance (`3e2537d`); `npm test` 877/877.
 
+<!-- kb-weave:related -->
+## Related
+
+- related: [knowledge-control-specialist](../plans/2026-12-07-knowledge-control-specialist.md) — the plan is the review's declared source of record (D1–D11)
+<!-- /kb-weave:related -->
+
 Recurring: none (first `*-quality` report on this topic).

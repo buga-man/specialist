@@ -78,6 +78,11 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/codestyle-reminder-codex.mjs\"",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/lib/agents-block-reminder-codex.mjs\"",
+            "timeout": 30
           }
         ]
       }

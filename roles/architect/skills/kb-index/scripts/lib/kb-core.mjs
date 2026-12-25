@@ -20,6 +20,7 @@
  */
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
+import { extractMentions } from "./kb-mentions.mjs";
 
 /** Strips a trailing CR so CRLF files compare equal to LF files. */
 function stripCr(line) {
@@ -203,9 +204,10 @@ const RULE = /^[-*_](?:\s*[-*_]){2,}$/;
 /**
  * Marks every line that belongs to a fenced code block, fence markers
  * included. A "# comment" inside a shell snippet is not a heading, and a
- * code line is not prose.
+ * code line is not prose. Exported for kb-mentions.mjs, which must agree with
+ * the core about what a code line is.
  */
-function fencedLines(lines) {
+export function fencedLines(lines) {
   const inside = new Array(lines.length).fill(false);
   let fence = null;
   for (let i = 0; i < lines.length; i++) {
@@ -470,24 +472,35 @@ function linkTargets(body, fromPath, knownPaths) {
   const dir = dirOf(fromPath);
   const resolved = new Set();
   const broken = new Set();
-  const text = String(body ?? "");
-  const pattern = /\[[^\]]*\]\(([^)]+)\)/g;
+  // Code is not prose: a fenced block or an inline code span holding a template
+  // example (`[<label>](docs/product/roadmap.md)`, `[text](path.md)`) is neither
+  // a link nor a broken one — the same rule the mention extractor follows.
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
+  // A destination wrapped in `<>` (a path holding a space or a bracket) is one
+  // destination; the angle brackets are stripped below.
+  const pattern = /\[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)/g;
 
-  let match = pattern.exec(text);
-  while (match !== null) {
-    let target = match[1].trim();
-    if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1).trim();
-    target = target.split("#")[0].trim();
-    if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-      const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
-      if (knownPaths && knownPaths.has(path)) resolved.add(path);
-      else {
-        const decoded = decodePath(path);
-        if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
-        else broken.add(path);
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const text = lines[i].replace(/(`+)[^`]*?\1/g, " ");
+    pattern.lastIndex = 0;
+    let match = pattern.exec(text);
+    while (match !== null) {
+      let target = (match[1] !== undefined ? match[1] : match[2]).trim();
+      if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1).trim();
+      target = target.split("#")[0].trim();
+      if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+        const path = posix.join(dir, target.startsWith("/") ? target.slice(1) : target);
+        if (knownPaths && knownPaths.has(path)) resolved.add(path);
+        else {
+          const decoded = decodePath(path);
+          if (knownPaths && knownPaths.has(decoded)) resolved.add(decoded);
+          else broken.add(path);
+        }
       }
+      match = pattern.exec(text);
     }
-    match = pattern.exec(text);
   }
 
   return { resolved: [...resolved].sort(), broken: [...broken].sort() };
@@ -495,6 +508,59 @@ function linkTargets(body, fromPath, knownPaths) {
 
 export function extractLinks(body, fromPath, knownPaths) {
   return linkTargets(body, fromPath, knownPaths).resolved;
+}
+
+/** The markers of the region kb-weave writes its typed edges into. */
+export const WEAVE_REGION_START = "<!-- kb-weave:related -->";
+export const WEAVE_REGION_END = "<!-- /kb-weave:related -->";
+
+/**
+ * The typed edges of a document's marked `## Related` region — one line per
+ * edge, `- <type>: [<token>](<href>) — <reason>`. Only the marked region is
+ * read: a hand-written `## Related` is prose, not an edge, and a marker named
+ * inside a fence or without a region of its own yields nothing.
+ *
+ * An edge carries exactly the four contract fields `{ target, type, reason,
+ * anchor }`. A nested `  - evidence: <path>:<line>` bullet the renderer may
+ * put under an edge is part of the committed block, not of the index: it does
+ * not match the edge grammar and is skipped, so no reference enters the record.
+ *
+ * @param {string} body — the body of the document.
+ * @param {string} fromPath — the path of the document, relative to the root.
+ * @param {Set<string>} [knownPaths] — every path of the corpus; an edge to an
+ *   unknown target is dropped, the way an unknown link is.
+ * @returns {Array<{ target: string, type: string, reason: string, anchor: string }>} in document order.
+ */
+export function parseWeaveRegion(body, fromPath, knownPaths) {
+  const lines = String(body ?? "").split("\n");
+  const inside = fencedLines(lines);
+  const dir = dirOf(fromPath);
+  const edges = [];
+  let region = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const line = lines[i].replace(/\r$/, "").trim();
+    if (line === WEAVE_REGION_START) {
+      region = true;
+      continue;
+    }
+    if (line === WEAVE_REGION_END) {
+      region = false;
+      continue;
+    }
+    if (!region) continue;
+    // A destination wrapped in `<>` (a path holding a space or a bracket) is one
+    // destination; the angle brackets are not part of the path.
+    const match = /^- ([a-z_]+): \[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)(?:\s+\u2014\s+(.*))?$/.exec(line);
+    if (!match) continue;
+    const [rawPath, fragment = ""] = (match[2] !== undefined ? match[2] : match[3]).trim().split("#");
+    const target = posix.join(dir, rawPath.trim());
+    if (knownPaths && !knownPaths.has(target)) continue;
+    // A nested `- evidence: <path>:<line>` line owns no contract field: it does
+    // not match the edge grammar and stays out of the index.
+    edges.push({ target, type: match[1], reason: (match[4] || "").trim(), anchor: fragment.trim() });
+  }
+  return edges;
 }
 
 /** The link targets of a body that resolve to no known document — dead cross-references,
@@ -535,6 +601,107 @@ export function freshnessFindings(records, changeDates, today) {
   return { staleDrafts, drifted };
 }
 
+/**
+ * The drifted documents with the date that would be the correct `last-updated`:
+ * a document whose last change is later than the frontmatter's stamp carries
+ * its git change date — the tool prints stamps, a human or an agent pastes them.
+ *
+ * @param {Array<{ path: string, lastUpdated?: string }>} records
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`.
+ * @returns {Array<{ path: string, stamp: string }>} sorted by path.
+ */
+export function driftStamps(records, changeDates) {
+  const out = [];
+  const dates = changeDates instanceof Map ? changeDates : new Map(Object.entries(changeDates || {}));
+  for (const record of records) {
+    const changed = dates.get(record.path);
+    if (!changed) continue;
+    if (!record.lastUpdated || Number.isNaN(new Date(record.lastUpdated).getTime())) continue;
+    if (changed > record.lastUpdated) out.push({ path: record.path, stamp: changed });
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+/** A task's scope line in a plan: `- Files:` / `- Файлы:` (and wrapped lines). */
+const PLAN_FILES_BULLET = /^[-*+]\s*(?:files?|файл[а-яё]*)\s*:/i;
+/** The header form some older plans use: `**Files:**` followed by `- Create:` bullets. */
+const PLAN_FILES_HEADER = /^(?:files?|файл[а-яё]*)\s*:\s*$/i;
+const PLAN_DONE_LINE = /^\s*[-*+]\s*\**\s*(?:done|сделано|готово)\s*\**\s*:/i;
+
+/** Strips markdown emphasis so `**Files:**` reads as `Files:`. */
+const undecorate = (line) => line.replace(/\*\*|__|\*/g, "").trim();
+
+/** The backticked paths of a plan's `- Files:` lines — the inline bullet and the
+ *  older header form with bullets beneath it; a wrapped continuation line
+ *  belongs to the scope line above it. */
+export function planCitedPaths(body) {
+  const lines = String(body ?? "").split("\n");
+  const paths = new Set();
+  const collect = (line) => {
+    for (const match of line.matchAll(/`([^`\n]+)`/g)) {
+      const value = match[1].trim().replace(/\\/g, "/");
+      if (value) paths.add(value);
+    }
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const plain = undecorate(lines[i]);
+    if (PLAN_FILES_BULLET.test(plain)) {
+      collect(lines[i]);
+      let j = i + 1;
+      while (
+        j < lines.length &&
+        lines[j].trim() &&
+        !/^\s*[-*+]\s/.test(lines[j]) &&
+        !/^\s*#/.test(lines[j])
+      ) {
+        collect(lines[j]);
+        j++;
+      }
+      continue;
+    }
+    if (PLAN_FILES_HEADER.test(plain)) {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() && /^\s*[-*+]\s/.test(lines[j])) {
+        collect(lines[j]);
+        j++;
+      }
+    }
+  }
+  return [...paths];
+}
+
+/**
+ * The plan-closure candidates (D9): a document that declares `- Files:` lines
+ * and carries no `- Done:` line, whose cited paths were changed after the
+ * document's `last-updated`. The criterion is mechanical — the output says
+ * "candidate", never "closed".
+ *
+ * @param {Array<{ path: string, lastUpdated?: string }>} records
+ * @param {Record<string, string>} bodies — path → body of the document.
+ * @param {Map<string, string>} changeDates — path → `YYYY-MM-DD`.
+ * @returns {Array<{ path: string, cited: number, moved: number }>} sorted by path.
+ */
+export function planClosureFindings(records, bodies = {}, changeDates) {
+  const dates = changeDates instanceof Map ? changeDates : new Map(Object.entries(changeDates || {}));
+  if (dates.size === 0) return [];
+  const out = [];
+  for (const record of records) {
+    const body = bodies[record.path];
+    if (typeof body !== "string") continue;
+    const lines = body.split("\n");
+    if (lines.some((line) => PLAN_DONE_LINE.test(line))) continue;
+    const cited = planCitedPaths(body);
+    if (!cited.length) continue;
+    if (!record.lastUpdated || Number.isNaN(new Date(record.lastUpdated).getTime())) continue;
+    const moved = cited.filter((path) => {
+      const changed = dates.get(path);
+      return changed && changed > record.lastUpdated;
+    }).length;
+    if (moved > 0) out.push({ path: record.path, cited: cited.length, moved });
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
 /** Whole calendar days from `a` to `b`, both `YYYY-MM-DD`, over UTC midnights. */
 function daysBetween(a, b) {
   const from = Date.parse(`${a}T00:00:00Z`);
@@ -544,7 +711,41 @@ function daysBetween(a, b) {
 }
 
 /** The frontmatter fields that hold relations between documents. */
-export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", "supersedes"];
+export const RELATION_FIELDS = [
+  "parent",
+  "depends_on",
+  "children",
+  "br",
+  "us",
+  "supersedes",
+  "related",
+  "decisions",
+];
+
+/**
+ * The relation fields written with a hyphen. The shipped spec templates teach
+ * `depends-on:` while the resolver reads `depends_on`, so the alias is read and
+ * resolved under the **canonical key** — `statusChainFindings` and
+ * `classifyCycle` compare `entry.key === "depends_on"`, and an alias that
+ * emitted its own key would drop those documents out of both checks. The raw
+ * field stays on the record; the audit names the spelling as a finding.
+ */
+export const RELATION_ALIASES = { "depends-on": "depends_on" };
+
+/**
+ * The relation fields that are symmetric by nature: two documents naming each
+ * other through `related` is not a cycle, and an in-force document pointing at a
+ * draft through `related` or `decisions` is not a broken chain. They resolve into
+ * the graph like any relation and stay out of the two hierarchy checks.
+ */
+export const SYMMETRIC_RELATION_FIELDS = ["related", "decisions"];
+
+/** The canonical relation field → the hyphenated spellings that alias it. */
+const ALIASES_OF = Object.entries(RELATION_ALIASES).reduce((map, [alias, canonical]) => {
+  if (!map[canonical]) map[canonical] = [];
+  map[canonical].push(alias);
+  return map;
+}, {});
 
 /**
  * Builds the index record of a document.
@@ -558,10 +759,66 @@ export const RELATION_FIELDS = ["parent", "depends_on", "children", "br", "us", 
  * @param {{ path: string, content: string, knownPaths: Set<string>, mtime: number, excluded?: boolean }} input
  * @returns {Record<string, unknown>} the record.
  */
+/**
+ * The leading `key: value` block of a body without frontmatter — the inbox signal
+ * format (`тип` / `карточка` / `кто` / `факт`). Two fields or more make a block; a
+ * single line is prose.
+ *
+ * @param {string} body
+ * @returns {{ fields: Record<string, string>, line: number } | null}
+ */
+export function parseLeadingBlock(body) {
+  const lines = String(body ?? "").split("\n");
+  const fields = {};
+  let line = 0;
+  for (let i = 0; i < Math.min(lines.length, 20); i++) {
+    const raw = lines[i].replace(/\r$/, "").trim();
+    if (!raw) {
+      if (Object.keys(fields).length) break;
+      continue;
+    }
+    const match = /^([^:]{1,20}):\s*(.+)$/.exec(raw);
+    if (!match) break;
+    if (!line) line = i + 1;
+    fields[match[1].trim().toLowerCase()] = match[2].trim();
+  }
+  return Object.keys(fields).length >= 2 ? { fields, line } : null;
+}
+
+/**
+ * The anchor of a document without a `##`/`###` section: the first heading of any
+ * level, else the leading `key: value` block. Null when the body has neither.
+ *
+ * @param {string} body
+ * @returns {{ heading: string, line: number, chars: number } | null}
+ */
+export function fallbackAnchor(body) {
+  const lines = String(body ?? "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^#{1,6}\s+(.*)$/.exec(lines[i].replace(/\r$/, "").trim());
+    if (match) return { heading: match[1].trim(), line: i + 1, chars: 0 };
+  }
+  const block = parseLeadingBlock(body);
+  if (block) return { heading: Object.values(block.fields)[0] || "block", line: block.line, chars: 0 };
+  return null;
+}
+
+/** The title a body carries when the frontmatter does not: its first heading, else the
+ *  first value of the leading `key: value` block. */
+export function leadingTitle(body) {
+  const lines = String(body ?? "").split("\n");
+  for (const raw of lines) {
+    const match = /^#{1,6}\s+(.*)$/.exec(raw.replace(/\r$/, "").trim());
+    if (match) return match[1].trim();
+  }
+  const block = parseLeadingBlock(body);
+  return block ? Object.values(block.fields)[0] || "" : "";
+}
+
 export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
   const { data, body, bodyStartLine } = parseFrontmatter(content);
   const str = (value) => (typeof value === "string" ? value : "");
-  const anchor = excluded ? null : extractAnchor(body);
+  const anchor = excluded ? null : extractAnchor(body) || fallbackAnchor(body);
   // Aliases — the search words of the task, not of the document. A manual,
   // frontmatter-defined synonym: "пропускной пункт" on REQ-015 is found without
   // any vector magic. An excluded document gives them up with the rest of its text.
@@ -575,7 +832,7 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
   const record = {
     path,
     id: str(data.id),
-    title: str(data.title),
+    title: str(data.title) || (excluded ? "" : leadingTitle(body)),
     status: str(data.status),
     owner: str(data.owner),
     service: str(data.service),
@@ -600,6 +857,11 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
     bodyHash: computeHash(body),
     digestIssues: excluded ? [] : digestIssues(parseDigest(data), body),
     links: excluded ? [] : extractLinks(body, path, knownPaths),
+    // The implicit edges: the `.md` paths named in backticks. A weaker statement
+    // than a link, so its own kind in the graph and in every report (kb-mentions.mjs).
+    mentions: excluded ? [] : extractMentions(body, path, knownPaths),
+    // The typed edges of the marked `## Related` region kb-weave writes (shape 10).
+    weaveEdges: excluded ? [] : parseWeaveRegion(body, path, knownPaths),
     refs: [],
     hash: computeHash(content),
     bytes: Buffer.byteLength(String(content ?? ""), "utf8"),
@@ -608,6 +870,11 @@ export function buildRecord({ path, content, knownPaths, mtime, excluded }) {
 
   for (const field of RELATION_FIELDS) {
     if (data[field] !== undefined) record[field] = data[field];
+  }
+  // A hyphenated spelling is kept as written; the resolver reads it under the
+  // canonical key (RELATION_ALIASES).
+  for (const alias of Object.keys(RELATION_ALIASES)) {
+    if (data[alias] !== undefined) record[alias] = data[alias];
   }
 
   return record;
@@ -722,6 +989,10 @@ export function resolveRefs(records, keys) {
   };
 
   for (const record of records) {
+    // A mirror repeats its canonical document's id and slug — counting it here
+    // would make every token that names the source ambiguous (the canonical
+    // view, D4). A token resolves to the canonical document only.
+    if (record.mirrorOf) continue;
     const id = typeof record.id === "string" ? record.id : "";
     if (id) add(byId, id, record.path);
     add(bySlug, slugOf(record.path), record.path);
@@ -734,52 +1005,60 @@ export function resolveRefs(records, keys) {
 
   for (const record of records) {
     for (const key of keys) {
-      const raw = record[key];
-      if (raw === undefined || raw === null) continue;
-      const values = Array.isArray(raw) ? raw : [raw];
+      // The canonical field first, then its hyphenated spellings: an alias names
+      // the same relation and must not resolve a token twice.
+      const seen = new Set();
+      const sources = [record[key], ...(ALIASES_OF[key] ?? []).map((alias) => record[alias])];
 
-      for (const value of values) {
-        if (typeof value !== "string") continue;
-        if (!refs[record.path]) refs[record.path] = [];
-        const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
+      for (const raw of sources) {
+        if (raw === undefined || raw === null) continue;
+        const values = Array.isArray(raw) ? raw : [raw];
 
-        for (const token of tokens) {
-          // Free-text noise is not a slug: bare numbers ("72") and very short tokens
-          // ("us", "br") resolve by accident into real documents and pollute the graph.
-          if (/^\d+$/.test(token) || token.length < 3) continue;
-          const hits = new Set([...(byId.get(token) || []), ...(bySlug.get(token) || [])]);
-          const candidates = [...hits];
-          if (candidates.length === 0) {
-            freeText++;
-            continue;
-          }
-          const dir = dirOf(record.path);
-          const here = candidates.filter((candidate) => dirOf(candidate) === dir);
-          // Domain scoping (2026-12-01): two product domains (okk-documentation,
-          // r&d-documentation) number their BR/UC/SPEC ids independently, so a
-          // bare "BR-014" yields one candidate per domain. Prefer the candidate
-          // from the referrer's own top-level domain before falling back to the
-          // global single-candidate case.
-          const domain = record.path.split(/[\\/]/)[0];
-          const sameDomain = candidates.filter((candidate) => candidate.split(/[\\/]/)[0] === domain);
-          let pool = here.length > 0 ? here : candidates;
-          if (pool.length > 1 && sameDomain.length === 1) pool = sameDomain;
-          const winner = pool.length === 1 ? pool[0] : null;
+        for (const value of values) {
+          if (typeof value !== "string") continue;
+          if (!refs[record.path]) refs[record.path] = [];
+          const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
 
-          if (winner) {
-            resolved++;
-            if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
-          } else {
-            ambiguous++;
-            if (!refs[record.path]) refs[record.path] = [];
-            refs[record.path].push({
-              key,
-              value,
-              token,
-              resolved: null,
-              candidates: pool.sort(),
-            });
+          for (const token of tokens) {
+            // Free-text noise is not a slug: bare numbers ("72") and very short tokens
+            // ("us", "br") resolve by accident into real documents and pollute the graph.
+            if (/^\d+$/.test(token) || token.length < 3) continue;
+            if (seen.has(token)) continue;
+            seen.add(token);
+            const hits = new Set([...(byId.get(token) || []), ...(bySlug.get(token) || [])]);
+            const candidates = [...hits];
+            if (candidates.length === 0) {
+              freeText++;
+              continue;
+            }
+            const dir = dirOf(record.path);
+            const here = candidates.filter((candidate) => dirOf(candidate) === dir);
+            // Domain scoping (2026-12-01): two product domains (okk-documentation,
+            // r&d-documentation) number their BR/UC/SPEC ids independently, so a
+            // bare "BR-014" yields one candidate per domain. Prefer the candidate
+            // from the referrer's own top-level domain before falling back to the
+            // global single-candidate case.
+            const domain = record.path.split(/[\\/]/)[0];
+            const sameDomain = candidates.filter((candidate) => candidate.split(/[\\/]/)[0] === domain);
+            let pool = here.length > 0 ? here : candidates;
+            if (pool.length > 1 && sameDomain.length === 1) pool = sameDomain;
+            const winner = pool.length === 1 ? pool[0] : null;
+
+            if (winner) {
+              resolved++;
+              if (!refs[record.path]) refs[record.path] = [];
+              refs[record.path].push({ key, value, token, resolved: winner, candidates: [] });
+            } else {
+              ambiguous++;
+              if (!refs[record.path]) refs[record.path] = [];
+              refs[record.path].push({
+                key,
+                value,
+                token,
+                resolved: null,
+                candidates: pool.sort(),
+              });
+            }
           }
         }
       }
@@ -787,6 +1066,149 @@ export function resolveRefs(records, keys) {
   }
 
   return { resolved, ambiguous, freeText, refs };
+}
+
+/** An id-shaped relation token: an identifier, not a sentence word. */
+const ID_SHAPED = /^[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9-]+$/;
+
+/**
+ * The id-shaped tokens of the relation fields that name no document at all.
+ *
+ * `resolveRefs` drops such a token as free text and keeps no `refs` entry for
+ * it, so a report that reads only `record.refs` sees ambiguous tokens only.
+ * This helper tokenizes the relation fields the way `resolveRefs` does —
+ * canonical key plus its hyphenated aliases, one token once per key — and
+ * returns the zero-candidate tokens that still look like identifiers. The
+ * index shape is untouched.
+ *
+ * @param {Record<string, unknown>[]} records — the resolution corpus (ids and
+ *   slugs; mirrors are skipped the way the resolver skips them).
+ * @param {string[]} [keys] — the relation fields to read.
+ * @param {Record<string, unknown>[]} [targets] — the records to inspect;
+ *   defaults to `records`, so a scoped lint can resolve against the whole corpus.
+ * @returns {Record<string, string[]>} path → sorted id-shaped tokens that match
+ *   no id or slug.
+ */
+export function unresolvedRelationTokens(records, keys = RELATION_FIELDS, targets = records) {
+  const byId = new Map();
+  const bySlug = new Map();
+  const add = (map, key, value) => {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(value);
+  };
+  for (const record of Array.isArray(records) ? records : []) {
+    if (record.mirrorOf) continue;
+    const id = typeof record.id === "string" ? record.id : "";
+    if (id) add(byId, id, record.path);
+    add(bySlug, slugOf(record.path), record.path);
+  }
+  const out = {};
+  for (const record of Array.isArray(targets) ? targets : []) {
+    if (record.mirrorOf) continue;
+    for (const key of Array.isArray(keys) ? keys : []) {
+      const seen = new Set();
+      const sources = [record[key], ...(ALIASES_OF[key] ?? []).map((alias) => record[alias])];
+      for (const raw of sources) {
+        if (raw === undefined || raw === null) continue;
+        const values = Array.isArray(raw) ? raw : [raw];
+        for (const value of values) {
+          if (typeof value !== "string") continue;
+          const tokens = value.match(/[A-Za-z0-9][A-Za-z0-9._-]*/g) || [];
+          for (const token of tokens) {
+            if (/^\d+$/.test(token) || token.length < 3) continue;
+            if (seen.has(token)) continue;
+            seen.add(token);
+            const hits = (byId.get(token) || []).length + (bySlug.get(token) || []).length;
+            if (hits > 0) continue;
+            if (!ID_SHAPED.test(token)) continue;
+            if (!out[record.path]) out[record.path] = [];
+            if (!out[record.path].includes(token)) out[record.path].push(token);
+          }
+        }
+      }
+    }
+  }
+  for (const path of Object.keys(out)) out[path].sort();
+  return out;
+}
+
+/**
+ * The frontmatter keys `buildRecord` reads as the face of a document — never a
+ * relation field, so never a candidate.
+ */
+const FACE_FIELDS = new Set([
+  "id",
+  "title",
+  "status",
+  "owner",
+  "service",
+  "doc-type",
+  "type",
+  "aliases",
+  "created",
+  "last-updated",
+  "load-bearing",
+  "description",
+  "summary",
+  "digest",
+  "digest-of",
+  "tags",
+  "keywords",
+]);
+
+/**
+ * The two relation-field findings the audit prints, both report-only.
+ *
+ * A **spelling** is a frontmatter key the resolver reads only under another name
+ * (`depends-on` for `depends_on`) — the edge works, the spelling is still worth
+ * naming. A **candidate** is a key the resolver does not read at all whose value
+ * is a string or a list holding, as a whole item, an existing id or corpus path
+ * (an `<id>#<section>` item counts); it is printed as a candidate, never as a
+ * defect. A bare slug is not a candidate — it collides with ordinary prose words.
+ *
+ * @param {Record<string, unknown>[]} records — every record of the corpus.
+ * @param {Record<string, Record<string, unknown>>} frontmatter — the raw
+ *   frontmatter map per path, as `parseFrontmatter` returns it.
+ * @returns {{ spellings: Array<{ path: string, field: string, canonical: string }>,
+ *   candidates: Array<{ path: string, field: string, token: string }> }}
+ */
+export function relationFieldFindings(records, frontmatter = {}) {
+  // Only ids and paths are candidate tokens — a bare slug ("reviewer", "write")
+  // collides with ordinary frontmatter words and would drown the finding.
+  const known = new Set();
+  for (const record of records) {
+    if (typeof record.id === "string" && record.id) known.add(record.id);
+    known.add(record.path);
+  }
+
+  const spellings = [];
+  const candidates = [];
+  const paths = records.map((record) => record.path).sort();
+
+  for (const path of paths) {
+    const data = frontmatter[path];
+    if (!data || typeof data !== "object") continue;
+    for (const field of Object.keys(data).sort()) {
+      if (RELATION_FIELDS.includes(field)) continue;
+      const canonical = field.replace(/-/g, "_");
+      if (canonical !== field && RELATION_FIELDS.includes(canonical)) {
+        spellings.push({ path, field, canonical });
+        continue;
+      }
+      if (FACE_FIELDS.has(field)) continue;
+      const values = Array.isArray(data[field]) ? data[field] : [data[field]];
+      for (const value of values) {
+        if (typeof value !== "string") continue;
+        const token = value.trim().split("#")[0].trim();
+        if (token && known.has(token)) {
+          candidates.push({ path, field, token });
+          break;
+        }
+      }
+    }
+  }
+
+  return { spellings, candidates };
 }
 
 /**
@@ -1043,8 +1465,20 @@ function wordWeight(record, word) {
  *      the ref entries carry their token.
  *  4 — link targets decode before they resolve; the `links` of a corpus with
  *      percent-escaped links change.
- *  5 — the record carries the load-bearing verdict (`loadBearing`). */
-export const INDEX_SHAPE_VERSION = 5;
+ *  5 — the record carries the load-bearing verdict (`loadBearing`).
+ *  6 — the record carries the mention edges (`mentions`).
+ *  7 — the record carries every relation field the corpus uses (`related`,
+ *      `decisions`) and the hyphenated spelling (`depends-on`): a record
+ *      without them would resolve no edge of those fields, and an incremental
+ *      rebuild must not reuse it.
+ *  8 — the record carries the mirror mark (`mirrorOf`).
+ *  9 — links are extracted outside fenced code and inline code spans only; the
+ *      `links` and the broken targets of a document with a template example
+ *      change.
+ *  10 — the record carries the typed edges of the marked `## Related` region
+ *      (`weaveEdges`): a document the region was written into after the build
+ *      must not be reused. */
+export const INDEX_SHAPE_VERSION = 10;
 
 export function searchIndex(records, query) {
   const { include: terms, exclude } = parseQuery(query);
@@ -1345,27 +1779,50 @@ export function searchWithBody(records, stats, query) {
   return { face, body };
 }
 
-/** The directed edges of the corpus: markdown links and resolved relations. */
-export function buildGraph(records) {
+/**
+ * The canonical document of a path: itself, or the document it mirrors. A
+ * record without `mirrorOf` is canonical by definition.
+ *
+ * @param {string} path — the path as written.
+ * @param {Map<string, Record<string, unknown>>} byPath — the records by path.
+ * @returns {string} the canonical path.
+ */
+export function canonicalPath(path, byPath) {
+  const mirrorOf = byPath?.get?.(path)?.mirrorOf;
+  return typeof mirrorOf === "string" && mirrorOf ? mirrorOf : path;
+}
+
+/** The directed edges of the corpus: markdown links, resolved relations and
+ *  mentions. A mention is its own kind — a report that counts edges says which
+ *  kind it counted, and a mention never stands in for a link.
+ *
+ *  With `canonical` every endpoint that names a mirror is remapped to its
+ *  canonical document, so a copy's edges collapse into the source's and no
+ *  in-degree is lost to a derived tree; an edge that would close on itself
+ *  after the remap is dropped. Without it the edges stay exactly as written. */
+export function buildGraph(records, { canonical = false } = {}) {
   const byPath = new Map(records.map((record) => [record.path, record]));
+  const resolve = canonical ? (path) => canonicalPath(path, byPath) : (path) => path;
   const edges = [];
   const seen = new Set();
-  for (const record of records) {
-    for (const target of record.links || []) {
-      edges.push({ from: record.path, to: target, kind: "link", key: "link" });
-    }
-    for (const ref of record.refs || []) {
-      if (ref.resolved) edges.push({ from: record.path, to: ref.resolved, kind: "ref", key: ref.key });
-    }
-  }
-  const unique = [];
-  for (const edge of edges) {
-    const mark = `${edge.from}\u0000${edge.to}\u0000${edge.kind}\u0000${edge.key}`;
-    if (seen.has(mark)) continue;
+  const push = (from, to, kind, key) => {
+    const source = resolve(from);
+    const target = resolve(to);
+    if (canonical && source === target) return; // a copy pointing at its own source
+    const mark = `${source}\u0000${target}\u0000${kind}\u0000${key}`;
+    if (seen.has(mark)) return;
     seen.add(mark);
-    unique.push(edge);
+    edges.push({ from: source, to: target, kind, key });
+  };
+  for (const record of records) {
+    for (const target of record.links || []) push(record.path, target, "link", "link");
+    for (const ref of record.refs || []) {
+      if (ref.resolved) push(record.path, ref.resolved, "ref", ref.key);
+    }
+    for (const target of record.mentions || []) push(record.path, target, "mention", "mention");
+    for (const edge of record.weaveEdges || []) push(record.path, edge.target, "weave", edge.type);
   }
-  return { records, byPath, edges: unique };
+  return { records, byPath, edges };
 }
 
 /**
@@ -1412,23 +1869,29 @@ export function relatedOf(path, graph) {
  * without the extension, a unique `id`, or a unique file slug. An ambiguous
  * `id` or slug is never guessed — the candidates come back.
  *
+ * Canonical by construction: a path that names a mirror resolves to the document
+ * it mirrors, and ids and slugs are matched over the records without `mirrorOf` —
+ * a mirror repeats its source's id and would make every such token ambiguous.
+ *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {string} arg — the argument of the command.
  * @returns {{ path: string } | { error: string, value: string, candidates: string[] }}
  */
 export function resolveTarget(records, arg) {
   const target = String(arg ?? "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
-  if (records.some((record) => record.path === target)) return { path: target };
-  if (records.some((record) => record.path === `${target}.md`)) return { path: `${target}.md` };
+  const byPath = new Map(records.map((record) => [record.path, record]));
+  if (byPath.has(target)) return { path: canonicalPath(target, byPath) };
+  if (byPath.has(`${target}.md`)) return { path: canonicalPath(`${target}.md`, byPath) };
 
-  const byId = records.filter((record) => record.id === target);
+  const canonical = records.filter((record) => !record.mirrorOf);
+  const byId = canonical.filter((record) => record.id === target);
   if (byId.length === 1) return { path: byId[0].path };
   if (byId.length > 1) {
     return { error: "ambiguous", value: target, candidates: byId.map((record) => record.path).sort() };
   }
 
   const slug = posix.basename(target, posix.extname(target));
-  const bySlug = records.filter((record) => slugOf(record.path) === slug);
+  const bySlug = canonical.filter((record) => slugOf(record.path) === slug);
   if (bySlug.length === 1) return { path: bySlug[0].path };
   if (bySlug.length > 1) {
     return { error: "ambiguous", value: target, candidates: bySlug.map((record) => record.path).sort() };
@@ -1479,7 +1942,7 @@ export function shortestPath(fromPath, toPath, graph) {
   const dist = new Map([[fromPath, 0]]);
   const prev = new Map();
   const settled = new Set();
-  const weight = (edge) => (edge.kind === "ref" ? 1 : 2);
+  const weight = (edge) => (edge.kind === "ref" || edge.kind === "weave" ? 1 : 2);
 
   for (;;) {
     // The nearest unsettled node; the graphs here are small, a linear scan
@@ -1721,6 +2184,9 @@ export function statusChainFindings(records) {
       byKey.get(entry.key).push(entry);
     }
     for (const [key, list] of byKey) {
+      // A symmetric relation is not a hierarchy: `related` and `decisions` never
+      // raise a status chain (SYMMETRIC_RELATION_FIELDS).
+      if (SYMMETRIC_RELATION_FIELDS.includes(key)) continue;
       // `depends_on` carries a finding only when the field names one token.
       if (key === "depends_on" && list.length !== 1) continue;
       for (const entry of list) {
@@ -1788,6 +2254,8 @@ export function dependencyCycles(records) {
   const adjacency = new Map();
   for (const edge of graph.edges) {
     if (edge.kind !== "ref") continue;
+    // A mutual `related` pair is not a cycle (SYMMETRIC_RELATION_FIELDS).
+    if (SYMMETRIC_RELATION_FIELDS.includes(edge.key)) continue;
     if (!adjacency.has(edge.from)) adjacency.set(edge.from, new Set());
     adjacency.get(edge.from).add(edge.to);
   }
@@ -1861,19 +2329,35 @@ export function classifyCycle(records, cycle) {
  * The documents most pointed at — the entry points of the corpus. A new agent
  * (or a human) starts from the hubs, not from the orphans.
  *
+ * The in-degree is split by kind, and only the typed edges rank a document: a
+ * mention is shown beside them but never makes a hub, because "the file most
+ * often named in a plan's scope line" is not an entry point.
+ *
  * @param {Record<string, unknown>[]} records — every record of the corpus.
  * @param {number} limit — how many hubs to return.
- * @returns {Array<{ path: string, links: number }>} by in-degree, ties alphabetical.
+ * @returns {Array<{ path: string, links: number, refs: number, weave: number, mentions: number }>}
+ *   by typed in-degree (markdown links, resolved relations and weave edges), ties alphabetical.
  */
-export function hubDocuments(records, limit = 10) {
-  const graph = buildGraph(records);
-  const inDegree = new Map();
-  for (const edge of graph.edges) inDegree.set(edge.to, (inDegree.get(edge.to) || 0) + 1);
-  return [...inDegree.entries()]
-    .filter(([, links]) => links > 0)
-    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+export function hubDocuments(records, limit = 10, { canonical = false } = {}) {
+  const graph = buildGraph(records, { canonical });
+  const counts = new Map();
+  for (const edge of graph.edges) {
+    const entry = counts.get(edge.to) ?? { links: 0, refs: 0, weave: 0, mentions: 0 };
+    if (edge.kind === "link") entry.links += 1;
+    else if (edge.kind === "ref") entry.refs += 1;
+    else if (edge.kind === "weave") entry.weave += 1;
+    else entry.mentions += 1;
+    counts.set(edge.to, entry);
+  }
+  return [...counts.entries()]
+    .filter(([path, entry]) => entry.links + entry.refs + entry.weave > 0 && !(canonical && graph.byPath.get(path)?.mirrorOf))
+    .sort(
+      (a, b) =>
+        b[1].links + b[1].refs + b[1].weave - (a[1].links + a[1].refs + a[1].weave) ||
+        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+    )
     .slice(0, limit)
-    .map(([path, links]) => ({ path, links }));
+    .map(([path, entry]) => ({ path, ...entry }));
 }
 
 /**

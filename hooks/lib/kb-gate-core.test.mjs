@@ -9,8 +9,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
-import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload, stalenessDetail } from "./kb-gate-core.mjs";
+import { computeHash, writeIndex, writeLinkPass } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness, isStopPayload, linkPassStaleness, stalenessDetail } from "./kb-gate-core.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -189,4 +189,95 @@ test("gateMessage: both halves — the digest sentence before the rebuild comman
   assert.ok(rebuildAt !== -1);
   assert.ok(digestAt < rebuildAt);
   assert.match(message, /^ {2}docs\/b\.md — unverified$/m);
+});
+
+// ---- the gate's third half: an incomplete link pass on base branches ----
+
+const passDoc = (id, body) => ["---", `id: ${id}`, "---", "", "## S", body].join("\n");
+
+function passProject() {
+  const p = project({
+    "docs/a.md": passDoc("A-1", "pallet dock warehouse"),
+    "docs/b.md": passDoc("B-1", "pallet dock storage"),
+  });
+  writeFileSync(join(p.dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  indexTo(p); // an index built from the real file stats — the divergence probe trusts it
+  return p;
+}
+
+test("link pass: linkPass enforce with a missing ledger entry names the count and the command", () => {
+  const p = passProject();
+  writeLinkPass(p.dir, [{ path: "docs/a.md", hash: p.records[0].hash, proposals: ["docs/b.md"] }]);
+  const verdict = linkPassStaleness(p.dir);
+  assert.equal(verdict.incomplete, 1);
+  assert.deepEqual(verdict.unprocessed, ["docs/b.md"]);
+  const message = gateMessage({ staleness: null, digests: null, linkPass: verdict }, "CLI", "DIR");
+  assert.match(message, /link pass incomplete/i);
+  assert.match(message, /node "CLI" pass --project "DIR"/);
+});
+
+test("link pass: a stale hash is incomplete; a fresh ledger with pending proposals is not", () => {
+  const p = passProject();
+  const [a, b] = p.records;
+  writeLinkPass(p.dir, [
+    { path: "docs/a.md", hash: "old", proposals: [] },
+    { path: "docs/b.md", hash: b.hash, proposals: ["docs/a.md"] },
+  ]);
+  const verdict = linkPassStaleness(p.dir);
+  assert.deepEqual(verdict.stale, ["docs/a.md"]);
+  assert.equal(verdict.incomplete, 1);
+
+  writeLinkPass(p.dir, [
+    { path: "docs/a.md", hash: a.hash, proposals: [] },
+    { path: "docs/b.md", hash: b.hash, proposals: ["docs/a.md"] },
+  ]);
+  assert.equal(linkPassStaleness(p.dir), null); // pending never fails
+});
+
+test("link pass: report, malformed, no ledger, broken ledger and a diverging index are all silence", () => {
+  const p = passProject();
+  const { dir } = p;
+  writeLinkPass(dir, [{ path: "docs/a.md", hash: p.records[0].hash, proposals: [] }]);
+
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "report" }));
+  assert.equal(linkPassStaleness(dir), null);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "on" }));
+  assert.equal(linkPassStaleness(dir), null);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+
+  rmSync(join(dir, ".kbindex", "link-pass.json"));
+  assert.equal(linkPassStaleness(dir), null);
+  writeFileSync(join(dir, ".kbindex", "link-pass.json"), "{broken");
+  assert.equal(linkPassStaleness(dir), null);
+
+  writeLinkPass(dir, [{ path: "docs/a.md", hash: p.records[0].hash, proposals: [] }]);
+  writeFileSync(join(dir, "docs", "a.md"), passDoc("A-1", "edited body") + "\nmore\n");
+  assert.equal(linkPassStaleness(dir), null); // stale index — the first half asks for a build
+});
+test("link pass: an already-computed staleness is reused — non-null short-circuits, null skips the recompute", () => {
+  const p = passProject();
+  writeLinkPass(p.dir, [
+    { path: "docs/a.md", hash: p.records[0].hash, proposals: [] },
+    { path: "docs/b.md", hash: "old", proposals: [] },
+  ]);
+  assert.equal(linkPassStaleness(p.dir).incomplete, 1); // omitted: computes as before
+
+  // The adapter computed a diverging index: the link-pass half yields at once.
+  assert.equal(
+    linkPassStaleness(p.dir, undefined, { changed: ["docs/a.md"], added: [], missing: [] }),
+    null,
+  );
+
+  // A null staleness (a fresh index per the adapter) is trusted — the divergence probe
+  // does not run a second time even if the index would now diverge.
+  const q = passProject();
+  writeLinkPass(q.dir, [
+    { path: "docs/a.md", hash: "old", proposals: [] },
+    { path: "docs/b.md", hash: q.records[1].hash, proposals: [] },
+  ]);
+  writeFileSync(join(q.dir, "docs", "a.md"), passDoc("A-1", "edited body") + "\nmore\n");
+  assert.equal(linkPassStaleness(q.dir), null); // self-computed divergence vetoes the verdict
+  const trusted = linkPassStaleness(q.dir, undefined, null);
+  assert.equal(trusted.incomplete, 1);
+  assert.deepEqual(trusted.stale, ["docs/a.md"]);
 });

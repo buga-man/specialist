@@ -81,4 +81,10 @@ priority-hierarchy override layer, customer-scheme→canon ID mapping.
   intentionally omits bash-policy for Codex — documented in docs/hooks.md host table,
   not a silent drop. [Should]
 
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/review-discipline.md](../review-discipline.md) — quality review of feat/review-discipline; that note is the change's design
+<!-- /kb-weave:related -->
+
 Recurring: none (first report for this topic).

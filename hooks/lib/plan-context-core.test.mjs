@@ -90,6 +90,25 @@ test("hard mode changes the gate wording; off — full silence", () => {
   assert.equal(buildPlanContext(off), null);
 });
 
+test("documentation graph: the line names the ledger, the block and the CLI", () => {
+  const dir = project({ ".spec-gate": "soft\n", ".kbindex/weave-ledger.json": "{}", ".kbindex/weave-edges.json": "{}" });
+  const text = buildPlanContext(dir);
+  assert.match(text, /Documentation graph/);
+  assert.match(text, /## Related/);
+  assert.match(text, /weave-ledger\.json/);
+  assert.match(text, /kb\.mjs" related <path>/);
+});
+
+test("documentation graph: blocks only drop the ledger; nothing woven and mode off stay silent", () => {
+  const blocks = buildPlanContext(project({ ".spec-gate": "soft\n", ".kbindex/weave-edges.json": "{}" }));
+  assert.match(blocks, /Documentation graph/);
+  assert.ok(!blocks.includes("weave-ledger.json"));
+  const empty = buildPlanContext(project({ ".spec-gate": "soft\n" }));
+  assert.ok(!(empty || "").includes("Documentation graph"));
+  const off = buildPlanContext(project({ ".spec-gate": "off\n", ".kbindex/weave-ledger.json": "{}" }));
+  assert.ok(!(off || "").includes("Documentation graph"));
+});
+
 test("role pin: announced with and without an open plan, and it survives mode off", () => {
   const noPlan = buildPlanContext(project({ ".spec-gate": "role: qa\n" }));
   assert.ok(noPlan.includes("Role pin:"), "the pin speaks before any plan exists");

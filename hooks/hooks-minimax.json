@@ -99,6 +99,12 @@
             "command": "node \"${PLUGIN_ROOT}/hooks/lib/codestyle-reminder-minimax.mjs\"",
             "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\codestyle-reminder-minimax.mjs\"",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/hooks/lib/agents-block-reminder-minimax.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\hooks\\lib\\agents-block-reminder-minimax.mjs\"",
+            "timeout": 5
           }
         ]
       }

@@ -1,4 +1,4 @@
-# Skills: what each of the thirty-five does
+# Skills: what each of the thirty-six does
 
 A pipeline for the full feature development cycle — from a raw task to code backed by a
 spec and up-to-date documentation. Each skill is a separate role with a clear input and
@@ -66,11 +66,11 @@ The lazy discipline (smallest complete change, reuse ladder, no deliberation loo
 ## Roles: how the skills ship
 
 The same pipeline installs as one full plugin or as five skills-only role plugins —
-install a role and the session carries only that role's skills. Eight skills ride in
+install a role and the session carries only that role's skills. Nine skills ride in
 every plugin: `dispatch` (the router that classifies a task by role before any work
 starts), `bootstrap` (the primer that sets a repository up), `scouts` (the protocol that
 governs every fan-out), `retro` (the retrospective that improves the environment after
-real work), `sh-contracts` (the shared traceability and tracker contracts), `kb-index` (the documentation map), and `test-design` (the cases
+real work), `sh-contracts` (the shared traceability and tracker contracts), `decision-record` (technical ADRs and product decisions), `kb-index` (the documentation map), `kb-weave` (the typed documentation network), and `test-design` (the cases
 artifact). Dispatch routes to each pack's stage skills; packs switch only with the user's
 explicit consent — the options live in `dispatch`.
 
@@ -674,6 +674,34 @@ not the whole file.
   Claude Code and Codex, a settle-time follow-up in pi) do not let a turn finish with a
   stale index — in hosts without a gate, run `build` by hand after editing documentation.
 
+## kb-weave — the documentation corpus as one typed network
+
+**Why:** scattered documents answer a question one file at a time; a network of typed
+edges — this spec governs that plan, this review covers that design — is what an agent
+can walk. The deterministic layer narrows and computes; the agent judges; the script
+applies the mechanical parts.
+
+- **Input → output:** the canonical documents without a recorded weave decision at their
+  current hash → typed edges in a marked `## Related` block (`related`, `depends_on`,
+  `supersedes`, `parent`/`children`, `decisions` and the rest of the closed vocabulary),
+  accepted metadata in frontmatter (`doc-type`, `status`), authored digests where the
+  project asks; the decision ledger
+  `.kbindex/weave-ledger.json` (derived, never committed).
+- **How:** `weave.mjs plan` batches 10–20 documents by directory affinity, ordered
+  orphans → hubs → documents without a digest; the agent reads faces and digests first
+  and bodies at anchors, never a linear read; `apply` prints a diff (dry-run by default,
+  `--write` applies); `verify` runs `build → pass → audit → coverage → lint` and renders
+  the wave report under the report core; `record` stores accepted and rejected decisions
+  at the post-apply hash so a re-run over an unchanged corpus proposes nothing.
+- **When:** "link these documents", "structure the documentation corpus", "add typed
+  edges between specs, plans and reviews", "write digests for the corpus", "weave the
+  documentation".
+- **Key rules:** nothing is written without `--write` — dry-run is the default of every
+  writing command, and a rejected candidate is never an edge; a conflicting value is a finding, never an
+  overwrite; the frontmatter of `docs/plans/**` and `docs/chains/**` is never written
+  (the gate's contract); the taxonomy (`docTypes`, `statuses`) belongs to the owner;
+  split/merge/rename/move stay proposals; mirrors are never edited.
+
 ## product-index — the product layer over one product folder
 
 **Why:** real tasks span the repositories of one product; the per-repo kb-indexes and
@@ -772,6 +800,10 @@ meaning or create a second autoloaded owner.
 - **Idempotent and confirmed:** a second run creates nothing; every piece is proposed
   with a one-line why and created only after the user confirms; existing files are
   echoed, never overwritten; no commits — files land in the working tree.
+- **The repository's own context files:** the framework offers its managed block for
+  `AGENTS.md` (the relations rule) and appends it only with the user's explicit consent —
+  an existing file is never rewritten, a hand-written rule is reported as an overlap, and a
+  stale block is reported, never fixed.
 - **Harness reconciliation:** ask which harness to optimize, recommending the current one;
   OMP and pi use separate native branches, other hosts remain explicit TODOs. Name equality
   is only a hint; existing equivalents include merged, renamed and intentionally dropped

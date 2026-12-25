@@ -6,11 +6,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { computeHash, writeIndex } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
+import { computeHash, writeIndex, writeLinkPass } from "../../skills/kb-index/scripts/lib/kb-fs.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(HERE, "kb-gate.mjs");
@@ -193,4 +193,73 @@ test("hook: a required document that is excluded — blocked", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /digests below the contract: 1/);
   assert.match(r.stderr, /^ {2}docs\/source-briefs\/b\.md — excluded$/m);
+});
+
+// ---- the third half: an incomplete link pass on base branches ----
+
+
+test("hook: linkPass enforce with an incomplete ledger blocks and names the pass command", () => {
+  const body = "## S\npallet dock\n";
+  const dir = project({ "docs/a.md": `---\nid: A-1\n---\n\n${body}`, "docs/b.md": `---\nid: B-1\n---\n\n${body}2` });
+  indexFromStats(dir, ["docs/a.md", "docs/b.md"]);
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  const records = JSON.parse(readFileSync(join(dir, ".kbindex", "index.json"), "utf8")).records;
+  writeLinkPass(dir, [{ path: "docs/a.md", hash: records[0].hash, proposals: [] }]);
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /link pass incomplete: 1 .*1 unprocessed/);
+  assert.match(r.stderr, /node ".*kb\.mjs" pass --project/);
+});
+
+test("hook: linkPass report or absent — silence; a complete ledger — silence", () => {
+  const body = "## S\npallet dock\n";
+  const dir = project({ "docs/a.md": `---\nid: A-1\n---\n\n${body}` });
+  indexFromStats(dir, ["docs/a.md"]);
+  // no ledger, linkPass absent — silence
+  let r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, "");
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0); // no ledger — silence
+  const record = JSON.parse(readFileSync(join(dir, ".kbindex", "index.json"), "utf8")).records[0];
+  writeLinkPass(dir, [{ path: "docs/a.md", hash: record.hash, proposals: ["docs/x.md"] }]);
+  r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0); // pending never blocks
+});
+
+test("hook: the block carries every half in one message, the link pass last", () => {
+  const dir = project({ "docs/a.md": digestMd("wrong"), "docs/b.md": "# b\n" });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ digestRequired: ["docs/a.md"], linkPass: "enforce" }));
+  indexFromStats(dir, ["docs/a.md", "docs/b.md"]);
+  const records = JSON.parse(readFileSync(join(dir, ".kbindex", "index.json"), "utf8")).records;
+  writeLinkPass(dir, [{ path: "docs/a.md", hash: records[0].hash, proposals: [] }]);
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /digests below the contract: 1/);
+  assert.match(r.stderr, /link pass incomplete/);
+  assert.ok(r.stderr.indexOf("digests below the contract") < r.stderr.indexOf("link pass incomplete"));
+});
+
+test("hook: a stale index keeps the link-pass half silent (verdict unknown)", () => {
+  const dir = project({ "docs/a.md": "# a\n" });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ linkPass: "enforce" }));
+  indexFromStats(dir, ["docs/a.md"]);
+  writeLinkPass(dir, []);
+  writeFileSync(join(dir, "docs", "a.md"), "# a\n\nedited\n");
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /documentation index is stale/);
+  assert.doesNotMatch(r.stderr, /link pass incomplete/);
+});
+
+test("hook: a non-base branch keeps the link-pass half silent", () => {
+  const dir = project({ "docs/a.md": "# a\n" });
+  indexFromStats(dir, ["docs/a.md"]);
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["checkout", "-q", "-b", "feat/x"], { cwd: dir });
+  writeFileSync(join(dir, ".kbindex.json"), JSON.stringify({ baseBranches: ["main"], linkPass: "enforce" }));
+  const r = runHook({ hook_event_name: "Stop", cwd: dir, stop_hook_active: false }, dir);
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, "");
 });

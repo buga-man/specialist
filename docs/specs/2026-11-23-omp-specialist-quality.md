@@ -82,4 +82,10 @@ rider). Not reviewed: none.
   review (pre-existing, outside the diff; omp's scan semantics were, since they are
   new ground).
 
+<!-- kb-weave:related -->
+## Related
+
+- related: [docs/hooks.md](../hooks.md) — the omp change forks the kb-gate settle wiring docs/hooks.md documents
+<!-- /kb-weave:related -->
+
 Recurring: none (no predecessor report for this topic).

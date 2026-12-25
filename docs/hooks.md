@@ -30,6 +30,7 @@ native lowercase tool payloads normalized by the `*-minimax.mjs` bridge wrappers
 | `git-watch` | ✅ signal (exit 2) | ✅ signal (exit 2) | ✅ signal (`additionalContext`) | ✅ signal appended to the tool result | ✅ signal appended to the output | ✅ signal (exit 2) |
 | `plan-context` | ✅ session start (orientation + the digest-citation line) | ✅ session start | ✅ session start | ✅ first prompt | ✅ once per session | ✅ session start |
 | `codestyle-reminder` | ✅ session start | ✅ session start | ✅ session start | ✅ session start (persistent message) | ✅ with the session orientation | ✅ session start |
+| `agents-block-reminder` | ✅ session start | ✅ session start | ✅ session start (`additionalContext`) | — (not wired) | — (not wired) | ✅ session start |
 | `kb-gate` | ✅ Stop blocks (exit 2) | ✅ Stop blocks (exit 2) | ✅ Stop blocks (`{"decision": "block"}`) | ✅ settle-time follow-up (`agent_settled` → a continuation turn) | — (no turn-end interception point) | ✅ Stop blocks (exit 2) |
 | `product-gate` | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ Stop (never blocks) | ✅ settle-time advisory (`agent_settled` → a follow-up, no continuation turn) | — (no turn-end interception point) | ◐ stamp only (the advisory is not surfaced on Stop) |
 | `skill-gate` | ✅ Skill tool | ✅ Skill tool | — (no Skill tool) | — (no interception point) | — (no interception point) | ✅ skill tool |
@@ -95,6 +96,7 @@ with no interception point for a hook is marked `—` rather than dropped.
 | `edit-guard` | PostToolUse: Edit/Write/MultiEdit | `tool_result` edit/write | after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order | Node + the project's prettier/eslint/ruff/ktlint | — |
 | `plan-context` | SessionStart (startup/resume/clear/compact) | `before_agent_start` | orients a fresh session to the plan; a git repository with no `.spec-gate` gets the bootstrap advisory; names the open plan's cited documents below the digest contract | Node | — |
 | `codestyle-reminder` | SessionStart (startup/resume/clear/compact) | `session_start` | reminds about a stale CODESTYLE.md | Node, git | — |
+| `agents-block-reminder` | SessionStart (startup/resume/clear/compact) | — | carries the AGENTS.md managed-block state as one context line: absent or stale, never fresh — never blocks, never writes | Node | — |
 | `kb-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` block | the documentation index diverged from disk, or a digest of a `digestRequired` namespace sits below the contract — one block: refresh each digest, then rebuild | Node | — |
 | `product-gate` | Stop | `agent_settled` follow-up; oh-my-pi: `session_stop` console line | the product layer's member stamp updates silently; a manifest drift or a missing member index advises once — never blocks | Node | — |
 
@@ -525,6 +527,28 @@ verify mode of the `codestyle` skill uses the same verdict.
 Silent when: no document, broken frontmatter, git did not answer (no repo, `base` unknown
 after a history rewrite), any error — fail-safe.
 
+## agents-block-reminder — the managed block's state is session context
+
+`SessionStart`, **never blocks, never writes**. If the repository root has an `AGENTS.md`,
+the hook reads its managed region (`<!-- specialist:start -->` … `<!-- specialist:end -->`,
+the pure `managed-block.mjs`) and prints at most one line: an **absent** region carries the
+framework's rule as the session-start line — the only carrier when the owner declined the
+block in bootstrap; a **stale** region is reported for the owner to decide on refresh; a
+**fresh** region and a missing `AGENTS.md` are silent. Adding or refreshing the block is the
+owner's command, after consent: `node <plugin>/hooks/lib/managed-block.mjs apply AGENTS.md`
+(`report` prints `absent | fresh | stale`); overlap and refused write nothing. The decision
+lives in `agents-block-core.mjs`; the Codex adapter wraps the same line into
+`additionalContext`, MiniMax Code reaches it through the `*-minimax.mjs` bridge.
+
+## performance-monitor — the plugin's own timings, on pi
+
+`extensions/performance-monitor.ts` (pi and oh-my-pi; no Claude Code twin) subscribes to
+`tool_call`, `tool_result`, `agent_turn` and the session events, records each operation's
+duration through `hooks/lib/performance-optimizer.mjs` (`measureAsync`, `monitor`,
+`globalCache`) and reports on demand through the `/perf` command it registers. It writes
+nothing into the repository, blocks nothing and needs no configuration; a session without
+the extension is unaffected. Logic: `../hooks/lib/performance-optimizer.mjs`.
+
 ## kb-gate — the index must not diverge from disk
 
 The `Stop` hook cross-checks the documentation index (`.kbindex/index.json`) against disk:
@@ -638,6 +662,13 @@ echo '{"cwd":"<project with an open plan>"}' | node "<plugin>/hooks/lib/plan-con
 
 # codestyle-reminder: a reminder on stdout (in a repo with a stale CODESTYLE.md)
 echo '{"cwd":"<project with CODESTYLE.md>"}' | node "<plugin>/hooks/lib/codestyle-reminder.mjs"
+
+# agents-block-reminder: the managed-block line (AGENTS.md without a fresh block)
+echo '{"cwd":"<project with an AGENTS.md without a fresh managed block>"}' | node "<plugin>/hooks/lib/agents-block-reminder.mjs"
+
+# managed-block CLI: report / apply the block by hand, after consent
+node "<plugin>/hooks/lib/managed-block.mjs" report AGENTS.md
+node "<plugin>/hooks/lib/managed-block.mjs" apply AGENTS.md
 ```
 
 Tests of all cores: `npm test` at the repository root.

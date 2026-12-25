@@ -79,8 +79,8 @@ export function currentBranch(projectDir) {
 }
 
 /** Every markdown file of a project, relative and posix, sorted. */
-export function listMarkdownFiles(projectDir) {
-  const files = gitMarkdownFiles(projectDir);
+export function listMarkdownFiles(projectDir, options = {}) {
+  const files = gitMarkdownFiles(projectDir, options);
   if (files) return files;
   return walkMarkdown(projectDir, projectDir);
 }
@@ -88,13 +88,16 @@ export function listMarkdownFiles(projectDir) {
 /** The markdown files git knows about, or null when git cannot answer.
  *  `--cached` also lists files deleted from the worktree but still in the index —
  *  they are filtered out here, so a deletion never indexes as an empty document. */
-function gitMarkdownFiles(projectDir) {
+function gitMarkdownFiles(projectDir, options = {}) {
   if (!gitRoot(projectDir)) return null;
-  const result = spawnSync(
-    "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
-    { cwd: projectDir, encoding: "utf8" },
-  );
+  // `--others` brings the uncommitted drafts in — the working-tree index wants
+  // them; `trackedOnly` drops them, because the committed knowledge map must be
+  // reproducible from a clean clone (an untracked file exists on one machine
+  // only and would break the map parity check there).
+  const args = options.trackedOnly
+    ? ["ls-files", "-z", "--cached", "--", "*.md"]
+    : ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"];
+  const result = spawnSync("git", args, { cwd: projectDir, encoding: "utf8" });
   if (result.error || result.status !== 0) return null;
   return [
     ...new Set(
@@ -368,20 +371,65 @@ export function readIndexMeta(projectDir, options = {}) {
   }
 }
 
+/** The configuration keys readConfig knows. A key outside this set is ignored —
+ *  and named once on stderr, because a misspelled key disables a feature in
+ *  silence. */
+const KNOWN_CONFIG_KEYS = new Set([
+  "roots",
+  "include",
+  "exclude",
+  "digestRequired",
+  "conventions",
+  "baseBranches",
+  "derived",
+  "gistMaxChars",
+  "bodySearch",
+  "knowledgeMap",
+  "knowledgeGraph",
+  "linkPass",
+  "docTypes",
+  "statuses",
+  "entityFields",
+]);
+
+const warnedConfigProjects = new Set();
+
+/** One stderr line per project per process naming the unknown keys — a config
+ *  that never turns restrictive by accident, and never nags either. */
+function warnUnknownKeys(projectDir, parsed) {
+  if (warnedConfigProjects.has(projectDir)) return;
+  const unknown = Object.keys(parsed)
+    .filter((key) => !KNOWN_CONFIG_KEYS.has(key))
+    .sort();
+  if (!unknown.length) return;
+  warnedConfigProjects.add(projectDir);
+  for (const key of unknown) console.error(`kb-index: unknown .kbindex.json key "${key}" — ignored`);
+}
+
 /** The configuration of the index, with the defaults for what is not set. */
 export function readConfig(projectDir) {
-  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], gistMaxChars: 120, bodySearch: true };
+  const config = { roots: [], include: [], exclude: [], digestRequired: [], conventions: [], baseBranches: [], derived: [], gistMaxChars: 120, bodySearch: true, knowledgeMap: "docs/KNOWLEDGE-MAP.md", knowledgeGraph: "docs/KNOWLEDGE-MAP.html", linkPass: "report", docTypes: [], statuses: [], entityFields: ["source", "origin"] };
   try {
     const raw = readFileSync(join(projectDir, ".kbindex.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return config;
-    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches"]) {
+    warnUnknownKeys(projectDir, parsed);
+    for (const field of ["roots", "include", "exclude", "digestRequired", "conventions", "baseBranches", "derived", "docTypes", "statuses", "entityFields"]) {
       if (Array.isArray(parsed[field])) config[field] = parsed[field].map((item) => String(item));
     }
     if (Number.isFinite(parsed.gistMaxChars) && parsed.gistMaxChars > 0) {
       config.gistMaxChars = Math.floor(parsed.gistMaxChars);
     }
     if (typeof parsed.bodySearch === "boolean") config.bodySearch = parsed.bodySearch;
+    if (typeof parsed.knowledgeGraph === "string" && parsed.knowledgeGraph.trim()) {
+      config.knowledgeGraph = parsed.knowledgeGraph.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    }
+    if (typeof parsed.knowledgeMap === "string" && parsed.knowledgeMap.trim()) {
+      config.knowledgeMap = parsed.knowledgeMap.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    }
+    // The gate's third half is opt-in: "report" (default) or "enforce"; anything
+    // else reads as the safe default — a malformed value never turns a gate on.
+    if (parsed.linkPass === "enforce" || parsed.linkPass === "report") config.linkPass = parsed.linkPass;
   } catch {
     /* no configuration — the defaults cover the whole project */
   }
@@ -433,9 +481,104 @@ export function writeSections(projectDir, docs) {
   writeFileSync(join(dir, "sections.json"), text, { encoding: "utf8" });
 }
 
-/** The section statistics, or null when there is no usable artifact — the same
+/** The link-pass ledger path inside the store. */
+function linkPassPath(projectDir) {
+  return join(indexDir(projectDir), "link-pass.json");
+}
+
+/**
+ * Reads the link-pass ledger. A missing file is `null`; a corrupt one or one
+ * with a foreign schema is `{ entries: empty, corrupt: true }` — the caller
+ * decides what silence means, and no verdict is ever trusted from this file.
+ *
+ * @param {string} projectDir
+ * @returns {{ entries: Map<string, { path: string, hash: string, proposals: string[] }>, corrupt: boolean } | null}
+ */
+export function readLinkPass(projectDir) {
+  const file = linkPassPath(projectDir);
+  try {
+    if (statSync(file).size > MAX_INDEX_BYTES) return { entries: new Map(), corrupt: true };
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || parsed.schema !== 1 || !Array.isArray(parsed.entries)) {
+      return { entries: new Map(), corrupt: true };
+    }
+    const entries = new Map();
+    for (const entry of parsed.entries) {
+      if (!entry || typeof entry.path !== "string" || typeof entry.hash !== "string") continue;
+      const proposals = Array.isArray(entry.proposals) ? entry.proposals.map((item) => String(item)).sort() : [];
+      entries.set(entry.path, { path: entry.path, hash: entry.hash, proposals });
+    }
+    return { entries, corrupt: false };
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    return { entries: new Map(), corrupt: true };
+  }
+}
+
+/**
+ * Writes the link-pass ledger deterministically: entries and proposals sorted,
+ * no timestamps — a second pass over an unchanged corpus leaves the file
+ * byte-identical. Derived and erasable, inside the self-ignoring store.
+ */
+export function writeLinkPass(projectDir, entries) {
+  const dir = indexDir(projectDir);
+  mkdirSync(dir, { recursive: true });
+  const sorted = entries
+    .map((entry) => ({
+      path: entry.path,
+      hash: entry.hash,
+      proposals: [...(entry.proposals || [])].sort(),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  writeFileSync(linkPassPath(projectDir), `${JSON.stringify({ schema: 1, entries: sorted })}\n`, {
+    encoding: "utf8",
+  });
+}
+
+/**
+ * Writes the identifier map — paths and lines only, never the text around them.
+ * `scanned` names every document path the entity pass covered, entity-free ones
+ * included, so an incremental build tells "no entities" from "not scanned".
+ */
+export function writeEntities(projectDir, entities, scanned = []) {
+  const dir = indexDir(projectDir);
+  mkdirSync(dir, { recursive: true });
+  const paths = Array.isArray(scanned) ? scanned.map(String) : [];
+  writeFileSync(
+    join(dir, "entities.json"),
+    `${JSON.stringify({ schema: 1, entities, scanned: paths })}\n`,
+    { encoding: "utf8" },
+  );
+}
+
+/** The identifier map, or null when there is no usable artifact — the same
  *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
  *  same once-per-project warning. */
+export function readEntities(projectDir, options = {}) {
+  const file = join(indexDir(projectDir), "entities.json");
+  try {
+    if (statSync(file).size > (options.maxBytes ?? MAX_INDEX_BYTES)) {
+      warnDiscard(projectDir, "oversized entities artifact discarded");
+      return null;
+    }
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    if (!parsed || parsed.schema !== INDEX_SCHEMA) {
+      warnDiscard(projectDir, "foreign entities schema discarded");
+      return null;
+    }
+    if (!Array.isArray(parsed.entities)) return null;
+    return parsed;
+  } catch (error) {
+    if (error?.code !== "ENOENT") warnDiscard(projectDir, "corrupt entities artifact discarded");
+    return null;
+  }
+}
+
+/**
+ * The section statistics, or null when there is no usable artifact — the same
+ * verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
+ * same once-per-project warning.
+ */
 export function readSections(projectDir, options = {}) {
   const file = join(indexDir(projectDir), "sections.json");
   try {
