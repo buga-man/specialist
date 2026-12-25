@@ -422,6 +422,8 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test hooks/lib/performance-optimizer.test.mjs` → pass; the three CI jobs (Node 18, current, Windows) green.
 - Commit: `fix(perf): the two failing performance-layer tests - the pool's reuse order and the Node 18 timer bound`
+- Done: 16ed8a8
+. `node --test hooks/lib/performance-optimizer.test.mjs` passes (13 tests); the pool's LIFO reuse is asserted and documented where the pool is implemented, and the `measureAsync` bound is one the Node 18 timers guarantee. The full run leaves only the two `copy-skills` tests this environment fails (`node` is not on the shell script's PATH).
 
 ## Revert
 
