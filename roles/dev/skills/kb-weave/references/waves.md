@@ -59,14 +59,17 @@ records in one step.
 status — a rejection costs no file read. A body-only document gets an anchor from its first
 heading, else from a leading `key: value` block (the inbox format), and its title from the same
 place. A lexical candidate needs two shared rare terms that are not format boilerplate
-(signal headers, generic verbs) or a score above the floor; **zero candidates is a legitimate
+(signal headers, generic verbs) or a score above the floor (0.3 by default —
+`plan --min-score <n>` raises it); **zero candidates is a legitimate
 answer**, and `plan --candidates <n>` (default 5) widens the list.
 
 **The candidate kinds.** A candidate is `lexical` (the shared rare terms), `entity` (the
 identifier both documents name — `Ф1-RB-09`, `!54`, `ADR-001`, or a frontmatter
-`source`/`origin` — with the two lines that prove it) or `structural` (a package sibling, a
-document that links here, a document that names this one through a relation field). A
-target the document already links or declares is never a candidate. `build` writes the
+`source`/`origin` — with the two lines that prove it) or `structural` (a document that
+links here, a document that names this one through a relation field, and — only with
+`plan --siblings` — a package sibling; same-directory documents stay off by default,
+offered to every document of a package they would flood the judge with cliques).
+A target the document already links or declares is never a candidate. `build` writes the
 identifier map to `.kbindex/entities.json` — paths and lines only.
 
 **The measurement.** `verify` prints three lines: `network:` (judged of canonical, documents with a typed

@@ -22,12 +22,6 @@ const rec = (path, extra = {}) => ({
   ...extra,
 });
 
-const coverageOf = (unprocessed, stale = []) => ({
-  states: { unprocessed, stale, pending: [], linked: [], mentioned: [], noSuggestions: [] },
-  counts: { unprocessed: unprocessed.length, stale: stale.length },
-  verdict: unprocessed.length + stale.length === 0 ? "pass" : "fail",
-});
-
 const suggestionsOf = (paths, extra = {}) => paths.map((path) => ({
   path,
   suggestions: [{ path: "docs/other.md", score: 0.5, shared: ["pallet", "dock"] }],
@@ -72,7 +66,7 @@ test("plan: batches hold 10 to 20 documents, grouped by directory affinity, no d
   const docs = [];
   for (let i = 0; i < 25; i++) docs.push(`docs/d${String(i % 3)}/doc-${String(i).padStart(2, "0")}.md`);
   const records = docs.map((path) => rec(path));
-  const plan = planWaves({ records, coverage: coverageOf(docs) });
+  const plan = planWaves({ records });
   assert.equal(plan.batches.length, 2);
   for (const batch of plan.batches) {
     assert.ok(batch.documents.length >= 10 && batch.documents.length <= 20, `batch size ${batch.documents.length}`);
@@ -103,10 +97,7 @@ test("plan: the priority order is orphans, then hubs, then documents without a d
   records[0].links = ["docs/hub.md"];
   records[1].links = ["docs/hub.md"];
   records[4].links = ["docs/nodig.md", "docs/hub.md"];
-  const plan = planWaves({
-    records,
-    coverage: coverageOf(records.map((r) => r.path)),
-  });
+  const plan = planWaves({ records });
   const ordered = plan.batches[0].documents.map((d) => [d.path, d.priority]);
   assert.deepEqual(
     ordered.map(([path]) => path).sort(),
@@ -132,7 +123,6 @@ test("plan: each document carries its face, its digest when fresh, its candidate
   ];
   const plan = planWaves({
     records,
-    coverage: coverageOf(["docs/a.md", "docs/b.md"]),
     suggestions: suggestionsOf(["docs/a.md", "docs/b.md"]),
   });
   const doc = plan.batches[0].documents.find((d) => d.path === "docs/a.md");
@@ -151,7 +141,6 @@ test("plan: --limit bounds the run over the ordered working set", () => {
   const docs = ["docs/a.md", "docs/b.md", "docs/c.md"];
   const plan = planWaves({
     records: docs.map((p) => rec(p)),
-    coverage: coverageOf(docs),
     limit: 2,
   });
   const paths = plan.batches.flatMap((b) => b.documents.map((d) => d.path));
@@ -160,7 +149,7 @@ test("plan: --limit bounds the run over the ordered working set", () => {
 });
 
 test("plan: an empty working set plans nothing; mirrors and excluded documents never enter", () => {
-  assert.deepEqual(planWaves({ records: [], coverage: coverageOf([]) }).batches, []);
+  assert.deepEqual(planWaves({ records: [] }).batches, []);
   const records = [
     rec("skills/a.md"),
     rec("roles/dev/skills/a.md", { mirrorOf: "skills/a.md" }),
@@ -168,7 +157,6 @@ test("plan: an empty working set plans nothing; mirrors and excluded documents n
   ];
   const plan = planWaves({
     records,
-    coverage: coverageOf(["skills/a.md"]),
     config: { exclude: ["**/source-briefs/**"] },
   });
   assert.deepEqual(plan.batches.flatMap((b) => b.documents.map((d) => d.path)), ["skills/a.md"]);
@@ -259,8 +247,13 @@ test("plan: entity and structural candidates ride beside the lexical ones", () =
     ],
     face: { title: "", gist: "a usable gist", anchor: { heading: "S", line: 1 }, docType: "", status: "" },
   });
+  // Same-directory siblings stay off by default — no structural candidate here.
+  assert.deepEqual(doc.candidates.filter((candidate) => candidate.kind === "structural"), []);
+  // `plan --siblings` offers them again.
+  const withSiblings = planWaves({ records, entities, siblings: true });
+  const siblingDoc = withSiblings.batches[0].documents.find((document) => document.path === "docs/inbox/signal.md");
   assert.deepEqual(
-    doc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
+    siblingDoc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
     [["docs/inbox/other.md", "sibling"]],
   );
 });
@@ -284,17 +277,58 @@ test("plan: a candidate carries its face; boilerplate terms and a weak single te
     },
   ];
   const kept = planWaves({ records, suggestions: strong }).batches[0].documents.find((doc) => doc.path === "docs/x/a.md");
-  assert.equal(kept.candidates.length, 2);
+  // Two suggestions for the same path collapse to one candidate; the first wins.
+  assert.equal(kept.candidates.length, 1);
+  assert.equal(kept.candidates[0].path, "docs/y/b.md");
+  assert.equal(kept.candidates[0].score, 0.12);
+  assert.deepEqual(kept.candidates[0].shared, ["pallet", "dock"]);
   assert.deepEqual(kept.candidates[0].face, { title: "B", gist: "gist b", anchor: { heading: "S", line: 3 }, docType: "plan", status: "draft" });
   assert.equal(kept.candidates[0].kind, "lexical");
   // --candidates widens or narrows the lexical list.
   assert.equal(planWaves({ records, suggestions: strong, candidates: 1 }).batches[0].documents[0].candidates.length, 1);
 });
 
+test("plan: already linked or declared targets are never candidates, and kinds dedupe by path", () => {
+  const records = [
+    rec("docs/a.md", {
+      hash: "h-a",
+      links: ["docs/b.md"],
+      refs: [{ key: "parent", value: "C-1", token: "C-1", resolved: "docs/c.md", candidates: [] }],
+      weaveEdges: [{ target: "docs/d.md", type: "related", reason: "r", anchor: "" }],
+    }),
+    rec("docs/b.md", { hash: "h-b" }),
+    rec("docs/c.md", { hash: "h-c" }),
+    rec("docs/d.md", { hash: "h-d" }),
+    rec("docs/e.md", { hash: "h-e" }),
+    rec("docs/f.md", { hash: "h-f" }),
+  ];
+  const suggestions = [{
+    path: "docs/a.md",
+    suggestions: [
+      { path: "docs/b.md", score: 0.9, shared: ["pallet", "dock"] },
+      { path: "docs/e.md", score: 0.6, shared: ["pallet", "dock"] },
+    ],
+  }];
+  const entities = [
+    { entity: "X-1", kind: "card", documents: [{ path: "docs/a.md", line: 2 }, { path: "docs/b.md", line: 3 }, { path: "docs/e.md", line: 4 }] },
+    { entity: "X-2", kind: "card", documents: [{ path: "docs/a.md", line: 5 }, { path: "docs/e.md", line: 6 }] },
+    { entity: "X-3", kind: "card", documents: [{ path: "docs/a.md", line: 7 }, { path: "docs/f.md", line: 8 }] },
+  ];
+  const plan = planWaves({ records, suggestions, entities, siblings: true });
+  const doc = plan.batches[0].documents.find((d) => d.path === "docs/a.md");
+  const byPath = new Map(doc.candidates.map((candidate) => [candidate.path, candidate.kind]));
+  assert.equal(byPath.has("docs/b.md"), false); // linked
+  assert.equal(byPath.has("docs/c.md"), false); // resolved ref
+  assert.equal(byPath.has("docs/d.md"), false); // declared weave edge
+  assert.equal(doc.candidates.filter((candidate) => candidate.path === "docs/e.md").length, 1);
+  assert.equal(byPath.get("docs/e.md"), "lexical"); // lexical precedes entity
+  assert.equal(byPath.get("docs/f.md"), "entity"); // entity survives when it is the only kind
+});
+
 test("plan: the output is deterministic", () => {
   const records = [rec("docs/b.md"), rec("docs/a.md")];
-  const first = planWaves({ records, coverage: coverageOf(["docs/b.md", "docs/a.md"]) });
-  const second = planWaves({ records, coverage: coverageOf(["docs/a.md", "docs/b.md"]) });
+  const first = planWaves({ records });
+  const second = planWaves({ records });
   assert.deepEqual(first, second);
 });
 
@@ -322,4 +356,20 @@ test("plan: an anchored ledger edge resolves its target document and keeps the a
   });
   const a = reopened.batches.flatMap((batch) => batch.documents).find((doc) => doc.path === "docs/a.md");
   assert.equal(a.previous.accepted[0].anchor, "04-phase");
+});
+
+test("plan: --min-score raises the lexical floor", () => {
+  const records = [
+    rec("docs/x/a.md", { hash: "h1" }),
+    rec("docs/y/b.md", { hash: "h2" }),
+  ];
+  const suggestions = [{ path: "docs/x/a.md", suggestions: [{ path: "docs/y/b.md", score: 0.2, shared: ["pallet"] }] }];
+  // The default floor (0.3) refuses a single weak term; a lower floor keeps it.
+  const strict = planWaves({ records, suggestions });
+  assert.deepEqual(strict.batches[0].documents.find((doc) => doc.path === "docs/x/a.md").candidates, []);
+  const lenient = planWaves({ records, suggestions, minScore: 0.1 });
+  assert.deepEqual(
+    lenient.batches[0].documents.find((doc) => doc.path === "docs/x/a.md").candidates.map((candidate) => [candidate.path, candidate.kind]),
+    [["docs/y/b.md", "lexical"]],
+  );
 });

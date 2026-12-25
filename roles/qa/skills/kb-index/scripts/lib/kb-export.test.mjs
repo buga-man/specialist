@@ -89,6 +89,43 @@ test("export: typed edges and mentions are counted apart — a mention is never 
   );
 });
 
+test("export: an edge aimed at an excluded document is dropped from the totals and the hubs", () => {
+  const list = [
+    { path: "docs/a.md", id: "A-1", gist: "", links: [], refs: [], mentions: ["docs/KNOWLEDGE-MAP.md", "docs/c.md"] },
+    { path: "docs/c.md", id: "C-1", gist: "", links: [], refs: [], mentions: [] },
+    { path: "docs/KNOWLEDGE-MAP.md", id: "MAP-1", gist: "", links: [], refs: [], mentions: [] },
+  ];
+  const md = renderKnowledgeMap({
+    records: list,
+    brokenLinks: [],
+    shapeVersion: 10,
+    config: { exclude: ["docs/KNOWLEDGE-MAP.md"] },
+  });
+  assert.match(
+    md,
+    /Edges over canonical documents: 1 — typed 0 \(link 0, relation 0\), mentions 1 \(a mention is not a typed edge/,
+  );
+  const hubs = md.slice(md.indexOf("## Hubs"), md.indexOf("## Orphans"));
+  assert.doesNotMatch(hubs, /docs\/KNOWLEDGE-MAP\.md/);
+  const documents = md.slice(md.indexOf("## Documents by directory"), md.indexOf("## Hubs"));
+  assert.doesNotMatch(documents, /docs\/KNOWLEDGE-MAP\.md/);
+});
+
+test("export: a broken link of a mirror is listed once, under its canonical document", () => {
+  const md = renderKnowledgeMap({
+    records: records(),
+    brokenLinks: [
+      { path: "skills/s.md", target: "docs/gone.md" },
+      { path: "roles/dev/skills/s.md", target: "docs/gone.md" },
+    ],
+    shapeVersion: 8,
+  });
+  const section = md.slice(md.indexOf("## Broken links"), md.indexOf("## Mirror groups"));
+  assert.equal((section.match(/→ docs\/gone\.md/g) || []).length, 1);
+  assert.match(section, /^- skills\/s\.md → docs\/gone\.md$/m);
+  assert.doesNotMatch(section, /roles\/dev\/skills\/s\.md/);
+});
+
 test("export: a weave edge is a typed edge in the total and in the hubs", () => {
   const woven = records();
   woven[0].weaveEdges = [{ target: "docs/b.md", type: "depends_on", reason: "waits", anchor: "" }];

@@ -26,7 +26,7 @@ function canonicalOf(records) {
 }
 
 /** The hubs with their backlinks: in-degree by kind, ranked by the typed edges. */
-function hubsOf(records, graph) {
+function hubsOf(graph) {
   const counts = new Map();
   for (const edge of graph.edges) {
     const entry = counts.get(edge.to) ?? { links: 0, refs: 0, weave: 0, mentions: 0, backlinks: [] };
@@ -71,8 +71,18 @@ function hubsOf(records, graph) {
 export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersion = 0, hubLimit = 20, config = {} } = {}) {
   const recordsInMap = records.filter((record) => !isExcluded(record.path, config));
   const canonical = canonicalOf(recordsInMap);
-  const graph = buildGraph(recordsInMap, { canonical: true });
-  const hubs = hubsOf(records, graph).slice(0, hubLimit);
+  const canonicalPaths = new Set(canonical.map((record) => record.path));
+  const builtGraph = buildGraph(recordsInMap, { canonical: true });
+  // An edge whose endpoints are not canonical documents of the map — an excluded
+  // document named by a mention, a path outside the corpus — is not counted and
+  // earns no hub.
+  const graph = {
+    ...builtGraph,
+    edges: builtGraph.edges.filter(
+      (edge) => canonicalPaths.has(edge.from) && canonicalPaths.has(edge.to),
+    ),
+  };
+  const hubs = hubsOf(graph).slice(0, hubLimit);
 
   const edgeCounts = { link: 0, mention: 0, ref: 0, weave: 0 };
   for (const edge of graph.edges) edgeCounts[edge.kind] = (edgeCounts[edge.kind] || 0) + 1;
@@ -163,7 +173,9 @@ export function renderKnowledgeMap({ records = [], brokenLinks = [], shapeVersio
 
   lines.push("## Broken links");
   lines.push("");
+  // One line per canonical document: a mirror repeats its source's dead links.
   const sortedBroken = brokenLinks
+    .filter((entry) => canonicalPaths.has(entry.path))
     .slice()
     .sort((a, b) =>
       a.path < b.path ? -1 : a.path > b.path ? 1 : a.target < b.target ? -1 : a.target > b.target ? 1 : 0,

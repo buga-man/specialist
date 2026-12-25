@@ -535,28 +535,50 @@ export function writeLinkPass(projectDir, entries) {
   });
 }
 
-/** The section statistics, or null when there is no usable artifact — the same
- *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
- *  same once-per-project warning. */
-/** Writes the identifier map — paths and lines only, never the text around them. */
-export function writeEntities(projectDir, entities) {
+/**
+ * Writes the identifier map — paths and lines only, never the text around them.
+ * `scanned` names every document path the entity pass covered, entity-free ones
+ * included, so an incremental build tells "no entities" from "not scanned".
+ */
+export function writeEntities(projectDir, entities, scanned = []) {
   const dir = indexDir(projectDir);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "entities.json"), `${JSON.stringify({ schema: 1, entities })}\n`, { encoding: "utf8" });
+  const paths = Array.isArray(scanned) ? scanned.map(String) : [];
+  writeFileSync(
+    join(dir, "entities.json"),
+    `${JSON.stringify({ schema: 1, entities, scanned: paths })}\n`,
+    { encoding: "utf8" },
+  );
 }
 
-/** The identifier map, or null when there is no usable artifact. */
-export function readEntities(projectDir) {
+/** The identifier map, or null when there is no usable artifact — the same
+ *  verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
+ *  same once-per-project warning. */
+export function readEntities(projectDir, options = {}) {
   const file = join(indexDir(projectDir), "entities.json");
   try {
+    if (statSync(file).size > (options.maxBytes ?? MAX_INDEX_BYTES)) {
+      warnDiscard(projectDir, "oversized entities artifact discarded");
+      return null;
+    }
     const parsed = JSON.parse(readFileSync(file, "utf8"));
-    if (!parsed || parsed.schema !== 1 || !Array.isArray(parsed.entities)) return null;
+    if (!parsed || parsed.schema !== INDEX_SCHEMA) {
+      warnDiscard(projectDir, "foreign entities schema discarded");
+      return null;
+    }
+    if (!Array.isArray(parsed.entities)) return null;
     return parsed;
-  } catch {
+  } catch (error) {
+    if (error?.code !== "ENOENT") warnDiscard(projectDir, "corrupt entities artifact discarded");
     return null;
   }
 }
 
+/**
+ * The section statistics, or null when there is no usable artifact — the same
+ * verdict readIndexMeta hands down (cap, parse, "schema" marker), with the
+ * same once-per-project warning.
+ */
 export function readSections(projectDir, options = {}) {
   const file = join(indexDir(projectDir), "sections.json");
   try {

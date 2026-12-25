@@ -62,3 +62,15 @@ test("graph: the edge list links the source to the source and the target to the 
   assert.match(html, /<a href="checklist\.md">docs\/checklist\.md<\/a> → <a href="cutover\.md">docs\/cutover\.md<\/a>/);
   assert.ok(!html.includes("docs/docs/"));
 });
+
+test("graph: a page outside the project prefixes each href with its path to the project root", () => {
+  const model = graphModel({ edges, faces, hrefPrefix: "../../proj" });
+  assert.deepEqual(model.nodes.map((node) => [node.path, node.href]), [
+    ["docs/checklist.md", "../../proj/docs/checklist.md"],
+    ["docs/cutover.md", "../../proj/docs/cutover.md"],
+    ["docs/signal.md", "../../proj/docs/signal.md"],
+  ]);
+  const html = renderGraphHtml(model);
+  assert.match(html, /<a href="\.\.\/\.\.\/proj\/docs\/signal\.md">docs\/signal\.md<\/a>/);
+  assert.ok(!html.includes('href="docs/'));
+});

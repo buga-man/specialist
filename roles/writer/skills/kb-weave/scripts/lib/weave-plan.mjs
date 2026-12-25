@@ -39,12 +39,15 @@ export const BOILERPLATE_TERMS = new Set([
   "signal", "card", "type", "who", "fact", "the", "and", "doc", "docs",
 ]);
 
-/** The lexical candidates of a document, boilerplate dropped, the weakest refused. */
-function lexicalCandidates(suggestions, limit) {
+/** The lexical candidates of a document, boilerplate dropped, the weakest refused,
+ *  and a target the document already links or declares (`already`) skipped.
+ *  `minScore` overrides the floor (`plan --min-score`). */
+function lexicalCandidates(suggestions, limit, minScore = CANDIDATE_FLOOR_SCORE, already = new Set()) {
   const kept = [];
   for (const suggestion of Array.isArray(suggestions) ? suggestions : []) {
+    if (already.has(suggestion.path)) continue;
     const shared = (suggestion.shared || []).filter((term) => !BOILERPLATE_TERMS.has(term));
-    if (shared.length < CANDIDATE_MIN_SHARED && suggestion.score < CANDIDATE_FLOOR_SCORE) continue;
+    if (shared.length < CANDIDATE_MIN_SHARED && suggestion.score < minScore) continue;
     kept.push({ path: suggestion.path, score: suggestion.score, shared, kind: "lexical" });
   }
   return kept.slice(0, limit);
@@ -56,17 +59,28 @@ function dirOfPath(path) {
   return cut === -1 ? "" : path.slice(0, cut);
 }
 
+/** The targets a document already links or declares: its links, its resolved
+ *  relation refs and its typed weave edges. */
+function linkedTargets(record) {
+  return new Set([
+    ...(record.links || []),
+    ...(record.refs || []).map((ref) => ref.resolved).filter(Boolean),
+    ...(record.weaveEdges || []).map((edge) => edge?.target).filter(Boolean),
+  ]);
+}
+
 /**
  * The entity candidates of a document: one per shared identifier, with the two lines
  * that prove it — the line the identifier sits on here and in the other document.
+ * A target the document already links or declares (`already`) is never offered.
  */
-function entityCandidates(path, entities = []) {
+function entityCandidates(path, entities = [], already = new Set()) {
   const out = [];
   for (const entry of Array.isArray(entities) ? entities : []) {
     const mine = (entry.documents || []).find((doc) => doc.path === path);
     if (!mine) continue;
     for (const other of entry.documents || []) {
-      if (other.path === path) continue;
+      if (other.path === path || already.has(other.path)) continue;
       out.push({
         path: other.path,
         score: 1,
@@ -84,12 +98,14 @@ function entityCandidates(path, entities = []) {
 }
 
 /**
- * The structural candidates of a document: its package siblings and the documents that
- * point at it. A target the document already links or declares is not a candidate.
+ * The structural candidates of a document: the documents that point at it, and —
+ * only when `siblings` is on (`plan --siblings`) — its package siblings. A target
+ * the document already links or declares is not a candidate. Same-directory
+ * siblings stay off by default: offered to every document of a package, they
+ * flood the judge with package cliques instead of relations.
  */
-function structuralCandidates(record, canonical = [], inbound = {}) {
+function structuralCandidates(record, canonical = [], inbound = {}, { siblings = false, already = linkedTargets(record) } = {}) {
   const dir = dirOfPath(record.path);
-  const already = new Set([...(record.links || []), ...(record.refs || []).map((ref) => ref.resolved).filter(Boolean)]);
   const seen = new Set();
   const out = [];
   const add = (path, why) => {
@@ -97,7 +113,7 @@ function structuralCandidates(record, canonical = [], inbound = {}) {
     seen.add(path);
     out.push({ path, score: 0, shared: [], kind: "structural", why });
   };
-  for (const other of canonical) if (dirOfPath(other.path) === dir) add(other.path, "sibling");
+  if (siblings) for (const other of canonical) if (dirOfPath(other.path) === dir) add(other.path, "sibling");
   for (const path of inbound.links || []) add(path, "inbound-link");
   for (const ref of inbound.refs || []) add(ref.from, `inbound-${ref.key}`);
   return out;
@@ -153,9 +169,10 @@ function splitBatches(ordered) {
  *   suggestions?: Array<{ path: string, suggestions: Array<{ path: string, score: number, shared: string[] }> }>,
  *   decisions?: Map<string, object> | object[] | Record<string, object>,
  *   entities?: Array<{ entity: string, kind: string, documents: Array<{ path: string, line: number }> }>,
- *   config?: object, limit?: number, prefix?: string }} input
+ *   config?: object, limit?: number, prefix?: string, minScore?: number, siblings?: boolean }} input
  *   `entities` is the identifier map `.kbindex/entities.json` holds: it adds the
- *   "shares entity X" candidates beside the lexical ones.
+ *   "shares entity X" candidates beside the lexical ones. `minScore` overrides the
+ *   lexical floor; `siblings` offers same-directory documents as candidates.
  * @returns {{ documents: number, total: number, batches: Array<{ index: number,
  *   documents: Array<{ path: string, priority: string, face: object, digest: string[] | null,
  *     candidates: Array<{ path: string, score: number, shared: string[] }>,
@@ -170,6 +187,8 @@ export function planWaves({
   config = {},
   limit,
   prefix = "",
+  minScore = CANDIDATE_FLOOR_SCORE,
+  siblings = false,
   candidates: candidateLimit = 5,
 } = {}) {
   const canonical = canonicalOf(records, config);
@@ -231,11 +250,20 @@ export function planWaves({
     const path = record.path;
     if (scope && path !== scope && !path.startsWith(`${scope}/`)) continue;
     const decided = decisionEntries.get(path);
-    const candidates = [
-      ...lexicalCandidates(suggestionEntries.get(path) || [], candidateLimit),
-      ...entityCandidates(path, entities),
-      ...structuralCandidates(record, canonical, inboundOf.get(path)),
-    ].map((candidate) => ({ ...candidate, face: faceOf(candidate.path) }));
+    const already = linkedTargets(record);
+    // A target already linked or declared is never a candidate; the remaining
+    // kinds are deduped by path, keeping the first in lexical → entity → structural order.
+    const seenPaths = new Set();
+    const candidates = [];
+    for (const candidate of [
+      ...lexicalCandidates(suggestionEntries.get(path) || [], candidateLimit, minScore, already),
+      ...entityCandidates(path, entities, already),
+      ...structuralCandidates(record, canonical, inboundOf.get(path), { siblings, already }),
+    ]) {
+      if (!candidate.path || candidate.path === path || already.has(candidate.path) || seenPaths.has(candidate.path)) continue;
+      seenPaths.add(candidate.path);
+      candidates.push({ ...candidate, face: faceOf(candidate.path) });
+    }
     const digest = digestOfCandidates(candidates);
     // A document is planned when it was never judged, when its hash moved, or when
     // the candidates around it changed although the document itself did not.

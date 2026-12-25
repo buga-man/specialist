@@ -143,6 +143,37 @@ test("related: an append into a document that ends inside a fence is refused", (
   assert.deepEqual(out.findings.map((finding) => finding.rule), ["open-fence"]);
 });
 
+test("related: a new region lands above a report's terminal Recurring: line", () => {
+  const content = [
+    "---", "id: 2026-01-01-x-quality", "status: draft", "---", "",
+    "# Report", "", "## Findings", "text", "",
+    "Recurring: decisions, correctness", "",
+  ].join("\n");
+  const block = renderRelatedBlock(ACCEPTED, resolve, "docs/specs/2026-01-01-x-quality.md");
+  const out = applyRelatedBlock(content, block, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(out.changed, true);
+  assert.equal(out.action, "inserted");
+  assert.ok(out.content.endsWith("Recurring: decisions, correctness\n"));
+  assert.ok(out.content.includes(`${block}\n\nRecurring: decisions, correctness\n`));
+  // Everything before the terminal line is unchanged, and a re-run replaces in place.
+  const before = content.slice(0, content.indexOf("Recurring:"));
+  assert.ok(out.content.startsWith(before));
+  const again = applyRelatedBlock(out.content, block, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(again.changed, false);
+  assert.equal(again.action, "unchanged");
+  // A reciprocal line creating a new region follows the same report contract.
+  const line = "- related: [B-1](docs/b.md) — the other side";
+  const appended = appendRelatedLine(content, line, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(appended.changed, true);
+  assert.ok(appended.content.endsWith("Recurring: decisions, correctness\n"));
+  assert.ok(appended.content.includes(`${RELATED_START}\n## Related\n\n${line}\n${RELATED_END}\n\nRecurring: decisions, correctness\n`));
+  // CRLF reports keep their line endings and still end with the terminal line.
+  const crlfContent = content.replace(/\n/g, "\r\n");
+  const crlfOut = applyRelatedBlock(crlfContent, block.replace(/\n/g, "\r\n"));
+  assert.ok(!crlfOut.content.replace(/\r\n/g, "").includes("\n"));
+  assert.ok(crlfOut.content.endsWith("Recurring: decisions, correctness\r\n"));
+});
+
 test("related: a section anchor rides in the href and the evidence under the edge", () => {
   const block = renderRelatedBlock(
     [{ target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase", evidence: { path: "docs/a.md", line: 12 } }],
@@ -207,5 +238,79 @@ test("related: an appended line keeps the region's evidence and anchored edge an
   const again = appendRelatedLine(out.content, "- related: [other](signal.md) — another reason", { path: "docs/b.md" });
   assert.equal(again.changed, false);
   assert.equal(again.action, "unchanged");
+  assert.equal(again.content, out.content);
+});
+
+test("related: a destination holding a space or a bracket is wrapped in <> and still parses", () => {
+  const resolveSpaced = (target) => ({ path: target, id: "", title: "" });
+  const block = renderRelatedBlock(
+    [{ target: "program/protocols/18.08 - Release management.md", type: "related", reason: "the meeting decisions" }],
+    resolveSpaced,
+    "wiki/toolbox/guides/gitflow.md",
+  );
+  assert.match(block, /- related: \[18\.08 - Release management\]\(<\.\.\/\.\.\/\.\.\/program\/protocols\/18\.08 - Release management\.md>\) — the meeting decisions/);
+  // Insert into a document without a region, then re-render: a no-op.
+  const content = `# Guide\ntext\n`;
+  const inserted = applyRelatedBlock(content, block, { path: "wiki/toolbox/guides/gitflow.md" });
+  assert.equal(inserted.action, "inserted");
+  const again = applyRelatedBlock(inserted.content, block, { path: "wiki/toolbox/guides/gitflow.md" });
+  assert.equal(again.changed, false);
+  assert.equal(again.action, "unchanged");
+  assert.deepEqual(again.removed, []);
+  // The wrapped destination is one href for the append dedup as well: the same
+  // type and target is already present, so the line is not appended again.
+  const line = "- related: [other](<../../../program/protocols/18.08 - Release management.md>) — another reason";
+  const appended = appendRelatedLine(inserted.content, line, { path: "wiki/toolbox/guides/gitflow.md" });
+  assert.equal(appended.changed, false);
+  assert.equal(appended.content, inserted.content);
+});
+
+test("related: the link text is the target's title, else its id, else its slug", () => {
+  const block = renderRelatedBlock(
+    [
+      { target: "docs/b.md", type: "related", reason: "r1" },
+      { target: "docs/c.md", type: "related", reason: "r2" },
+      { target: "docs/d.md", type: "related", reason: "r3" },
+    ],
+    (target) => {
+      if (target === "docs/b.md") return { path: "docs/b.md", id: "B-1", title: "Tasks [draft] list" };
+      if (target === "docs/c.md") return { path: "docs/c.md", id: "C-1", title: "" };
+      return { path: target, id: "", title: "" };
+    },
+  );
+  assert.match(block, /- related: \[Tasks draft list\]\(docs\/b\.md\) — r1/); // both brackets neutralised, whitespace collapsed
+  assert.match(block, /- related: \[C-1\]\(docs\/c\.md\) — r2/);
+  assert.match(block, /- related: \[d\]\(docs\/d\.md\) — r3/);
+});
+
+test("related: one line per type and target — a repeated pair renders once", () => {
+  const block = renderRelatedBlock(
+    [
+      { target: "docs/b.md", type: "related", reason: "first" },
+      { target: "docs/b.md", type: "related", reason: "a duplicate" },
+      { target: "docs/b.md", type: "depends_on", reason: "a different type stays" },
+    ],
+    (target) => ({ path: target, id: "", title: "" }),
+  );
+  const lines = block.split("\n").filter((line) => line.startsWith("- "));
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /^- depends_on: /);
+  assert.match(lines[1], /^- related: .*— first$/);
+});
+
+test("related: an appended edge line carries its evidence lines together", () => {
+  const content = `# A\ntext\n`;
+  const out = appendRelatedLine(content, [
+    "- related: [B](b.md) — the other side",
+    "  - evidence: docs/a.md:12",
+  ], { path: "docs/a.md" });
+  assert.equal(out.changed, true);
+  assert.ok(out.content.includes("- related: [B](b.md) — the other side\n  - evidence: docs/a.md:12\n"));
+  // The same edge already present is a no-op, evidence included.
+  const again = appendRelatedLine(out.content, [
+    "- related: [other](b.md) — another reason",
+    "  - evidence: docs/a.md:13",
+  ], { path: "docs/a.md" });
+  assert.equal(again.changed, false);
   assert.equal(again.content, out.content);
 });

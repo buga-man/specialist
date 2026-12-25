@@ -9,12 +9,16 @@
  *
  * Incremental by default: a document whose mtime and size still match the
  * previous index record is reused without re-reading the file (the sections
- * artifact is reused with it). A reused record whose entities the entity
- * artifact does not hold is re-read for them, so a missing or deleted
- * `entities.json` repopulates instead of emptying the map. A full re-extract
- * happens when the corpus file set changed, the index configuration changed
- * (fingerprint mismatch), or a record predates the mtime/bytes fields — those
- * also change every derived value, so nothing may be trusted.
+ * artifact is reused with it). The entity artifact records the documents the
+ * entity pass scanned, so an entity-free document is distinguished from one
+ * the artifact predates: a reused record whose entities the entity artifact
+ * does not hold is re-read for them only when it is not in the scanned list,
+ * so a missing or deleted `entities.json` repopulates instead of emptying the
+ * map while an unchanged entity-free document is never opened again. The
+ * `reused` counter counts documents whose file was not read at all. A full
+ * re-extract happens when the corpus file set changed, the index configuration
+ * changed (fingerprint mismatch), or a record predates the mtime/bytes fields —
+ * those also change every derived value, so nothing may be trusted.
  *
  * Fail-safe: a missing or corrupt artifact reads as "no previous index" — the
  * build simply computes everything.
@@ -84,8 +88,9 @@ function dirOf(path) {
  *   the parity check use it, so the map is reproducible from a clean clone.
  * @returns {{ records: object[], maps: Map<string, string>, refs: object,
  *   mirrors: { groups: object[], findings: object[] }, dirs: number,
- *   sections: object[], sectionCount: number, reused: number,
- *   configFingerprint: string, config: object }}
+ *   sections: object[], sectionCount: number, reused: number, scanned: string[],
+ *   configFingerprint: string, config: object }} `scanned` lists the document
+ *   paths the entity pass covered (entity-free documents included).
  */
 export function buildIndex(projectDir, options = {}) {
   const config = readConfig(projectDir);
@@ -116,8 +121,14 @@ export function buildIndex(projectDir, options = {}) {
       previousEntities.get(doc.path).push({ entity: entry.entity, kind: entry.kind, line: doc.line });
     }
   }
+  // The entity artifact's scanned paths: "this document has no identifiers" is
+  // distinct from "the artifact predates this document" — only the second re-reads.
+  const scannedEntities = new Set(
+    Array.isArray(entitiesArtifact?.scanned) ? entitiesArtifact.scanned.map(String) : [],
+  );
   let sectionCount = 0;
   let reused = 0;
+  const scanned = [];
 
   for (const path of files) {
     const prev = reusable ? previous.get(path) : null;
@@ -128,6 +139,7 @@ export function buildIndex(projectDir, options = {}) {
 
     if (prev && stateMatches && prev.mtime === mtime && prev.bytes === sizeOf(projectDir, path)) {
       records.push({ ...prev, refs: [] }); // refs are recomputed for every record below
+      let read = false;
       if (config.bodySearch && !excluded) {
         const sec = prevSections.get(path);
         if (sec) {
@@ -135,31 +147,35 @@ export function buildIndex(projectDir, options = {}) {
           sectionCount += sec.sections.length;
         } else {
           const entry = buildSections(path, readDoc(projectDir, path));
+          read = true;
           if (entry) {
             sections.push(entry);
             sectionCount += entry.sections.length;
           }
         }
       }
-      reused++;
       if (!excluded) {
+        scanned.push(path);
         if (previousEntities.has(path)) {
           entityDocs.push({ path, entities: previousEntities.get(path) });
-        } else {
+        } else if (!scannedEntities.has(path)) {
           // The entity artifact is missing or predates this document: an
           // incremental reuse must never silently drop its identifiers.
           const content = readDoc(projectDir, path);
+          read = true;
           const parsed = parseFrontmatter(content);
           const entities = documentEntities(parsed.body, parsed.bodyStartLine, parsed.data, config.entityFields);
           if (entities.length) entityDocs.push({ path, entities });
         }
       }
+      if (!read) reused++;
       continue;
     }
 
     const content = readDoc(projectDir, path);
     records.push(buildRecord({ path, content, knownPaths, mtime, excluded }));
     if (!excluded) {
+      scanned.push(path);
       const parsed = parseFrontmatter(content);
       entityDocs.push({ path, entities: documentEntities(parsed.body, parsed.bodyStartLine, parsed.data, config.entityFields) });
     }
@@ -194,6 +210,7 @@ export function buildIndex(projectDir, options = {}) {
     sectionCount,
     entities: buildEntityMap(entityDocs),
     reused,
+    scanned,
     configFingerprint: fingerprint,
     config,
   };
@@ -208,13 +225,15 @@ export function buildIndex(projectDir, options = {}) {
  *
  * @param {string} projectDir — the project root.
  * @param {Array<{ path: string }>} records — the records of the corpus.
+ * @param {object} [config] — the index configuration when the caller already
+ *   holds it; otherwise `.kbindex.json` is read once here, never per record.
  * @returns {Array<{ path: string, target: string }>} sorted by path and target.
  */
-export function collectBrokenLinks(projectDir, records) {
+export function collectBrokenLinks(projectDir, records, config = readConfig(projectDir)) {
   const known = new Set(records.map((record) => record.path));
   const broken = [];
   for (const record of records) {
-    if (isExcluded(record.path, readConfig(projectDir))) continue;
+    if (isExcluded(record.path, config)) continue;
     for (const target of brokenLinks(readDoc(projectDir, record.path), record.path, known)) {
       if (/[<>]/.test(target)) continue;
       if (existsSync(join(projectDir, ...target.split("/")))) continue;

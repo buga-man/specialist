@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readIndex, readIndexMeta, readLinkPass, readSections, writeIndex, writeLinkPass, writeMaps } from "./kb-fs.mjs";
+import { currentBranch, gitChangeDates, listMarkdownFiles, readDoc, computeHash, readConfig, readDigest, digestVerdict, readEntities, readIndex, readIndexMeta, readLinkPass, readSections, writeEntities, writeIndex, writeLinkPass, writeMaps } from "./kb-fs.mjs";
 
 const dirs = [];
 process.on("exit", () => {
@@ -155,6 +155,36 @@ test("sections.json gets the same verdict as the index — a foreign schema read
   const { lines, result } = captureWarns(() => readSections(dir));
   assert.equal(result, null);
   assert.equal(lines.filter((l) => l.includes("foreign sections schema discarded")).length, 1);
+});
+
+test("entities.json: a corrupt artifact is discarded with one warning, then stays silent", () => {
+  const dir = project({ "a.md": "# a", ".kbindex/entities.json": "{ not json" });
+  const first = captureWarns(() => readEntities(dir));
+  assert.equal(first.result, null);
+  assert.equal(first.lines.filter((l) => l.includes("corrupt entities artifact discarded")).length, 1);
+  const second = captureWarns(() => readEntities(dir));
+  assert.equal(second.result, null);
+  assert.deepEqual(second.lines, []);
+});
+
+test("entities.json: a foreign schema reads as none; an oversized artifact is discarded and warns", () => {
+  const foreign = project({
+    "a.md": "# a",
+    ".kbindex/entities.json": JSON.stringify({ schema: 9, entities: [] }),
+  });
+  const bad = captureWarns(() => readEntities(foreign));
+  assert.equal(bad.result, null);
+  assert.equal(bad.lines.filter((l) => l.includes("foreign entities schema discarded")).length, 1);
+
+  const dir = project({ "a.md": "# a" });
+  const entities = [{ entity: "ADR-001", kind: "code", documents: [{ path: "a.md", line: 2 }] }];
+  writeEntities(dir, entities, ["a.md"]);
+  const over = captureWarns(() => readEntities(dir, { maxBytes: 8 }));
+  assert.equal(over.result, null);
+  assert.equal(over.lines.filter((l) => l.includes("oversized entities artifact discarded")).length, 1);
+  const ok = readEntities(dir);
+  assert.deepEqual(ok.entities, entities);
+  assert.deepEqual(ok.scanned, ["a.md"]);
 });
 
 test("maps: written following the path mirror, the root goes to maps/INDEX.md", () => {

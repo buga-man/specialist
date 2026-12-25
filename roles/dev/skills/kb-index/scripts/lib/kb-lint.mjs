@@ -13,7 +13,7 @@
  *   - `empty-gist`            — the document has no gist
  *   - `hyphenated-relation`   — a relation field spelled with a hyphen (`depends-on`)
  *   - `unresolvable-relation` — an id-shaped relation token that resolves to nothing (or to several)
- *   - `dead-link`             — a markdown link target that names no document and no file
+ *   - `dead-link`             — a `.md` link target that names no document of the corpus
  *   - `unknown-doc-type`      — a `docType` outside the approved vocabulary (only when the list is set)
  *   - `unknown-status`        — a `status` outside the approved vocabulary (only when the list is set)
  *
@@ -98,7 +98,9 @@ export function lintCorpus({
   const approvedStatuses = new Set(Array.isArray(statuses) ? statuses.map(String) : []);
   const add = (path, rule, detail) => findings.push({ path, rule, detail });
 
-  const { duplicates } = duplicateIds(records);
+  // The collision is a corpus fact: a scoped lint still checks the whole pool and
+  // reports only the in-scope records of a colliding group (the loop walks `records`).
+  const { duplicates } = duplicateIds(corpusRecords ?? records);
   const duplicatePaths = new Set(duplicates.flatMap((entry) => entry.paths));
   const known = new Set(knownPaths ?? records.map((record) => record.path));
   const zeroCandidateTokens = unresolvedRelationTokens(corpusRecords ?? records, RELATION_FIELDS, records);
@@ -154,7 +156,7 @@ export function lintCorpus({
       for (const target of brokenLinks(body, path, known)) {
         if (/[<>]/.test(target)) continue;
         if (!target.endsWith(".md")) continue;
-        add(path, "dead-link", `markdown link target "${target}" names no document`);
+        add(path, "dead-link", `markdown link target "${target}" is outside the corpus`);
       }
     }
   }

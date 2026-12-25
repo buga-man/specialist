@@ -7,10 +7,13 @@
 - **frontmatter fields** absent from the document — merged into the frontmatter,
   preserving key order, quoting style, nested maps, line endings (a CRLF document stays
   CRLF); the body is byte-identical;
-- **the `## Related` region** — inserted at the end of the body, or replaced between
-  `<!-- kb-weave:related -->` and `<!-- /kb-weave:related -->`; each line a markdown link
-  to the target (id or path as the text, a path relative to the document's directory as
-  the href) followed by the one-line reason; grouped and sorted.
+- **the `## Related` region** — inserted at the end of the body (above a trailing
+  `Recurring:` line, so a report keeps the line its contract fixes as final), or replaced
+  between `<!-- kb-weave:related -->` and `<!-- /kb-weave:related -->`; each line a markdown link
+  to the target (its title, else its id, else its slug as the text; a path relative to the
+  document's directory as the href, wrapped in `<>` when it holds a space or a bracket)
+  followed by the one-line reason, and — when the edge carries an evidence reference — a
+  nested `  - evidence: <path>:<line>` line under it; grouped and sorted.
 
 The markers own a region only when each stands **alone on its own line, outside a fenced
 code block**. A document that merely names them — a plan, a reference, an example — is

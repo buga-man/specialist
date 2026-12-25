@@ -1347,6 +1347,17 @@ test("suggest: a stale index prints the same stamp search prints", () => {
   assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build/m);
 });
 
+test("suggest --emit-patch: a stale index carries the same stamp as plain suggest", () => {
+  const dir = project(SUGGEST_DOCS);
+  kb(dir, "build");
+  writeFileSync(join(dir, "docs", "a.md"), SUGGEST_DOCS["docs/a.md"] + "\nextra line\n");
+  const out = kb(dir, "suggest", "docs/a.md", "--emit-patch");
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build — these suggestions may lag the files/m);
+  const fresh = project(SUGGEST_DOCS);
+  kb(fresh, "build");
+  assert.doesNotMatch(kb(fresh, "suggest", "docs/a.md", "--emit-patch"), /^index: /m);
+});
+
 // ---- graph and backlinks: the edge list as data ----
 
 const GRAPH_DOCS = {
@@ -1560,6 +1571,19 @@ test("lint: a path prefix scopes the report; without an index it answers not ind
   kb(dir, "build");
   const scoped = JSON.parse(kb(dir, "lint", "docs", "--json"));
   assert.deepEqual(scoped.findings.map((finding) => finding.path), ["docs/a.md"]);
+});
+
+test("lint: a stale index carries the stamp in text and the stale counts in --json", () => {
+  const dir = project({
+    "docs/a.md": ["---", "id: A-1", "---", "", "## S", "a usable gist line here for this document"].join("\n"),
+    "docs/b.md": ["---", "id: B-1", "---", "", "## S", "a usable gist line here for this document"].join("\n"),
+  });
+  kb(dir, "build");
+  assert.equal(JSON.parse(kb(dir, "lint", "--json")).stale, undefined);
+  writeFileSync(join(dir, "docs", "a.md"), ["---", "id: A-1", "---", "", "## S", "an edited gist line here for this document"].join("\n"));
+  const out = kb(dir, "lint");
+  assert.match(out, /^index: 1 changed, 0 added, 0 removed since the last build — these findings may lag the files/m);
+  assert.deepEqual(JSON.parse(kb(dir, "lint", "--json")).stale, { changed: 1, added: 0, missing: 0 });
 });
 
 test("lint: an excluded document is outside the contract; a link to a document outside the scope resolves", () => {
@@ -1820,7 +1844,9 @@ test("build: an auto-built index writes entities and an unchanged build repopula
   assert.ok(first.entities.some((entry) => entry.entity === "ADR-001"));
   rmSync(entitiesFile);
   const out = kb(dir, "build");
-  assert.match(out, /incremental: 1 of 1 documents reused/);
+  // The document has an entity and its artifact is gone, so it is re-read to
+  // repopulate the map — reused counts documents whose file was not read at all.
+  assert.doesNotMatch(out, /incremental:/);
   assert.deepEqual(JSON.parse(readFileSync(entitiesFile, "utf8")), first);
 });
 

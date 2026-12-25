@@ -42,13 +42,10 @@ import process from "node:process";
 import {
   buildGraph,
   canonicalPath,
-  buildMaps,
   buildRecord,
-  buildSections,
   brokenLinks,
   chainFindings,
   classifyCycle,
-  computeHash,
   cut,
   decodePath,
   driftStamps,
@@ -68,7 +65,6 @@ import {
   relatedOf,
   relationFieldFindings,
   RELATION_FIELDS,
-  resolveRefs,
   resolveTarget,
   searchWithBody,
   selectPaths,
@@ -86,7 +82,6 @@ import {
   readDoc,
   readDigest,
   readIndex,
-  readIndexMeta,
   readLinkPass,
   readSections,
   writeIndex,
@@ -95,9 +90,8 @@ import {
   writeMaps,
   writeSections,
 } from "./lib/kb-fs.mjs";
-import { buildIndex, collectBrokenLinks, mtimeOf, sizeOf } from "./lib/kb-build.mjs";
+import { buildIndex, collectBrokenLinks, mtimeOf } from "./lib/kb-build.mjs";
 import { renderKnowledgeMap } from "./lib/kb-export.mjs";
-import { markMirrors } from "./lib/kb-mirrors.mjs";
 import { lintCorpus } from "./lib/kb-lint.mjs";
 import { canonicalDocuments, deriveCoverage, recordPass } from "./lib/kb-pass.mjs";
 import { createSuggester, documentTermMaps, renderSuggestPatch } from "./lib/kb-suggest.mjs";
@@ -276,7 +270,7 @@ function writeBuiltArtifacts(projectDir, built) {
   writeIndex(projectDir, built.records, { config: built.configFingerprint });
   writeMaps(projectDir, built.maps);
   writeSections(projectDir, built.sections);
-  writeEntities(projectDir, built.entities);
+  writeEntities(projectDir, built.entities, built.scanned);
   writeWeaveMarker(projectDir, built.records);
 }
 
@@ -731,6 +725,16 @@ function cmdSuggest(projectDir, arg, options = {}) {
     suggestions: termMaps.has(path) ? suggester.suggestFor(path) : [],
   }));
 
+  // The index is a snapshot: every mode that reads it as held — the patch
+  // included — carries the divergence stamp when it may lag the files.
+  const divergence = indexDivergence(
+    projectDir,
+    selectPaths(listMarkdownFiles(projectDir), config),
+  );
+  const stamp = divergence
+    ? `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — these suggestions may lag the files; kb.mjs delta lists them`
+    : null;
+
   if (options.emitPatch) {
     if (options.all || options.orphans) {
       note("kb-index: suggest --emit-patch needs one document, not --all or --orphans\n");
@@ -751,16 +755,9 @@ function cmdSuggest(projectDir, arg, options = {}) {
       idOf: (target) => byPath.get(target)?.id || "",
     });
     out(patch ?? `kb-index: nothing to suggest for ${entry.path}\n`);
+    if (stamp) out(`${stamp}\n`);
     return;
   }
-
-  const divergence = indexDivergence(
-    projectDir,
-    selectPaths(listMarkdownFiles(projectDir), config),
-  );
-  const stamp = divergence
-    ? `index: ${divergence.changed.length} changed, ${divergence.added.length} added, ${divergence.missing.length} removed since the last build — these suggestions may lag the files; kb.mjs delta lists them`
-    : null;
 
   if (options.json) {
     out(
@@ -946,7 +943,7 @@ function cmdExport(projectDir, options = {}) {
   // The committed map is reproducible from a clean clone: the tracked corpus
   // only, so an untracked draft on this machine cannot change the render.
   const built = buildIndex(projectDir, { trackedOnly: true });
-  const brokenLinks = collectBrokenLinks(projectDir, built.records);
+  const brokenLinks = collectBrokenLinks(projectDir, built.records, built.config);
   const map = renderKnowledgeMap({
     records: built.records,
     brokenLinks,
@@ -1000,15 +997,31 @@ function cmdLint(projectDir, prefix, options = {}) {
     docTypes: config.docTypes,
     statuses: config.statuses,
   });
+  const { stamp, divergence } = indexStamp(projectDir, "these findings may lag the files");
 
   if (options.json) {
-    out(`${JSON.stringify({ documents: scoped.length, findings })}\n`);
+    out(
+      `${JSON.stringify({
+        documents: scoped.length,
+        findings,
+        ...(divergence
+          ? {
+              stale: {
+                changed: divergence.changed.length,
+                added: divergence.added.length,
+                missing: divergence.missing.length,
+              },
+            }
+          : {}),
+      })}\n`,
+    );
     return;
   }
   const lines = [];
   if (!findings.length) lines.push(`kb-index: lint clean (${scoped.length} documents)`);
   else lines.push(`kb-index: lint findings: ${findings.length} in ${scoped.length} documents`);
   for (const finding of findings) lines.push(`  ${finding.path} — ${finding.rule}: ${finding.detail}`);
+  if (stamp) lines.push(stamp);
   out(`${lines.join("\n")}\n`);
 }
 
