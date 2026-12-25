@@ -71,7 +71,8 @@ similarity score is a candidate, never an edge: pick from the closed vocabulary 
 **and an evidence reference (a path and a line)** for every accepted edge and every rejected
 candidate. An accepted edge without an evidence reference is refused, never written: the
 judgement must be re-checkable. Typed tokens: the target's `id`
-when it has one, else its slug (a path token resolves to nothing). The closed vocabulary, the reason rule and the digests
+when it has one, else its slug; a **path** is accepted too (an exact path, or one without its
+extension) — a frontmatter relation field is a different reader and tokenizes on `/`. The closed vocabulary, the reason rule and the digests
 are in [references/decisions.md](references/decisions.md).
 
 You may edit prose yourself (a lead paragraph where the gist is empty, a cross-reference

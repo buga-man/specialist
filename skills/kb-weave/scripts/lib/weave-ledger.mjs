@@ -221,12 +221,18 @@ function normalizeWave(value) {
 }
 
 /**
- * One ledger entry in canonical shape: `path`, `hash`, `wave`, `accepted`, `rejected`,
- * `metadata`, `bodyEdits`, `proposals`, `digests` — nothing else survives.
+ * One ledger entry in canonical shape: `path`, `hash`, `wave`, `candidateDigest`,
+ * `planBytes`, `accepted`, `rejected`, `metadata`, `bodyEdits`, `proposals`,
+ * `reciprocal`, `digests` — nothing else survives. `candidateDigest` is the
+ * digest of the document's candidate set and `planBytes` the plan payload's size
+ * (both derived by `record` when the entry carries none); `reciprocal` lists the
+ * edges this decision wrote into another document's `## Related` region.
  *
  * @param {object} input
- * @returns {{ path: string, hash: string, wave: number | null, accepted: object[], rejected: object[],
- *   metadata: Record<string, unknown>, bodyEdits: object[], digests: { authored: boolean } }}
+ * @returns {{ path: string, hash: string, wave: number | null, candidateDigest: string,
+ *   planBytes: number | null, accepted: object[], rejected: object[],
+ *   metadata: Record<string, unknown>, bodyEdits: object[], proposals: object[],
+ *   reciprocal: object[], digests: { authored: boolean } }}
  */
 export function normalizeEntry(input = {}) {
   // Re-normalizing an entry keeps the unsafe-evidence refusals gathered before
@@ -307,20 +313,6 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
 }
 
 /**
- * The findings of one decision entry, before anything is written: an edge type
- * outside the closed vocabulary, a missing or over-long reason, a metadata field
- * name that is not a plain identifier, and a `doc-type` / `status` value outside
- * the approved lists.
- *
- * The taxonomy is the owner's (D4): an empty `docTypes` / `statuses` means
- * nothing is approved yet, so neither field may be written — "an unapproved
- * taxonomy is not a taxonomy; it is noise with a schema".
- *
- * @param {object} entry — a normalized ledger entry.
- * @param {{ docTypes?: string[], statuses?: string[] }} [vocabulary]
- * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
- */
-/**
  * The findings of one accepted edge: the closed edge vocabulary, a mandatory
  * one-line reason, a listed provenance and a mandatory evidence reference. The one
  * rule the write gate and `entryFindings` share — an edge carrying a finding is
@@ -394,6 +386,20 @@ export function edgeFindings(edge = {}, { path = "", evidenceDropped = false } =
   return findings;
 }
 
+/**
+ * The findings of one decision entry, before anything is written: an edge type
+ * outside the closed vocabulary, a missing or over-long reason, a metadata field
+ * name that is not a plain identifier, and a `doc-type` / `status` value outside
+ * the approved lists.
+ *
+ * The taxonomy is the owner's (D4): an empty `docTypes` / `statuses` means
+ * nothing is approved yet, so neither field may be written — "an unapproved
+ * taxonomy is not a taxonomy; it is noise with a schema".
+ *
+ * @param {object} entry — a normalized ledger entry.
+ * @param {{ docTypes?: string[], statuses?: string[] }} [vocabulary]
+ * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
+ */
 export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {}) {
   const findings = [];
   const path = String(entry.path ?? "");

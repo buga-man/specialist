@@ -111,9 +111,15 @@ export function digestStaleness(projectDir, paths) {
  *
  * @param {string} projectDir
  * @param {string[]} [paths] — the corpus paths, when the caller already listed them.
+ * @param {{ changed: string[], added: string[], missing: string[] } | null} [staleness] —
+ *   the stale-index verdict the adapter already computed; when given it is trusted
+ *   instead of recomputing `indexDivergence` (the corpus pass runs once per Stop).
+ *   A non-null verdict (a diverging index) returns null at once — the stale-index half
+ *   names the rebuild; null (a fresh index) skips the recomputation. Omitted: compute.
  * @returns {{ incomplete: number, unprocessed: string[], stale: string[] } | null}
  */
-export function linkPassStaleness(projectDir, paths) {
+export function linkPassStaleness(projectDir, paths, staleness) {
+  if (staleness) return null; // already computed by the adapter — the stale-index half names the rebuild
   const config = readConfig(projectDir);
   if (config.linkPass !== "enforce") return null;
   const index = readIndex(projectDir);
@@ -122,7 +128,7 @@ export function linkPassStaleness(projectDir, paths) {
   if (!ledger || ledger.corrupt) return null;
   const corpus = paths || selectPaths(listMarkdownFiles(projectDir), config);
   // A diverging index yields no verdict — the stale-index half names the rebuild.
-  if (indexDivergence(projectDir, corpus)) return null;
+  if (staleness === undefined && indexDivergence(projectDir, corpus)) return null;
   const coverage = deriveCoverage({ records: index, entries: ledger.entries, config });
   if (coverage.verdict === "pass") return null;
   return {

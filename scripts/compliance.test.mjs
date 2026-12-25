@@ -42,6 +42,7 @@ import {
   donorSkeletonFindings,
   reportCoreFindings,
   reportCoreStructureFindings,
+  roleTreeFindings,
   REPORT_CORE_MARKER,
   REPORT_CORE_MICRO_REPORTERS,
   REPORT_CORE_SKILLS,
@@ -815,4 +816,43 @@ test("knowledge map parity: a stale committed map is a finding naming the export
   assert.deepEqual(knowledgeMapFindings({ committed: "# same\n", rendered: "# same\n" }), []);
   assert.deepEqual(knowledgeMapFindings({ committed: null, rendered: "# new\n" }), []); // never exported — silent
   assert.deepEqual(knowledgeMapFindings({ committed: "# same\r\n", rendered: "# same\n" }), []); // CRLF checkout
+});
+
+test("roleTreeFindings: every stale and missing file is named per role, not only the first", () => {
+  const expected = new Map([
+    ["skills/a/SKILL.md", "a\n"],
+    ["skills/b/SKILL.md", "b\n"],
+    ["skills/c/SKILL.md", "c\n"],
+    ["skills/d/SKILL.md", "d\n"],
+  ]);
+  const actual = ["skills/a/SKILL.md", "skills/b/SKILL.md", "skills/c/SKILL.md", "stray.md"];
+  const texts = {
+    "skills/a/SKILL.md": "changed\n",
+    "skills/b/SKILL.md": "also changed\n",
+    "skills/c/SKILL.md": "c\n",
+  };
+  const found = roleTreeFindings("dev", expected, actual, (rel) => texts[rel]);
+  assert.deepEqual(found, [
+    "roles/dev/ has unexpected files (stray.md)",
+    "roles/dev/skills/a/SKILL.md is stale",
+    "roles/dev/skills/b/SKILL.md is stale",
+    "roles/dev/skills/d/SKILL.md is missing",
+  ]);
+  assert.deepEqual(
+    roleTreeFindings(
+      "dev",
+      expected,
+      ["skills/a/SKILL.md", "skills/b/SKILL.md", "skills/c/SKILL.md", "skills/d/SKILL.md"],
+      (rel) => expected.get(rel),
+    ),
+    [],
+  );
+  assert.deepEqual(roleTreeFindings("dev", expected, null, () => {
+    throw new Error("unused");
+  }), ["roles/dev/ is missing"]);
+  const unreadable = roleTreeFindings("dev", expected, actual, (rel) => {
+    if (rel === "skills/c/SKILL.md") throw new Error("gone");
+    return texts[rel];
+  });
+  assert.ok(unreadable.includes("roles/dev/skills/c/SKILL.md is missing"));
 });

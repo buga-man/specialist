@@ -14,7 +14,7 @@
  * the file is the only I/O: it lets the bootstrap skill (or the owner, with consent)
  * apply or report the block with one command.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,13 +29,27 @@ export const DEFAULT_BLOCK_LINES = [
   "- The documentation index: `kb.mjs` (search, map, related, path) — build it before relying on it.",
   "- Document relations are typed edges with one-line reasons in each document's `## Related` block:",
   "  read `kb.mjs related <path>` and that block before answering how documents relate.",
-  "- Code symbols and calls: the codemap skill; conventions: `CODESTYLE.md`.",
+  "- Code symbols and calls: the `change-impact` skill's codemap; conventions: `CODESTYLE.md`.",
   "- Never guess a relation from lexical similarity — a rejected candidate is not a connection.",
+];
+
+/** The one-line pointer a `CLAUDE.md` carries instead of a second copy of the block:
+ *  the framework's rules live in `AGENTS.md`, this file only points at them. */
+export const CLAUDE_POINTER_LINES = [
+  "- See `AGENTS.md` — the specialist documentation-graph block lives there; this is a one-line pointer, never a copy.",
 ];
 
 /** The block as text, markers included. */
 export function renderManagedBlock(lines = DEFAULT_BLOCK_LINES) {
   return [BLOCK_START, ...lines, BLOCK_END].join("\n");
+}
+
+/** The block a file named by `file` gets: `CLAUDE.md` holds the one-line pointer,
+ *  every other context file (the repository's `AGENTS.md`) holds the full block. The
+ *  CLI uses this for both `report` and `apply`, so a pointer reads `fresh`, not `stale`. */
+export function blockFor(file) {
+  const name = String(file ?? "").replace(/\\/g, "/").split("/").pop().toLowerCase();
+  return renderManagedBlock(name === "claude.md" ? CLAUDE_POINTER_LINES : DEFAULT_BLOCK_LINES);
 }
 
 /** The offsets of the managed region, or null when no marker appears; repeated
@@ -64,6 +78,25 @@ function regionOf(text) {
 /** Normalizes CRLF (and a lone CR) to LF for comparisons. */
 function normalizeEol(text) {
   return String(text ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
+/** Whether the file already states the relations rule in its own words — either signal
+ *  the bootstrap promise names (`## Related`, `kb.mjs related`) or the rule's own
+ *  vocabulary (document relations, typed edges, a related block, a one-line reason).
+ *  Wider than the exact block on purpose: a rule the owner wrote is never duplicated over. */
+export function hasRelationsGuidance(text) {
+  const source = String(text ?? "");
+  if (/##\s*Related\b/i.test(source)) return true;
+  if (/kb\.mjs\s+related\b/i.test(source)) return true;
+  return /\b(?:document(?:ation)?\s+relations?|relations?\s+rule|typed\s+(?:edges?|links?|relations?)|related\s+(?:block|section)|one-line\s+reasons?)\b/i.test(
+    source,
+  );
+}
+
+/** Whether the file's managed markers are repeated, out of order or unpaired. */
+export function hasMalformedMarkers(text) {
+  const region = regionOf(String(text ?? ""));
+  return Boolean(region && region.malformed);
 }
 
 /** The line ending the file already uses; LF for a file without one. */
@@ -113,7 +146,7 @@ export function applyManagedBlock(text, block = renderManagedBlock()) {
   const region = regionOf(source);
   if (!region) {
     // A hand-written fragment already covering the rule: report, never duplicate.
-    if (/##\s*Related/.test(source) && /kb\.mjs\s+related/.test(source)) {
+    if (hasRelationsGuidance(source)) {
       return { text: source, action: "overlap", detail: "the file already states the relations rule in its own words — nothing is added" };
     }
     const separator = source === "" || source.endsWith("\n") ? "" : eol;
@@ -149,9 +182,21 @@ export function applyManagedBlock(text, block = renderManagedBlock()) {
 //   node managed-block.mjs apply <path>    → appends the block to a file without a region,
 //                                            replaces only an existing managed region;
 //                                            overlap and refused write nothing
+//
+// A path named `CLAUDE.md` gets the one-line pointer block, never a second copy of the
+// full block; a symlink is refused outright — nothing is read or written through it.
 // ---------------------------------------------------------------------------
 
-const USAGE = "Usage: node managed-block.mjs <report|apply> <path-to-AGENTS.md>";
+const USAGE = "Usage: node managed-block.mjs <report|apply> <path-to-AGENTS.md-or-CLAUDE.md>";
+
+/** A path that is itself a symlink — never followed by this CLI. */
+function isSymlink(path) {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
 
 function main(argv) {
   const [command, file] = argv;
@@ -160,16 +205,21 @@ function main(argv) {
     return 2;
   }
   const path = resolve(file);
+  if (isSymlink(path)) {
+    console.error(`${file}: refused — the path is a symlink; a symlink is never overwritten`);
+    return 1;
+  }
+  const block = blockFor(path);
   if (command === "report") {
     if (!existsSync(path)) {
       console.log(`${file}: no file`);
       return 0;
     }
-    console.log(`${file}: ${blockState(readFileSync(path, "utf8"))}`);
+    console.log(`${file}: ${blockState(readFileSync(path, "utf8"), block)}`);
     return 0;
   }
   const existed = existsSync(path);
-  const result = applyManagedBlock(existed ? readFileSync(path, "utf8") : "");
+  const result = applyManagedBlock(existed ? readFileSync(path, "utf8") : "", block);
   if (result.action === "refused") {
     console.error(`${file}: refused — ${result.detail}`);
     return 1;

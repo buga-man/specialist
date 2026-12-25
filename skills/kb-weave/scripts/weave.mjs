@@ -4,7 +4,7 @@
  * into a typed network.
  *
  * Usage:
- *   node weave.mjs plan  [--prefix <dir>] [--limit <n>] [--project <dir>] [--json]
+ *   node weave.mjs plan  [--prefix <dir>] [--limit <n>] [--candidates <n>] [--min-score <n>] [--siblings] [--project <dir>] [--json]
  *   node weave.mjs record <decisions.json|-> [--wave <n>] [--project <dir>] [--json]
  *   node weave.mjs decisions [--project <dir>] [--json]
  *   node weave.mjs apply [<decisions.json|->] [--write] [--project <dir>] [--json]
@@ -154,6 +154,35 @@ function decisionsMap(projectDir) {
   return new Map(ledger.entries.map((entry) => [entry.path, entry]));
 }
 
+/** The planner over the stores as they are: the same records, suggestions,
+ *  entities, decisions and configuration `plan` reads. Returns null when the
+ *  index or the section statistics have not been built yet. */
+function computePlan(projectDir, index, config, decisions, options = {}) {
+  const sections = options.sections !== undefined ? options.sections : readSections(projectDir);
+  if (!index || !sections || !Array.isArray(sections.docs) || sections.docs.length === 0) return null;
+  const canonical = index.filter((record) => !record.mirrorOf);
+  const canonicalPaths = new Set(canonical.map((record) => record.path));
+  const termMaps = new Map([...documentTermMaps(sections)].filter(([path]) => canonicalPaths.has(path)));
+  const suggester = createSuggester(termMaps);
+  return planWaves({
+    records: index,
+    suggestions: suggester.suggestAll(),
+    decisions,
+    entities: readEntities(projectDir)?.entities ?? [],
+    candidates: options.candidates ?? 5,
+    minScore: options.minScore ?? undefined,
+    siblings: options.siblings === true,
+    config,
+    limit: options.limit ?? undefined,
+    prefix: options.prefix ?? "",
+  });
+}
+
+/** The plan payload's own size in bytes — the cost line of the wave. */
+function planBytesOf(plan) {
+  return plan ? Buffer.byteLength(JSON.stringify(plan), "utf8") : null;
+}
+
 /** Records the decisions handed in as JSON — the hash always comes from the
  *  index at record time (the post-apply hash, D2), never from the caller. */
 function cmdRecord(projectDir, source, options = {}) {
@@ -214,6 +243,24 @@ function cmdRecord(projectDir, source, options = {}) {
   // finding is not merged, so the document stays in the working set instead of
   // leaving it with nothing written.
   const vocabulary = { docTypes: config.docTypes, statuses: config.statuses };
+  const priorByPath = new Map(previous.entries.map((entry) => [entry.path, entry]));
+  // D10: an entry that carries no candidate digest or plan size gets both from the
+  // plan this record's judge would have read — computed once, lazily.
+  let planDerived = false;
+  let derivedPlan = null;
+  let derivedPlanBytes = null;
+  const plannedByPath = new Map();
+  const ensurePlan = () => {
+    if (planDerived) return;
+    planDerived = true;
+    derivedPlan = computePlan(projectDir, index, config, new Map(priorByPath));
+    derivedPlanBytes = planBytesOf(derivedPlan);
+    if (derivedPlan) {
+      for (const batch of derivedPlan.batches || []) {
+        for (const doc of batch.documents || []) plannedByPath.set(doc.path, doc);
+      }
+    }
+  };
   const refused = [];
   const judged = [];
   for (const entry of incoming) {
@@ -240,13 +287,32 @@ function cmdRecord(projectDir, source, options = {}) {
       const anchor = String(edge.anchor ?? "").trim() || fragment.trim();
       return { ...edge, target: resolved.path, ...(anchor ? { anchor } : {}) };
     });
-    const base = { ...normalized, accepted };
+    if (!normalized.candidateDigest || normalized.planBytes === null) ensurePlan();
+    const prior = priorByPath.get(rawPath);
+    const planned = plannedByPath.get(rawPath);
+    const candidateDigest =
+      normalized.candidateDigest || (planned && planned.candidateDigest) || (prior && prior.candidateDigest) || "";
+    const sameState =
+      prior &&
+      prior.hash === hashes.get(rawPath) &&
+      (!candidateDigest || !prior.candidateDigest || prior.candidateDigest === candidateDigest);
+    const planBytes =
+      normalized.planBytes !== null
+        ? normalized.planBytes
+        : sameState && Number.isInteger(prior.planBytes)
+          ? prior.planBytes
+          : derivedPlanBytes !== null
+            ? derivedPlanBytes
+            : prior && Number.isInteger(prior.planBytes)
+              ? prior.planBytes
+              : null;
+    const base = { ...normalized, accepted, candidateDigest, planBytes };
     const written = applied.edits.get(rawPath);
     const back = applied.reciprocal.get(rawPath);
     const next = { ...base };
     if (written) next.bodyEdits = [...(normalized.bodyEdits || []), ...written];
     if (back) next.reciprocal = [...(normalized.reciprocal || []), ...back];
-    judged.push(written || back ? next : base);
+    judged.push(next);
   }
   const merged = mergeDecisions({ previous: previous.entries, incoming: judged, hashes, wave: options.wave ?? undefined });
 
@@ -313,6 +379,45 @@ function relatedHrefs(content) {
   return hrefs.filter(Boolean);
 }
 
+/** The evidence reference the committed block carries under each edge, keyed by
+ *  `<type>\0<target>\0<anchor>`. The index keeps no file reference (owner ruling
+ *  3), so `ledger sync` reads the reference from the marked region itself. */
+function relatedEvidenceOf(projectDir, path) {
+  const lines = readDoc(projectDir, path).split(/\r?\n/);
+  const inside = fencedLines(lines);
+  const dir = posix.dirname(path);
+  const byEdge = new Map();
+  let region = false;
+  let current = null;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside[i]) continue;
+    const line = lines[i].trim();
+    if (line === RELATED_START) {
+      region = true;
+      current = null;
+      continue;
+    }
+    if (line === RELATED_END) {
+      region = false;
+      current = null;
+      continue;
+    }
+    if (!region) continue;
+    const edge = /^- ([a-z_]+): \[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)(?:\s+\u2014\s+(.*))?$/.exec(line);
+    if (edge) {
+      const [rawPath, fragment = ""] = (edge[2] !== undefined ? edge[2] : edge[3]).trim().split("#");
+      const target = posix.join(dir, rawPath.trim());
+      current = `${edge[1]}\u0000${target}\u0000${fragment.trim()}`;
+      continue;
+    }
+    const evidence = /^- evidence:\s*(.+):(\d+)$/.exec(line);
+    if (evidence && current) {
+      byEdge.set(current, { path: evidence[1].trim(), line: Number(evidence[2]) });
+    }
+  }
+  return byEdge;
+}
+
 /** What an `apply --write --json` result carries: the body edits by path (kinds and
  *  one-line summaries, never the edited text) and the reciprocal writes by source. */
 function applyResult(fromApply) {
@@ -323,6 +428,13 @@ function applyResult(fromApply) {
   } catch (error) {
     note(`kb-weave: the apply result is not valid JSON — ${error.message}\n`);
     process.exit(1);
+  }
+  // A dry-run result describes writes that never happened: recording it would put
+  // bodyEdits and reciprocal writes into the ledger for documents left untouched.
+  if (parsed?.dryRun === true) {
+    const name = fromApply === "-" ? "stdin" : fromApply;
+    note(`kb-weave: the apply result "${name}" is a dry-run — nothing was written, so it cannot be recorded\n`);
+    process.exit(2);
   }
   const edits = new Map();
   for (const change of Array.isArray(parsed?.changes) ? parsed.changes : []) {
@@ -395,13 +507,20 @@ function cmdApply(projectDir, options = {}, source) {
     if (anchor && !anchorsOf(resolved.path).has(anchor)) return { path: resolved.path, id: record.id || "", title: record.title || "", unknownAnchor: anchor };
     return { path: resolved.path, id: record.id || "", title: record.title || "", anchor };
   };
-  /** The anchors a document's headings render as. */
+  /** The anchors a document's headings render as: a heading inside a fenced code
+   *  block is code, not a heading. Read and parsed once per target per apply. */
+  const anchorCache = new Map();
   const anchorsOf = (path) => {
+    if (anchorCache.has(path)) return anchorCache.get(path);
     const anchors = new Set();
-    for (const line of readDoc(projectDir, path).split(/\r?\n/)) {
-      const match = /^#{1,6}\s+(.*)$/.exec(line.trim());
+    const lines = readDoc(projectDir, path).split(/\r?\n/);
+    const inside = fencedLines(lines);
+    for (let i = 0; i < lines.length; i++) {
+      if (inside[i]) continue;
+      const match = /^#{1,6}\s+(.*)$/.exec(lines[i].trim());
       if (match) anchors.add(anchorSlug(match[1]));
     }
+    anchorCache.set(path, anchors);
     return anchors;
   };
   const changes = [];
@@ -516,7 +635,6 @@ function cmdApply(projectDir, options = {}, source) {
     let added = null;
     let relatedAction = null;
     let blockLines = null;
-    const wantedReciprocals = [];
     if (hasMetadata) {
       const result = applyMetadata(content, metadata, { path });
       findings.push(...result.findings);
@@ -568,7 +686,6 @@ function cmdApply(projectDir, options = {}, source) {
             ...(edge.anchor ? { anchor: edge.anchor } : {}),
           };
           reciprocal.push(item);
-          wantedReciprocals.push(item);
         }
       }
     }
@@ -713,6 +830,7 @@ const KB_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "kb-ind
 function runKb(projectDir, args) {
   const result = spawnSync(process.execPath, [KB_CLI, ...args, "--project", projectDir], {
     encoding: "utf8",
+    windowsHide: true,
   });
   if (result.error || result.status !== 0) {
     throw new Error(`kb.mjs ${args.join(" ")} failed: ${(result.stderr || result.error?.message || "").trim()}`);
@@ -726,7 +844,7 @@ function runKb(projectDir, args) {
 /** The paths of the wave git sees as changed against HEAD — staged and unstaged. */
 function gitChangedPaths(projectDir, paths) {
   if (!paths.length) return [];
-  const result = spawnSync("git", ["diff", "--name-only", "HEAD", "--", ...paths], { cwd: projectDir, encoding: "utf8" });
+  const result = spawnSync("git", ["diff", "--name-only", "HEAD", "--", ...paths], { cwd: projectDir, encoding: "utf8", windowsHide: true });
   if (result.error || result.status !== 0) return [];
   return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
@@ -738,7 +856,7 @@ function waveDiff(projectDir, paths) {
   const result = spawnSync(
     "git",
     ["diff", "--no-color", "-U0", "HEAD", "--", ...paths],
-    { cwd: projectDir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+    { cwd: projectDir, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, windowsHide: true },
   );
   if (result.error || result.status !== 0) return "";
   return result.stdout || "";
@@ -807,24 +925,11 @@ function cmdVerify(projectDir, options = {}) {
       waveLinks.add(`${path}\u0000${posix.join(dir, href)}`);
     }
   }
-  // The web the ledger describes, and the wave's own numbers.
-  const edgeList = [];
-  for (const entry of ledger.entries) {
-    for (const edge of entry.accepted || []) {
-      // Split the section fragment before resolving the target.
-      const [token, fragment = ""] = String(edge.target ?? "").split("#");
-      const resolved = resolveTarget(records, token);
-      const anchor = String(edge.anchor ?? "").trim() || fragment.trim();
-      edgeList.push({
-        from: entry.path,
-        to: resolved.path || String(edge.target ?? ""),
-        type: edge.type,
-        ...(anchor ? { anchor } : {}),
-        provenance: String(edge.provenance ?? ""),
-        reason: String(edge.reason ?? ""),
-      });
-    }
-  }
+  // The web the ledger describes, and the wave's own numbers: the same union the
+  // read commands use — the committed blocks (which carry the reciprocal side a
+  // symmetric edge wrote outside the batch) plus the ledger's decisions over them.
+  const resolveEdge = (token) => resolveTarget(records, token).path || null;
+  const edgeList = webEdges({ records, entries: ledger.entries, resolve: resolveEdge });
   const edgesByType = {};
   for (const edge of edgeList) edgesByType[edge.type] = (edgesByType[edge.type] || 0) + 1;
   const mark = (from, to, type) => `${from}\u0000${to}\u0000${type}`;
@@ -1171,14 +1276,19 @@ function cmdLedger(projectDir, action, target, options = {}) {
         }
         continue;
       }
-      const accepted = edges.map((edge) => ({
-        target: edge.target,
-        type: edge.type,
-        reason: edge.reason,
-        ...(edge.anchor ? { anchor: edge.anchor } : {}),
-        // The evidence reference the committed block carries under the edge.
-        ...(edge.evidence ? { evidence: edge.evidence } : {}),
-      }));
+      // The evidence reference the committed block carries under each edge: the
+      // index keeps no file reference (owner ruling 3), so sync reads the block.
+      const evidenceByEdge = relatedEvidenceOf(projectDir, record.path);
+      const accepted = edges.map((edge) => {
+        const evidence = evidenceByEdge.get(`${edge.type}\u0000${edge.target}\u0000${String(edge.anchor ?? "")}`);
+        return {
+          target: edge.target,
+          type: edge.type,
+          reason: edge.reason,
+          ...(edge.anchor ? { anchor: edge.anchor } : {}),
+          ...(evidence ? { evidence } : {}),
+        };
+      });
       // A local entry at the same hash keeps its rejections and its wave.
       if (local && local.hash === record.hash) {
         byPath.set(record.path, normalizeEntry({ ...local, accepted }));
@@ -1197,7 +1307,7 @@ function cmdLedger(projectDir, action, target, options = {}) {
 
 /** The short commit of the project, or "" when git cannot answer. */
 function headCommit(projectDir) {
-  const result = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: projectDir, encoding: "utf8" });
+  const result = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: projectDir, encoding: "utf8", windowsHide: true });
   return result.error || result.status !== 0 ? "" : String(result.stdout || "").trim();
 }
 
@@ -1235,13 +1345,21 @@ function cmdGraph(projectDir, options = {}) {
       process.exit(2);
     }
   }
-  // The page's own directory inside the project — the hrefs of the documents.
+  // The hrefs are relative to the page's own directory: for a page inside the
+  // project its directory relative to the root, and for a page outside the
+  // project the prefix that walks from the page's directory to the project root.
   let baseDir = "";
+  let hrefPrefix = "";
   if (destinationPath) {
     const rel = relative(projectRoot, destinationPath);
     if (rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)) {
       const dir = posix.dirname(rel.replace(/\\/g, "/"));
       baseDir = dir === "." ? "" : dir;
+    } else {
+      const pageDir = posix.normalize(dirname(destinationPath).replace(/\\/g, "/"));
+      const rootPosix = posix.normalize(projectRoot.replace(/\\/g, "/"));
+      const prefix = posix.relative(pageDir, rootPosix);
+      hrefPrefix = prefix === "." ? "" : prefix;
     }
   }
   const model = graphModel({
@@ -1253,6 +1371,7 @@ function cmdGraph(projectDir, options = {}) {
     wave: options.wave ?? null,
     rejections,
     baseDir,
+    hrefPrefix,
     stamp: mode === "wave" ? { wave: options.wave ?? null, commit: headCommit(projectDir) } : {},
   });
   if (options.json) {
@@ -1296,22 +1415,19 @@ function cmdPlan(projectDir, options = {}) {
     return;
   }
 
-  const canonical = index.filter((record) => !record.mirrorOf);
-  const canonicalPaths = new Set(canonical.map((record) => record.path));
-  const termMaps = new Map([...documentTermMaps(sections)].filter(([path]) => canonicalPaths.has(path)));
-  const suggester = createSuggester(termMaps);
-  const plan = planWaves({
-    records: index,
-    suggestions: suggester.suggestAll(),
-    decisions: decisionsMap(projectDir),
-    entities: readEntities(projectDir)?.entities ?? [],
-    candidates: options.candidates ?? 5,
-    minScore: options.minScore ?? undefined,
+  const plan = computePlan(projectDir, index, config, decisionsMap(projectDir), {
+    candidates: options.candidates,
+    minScore: options.minScore,
     siblings: options.siblings === true,
-    config,
-    limit: options.limit ?? undefined,
-    prefix: options.prefix ?? "",
+    limit: options.limit,
+    prefix: options.prefix,
+    sections,
   });
+  if (!plan) {
+    if (options.json) out(`${JSON.stringify({ batches: [], notIndexed: true })}\n`);
+    else out(notIndexed);
+    return;
+  }
 
   if (options.json) {
     // The plan payload's own size is the input the judge reads — the cost line of the wave.
@@ -1344,7 +1460,7 @@ function main(argv) {
   }
   if (args.help || args._.length === 0) {
     out(
-        "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--candidates <n>] [--project <dir>] [--json]\n" +
+        "usage: node weave.mjs plan [--prefix <dir>] [--limit <n>] [--candidates <n>] [--min-score <n>] [--siblings] [--project <dir>] [--json]\n" +
         "       node weave.mjs record <decisions.json|-> [--wave <n>] [--rebuild] [--from-apply <file>] [--project <dir>] [--json]\n" +
         "       node weave.mjs decisions [--project <dir>] [--json]\n" +
         "       node weave.mjs apply [<decisions.json|->] [--write] [--force] [--project <dir>] [--json]\n" +
@@ -1366,7 +1482,7 @@ function main(argv) {
   }
   switch (command) {
     case "plan":
-      cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix, candidates: args.candidates });
+      cmdPlan(args.project, { json: args.json, limit: args.limit, prefix: args.prefix, candidates: args.candidates, minScore: args.minScore, siblings: args.siblings });
       break;
     case "ledger":
       cmdLedger(args.project, positional[0], positional[1], { json: args.json });

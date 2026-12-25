@@ -122,9 +122,10 @@ the documents below the contract, and ends with `verdict: pass | fail` (or `n/a`
 
 ### The graph
 
-The index holds three edge kinds, never merged: **link** (a markdown link), **ref** (a
+The index holds four edge kinds, never merged: **link** (a markdown link), **ref** (a
 resolved relation field — `parent`, `depends_on`, `children`, `br`, `us`, `supersedes`,
-`related`, `decisions`; `depends-on` is read as `depends_on`) and **mention** (a `.md`
+`related`, `decisions`; `depends-on` is read as `depends_on`), **weave** (a typed edge in
+a document's marked `## Related` block, written by kb-weave) and **mention** (a `.md`
 path in backticks outside fenced code). A mention is weaker than a link and never makes a
 document linked or ends an orphan in the strict count (`orphans` and `weakOrphans` are
 printed as two numbers).
@@ -166,6 +167,9 @@ Three read-mostly tools turn the scattered documents into one network:
 | `baseBranches` | the branches on which the Stop gate and the git-watch signal enforce a fresh index; empty means every branch |
 | `conventions` | convention-material globs: the audit keeps `orphans` complete and names the exempt subset the `docs-audit` sanity sweep reads |
 | `derived` | the globs of derived trees (copies of canonical documents) — the copy gets `mirrorOf`, the source owns the counts |
+| `docTypes` | the approved `doc-type` vocabulary — a document's `docType` outside it is an `unknown-doc-type` lint finding and kb-weave refuses to write it; empty means nothing is approved yet |
+| `statuses` | the approved `status` vocabulary, the same contract as `docTypes` (`unknown-status`) |
+| `entityFields` | the frontmatter fields the identifier map reads beside the body's identifiers (`["source", "origin"]` by default) |
 | `knowledgeMap` | the path `kb.mjs export --write` writes the knowledge map to (`docs/KNOWLEDGE-MAP.md` by default) |
 | `linkPass` | `"report"` (default, silent) or `"enforce"`: the Stop gate blocks a base branch while a canonical document is unprocessed or stale |
 | `gistMaxChars` | how long the gist of a map row may be (120 by default) |

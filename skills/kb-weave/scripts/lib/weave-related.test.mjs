@@ -143,6 +143,37 @@ test("related: an append into a document that ends inside a fence is refused", (
   assert.deepEqual(out.findings.map((finding) => finding.rule), ["open-fence"]);
 });
 
+test("related: a new region lands above a report's terminal Recurring: line", () => {
+  const content = [
+    "---", "id: 2026-01-01-x-quality", "status: draft", "---", "",
+    "# Report", "", "## Findings", "text", "",
+    "Recurring: decisions, correctness", "",
+  ].join("\n");
+  const block = renderRelatedBlock(ACCEPTED, resolve, "docs/specs/2026-01-01-x-quality.md");
+  const out = applyRelatedBlock(content, block, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(out.changed, true);
+  assert.equal(out.action, "inserted");
+  assert.ok(out.content.endsWith("Recurring: decisions, correctness\n"));
+  assert.ok(out.content.includes(`${block}\n\nRecurring: decisions, correctness\n`));
+  // Everything before the terminal line is unchanged, and a re-run replaces in place.
+  const before = content.slice(0, content.indexOf("Recurring:"));
+  assert.ok(out.content.startsWith(before));
+  const again = applyRelatedBlock(out.content, block, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(again.changed, false);
+  assert.equal(again.action, "unchanged");
+  // A reciprocal line creating a new region follows the same report contract.
+  const line = "- related: [B-1](docs/b.md) — the other side";
+  const appended = appendRelatedLine(content, line, { path: "docs/specs/2026-01-01-x-quality.md" });
+  assert.equal(appended.changed, true);
+  assert.ok(appended.content.endsWith("Recurring: decisions, correctness\n"));
+  assert.ok(appended.content.includes(`${RELATED_START}\n## Related\n\n${line}\n${RELATED_END}\n\nRecurring: decisions, correctness\n`));
+  // CRLF reports keep their line endings and still end with the terminal line.
+  const crlfContent = content.replace(/\n/g, "\r\n");
+  const crlfOut = applyRelatedBlock(crlfContent, block.replace(/\n/g, "\r\n"));
+  assert.ok(!crlfOut.content.replace(/\r\n/g, "").includes("\n"));
+  assert.ok(crlfOut.content.endsWith("Recurring: decisions, correctness\r\n"));
+});
+
 test("related: a section anchor rides in the href and the evidence under the edge", () => {
   const block = renderRelatedBlock(
     [{ target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase", evidence: { path: "docs/a.md", line: 12 } }],
@@ -247,7 +278,7 @@ test("related: the link text is the target's title, else its id, else its slug",
       return { path: target, id: "", title: "" };
     },
   );
-  assert.match(block, /- related: \[Tasks \[draft list\]\(docs\/b\.md\) — r1/); // ] stripped to a space, whitespace collapsed
+  assert.match(block, /- related: \[Tasks draft list\]\(docs\/b\.md\) — r1/); // both brackets neutralised, whitespace collapsed
   assert.match(block, /- related: \[C-1\]\(docs\/c\.md\) — r2/);
   assert.match(block, /- related: \[d\]\(docs\/d\.md\) — r3/);
 });

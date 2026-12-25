@@ -221,6 +221,16 @@ test("ledger: serialization sorts entries and fields deterministically", () => {
   assert.deepEqual(Object.keys(parsed.entries[0].metadata), ["a", "z"]);
 });
 
+test("ledger: candidateDigest and planBytes survive normalization; absent ones default empty/null", () => {
+  const carried = normalizeEntry({ path: "docs/a.md", candidateDigest: "abc123", planBytes: 42 });
+  assert.equal(carried.candidateDigest, "abc123");
+  assert.equal(carried.planBytes, 42);
+  const bare = normalizeEntry({ path: "docs/a.md" });
+  assert.equal(bare.candidateDigest, "");
+  assert.equal(bare.planBytes, null);
+  assert.equal(normalizeEntry({ path: "docs/a.md", planBytes: -1 }).planBytes, null);
+});
+
 test("ledger: an anchor is stored trimmed and omitted when empty", () => {
   const entry = normalizeEntry({
     path: "docs/a.md",

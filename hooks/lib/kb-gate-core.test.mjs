@@ -254,3 +254,30 @@ test("link pass: report, malformed, no ledger, broken ledger and a diverging ind
   writeFileSync(join(dir, "docs", "a.md"), passDoc("A-1", "edited body") + "\nmore\n");
   assert.equal(linkPassStaleness(dir), null); // stale index — the first half asks for a build
 });
+test("link pass: an already-computed staleness is reused — non-null short-circuits, null skips the recompute", () => {
+  const p = passProject();
+  writeLinkPass(p.dir, [
+    { path: "docs/a.md", hash: p.records[0].hash, proposals: [] },
+    { path: "docs/b.md", hash: "old", proposals: [] },
+  ]);
+  assert.equal(linkPassStaleness(p.dir).incomplete, 1); // omitted: computes as before
+
+  // The adapter computed a diverging index: the link-pass half yields at once.
+  assert.equal(
+    linkPassStaleness(p.dir, undefined, { changed: ["docs/a.md"], added: [], missing: [] }),
+    null,
+  );
+
+  // A null staleness (a fresh index per the adapter) is trusted — the divergence probe
+  // does not run a second time even if the index would now diverge.
+  const q = passProject();
+  writeLinkPass(q.dir, [
+    { path: "docs/a.md", hash: "old", proposals: [] },
+    { path: "docs/b.md", hash: q.records[1].hash, proposals: [] },
+  ]);
+  writeFileSync(join(q.dir, "docs", "a.md"), passDoc("A-1", "edited body") + "\nmore\n");
+  assert.equal(linkPassStaleness(q.dir), null); // self-computed divergence vetoes the verdict
+  const trusted = linkPassStaleness(q.dir, undefined, null);
+  assert.equal(trusted.incomplete, 1);
+  assert.deepEqual(trusted.stale, ["docs/a.md"]);
+});

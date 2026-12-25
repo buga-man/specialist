@@ -99,6 +99,19 @@ test("lint: a dead markdown link yields one finding", () => {
     bodies: { "docs/a.md": same },
   });
   assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "dead-link"]]);
+  assert.match(out[0].detail, /markdown link target "docs\/missing\.md" is outside the corpus/);
+});
+
+test("lint: a scoped lint runs duplicate-id over the corpus pool and reports only the in-scope path", () => {
+  const scoped = [record("docs/a.md", { id: "DUP-1" })];
+  const corpus = [record("docs/a.md", { id: "DUP-1" }), record("docs/b.md", { id: "DUP-1" })];
+  const out = lintCorpus({
+    records: scoped,
+    corpusRecords: corpus,
+    frontmatter: { "docs/a.md": { id: "DUP-1" } },
+    bodies: { "docs/a.md": doc(["id: DUP-1"]) },
+  });
+  assert.deepEqual(out.map((f) => [f.path, f.rule]), [["docs/a.md", "duplicate-id"]]);
 });
 
 test("lint: a corpus without frontmatter at all yields findings, not a crash", () => {

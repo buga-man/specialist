@@ -4,7 +4,7 @@
  *
  * The block is rendered from the accepted edges grouped by type: each line a
  * markdown link to the target — the target's title when it has one, else its id,
- * else its slug, as the link text, its path as the href — followed by the one-line
+ * else its path's basename, as the link text, its path as the href — followed by the one-line
  * reason. A destination holding a space, a bracket or a parenthesis is wrapped in
  * `<>`, the CommonMark form for destinations bare text cannot hold. The lines sit
  * inside `<!-- kb-weave:related -->` / `<!-- /kb-weave:related -->`, so a re-run
@@ -30,12 +30,13 @@ const RELATED_HEADING = /^#{1,6}\s+Related\s*$/;
 
 /**
  * The link text of one edge: the target's title when it has one, else its id,
- * else its slug — so a list of `[tasks]`-style tokens never carries the whole
- * corpus's ambiguity. `]` and line breaks are stripped so the rendered line
- * stays parseable; the parser reads the type and the href, never the label.
+ * else its path's basename — so a list of `[tasks]`-style tokens never carries
+ * the whole corpus's ambiguity. Both bracket characters and line breaks are
+ * neutralised so the rendered label is balanced CommonMark link text; the
+ * parser reads the type and the href, never the label.
  */
 function linkLabel(where) {
-  const clean = (text) => String(text ?? "").replace(/[\]\r\n]/g, " ").replace(/\s+/g, " ").trim();
+  const clean = (text) => String(text ?? "").replace(/[\[\]\r\n]/g, " ").replace(/\s+/g, " ").trim();
   return clean(where.title) || clean(where.id) || posix.basename(where.path, posix.extname(where.path));
 }
 
@@ -46,7 +47,8 @@ function linkLabel(where) {
  * @param {(target: string) => { path: string, id?: string, title?: string }} resolve
  *   maps a ledger target (path, id or slug) to its corpus path, id and title; a
  *   target that resolves to nothing falls back to itself. The link text is the
- *   target's title, else its id, else its slug — never a bare basename token.
+ *   target's title, else its id, else the basename of its path, with `[` and
+ *   `]` neutralised so the label stays balanced.
  * @param {string} [fromPath] — the document the block is written into: the href
  *   is relative to its directory, so the markdown link resolves the way the
  *   corpus's own links do.
@@ -194,6 +196,40 @@ function lineSpans(text) {
   return spans;
 }
 
+/** The line the report contract fixes as final. */
+const TERMINAL_LINE = /^Recurring:/;
+
+/** The document's last non-empty line when it is the terminal `Recurring:` line
+ *  a report ends with; null otherwise. */
+function terminalReportLine(region) {
+  const { spans, inside } = region;
+  for (let i = spans.length - 1; i >= 0; i--) {
+    if (!spans[i].line.trim()) continue;
+    return !inside[i] && TERMINAL_LINE.test(spans[i].line) ? spans[i] : null;
+  }
+  return null;
+}
+
+/** Appends a rendered region to a body: above a report's terminal `Recurring:`
+ *  line when there is one, else at the end. Every other byte is unchanged. */
+function appendRegion(text, block, eol, region) {
+  const terminal = terminalReportLine(region);
+  if (terminal) {
+    const before = text.slice(0, terminal.start);
+    const lead = before === ""
+      ? ""
+      : before.endsWith(`${eol}${eol}`)
+        ? ""
+        : before.endsWith("\n")
+          ? eol
+          : `${eol}${eol}`;
+    return `${before}${lead}${block}${eol}${eol}${text.slice(terminal.start)}`;
+  }
+  const separator = text.endsWith("\n") || text === "" ? "" : eol;
+  const gap = text === "" ? "" : eol;
+  return `${text}${separator}${gap}${block}${eol}`;
+}
+
 /**
  * Inserts, replaces or leaves the related block in a document.
  *
@@ -262,10 +298,8 @@ export function applyRelatedBlock(content, block, { path = "" } = {}) {
     return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
 
-  const separator = text.endsWith("\n") || text === "" ? "" : eol;
-  const gap = text === "" ? "" : eol;
   return {
-    content: `${text}${separator}${gap}${normalizedBlock}${eol}`,
+    content: appendRegion(text, normalizedBlock, eol, region),
     changed: true,
     action: "inserted",
     findings,
@@ -371,10 +405,8 @@ export function appendRelatedLine(content, line, { path = "" } = {}) {
     return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
   const block = [RELATED_START, "## Related", "", ...lines, RELATED_END].join(eol);
-  const separator = text.endsWith("\n") || text === "" ? "" : eol;
-  const gap = text === "" ? "" : eol;
   return {
-    content: `${text}${separator}${gap}${block}${eol}`,
+    content: appendRegion(text, block, eol, region),
     changed: true,
     action: "inserted",
     findings,

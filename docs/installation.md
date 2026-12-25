@@ -61,8 +61,8 @@ After installation the following register automatically: 36 skills (autoloaded b
 description — the nine shared ones plus each role's own set: analyst 9, architect 5,
 dev 6, writer 2, QA 5), the hooks from `hooks/hooks.json` (spec-gate, config-guard, skill-gate,
 bash-policy, mutation-guard, secrets-guard, vuln-guard, suite-gate on PreToolUse;
-git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder on
-SessionStart; product-gate, kb-gate on Stop).
+git-watch, edit-guard on PostToolUse; plan-context, codestyle-reminder,
+agents-block-reminder on SessionStart; product-gate, kb-gate on Stop).
 
 Verification without pushing the marketplace — by a local path:
 
@@ -195,10 +195,10 @@ hooks/lib/                    shared cores, Claude adapters, *-minimax bridge wr
 scripts/roles.mjs             the role map skill-gate and plan-context import
 ```
 
-The native manifest registers 13 hooks through the `*-minimax.mjs` bridge wrappers
+The native manifest registers 14 hooks through the `*-minimax.mjs` bridge wrappers
 (spec-gate, config-guard, skill-gate, bash-policy, mutation-guard, secrets-guard,
-vuln-guard, git-watch, edit-guard, plan-context, codestyle-reminder, product-gate,
-kb-gate). Each wrapper normalizes MiniMax's native lowercase tool payload (`bash`,
+vuln-guard, git-watch, edit-guard, plan-context, codestyle-reminder,
+agents-block-reminder, product-gate, kb-gate). Each wrapper normalizes MiniMax's native lowercase tool payload (`bash`,
 `write` with `path`, `edit`, `skill` with `name`) into the Claude Code adapter shape
 and delegates to the existing adapter — one logic, no second copy. MiniMax Code caps
 every hook handler at 10 seconds (15 seconds total per ordinary event), so:

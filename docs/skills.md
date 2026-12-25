@@ -682,9 +682,10 @@ can walk. The deterministic layer narrows and computes; the agent judges; the sc
 applies the mechanical parts.
 
 - **Input → output:** the canonical documents without a recorded weave decision at their
-  current hash → typed frontmatter edges (`related`, `depends_on`, `supersedes`,
-  `parent`/`children`, `decisions`), accepted metadata (`doc-type`, `status`), a marked
-  `## Related` block, authored digests where the project asks; the decision ledger
+  current hash → typed edges in a marked `## Related` block (`related`, `depends_on`,
+  `supersedes`, `parent`/`children`, `decisions` and the rest of the closed vocabulary),
+  accepted metadata in frontmatter (`doc-type`, `status`), authored digests where the
+  project asks; the decision ledger
   `.kbindex/weave-ledger.json` (derived, never committed).
 - **How:** `weave.mjs plan` batches 10–20 documents by directory affinity, ordered
   orphans → hubs → documents without a digest; the agent reads faces and digests first

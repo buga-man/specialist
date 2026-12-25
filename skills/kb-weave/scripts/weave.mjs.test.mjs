@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1115,6 +1115,14 @@ test("anchors survive the ledger: record canonicalizes, apply writes, sync keeps
   assert.match(readFileSync(join(dir, "docs", "a.md"), "utf8"), /- addresses: \[0\.4 Phase\]\(b\.md#04-phase\) — phase 0\.4 answers it/);
 
   kb(dir, "build");
+  // The index keeps no file reference (owner ruling 3): strip the evidence field
+  // from the stored records to prove sync reads the reference from the block.
+  const indexPath = join(dir, ".kbindex", "index.json");
+  const stored = JSON.parse(readFileSync(indexPath, "utf8"));
+  for (const record of stored.records) {
+    for (const edge of record.weaveEdges || []) delete edge.evidence;
+  }
+  writeFileSync(indexPath, JSON.stringify(stored));
   weave(dir, "ledger", "sync"); // rebuilds from the committed block and keeps the anchor
   const synced = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
   const syncedEdge = synced.entries.find((entry) => entry.path === "docs/a.md").accepted[0];
@@ -1199,4 +1207,173 @@ test("graph --html writes exactly where --out names, creates parents, and refuse
   assert.equal(refused.status, 2);
   assert.match(refused.stderr, /outside the project/);
   assert.equal(existsSync(sibling), false);
+});
+
+// ---- Task 19: the second review's findings ----
+
+test("plan: --min-score and --siblings reach the planner and the usage names them", () => {
+  const headingDoc = (id, heading, body) => ["---", `id: ${id}`, "---", "", `## ${heading}`, body].join("\n");
+  const dir = project({
+    "docs/a.md": headingDoc("A-1", "Alpha", "pallet dock"),
+    "docs/b.md": headingDoc("B-1", "Beta", "invoice ledger"),
+    "docs/c.md": headingDoc("C-1", "Gamma", "warehouse storage"),
+  });
+  kb(dir, "build");
+  const documentOf = (plan, target) =>
+    plan.batches.flatMap((batch) => batch.documents).find((document) => document.path === target);
+  const plain = JSON.parse(weave(dir, "plan", "--json"));
+  assert.ok(!documentOf(plain, "docs/a.md").candidates.some((candidate) => candidate.path === "docs/b.md"));
+  const siblings = JSON.parse(weave(dir, "plan", "--siblings", "--json"));
+  assert.ok(
+    documentOf(siblings, "docs/a.md").candidates.some(
+      (candidate) => candidate.path === "docs/b.md" && candidate.kind === "structural",
+    ),
+  );
+
+  // One non-boilerplate shared term ("pallet") plus boilerplate "signal": the score
+  // is below 0.99, so the default floor keeps the lexical candidate and --min-score drops it.
+  const weak = project({
+    "docs/a.md": headingDoc("A-1", "Alpha", "signal pallet pallet"),
+    "docs/b.md": headingDoc("B-1", "Beta", "signal pallet"),
+  });
+  kb(weak, "build");
+  const loose = JSON.parse(weave(weak, "plan", "--json"));
+  assert.ok(
+    documentOf(loose, "docs/a.md").candidates.some(
+      (candidate) => candidate.path === "docs/b.md" && candidate.kind === "lexical",
+    ),
+  );
+  const strict = JSON.parse(weave(weak, "plan", "--min-score", "0.99", "--json"));
+  assert.ok(!documentOf(strict, "docs/a.md").candidates.some((candidate) => candidate.path === "docs/b.md"));
+
+  const usage = spawnSync(process.execPath, [WEAVE, "--help"], { encoding: "utf8" });
+  assert.match(usage.stdout, /--min-score <n>/);
+  assert.match(usage.stdout, /--siblings/);
+});
+
+test("record --from-apply refuses a dry-run apply result — nothing was written", () => {
+  const docA = ["---", "id: A-1", "---", "", "## S", "pallet dock warehouse", ""].join("\n");
+  const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }),
+  );
+  const dry = join(dir, "apply-dry.json");
+  writeFileSync(dry, weave(dir, "apply", decisions, "--json"));
+  const refused = spawnSync(process.execPath, [WEAVE, "record", decisions, "--from-apply", dry, "--project", dir], { encoding: "utf8" });
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /apply-dry\.json/);
+  assert.match(refused.stderr, /dry-run/);
+  assert.match(refused.stderr, /nothing was written/);
+  assert.equal(existsSync(join(dir, ".kbindex", "weave-ledger.json")), false);
+  assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), docA);
+});
+
+test("apply: a heading inside a fenced code block is not an anchor — unknown-anchor", () => {
+  const docB = ["---", "id: B-1", "---", "", "## S", "```sh", "# comment", "echo hi", "```", ""].join("\n");
+  const dir = project({ "docs/a.md": doc("A-1", "pallet"), "docs/b.md": docB });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [
+            { target: "docs/b.md#comment", type: "addresses", reason: "the fenced comment", evidence: { path: "docs/a.md", line: 1 } },
+          ],
+        },
+      ],
+    }),
+  );
+  const applied = JSON.parse(weave(dir, "apply", decisions, "--json"));
+  assert.ok(applied.findings.some((finding) => finding.rule === "unknown-anchor" && finding.field === "docs/b.md#comment"));
+  assert.deepEqual(applied.changes, []);
+});
+
+test("record derives candidateDigest and planBytes when the entry carries none; plan stays steady until candidates change", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          rejected: [{ target: "docs/z.md", reason: "the index page mentions the host", class: "index-page" }],
+        },
+      ],
+    }),
+  );
+  const recorded = JSON.parse(weave(dir, "record", decisions, "--json"));
+  assert.equal(recorded.recorded, 1);
+  const ledger = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
+  const entry = ledger.entries[0];
+  assert.match(entry.candidateDigest, /^[0-9a-f]{16}$/);
+  assert.ok(Number.isInteger(entry.planBytes) && entry.planBytes > 0);
+
+  const steady = JSON.parse(weave(dir, "plan", "--json"));
+  assert.ok(!steady.batches.flatMap((batch) => batch.documents).some((document) => document.path === "docs/a.md"));
+  assert.match(weave(dir, "verify"), /- cost: plan \d+ byte\(s\)/);
+
+  writeFileSync(join(dir, "docs", "b.md"), doc("B-1", "pallet dock storage"));
+  kb(dir, "build");
+  const reopened = JSON.parse(weave(dir, "plan", "--json"));
+  const back = reopened.batches.flatMap((batch) => batch.documents).find((document) => document.path === "docs/a.md");
+  assert.equal(back.reopen, "candidates-changed");
+});
+
+test("verify: the network line counts the reciprocal edge written outside the batch", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock warehouse"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({
+      entries: [
+        {
+          path: "docs/a.md",
+          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }],
+        },
+      ],
+    }),
+  );
+  const applied = join(dir, "apply.json");
+  writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
+  weave(dir, "record", decisions, "--from-apply", applied, "--rebuild", "--json");
+  const report = weave(dir, "verify");
+  assert.match(report, /- network: .*reciprocal 2 of 2 symmetric/);
+  const parsed = JSON.parse(weave(dir, "verify", "--json"));
+  assert.equal(parsed.audit.network.reciprocal, 2);
+  assert.equal(parsed.audit.network.symmetric, 2);
+});
+
+test("graph --html outside the project: every href is relative to the page's own directory", () => {
+  const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
+  kb(dir, "build");
+  const decisions = join(dir, "decisions.json");
+  writeFileSync(
+    decisions,
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }),
+  );
+  weave(dir, "apply", decisions, "--write");
+  kb(dir, "build");
+
+  const outRoot = mkdtempSync(join(tmpdir(), "kb-weave-out-"));
+  dirs.push(outRoot);
+  const target = join(outRoot, "nested", "wave.html");
+  weave(dir, "graph", "--html", "--out", target);
+  const html = readFileSync(target, "utf8");
+  const payload = /<script type="application\/json" id="kb-weave-graph">([\s\S]*?)<\/script>/.exec(html);
+  const model = JSON.parse(payload[1]);
+  assert.ok(model.nodes.length >= 2);
+  for (const node of model.nodes) {
+    assert.ok(node.href.startsWith(".."), node.href);
+    assert.equal(resolve(dirname(target), node.href), join(dir, ...node.path.split("/")));
+  }
+  assert.match(html, /<a href="\.\.\/[^"]*docs\/a\.md">/);
 });

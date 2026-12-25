@@ -133,11 +133,11 @@ report's findings side is empty.
   phrasing (the operative instruction — "the exports kb.mjs's search handler drives" —
   is exact against cmdSearch:358).
 
-Recurring: none
-
 <!-- kb-weave:related -->
 ## Related
 
 - related: [docs/plans/2026-12-10-product-layer-062.md](../plans/2026-12-10-product-layer-062.md) — the plan under review
 - related: [docs/product-layer-design.md](../product-layer-design.md) — the spec the plan is judged against
 <!-- /kb-weave:related -->
+
+Recurring: none

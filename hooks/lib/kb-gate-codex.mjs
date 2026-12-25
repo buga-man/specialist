@@ -42,7 +42,7 @@ try {
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);
   const digests = digestStaleness(projectDir, paths);
-  const linkPass = linkPassStaleness(projectDir, paths);
+  const linkPass = linkPassStaleness(projectDir, paths, staleness);
   if (!staleness && !digests && !linkPass) process.exit(0);
 
   console.log(

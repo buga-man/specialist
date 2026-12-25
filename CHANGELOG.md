@@ -2,6 +2,12 @@
 
 Release history of the specialist corpus, newest first. Versions and dates come from the git tags (`v0.X.Y`). The recent releases are detailed; every older release is condensed to one line.
 
+## [0.67.0] — 2026-12-25
+
+- **The knowledge graph.** `kb-weave` joins the corpus as a new skill: a wave is a unit — the ledger carries it, `plan` batches documents by directory affinity, `apply` writes typed edges with one-line reasons and evidence references into each document's marked `## Related` block, `verify` reports the wave's own network, precision and cost. `kb-index` carries those typed edges in its graph (shape 10) and adds the entity map, the lint rules, the suggester and the exported knowledge map; `plan-context` puts the graph rule on the session's read path, and the `AGENTS.md` managed block carries it into a repository that consents.
+- **The second review's fixes.** The branch review of 2026-12-25 is closed in this release: the planner's thresholds reach the planner, the index keeps no file reference, the managed block refuses a symlink and writes a pointer for `CLAUDE.md`, the wave's own accounting counts reciprocal edges, and the derived artifacts are regenerated with the code.
+- **The performance layer.** The optimizer core, the monitor and the init/config CLIs land beside it, committed as they stood in the working tree; their own gate gaps are closed in the same branch.
+
 ## [0.66.1] — 2026-12-23
 
 - **OMP tracker agent profiles.** Add abstract tracker-scout and tracker-op profiles that preload `sh-contracts` (tracker mode), suppress inherited skills, MCP and memory, and bind to a project tracker MCP through `task.agentMcp`; the tracker contract gains the delegation and project-profile sections, and `docs/installation.md` documents the binding.

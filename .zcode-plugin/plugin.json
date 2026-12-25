@@ -1,6 +1,6 @@
 {
   "name": "specialist",
-  "version": "0.66.1",
+  "version": "0.67.0",
   "description": "Full-cycle feature development skills for Claude Code, ZCode, pi agent, oh-my-pi, Codex CLI, OpenCode, and MiniMax Code: business spec → system analysis → per-repository decomposition → work plan → spec-driven implementation → up-to-date documentation",
   "author": {
     "name": "Specialist"

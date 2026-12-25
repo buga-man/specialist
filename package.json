@@ -1,6 +1,6 @@
 {
   "name": "specialist",
-  "version": "0.66.1",
+  "version": "0.67.0",
   "description": "The specialist plugin: a full-cycle feature development framework (skills, hooks, extensions)",
   "keywords": [
     "pi-package"

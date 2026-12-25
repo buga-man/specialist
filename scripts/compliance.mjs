@@ -366,6 +366,43 @@ function sameContent(actualBuf, expected) {
   return norm(actualBuf) === norm(expected);
 }
 
+/**
+ * Findings for one role's committed tree against its expected files: the tree
+ * absent, every unexpected file, and every missing or stale file — not only the
+ * first, so one run names every drifted mirror. Pure: `actual` is the tree's
+ * relative posix paths (null when the tree is absent), `readFile` returns the
+ * actual bytes for a relative path.
+ *
+ * @param {string} role
+ * @param {Map<string, string | Buffer>} expected
+ * @param {string[] | null} actual
+ * @param {(rel: string) => string | Buffer} readFile
+ * @returns {string[]} findings without the rebuild suffix
+ */
+export function roleTreeFindings(role, expected, actual, readFile) {
+  if (!actual) return [`roles/${role}/ is missing`];
+  const out = [];
+  const actualSet = new Set(actual);
+  for (const rel of actual) {
+    if (!expected.has(rel)) out.push(`roles/${role}/ has unexpected files (${rel})`);
+  }
+  for (const [rel, content] of expected) {
+    if (!actualSet.has(rel)) {
+      out.push(`roles/${role}/${rel} is missing`);
+      continue;
+    }
+    let actualBuf;
+    try {
+      actualBuf = readFile(rel);
+    } catch {
+      out.push(`roles/${role}/${rel} is missing`);
+      continue;
+    }
+    if (!sameContent(actualBuf, content)) out.push(`roles/${role}/${rel} is stale`);
+  }
+  return out;
+}
+
 /** Hook adapter basenames registered in both host manifests. */
 function registeredAdapters() {
   const names = new Set();
@@ -1671,27 +1708,10 @@ function main() {
     const expected = expectedRoleFiles(role, version);
     const roleDir = join(rolesRoot, role);
     const actual = existsSync(roleDir) ? walkFiles(roleDir) : null;
-    let stale = null;
-    if (!actual) {
-      stale = `roles/${role}/ is missing`;
-    } else {
-      const extra = actual.filter((p) => !expected.has(p));
-      if (extra.length) {
-        stale = `roles/${role}/ has unexpected files (${extra[0]})`;
-      } else {
-        for (const [rel, content] of expected) {
-          if (!existsSync(join(roleDir, rel))) {
-            stale = `roles/${role}/${rel} is missing`;
-            break;
-          }
-          if (!sameContent(readFileSync(join(roleDir, rel)), content)) {
-            stale = `roles/${role}/${rel} is stale`;
-            break;
-          }
-        }
-      }
-    }
-    if (!stale) continue;
+    const stale = roleTreeFindings(role, expected, actual, (rel) =>
+      readFileSync(join(roleDir, rel)),
+    );
+    if (!stale.length) continue;
     if (fix) {
       rmSync(roleDir, { recursive: true, force: true });
       for (const [rel, content] of expected) {
@@ -1701,7 +1721,9 @@ function main() {
       }
       process.stdout.write(Buffer.from(`rebuilt roles/${role}/ (${expected.size} files)\n`, "utf8"));
     } else {
-      findings.push(`${stale} — rebuild with: node scripts/compliance.mjs --fix`);
+      for (const finding of stale) {
+        findings.push(`${finding} — rebuild with: node scripts/compliance.mjs --fix`);
+      }
     }
   }
   if (existsSync(rolesRoot)) {

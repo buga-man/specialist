@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "specialist",
   "displayName": "Specialist",
-  "version": "0.66.1",
+  "version": "0.67.0",
   "description": "Full-cycle feature development framework: business spec to system analysis, per-repository decomposition, work plan, spec-driven implementation, acceptance and documentation.",
   "author": "Specialist",
   "icon": "icon.png",

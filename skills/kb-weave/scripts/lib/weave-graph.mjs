@@ -31,7 +31,10 @@ function hrefOf(baseDir, path) {
  *
  * @param {{ edges?: object[], faces?: Map<string, object>, mode?: "corpus" | "ego" | "wave",
  *   seed?: string, depth?: number, wave?: number | null, rejections?: object[], baseDir?: string,
- *   stamp?: { wave?: number | null, commit?: string } }} input
+ *   hrefPrefix?: string, stamp?: { wave?: number | null, commit?: string } }} input
+ *   `baseDir` is the page's directory relative to the project root; `hrefPrefix`
+ *   is the relative path from a page outside the project to the project root,
+ *   prefixed to every href so the page's own links still resolve.
  * @returns {{ mode: string, seed: string, depth: number, wave: number | null,
  *   nodes: Array<{ path: string, href: string, title: string, cluster: string }>,
  *   edges: object[], rejections: object[], clusters: Array<{ cluster: string, documents: number }>,
@@ -46,6 +49,7 @@ export function graphModel({
   wave = null,
   rejections = [],
   baseDir = "",
+  hrefPrefix = "",
   stamp = {},
 } = {}) {
   const all = Array.isArray(edges) ? edges : [];
@@ -81,7 +85,7 @@ export function graphModel({
     const face = faces.get(path) || {};
     return {
       path,
-      href: hrefOf(baseDir, path),
+      href: hrefPrefix ? posix.join(hrefPrefix, path) : hrefOf(baseDir, path),
       title: String(face.title || face.id || ""),
       cluster: dirOf(path) || ".",
     };

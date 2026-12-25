@@ -52,12 +52,16 @@ test("core: a fresh block — silence", () => {
   assert.equal(agentsBlockReminder(dir), null);
 });
 
-test("core: no region — the absent line names the apply command", () => {
+test("core: no region — the absent line names the plugin-anchored apply command and the owner's consent", () => {
   const dir = tempDir();
   writeFileSync(join(dir, "AGENTS.md"), OWNER);
   const line = agentsBlockReminder(dir);
+  const anchored = CLI.replace(/\\/g, "/");
   assert.match(line, /no managed block/);
-  assert.match(line, /managed-block\.mjs apply AGENTS\.md/);
+  assert.ok(line.includes('"' + anchored + '" apply AGENTS.md'));
+  assert.doesNotMatch(line, /"node hooks\//);
+  assert.match(line, /repository owner/);
+  assert.doesNotMatch(line, /with your consent/);
 });
 
 test("core: a different region — the stale line, a report command, never a fix", () => {
@@ -65,8 +69,10 @@ test("core: a different region — the stale line, a report command, never a fix
   const stale = renderManagedBlock(["## specialist", "", "- an older block"]);
   writeFileSync(join(dir, "AGENTS.md"), OWNER + "\n" + stale + "\n");
   const line = agentsBlockReminder(dir);
+  const anchored = CLI.replace(/\\/g, "/");
   assert.match(line, /stale/);
-  assert.match(line, /managed-block\.mjs report AGENTS\.md/);
+  assert.ok(line.includes('"' + anchored + '" report AGENTS.md'));
+  assert.match(line, /repository owner/);
 });
 
 test("core: unbalanced markers read as stale, not absent", () => {
@@ -164,4 +170,27 @@ test("cli: an unknown command — a usage error, not a stack trace", () => {
   const r = runCli(["rebuild"], tempDir());
   assert.equal(r.status, 2);
   assert.match(r.stderr, /Usage/);
+});
+
+test("core: own-words relation guidance is an overlap — never 'the rule is not loaded'", () => {
+  const dir = tempDir();
+  writeFileSync(
+    join(dir, "AGENTS.md"),
+    "# Project\n\nEvery document records its relations as typed edges with a one-line reason.\n",
+  );
+  const line = agentsBlockReminder(dir);
+  const anchored = CLI.replace(/\\/g, "/");
+  assert.match(line, /overlap/);
+  assert.doesNotMatch(line, /not loaded/);
+  assert.ok(line.includes('"' + anchored + '" report AGENTS.md'));
+});
+
+test("core: repeated or out-of-order markers are routed to the command that explains them", () => {
+  const dir = tempDir();
+  writeFileSync(join(dir, "AGENTS.md"), OWNER + "\n" + BLOCK_START + "\n- stray\n");
+  const line = agentsBlockReminder(dir);
+  const anchored = CLI.replace(/\\/g, "/");
+  assert.match(line, /repeated or out of order/);
+  assert.ok(line.includes('"' + anchored + '" apply AGENTS.md'));
+  assert.match(line, /refuses/);
 });

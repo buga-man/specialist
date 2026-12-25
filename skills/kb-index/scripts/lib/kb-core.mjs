@@ -520,11 +520,16 @@ export const WEAVE_REGION_END = "<!-- /kb-weave:related -->";
  * read: a hand-written `## Related` is prose, not an edge, and a marker named
  * inside a fence or without a region of its own yields nothing.
  *
+ * An edge carries exactly the four contract fields `{ target, type, reason,
+ * anchor }`. A nested `  - evidence: <path>:<line>` bullet the renderer may
+ * put under an edge is part of the committed block, not of the index: it does
+ * not match the edge grammar and is skipped, so no reference enters the record.
+ *
  * @param {string} body — the body of the document.
  * @param {string} fromPath — the path of the document, relative to the root.
  * @param {Set<string>} [knownPaths] — every path of the corpus; an edge to an
  *   unknown target is dropped, the way an unknown link is.
- * @returns {Array<{ target: string, type: string, reason: string, anchor: string, evidence?: { path: string, line: number } }>} in document order.
+ * @returns {Array<{ target: string, type: string, reason: string, anchor: string }>} in document order.
  */
 export function parseWeaveRegion(body, fromPath, knownPaths) {
   const lines = String(body ?? "").split("\n");
@@ -551,14 +556,9 @@ export function parseWeaveRegion(body, fromPath, knownPaths) {
     const [rawPath, fragment = ""] = (match[2] !== undefined ? match[2] : match[3]).trim().split("#");
     const target = posix.join(dir, rawPath.trim());
     if (knownPaths && !knownPaths.has(target)) continue;
-    // The evidence reference the renderer put under the edge, when it carries one:
-    // a ledger rebuilt from the committed block keeps it, so a later apply can
-    // re-check the judgement instead of refusing the edge for want of one.
-    let evidence;
-    const next = i + 1 < lines.length && !inside[i + 1] ? lines[i + 1].replace(/\r$/, "").trim() : "";
-    const evidenceMatch = /^- evidence:\s*(.+):(\d+)$/.exec(next);
-    if (evidenceMatch) evidence = { path: evidenceMatch[1].trim(), line: Number(evidenceMatch[2]) };
-    edges.push({ target, type: match[1], reason: (match[4] || "").trim(), anchor: fragment.trim(), ...(evidence ? { evidence } : {}) });
+    // A nested `- evidence: <path>:<line>` line owns no contract field: it does
+    // not match the edge grammar and stays out of the index.
+    edges.push({ target, type: match[1], reason: (match[4] || "").trim(), anchor: fragment.trim() });
   }
   return edges;
 }

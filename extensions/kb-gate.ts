@@ -4,11 +4,12 @@
  *
  * Keeps the documentation index in sync with the disk, and the digests of the
  * required namespaces below their contract: when a run settles and the index in
- * .kbindex/ diverges from the markdown corpus, or a required digest drifted, the
- * gate surfaces the same one block the Claude Code Stop gate produces — the stale
- * index, the digests below the contract, and the way forward (refresh each digest,
- * then rebuild once). The verdicts and the block text are kb-gate-core.mjs — the
- * same ones the Codex gate uses.
+ * .kbindex/ diverges from the markdown corpus, or a required digest drifted, or (with
+ * `linkPass: "enforce"`) the link pass is incomplete on a base branch, the gate
+ * surfaces the same one block the Claude Code Stop gate produces — the stale index,
+ * the digests below the contract, the link pass verdict, and the way forward (refresh
+ * each digest, then rebuild once; run the link pass). The verdicts and the block text
+ * are kb-gate-core.mjs — the same ones the Codex gate uses.
  *
  * The settle boundary is spelled differently per host (omp is a pi fork):
  *
@@ -53,7 +54,7 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { KB_CLI } from "../hooks/lib/hook-kit.mjs";
-import { digestStaleness, gateMessage, gateScope, indexStaleness } from "../hooks/lib/kb-gate-core.mjs";
+import { digestStaleness, gateMessage, gateScope, indexStaleness, linkPassStaleness } from "../hooks/lib/kb-gate-core.mjs";
 import { isOmpHost } from "../hooks/lib/host-core.mjs";
 import {
   SETTLE_BUDGET,
@@ -70,17 +71,18 @@ function resolveProjectDir(cwd: string): string {
   return gitRoot(cwd) || cwd;
 }
 
-/** The gate verdict — the stale index and the digests below the contract in one
- *  block — or null when both pass (or there is no index): the same text on every
- *  host, assembled in kb-gate-core.mjs and never here. */
+/** The gate verdict — the stale index, the digests below the contract and the link
+ *  pass verdict in one block — or null when all pass (or there is no index): the same
+ *  text on every host, assembled in kb-gate-core.mjs and never here. */
 function gateBlock(projectDir: string): string | null {
   if (!gateScope(projectDir).enforce) return null; // not a base branch — both wirings stay silent
   if (!readIndex(projectDir)) return null; // nothing to trust — leave alone
   const paths = selectPaths(listMarkdownFiles(projectDir), readConfig(projectDir));
   const staleness = indexStaleness(projectDir, paths);
   const digests = digestStaleness(projectDir, paths);
-  if (!staleness && !digests) return null;
-  return gateMessage({ staleness, digests }, KB_CLI, projectDir);
+  const linkPass = linkPassStaleness(projectDir, paths, staleness);
+  if (!staleness && !digests && !linkPass) return null;
+  return gateMessage({ staleness, digests, linkPass }, KB_CLI, projectDir);
 }
 
 /** The gate. The host fork and the settle transitions are shared, not local:
