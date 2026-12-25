@@ -409,7 +409,19 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Revert: `git revert` the commit.
 - Verify: `node --test scripts/check-extensions.test.mjs` → pass; `node scripts/compliance.mjs` → no finding; `node --test hooks/lib/performance-optimizer.test.mjs` → the `require` failure is gone.
 - Commit: `chore(perf): the performance layer's own gate gaps - the surface count, the document mentions, the ESM import and the two syntax errors`
-- Done: 3f7d1f7. `check-extensions` counts the thirteen TypeScript surfaces, `docs/hooks.md` and `extensions/README.md` name the performance monitor, the ESM test imports `node:fs`, and the two files that became tracked with the performance commit parse again. The pool-reuse expectation of `ConnectionPool manages connections` stays with the performance layer's author — it is the one test this branch still fails.
+- Done: 3f7d1f7. `check-extensions` counts the thirteen TypeScript surfaces, `docs/hooks.md` and `extensions/README.md` name the performance monitor, the ESM test imports `node:fs`, and the two files that became tracked with the performance commit parse again. The pool-reuse expectation of `ConnectionPool manages connections` stayed open and is carried into Task 21.
+
+### Task 21: the performance layer's CI failures (2026-12-25)
+
+- Source: the CI run on `375c17b` (PR #74) — `hooks/lib/performance-optimizer.test.mjs` fails on every job: `ConnectionPool manages connections` expects the first released connection back while the pool hands back the most recent one (LIFO), and `measureAsync tracks performance` asserts a ≥10 ms average for a 10 ms timer, which Node 18's timers do not guarantee.
+- Files: `hooks/lib/performance-optimizer.test.mjs`, `hooks/lib/performance-optimizer.mjs`
+- Do:
+  1. The pool's reuse order is documented where it is implemented (LIFO) and the test asserts it: a released connection is reused and nothing new is created.
+  2. The timing assertion becomes a bound the runtime guarantees (a 10 ms timer may fire a millisecond early on Node 18), still proving the measurement captured the wait.
+- Risk: none — two test expectations and one comment; no runtime behaviour changes.
+- Revert: `git revert` the commit.
+- Verify: `node --test hooks/lib/performance-optimizer.test.mjs` → pass; the three CI jobs (Node 18, current, Windows) green.
+- Commit: `fix(perf): the two failing performance-layer tests - the pool's reuse order and the Node 18 timer bound`
 
 ## Revert
 

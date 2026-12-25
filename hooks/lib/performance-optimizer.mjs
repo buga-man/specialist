@@ -353,6 +353,11 @@ export async function batchProcess(items, batchSize, processor, concurrency = 3)
 /**
  * Connection pool for external tools
  */
+/**
+ * A fixed-size pool. A released connection goes back to the pool and the most
+ * recently released one is handed out first (LIFO); `active` counts the live
+ * connections, so the cap is on created connections, not on checked-out ones.
+ */
 class ConnectionPool {
   constructor(createConnection, maxConnections = 5) {
     this.createConnection = createConnection;
