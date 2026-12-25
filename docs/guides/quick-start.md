@@ -195,7 +195,7 @@ node scripts/specialist-config.mjs migrate
 
 ## Next Steps
 
-- Read the [full documentation](../README.md)
-- Explore [all 36 skills](../docs/skill-index.md)
-- Learn about [hooks and extensions](../docs/hooks.md)
+- Read the [full documentation](../../README.md)
+- Explore [all 36 skills](../skill-index.md)
+- Learn about [hooks and extensions](../hooks.md)
 - Join the [community](https://github.com/your-org/specialist)

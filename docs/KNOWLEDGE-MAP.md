@@ -7,7 +7,7 @@ Index state: 692 records, 285 canonical documents, shape 10.
 
 ## Edges
 
-Edges over canonical documents: 731 — typed 165 (link 141, relation 13, weave 11), mentions 566 (a mention is not a typed edge and never links a document).
+Edges over canonical documents: 734 — typed 168 (link 144, relation 13, weave 11), mentions 566 (a mention is not a typed edge and never links a document).
 
 ## Documents by directory
 
@@ -525,8 +525,9 @@ Edges over canonical documents: 731 — typed 165 (link 141, relation 13, weave 
   - ← CHANGELOG.md (mention)
   - ← docs/plans/2026-12-22-skills-consolidation-specialist.md (mention)
   - ← docs/plans/2026-12-23-kb-link-graph-specialist.md (mention)
-- docs/hooks.md — 5 link in, 0 relation in, 1 weave in, 20 mention in
+- docs/hooks.md — 6 link in, 0 relation in, 1 weave in, 20 mention in
   - ← README.md (link)
+  - ← docs/guides/quick-start.md (link)
   - ← docs/guides/task-flow.md (link)
   - ← docs/installation.md (link)
   - ← docs/specs/2026-11-23-omp-specialist-quality.md (link)
@@ -695,7 +696,7 @@ Edges over canonical documents: 731 — typed 165 (link 141, relation 13, weave 
 
 ## Orphans
 
-Strict orphans (nothing links to them or names them in a relation): 194
+Strict orphans (nothing links to them or names them in a relation): 193
 - docs/chains/2026-12-21-hardening-audit-findings/reports/gaps.md
 - docs/performance-integration.md
 - docs/plans/2026-12-09-qa-pack-optimization.md
@@ -767,10 +768,9 @@ Strict orphans (nothing links to them or names them in a relation): 194
 - skills/triage/references/triage-placement.md
 - skills/triage/templates/bug-ticket-template.md
 
-Weak orphans (strict orphans that only a mention reaches): 124
+Weak orphans (strict orphans that only a mention reaches): 123
 - CHANGELOG.md
 - CODESTYLE.md
-- README.md
 - docs/chains/2026-12-21-hardening-audit-findings/reports/live-host-validation.md
 - docs/decisions/README.md
 - docs/plans/2026-12-08-codemap-deterministic.md
@@ -895,9 +895,7 @@ Weak orphans (strict orphans that only a mention reaches): 124
 
 ## Broken links
 
-- docs/guides/quick-start.md → docs/README.md
-- docs/guides/quick-start.md → docs/docs/hooks.md
-- docs/guides/quick-start.md → docs/docs/skill-index.md
+(none)
 
 ## Mirror groups
 
