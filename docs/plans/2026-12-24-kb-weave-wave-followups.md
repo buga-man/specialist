@@ -407,7 +407,7 @@ D10. **Measurement is part of the wave.** `verify` prints a `network:` block, a 
 - Risk: none beyond the wording of two documents.
 - Revert: `git revert` the commit.
 - Verify: `node --test scripts/check-extensions.test.mjs` → pass; `node scripts/compliance.mjs` → no finding; `node --test hooks/lib/performance-optimizer.test.mjs` → the `require` failure is gone.
-- Commit: `chore(perf): the performance layer's own gate gaps - the surface count, the two document mentions, the ESM import`
+- Commit: `chore(perf): the performance layer's own gate gaps - the surface count, the document mentions, the ESM import and the two syntax errors`
 
 ## Revert
 

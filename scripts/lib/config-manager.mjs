@@ -134,7 +134,7 @@ const CONFIG_SCHEMA = {
     type: "object",
     properties: {
       enabled: { type: "boolean", default: false },
-      blockPush: { type: "boolean", default false },
+      blockPush: { type: "boolean", default: false },
       blockRewrite: { type: "boolean", default: false }
     }
   },

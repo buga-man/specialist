@@ -6,6 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert";
+import { writeFileSync, unlinkSync } from "node:fs";
 import {
   runAsync,
   runShellAsync,
@@ -146,7 +147,7 @@ test("measureAsync tracks performance", async () => {
 test("readFileCached caches file contents", () => {
   // Create a temporary test file
   const testPath = "./test-cache-file.txt";
-  require("fs").writeFileSync(testPath, "test content");
+  writeFileSync(testPath, "test content");
   
   const content1 = readFileCached(testPath);
   const content2 = readFileCached(testPath);
@@ -155,7 +156,7 @@ test("readFileCached caches file contents", () => {
   assert.strictEqual(content2, "test content");
   
   // Cleanup
-  require("fs").unlinkSync(testPath);
+  unlinkSync(testPath);
 });
 
 test("fileExistsCached caches existence checks", () => {

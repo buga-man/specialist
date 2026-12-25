@@ -61,6 +61,11 @@ automatically.
   refresh and the rebuild together). Logic:
   `../hooks/lib/kb-gate-core.mjs`.
 
+- **performance-monitor.ts** — records the duration of every tool call, tool result and
+  agent turn through `../hooks/lib/performance-optimizer.mjs` (`measureAsync`, `monitor`,
+  `globalCache`) and reports on demand through the `/perf` command it registers; it writes
+  nothing into the repository, blocks nothing and needs no configuration.
+
 After installing/editing extensions: `/reload` inside pi; `/reload-plugins` inside
 oh-my-pi — and a session restart there for a changed extension module (omp refreshes
 skills and commands live; extension modules load per session).

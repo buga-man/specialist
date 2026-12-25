@@ -540,6 +540,15 @@ owner's command, after consent: `node <plugin>/hooks/lib/managed-block.mjs apply
 lives in `agents-block-core.mjs`; the Codex adapter wraps the same line into
 `additionalContext`, MiniMax Code reaches it through the `*-minimax.mjs` bridge.
 
+## performance-monitor — the plugin's own timings, on pi
+
+`extensions/performance-monitor.ts` (pi and oh-my-pi; no Claude Code twin) subscribes to
+`tool_call`, `tool_result`, `agent_turn` and the session events, records each operation's
+duration through `hooks/lib/performance-optimizer.mjs` (`measureAsync`, `monitor`,
+`globalCache`) and reports on demand through the `/perf` command it registers. It writes
+nothing into the repository, blocks nothing and needs no configuration; a session without
+the extension is unaffected. Logic: `../hooks/lib/performance-optimizer.mjs`.
+
 ## kb-gate — the index must not diverge from disk
 
 The `Stop` hook cross-checks the documentation index (`.kbindex/index.json`) against disk:

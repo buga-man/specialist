@@ -194,17 +194,3 @@ export async function scanWithPool(filePath) {
   });
 }
 
-// ============================================================================
-// Экспорт всех примеров
-// ============================================================================
-
-export {
-  readPlanOptimized,
-  calculateFileHash,
-  getGitDiffAsync,
-  scanWithSemgrep,
-  processFilesOptimized,
-  createMonitoredHook,
-  executeAllHooks,
-  scanWithPool
-};
