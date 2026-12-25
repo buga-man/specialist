@@ -3,9 +3,11 @@
  * (D3, D6).
  *
  * The block is rendered from the accepted edges grouped by type: each line a
- * markdown link to the target — the target's id or path as the link text, its
- * path as the href — followed by the one-line reason. The lines sit inside
- * `<!-- kb-weave:related -->` / `<!-- /kb-weave:related -->`, so a re-run
+ * markdown link to the target — the target's title when it has one, else its id,
+ * else its slug, as the link text, its path as the href — followed by the one-line
+ * reason. A destination holding a space, a bracket or a parenthesis is wrapped in
+ * `<>`, the CommonMark form for destinations bare text cannot hold. The lines sit
+ * inside `<!-- kb-weave:related -->` / `<!-- /kb-weave:related -->`, so a re-run
  * replaces exactly that region and never duplicates it.
  *
  * The markers own a region only when each stands alone on its own line, outside
@@ -27,13 +29,24 @@ export const RELATED_END = WEAVE_REGION_END;
 const RELATED_HEADING = /^#{1,6}\s+Related\s*$/;
 
 /**
+ * The link text of one edge: the target's title when it has one, else its id,
+ * else its slug — so a list of `[tasks]`-style tokens never carries the whole
+ * corpus's ambiguity. `]` and line breaks are stripped so the rendered line
+ * stays parseable; the parser reads the type and the href, never the label.
+ */
+function linkLabel(where) {
+  const clean = (text) => String(text ?? "").replace(/[\]\r\n]/g, " ").replace(/\s+/g, " ").trim();
+  return clean(where.title) || clean(where.id) || posix.basename(where.path, posix.extname(where.path));
+}
+
+/**
  * Renders the block from the accepted edges.
  *
- * @param {Array<{ target: string, type: string, reason: string }>} accepted
- * @param {(target: string) => { path: string, id?: string }} resolve
- *   maps a ledger target (path, id or slug) to its corpus path and id; a target
- *   that resolves to nothing falls back to itself. The link text is the target's
- *   id, else its slug — never a title, so the line stays a token the parser reads.
+ * @param {Array<{ target: string, type: string, reason: string, evidence?: { path: string, line: number }, anchor?: string }>} accepted
+ * @param {(target: string) => { path: string, id?: string, title?: string }} resolve
+ *   maps a ledger target (path, id or slug) to its corpus path, id and title; a
+ *   target that resolves to nothing falls back to itself. The link text is the
+ *   target's title, else its id, else its slug — never a bare basename token.
  * @param {string} [fromPath] — the document the block is written into: the href
  *   is relative to its directory, so the markdown link resolves the way the
  *   corpus's own links do.
@@ -44,26 +57,43 @@ export function renderRelatedBlock(
   resolve = (target) => ({ path: target, label: target }),
   fromPath = "",
 ) {
-  const entries = (Array.isArray(accepted) ? accepted : [])
-    .map((edge) => {
-      const target = String(edge.target ?? "");
-      const type = String(edge.type ?? "");
-      if (!target || !type) return null;
-      const where = resolve(target) || { path: target, id: "" };
-      const dir = fromPath ? posix.dirname(fromPath) : ".";
-      const href = dir === "." ? where.path : posix.relative(dir, where.path) || where.path;
-      const token = where.id || posix.basename(where.path, posix.extname(where.path));
-      const anchor = String(edge.anchor ?? "").trim();
-      const evidence = edge.evidence && edge.evidence.path && edge.evidence.line ? `${edge.evidence.path}:${edge.evidence.line}` : "";
-      return { type, path: where.path, href: anchor ? `${href}#${anchor}` : href, label: token, reason: String(edge.reason ?? "").trim(), evidence };
-    })
-    .filter(Boolean)
-    .sort((a, b) =>
-      a.type < b.type ? -1 : a.type > b.type ? 1
-      : a.path < b.path ? -1 : a.path > b.path ? 1
-      : a.label < b.label ? -1 : a.label > b.label ? 1
-      : a.href < b.href ? -1 : a.href > b.href ? 1 : 0,
-    );
+  const entries = [];
+  const seen = new Set();
+  for (const edge of Array.isArray(accepted) ? accepted : []) {
+    const target = String(edge?.target ?? "");
+    const type = String(edge?.type ?? "");
+    if (!target || !type) continue;
+    const where = resolve(target) || { path: target, id: "", title: "" };
+    // One line per type and target: the same pair judged twice renders once.
+    const mark = `${type}\u0000${where.path}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    const dir = fromPath ? posix.dirname(fromPath) : ".";
+    const rawHref = dir === "." ? where.path : posix.relative(dir, where.path) || where.path;
+    const anchor = String(edge.anchor ?? "").trim();
+    const href = anchor ? `${rawHref}#${anchor}` : rawHref;
+    // A destination holding a space, a bracket or a parenthesis is wrapped in
+    // `<>`: the CommonMark destination form, and the corpus's own convention.
+    const destination = /[\s()[\]<>]/.test(href) ? `<${href}>` : href;
+    const evidence =
+      edge.evidence && String(edge.evidence.path ?? "").trim() && Number(edge.evidence.line) > 0
+        ? `${String(edge.evidence.path).trim()}:${Number(edge.evidence.line)}`
+        : "";
+    entries.push({
+      type,
+      path: where.path,
+      href: destination,
+      label: linkLabel(where),
+      reason: String(edge.reason ?? "").trim(),
+      evidence,
+    });
+  }
+  entries.sort((a, b) =>
+    a.type < b.type ? -1 : a.type > b.type ? 1
+    : a.path < b.path ? -1 : a.path > b.path ? 1
+    : a.label < b.label ? -1 : a.label > b.label ? 1
+    : a.href < b.href ? -1 : a.href > b.href ? 1 : 0,
+  );
 
   const lines = [RELATED_START, "## Related", ""];
   for (const entry of entries) {
@@ -76,21 +106,22 @@ export function renderRelatedBlock(
 }
 
 /** The rendered edge lines of a block: `- <type>: [<label>](<href>) — <reason>`. An
- *  evidence line is not an edge, so it is not counted. */
+ *  evidence line is not an edge, so it is not counted. A destination wrapped in
+ *  `<>` (a path holding a space or a bracket) is one destination, not a broken one. */
 function edgeLines(text) {
   return String(text ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => /^- [a-z_]+: \[[^\]]*\]\([^)]+\)/.test(line));
+    .filter((line) => /^- [a-z_]+: \[[^\]]*\]\((?:<[^>]*>|[^)]*)\)/.test(line));
 }
 
 /** The identity of one rendered edge line inside a document: type plus the
  *  corpus target its href resolves to from `fromPath`. The fragment is not part
  *  of the identity — an anchored edge and its plain form are the same edge. */
 function edgeMark(line, fromPath) {
-  const match = /^- ([a-z_]+): \[[^\]]*\]\(([^)]+)\)/.exec(String(line ?? "").trim());
+  const match = /^- ([a-z_]+): \[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)/.exec(String(line ?? "").trim());
   if (!match) return "";
-  const raw = match[2].split("#")[0].trim();
+  const raw = (match[2] !== undefined ? match[2] : match[3]).split("#")[0].trim();
   if (!raw) return "";
   const dir = fromPath ? posix.dirname(fromPath) : ".";
   const target = raw.startsWith("/") || dir === "." ? raw : posix.join(dir, raw);
@@ -278,8 +309,12 @@ export function currentRelatedRegion(content, { path = "" } = {}) {
  * region gets a minimal block appended. A marker problem or an open fence is a
  * finding and nothing is written.
  *
+ * `line` is one edge line, or an array of lines — the edge line and the evidence
+ * lines rendered under it — inserted together, so a reciprocal write carries the
+ * evidence with it.
+ *
  * @param {string} content — the whole document text.
- * @param {string} line — one rendered edge line (see renderRelatedBlock).
+ * @param {string | string[]} line — one rendered edge line (see renderRelatedBlock), or its lines.
  * @param {{ path?: string }} [meta]
  * @returns {{ content: string, changed: boolean, action: "inserted" | "unchanged",
  *   findings: Array<{ path: string, rule: string, detail: string }>, removed: string[] }}
@@ -287,7 +322,13 @@ export function currentRelatedRegion(content, { path = "" } = {}) {
 export function appendRelatedLine(content, line, { path = "" } = {}) {
   const text = typeof content === "string" ? content : "";
   const findings = [];
-  const single = String(line ?? "").replace(/\r?\n/g, " ").trim();
+  // The edge line is trimmed; the lines rendered under it (the evidence
+  // reference) keep their indentation — the renderer's own format.
+  const lines = (Array.isArray(line) ? line : [line])
+    .map((item) => String(item ?? "").replace(/\r?\n/g, " "))
+    .filter((item) => item.trim().length > 0)
+    .map((item, index) => (index === 0 ? item.trim() : item.replace(/[ \t]+$/, "")));
+  const single = lines[0] ?? "";
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const region = findRegion(text, path);
 
@@ -305,7 +346,7 @@ export function appendRelatedLine(content, line, { path = "" } = {}) {
     }
     const at = spans[end].start;
     return {
-      content: `${text.slice(0, at)}${single}${eol}${text.slice(at)}`,
+      content: `${text.slice(0, at)}${lines.join(eol)}${eol}${text.slice(at)}`,
       changed: true,
       action: "inserted",
       findings,
@@ -329,7 +370,7 @@ export function appendRelatedLine(content, line, { path = "" } = {}) {
     });
     return { content: text, changed: false, action: "unchanged", findings, removed: [] };
   }
-  const block = [RELATED_START, "## Related", "", single, RELATED_END].join(eol);
+  const block = [RELATED_START, "## Related", "", ...lines, RELATED_END].join(eol);
   const separator = text.endsWith("\n") || text === "" ? "" : eol;
   const gap = text === "" ? "" : eol;
   return {

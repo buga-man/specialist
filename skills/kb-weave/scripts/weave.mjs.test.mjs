@@ -108,7 +108,7 @@ test("record: writes the ledger from a decisions file, hash from the index, docu
       entries: [
         {
           path: "docs/a.md",
-          accepted: [{ target: "docs/b.md", type: "related", reason: "shared pallet terms" }],
+          accepted: [{ target: "docs/b.md", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }],
           rejected: [{ target: "docs/z.md", reason: "unrelated" }],
           metadata: { status: "approved" },
           bodyEdits: [{ kind: "related-block", summary: "add one link" }],
@@ -266,7 +266,7 @@ test("apply: accepted edges render a Related block with markdown links; dry-run 
   const decisions = join(dir, "decisions.json");
   writeFileSync(
     decisions,
-    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }),
   );
   weave(dir, "record", decisions);
 
@@ -280,7 +280,7 @@ test("apply: accepted edges render a Related block with markdown links; dry-run 
   assert.ok(after.startsWith(docA)); // the existing body is untouched
   assert.match(after, /<!-- kb-weave:related -->/);
   assert.match(after, /## Related/);
-  assert.match(after, /- related: \[B-1\]\(b\.md\) — shared pallet terms/); // href relative to docs/
+  assert.match(after, /- related: \[Pallet storage\]\(b\.md\) — shared pallet terms/); // the target's title as the link text, href relative to docs/
   assert.ok(after.trimEnd().endsWith("<!-- /kb-weave:related -->"));
 
   const second = JSON.parse(weave(dir, "apply", "--write", "--json"));
@@ -296,7 +296,7 @@ test("apply: a hand-written Related section is reported and left alone", () => {
   const decisions = join(dir, "decisions.json");
   writeFileSync(
     decisions,
-    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "same topic" }] }] }),
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "same topic", evidence: { path: "docs/a.md", line: 1 } }] }] }),
   );
   weave(dir, "record", decisions);
   const parsed = JSON.parse(weave(dir, "apply", "--json"));
@@ -314,7 +314,7 @@ test("apply: a decisions file is the source — the documented flow writes witho
   const decisions = join(dir, "decisions.json");
   writeFileSync(
     decisions,
-    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }),
   );
   // No record before apply: the ledger is empty, the file carries the decisions.
   const dry = weave(dir, "apply", decisions);
@@ -324,7 +324,7 @@ test("apply: a decisions file is the source — the documented flow writes witho
 
   weave(dir, "apply", decisions, "--write");
   const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(after, /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
+  assert.match(after, /- related: \[S\]\(b\.md\) — shared pallet terms/); // the target's first heading is its title
 });
 
 test("apply: only a canonical document of the index is written — unknown, mirror, excluded and missing are findings", () => {
@@ -419,9 +419,9 @@ test("apply: a closed-vocabulary edge type and an unresolved target are findings
         {
           path: "docs/a.md",
           accepted: [
-            { target: "B-1", type: "depends-on", reason: "bad spelling" },
-            { target: "NOPE-9", type: "related", reason: "unknown target" },
-            { target: "B-1", type: "related", reason: "the one good edge" },
+            { target: "B-1", type: "depends-on", reason: "bad spelling", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "NOPE-9", type: "related", reason: "unknown target", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "B-1", type: "related", reason: "the one good edge", evidence: { path: "docs/a.md", line: 1 } },
           ],
         },
       ],
@@ -430,7 +430,7 @@ test("apply: a closed-vocabulary edge type and an unresolved target are findings
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
   assert.deepEqual(parsed.findings.map((f) => f.rule).sort(), ["edge-type", "unresolved-target"]);
   const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(after, /- related: \[B-1\]\(b\.md\) — the one good edge/);
+  assert.match(after, /- related: \[S\]\(b\.md\) — the one good edge/);
   assert.ok(!after.includes("depends-on"));
   assert.ok(!after.includes("NOPE-9"));
 });
@@ -470,7 +470,7 @@ test("verify: runs the deterministic chain, renders the report core and writes n
       entries: [
         {
           path: "docs/a.md",
-          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }],
+          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }],
           rejected: [{ target: "docs/z.md", reason: "noise" }],
         },
       ],
@@ -504,12 +504,12 @@ test("record --wave stamps the wave; verify --wave scopes the report; apply with
   const first = join(dir, "first.json");
   writeFileSync(
     first,
-    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }),
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }),
   );
   const second = join(dir, "second.json");
   writeFileSync(
     second,
-    JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side" }] }] }),
+    JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side", evidence: { path: "docs/b.md", line: 1 } }] }] }),
   );
 
   const one = JSON.parse(weave(dir, "record", first, "--json"));
@@ -545,7 +545,7 @@ test("record: an entry that carries a finding is not recorded — the document s
   writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "  " }] }] }));
   const out = JSON.parse(weave(dir, "record", decisions, "--json"));
   assert.equal(out.recorded, 0);
-  assert.deepEqual(out.refused, [{ path: "docs/a.md", rules: ["empty-reason"] }]);
+  assert.deepEqual(out.refused, [{ path: "docs/a.md", rules: ["empty-reason", "missing-evidence"] }]);
   assert.match(weave(dir, "record", decisions), /refused \(a finding — not recorded\): docs\/a\.md — empty-reason/);
   const plan = JSON.parse(weave(dir, "plan", "--json"));
   const paths = plan.batches.flatMap((batch) => batch.documents.map((entry) => entry.path));
@@ -564,8 +564,8 @@ test("apply: a block that would drop a committed edge is reported and nothing is
         {
           path: "docs/a.md",
           accepted: [
-            { target: "B-1", type: "related", reason: "the pallet side" },
-            { target: "C-1", type: "related", reason: "the invoice side" },
+            { target: "B-1", type: "related", reason: "the pallet side", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "C-1", type: "related", reason: "the invoice side", evidence: { path: "docs/b.md", line: 1 } },
           ],
         },
       ],
@@ -573,15 +573,15 @@ test("apply: a block that would drop a committed edge is reported and nothing is
   );
   weave(dir, "apply", first, "--write");
   const written = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(written, /- related: \[C-1\]\(c\.md\) — the invoice side/);
+  assert.match(written, /- related: \[S\]\(c\.md\) — the invoice side/);
 
   const second = join(dir, "second.json");
-  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "the pallet side" }] }] }));
+  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "the pallet side", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const parsed = JSON.parse(weave(dir, "apply", second, "--write", "--json"));
   assert.deepEqual(parsed.changes, []);
   const removed = parsed.findings.filter((finding) => finding.rule === "removed-edge");
   assert.equal(removed.length, 1);
-  assert.match(removed[0].field, /\[C-1\]\(c\.md\)/);
+  assert.match(removed[0].field, /\[S\]\(c\.md\)/);
   assert.equal(readFileSync(join(dir, "docs", "a.md"), "utf8"), written); // untouched
 });
 
@@ -592,7 +592,7 @@ test("apply: dry-run prints the block it would write; an open fence and an unapp
   const decisions = join(dir, "decisions.json");
   writeFileSync(
     decisions,
-    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }], metadata: { status: "approved" } }] }),
+    JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }], metadata: { status: "approved" } }] }),
   );
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--json"));
   assert.deepEqual(parsed.changes, []); // the open fence stops it
@@ -607,11 +607,11 @@ test("apply: dry-run prints the block it would write; an open fence and an unapp
   const other = project({ "docs/c.md": closed, "docs/b.md": doc("B-1", "pallet storage") });
   kb(other, "build");
   const second = join(other, "decisions.json");
-  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/c.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(second, JSON.stringify({ entries: [{ path: "docs/c.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const dry = JSON.parse(weave(other, "apply", second, "--json"));
   assert.equal(dry.dryRun, true);
-  assert.ok(dry.changes[0].block.some((line) => line.includes("- related: [B-1](b.md) — shared pallet terms")));
-  assert.match(weave(other, "apply", second), /- related: \[B-1\]\(b\.md\) — shared pallet terms/);
+  assert.ok(dry.changes[0].block.some((line) => line.includes("- related: [S](b.md) — shared pallet terms")));
+  assert.match(weave(other, "apply", second), /- related: \[S\]\(b\.md\) — shared pallet terms/);
   assert.equal(readFileSync(join(other, "docs", "c.md"), "utf8"), closed); // nothing written
 });
 
@@ -634,8 +634,8 @@ test("apply: an edge never points at a mirror or an excluded document", () => {
         {
           path: "docs/a.md",
           accepted: [
-            { target: "roles/dev/skills/m.md", type: "related", reason: "names the mirror" },
-            { target: "S-1", type: "related", reason: "names the excluded document" },
+            { target: "roles/dev/skills/m.md", type: "related", reason: "names the mirror", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "S-1", type: "related", reason: "names the excluded document", evidence: { path: "docs/a.md", line: 1 } },
           ],
         },
       ],
@@ -646,7 +646,7 @@ test("apply: an edge never points at a mirror or an excluded document", () => {
   assert.equal(rules.filter((rule) => rule === "excluded-target").length, 1);
   assert.equal(rules.filter((rule) => rule === "unresolved-target").length, 0);
   const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(after, /- related: \[M-1\]\(\.\.\/skills\/m\.md\) — names the mirror/); // the mirror resolved to its source
+  assert.match(after, /- related: \[S\]\(\.\.\/skills\/m\.md\) — names the mirror/); // the mirror resolved to its source, titled by its first heading
   assert.ok(!after.includes("S-1"));
   assert.equal(readFileSync(join(dir, "source-briefs", "brief.md"), "utf8"), brief);
 });
@@ -659,13 +659,13 @@ test("apply: a decision judged at another hash is refused unless --force", () =>
   assert.ok(current);
 
   const stale = join(dir, "stale.json");
-  writeFileSync(stale, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: "deadbeef", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(stale, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: "deadbeef", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const refused = JSON.parse(weave(dir, "apply", stale, "--json"));
   assert.deepEqual(refused.changes, []);
   assert.equal(refused.findings.filter((finding) => finding.rule === "stale-decision").length, 1);
 
   const good = join(dir, "good.json");
-  writeFileSync(good, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: current, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(good, JSON.stringify({ entries: [{ path: "docs/a.md", judgedHash: current, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const accepted = JSON.parse(weave(dir, "apply", good, "--json"));
   assert.deepEqual(accepted.changes.map((change) => change.path), ["docs/a.md", "docs/b.md"]); // and the reciprocal side
   assert.equal(accepted.findings.filter((finding) => finding.rule === "stale-decision").length, 0);
@@ -678,7 +678,7 @@ test("record: a diverging index is refused; --rebuild builds and records", () =>
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   weave(dir, "apply", decisions, "--write"); // the document changed — the index now lags
 
   const refused = JSON.parse(weave(dir, "record", decisions, "--json"));
@@ -705,7 +705,7 @@ test("record --from-apply keeps the body edits; verify quotes them from HEAD and
   git("commit", "-m", "fixture");
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const applied = join(dir, "apply.json");
   writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
 
@@ -730,7 +730,7 @@ test("verify: a pre-existing broken link is the baseline — a clean wave reads 
   const dir = project({ "docs/a.md": docA, "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/b.md", accepted: [{ target: "A-1", type: "related", reason: "the storage side", evidence: { path: "docs/b.md", line: 1 } }] }] }));
   weave(dir, "apply", decisions, "--write");
   const report = weave(dir, "verify");
   assert.match(report, /^## Verdict\n\npass/m);
@@ -779,11 +779,11 @@ test("apply: a symmetric edge is written to both sides; neighbors, explain and c
   });
   kb(dir, "build");
   const first = join(dir, "first.json");
-  writeFileSync(first, JSON.stringify({ entries: [{ path: "docs/signal.md", accepted: [{ target: "CHK-1", type: "related", reason: "the signal names the card" }] }] }));
+  writeFileSync(first, JSON.stringify({ entries: [{ path: "docs/signal.md", accepted: [{ target: "CHK-1", type: "related", reason: "the signal names the card", evidence: { path: "docs/signal.md", line: 1 } }] }] }));
   const applied = JSON.parse(weave(dir, "apply", first, "--write", "--json"));
   assert.deepEqual(applied.reciprocal.map((item) => item.path), ["docs/checklist.md"]); // written outside the batch
-  assert.match(readFileSync(join(dir, "docs", "signal.md"), "utf8"), /- related: \[CHK-1\]\(checklist\.md\) — the signal names the card/);
-  assert.match(readFileSync(join(dir, "docs", "checklist.md"), "utf8"), /- related: \[SIG-1\]\(signal\.md\) — the signal names the card/);
+  assert.match(readFileSync(join(dir, "docs", "signal.md"), "utf8"), /- related: \[S\]\(checklist\.md\) — the signal names the card/);
+  assert.match(readFileSync(join(dir, "docs", "checklist.md"), "utf8"), /- related: \[S\]\(signal\.md\) — the signal names the card/);
 
   // The target's own wave must carry the line the other side wrote, or the removal guard stops it.
   const second = join(dir, "second.json");
@@ -794,8 +794,8 @@ test("apply: a symmetric edge is written to both sides; neighbors, explain and c
         {
           path: "docs/checklist.md",
           accepted: [
-            { target: "CUT-1", type: "related", reason: "phase 0.4 answers it" },
-            { target: "SIG-1", type: "related", reason: "the signal names the card" },
+            { target: "CUT-1", type: "related", reason: "phase 0.4 answers it", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "SIG-1", type: "related", reason: "the signal names the card", evidence: { path: "docs/a.md", line: 1 } },
           ],
         },
       ],
@@ -804,8 +804,8 @@ test("apply: a symmetric edge is written to both sides; neighbors, explain and c
   const secondApplied = JSON.parse(weave(dir, "apply", second, "--write", "--json"));
   assert.deepEqual(secondApplied.changes.map((change) => change.path), ["docs/checklist.md", "docs/cutover.md"]); // signal.md already carries its line
   const checklist = readFileSync(join(dir, "docs", "checklist.md"), "utf8");
-  assert.match(checklist, /- related: \[CUT-1\]\(cutover\.md\) — phase 0\.4 answers it/);
-  assert.match(checklist, /- related: \[SIG-1\]\(signal\.md\) — the signal names the card/);
+  assert.match(checklist, /- related: \[S\]\(cutover\.md\) — phase 0\.4 answers it/);
+  assert.match(checklist, /- related: \[S\]\(signal\.md\) — the signal names the card/);
 
   kb(dir, "build"); // the queries read the stored index — it lags the documents apply just wrote
   const neighbors = JSON.parse(weave(dir, "neighbors", "CHK-1", "--json"));
@@ -835,7 +835,7 @@ test("ledger: export, clean and import restore it; sync rebuilds the accepted ed
       entries: [
         {
           path: "docs/a.md",
-          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }],
+          accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }],
           rejected: [{ target: "docs/z.md", reason: "noise", class: "index-page" }],
         },
       ],
@@ -894,7 +894,7 @@ test("apply: a section-anchored edge is written, an unknown anchor refused; veri
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
   assert.equal(parsed.findings.filter((finding) => finding.rule === "unknown-anchor").length, 1);
   const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(after, /- addresses: \[B-1\]\(b\.md#04-phase\) — phase 0\.4 answers the signal/);
+  assert.match(after, /- addresses: \[0\.4 Phase\]\(b\.md#04-phase\) — phase 0\.4 answers the signal/);
   assert.match(after, /\n {2}- evidence: docs\/a\.md:6/);
   assert.ok(!after.includes("no such heading"));
 
@@ -961,7 +961,7 @@ test("verify: a link the wave wrote that no longer resolves fails the verdict", 
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   weave(dir, "apply", decisions, "--write");
   weave(dir, "record", decisions, "--rebuild", "--json");
   rmSync(join(dir, "docs", "b.md"), { force: true }); // the target disappears after the wave
@@ -988,10 +988,10 @@ test("apply: an accepted edge with a reason or provenance finding is not written
         {
           path: "docs/a.md",
           accepted: [
-            { target: "B-1", type: "related", reason: "  " },
-            { target: "C-1", type: "related", reason: "x".repeat(241) },
-            { target: "B-1", type: "depends_on", reason: "shared pallet terms", provenance: "because" },
-            { target: "C-1", type: "depends_on", reason: "the one good edge" },
+            { target: "B-1", type: "related", reason: "  ", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "C-1", type: "related", reason: "x".repeat(241), evidence: { path: "docs/a.md", line: 1 } },
+            { target: "B-1", type: "depends_on", reason: "shared pallet terms", provenance: "because", evidence: { path: "docs/a.md", line: 1 } },
+            { target: "C-1", type: "depends_on", reason: "the one good edge", evidence: { path: "docs/a.md", line: 1 } },
           ],
         },
       ],
@@ -1000,7 +1000,7 @@ test("apply: an accepted edge with a reason or provenance finding is not written
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
   assert.deepEqual(parsed.findings.map((f) => f.rule).sort(), ["empty-reason", "long-reason", "unknown-provenance"]);
   const after = readFileSync(join(dir, "docs", "a.md"), "utf8");
-  assert.match(after, /- depends_on: \[C-1\]\(c\.md\) — the one good edge/);
+  assert.match(after, /- depends_on: \[S\]\(c\.md\) — the one good edge/);
   assert.ok(!after.includes("shared pallet terms")); // the unknown-provenance edge is not written
   assert.equal((after.match(/^- /gm) || []).length, 1); // only the good edge
 
@@ -1022,13 +1022,13 @@ test("apply: the reciprocal write appends one line to the target's region, keepi
   const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "invoices") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
   assert.deepEqual(parsed.changes.map((change) => change.path), ["docs/a.md", "docs/b.md"]);
   const b = readFileSync(join(dir, "docs", "b.md"), "utf8");
   assert.match(b, /- addresses: \[C-1\]\(c\.md#04-phase\) — anchored edge/);
   assert.match(b, /\n {2}- evidence: docs\/c\.md:9/);
-  assert.match(b, /- related: \[A-1\]\(a\.md\) — shared pallet terms/);
+  assert.match(b, /- related: \[S\]\(a\.md\) — shared pallet terms\n {2}- evidence: docs\/a\.md:1/); // the reciprocal line carries its evidence too
   assert.ok(b.indexOf("shared pallet terms") < b.indexOf("<!-- /kb-weave:related -->"));
 
   const again = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
@@ -1045,7 +1045,7 @@ test("apply: a refused reciprocal target leaves the source unwritten too", () =>
   const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "invoices") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const parsed = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
   assert.deepEqual(parsed.changes, []);
   assert.equal(parsed.written, 0);
@@ -1106,18 +1106,20 @@ test("anchors survive the ledger: record canonicalizes, apply writes, sync keeps
   const dir = project({ "docs/a.md": docA, "docs/b.md": docB, "docs/c.md": doc("C-1", "pallet") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md#04-phase", type: "addresses", reason: "phase 0.4 answers it" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "docs/b.md#04-phase", type: "addresses", reason: "phase 0.4 answers it", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   assert.equal(JSON.parse(weave(dir, "record", decisions, "--json")).recorded, 1);
   const ledger = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
-  assert.deepEqual(ledger.entries[0].accepted[0], { target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase" });
+  assert.deepEqual(ledger.entries[0].accepted[0], { target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers it", anchor: "04-phase", evidence: { path: "docs/a.md", line: 1 } });
 
   weave(dir, "apply", "--write"); // from the ledger alone: the stored anchor is rendered
-  assert.match(readFileSync(join(dir, "docs", "a.md"), "utf8"), /- addresses: \[B-1\]\(b\.md#04-phase\) — phase 0\.4 answers it/);
+  assert.match(readFileSync(join(dir, "docs", "a.md"), "utf8"), /- addresses: \[0\.4 Phase\]\(b\.md#04-phase\) — phase 0\.4 answers it/);
 
   kb(dir, "build");
   weave(dir, "ledger", "sync"); // rebuilds from the committed block and keeps the anchor
   const synced = JSON.parse(readFileSync(join(dir, ".kbindex", "weave-ledger.json"), "utf8"));
-  assert.equal(synced.entries.find((entry) => entry.path === "docs/a.md").accepted[0].anchor, "04-phase");
+  const syncedEdge = synced.entries.find((entry) => entry.path === "docs/a.md").accepted[0];
+  assert.equal(syncedEdge.anchor, "04-phase");
+  assert.deepEqual(syncedEdge.evidence, { path: "docs/a.md", line: 1 }); // the block's evidence survives the sync
 
   writeFileSync(join(dir, "docs", "a.md"), docA); // the committed block is gone
   kb(dir, "build");
@@ -1132,7 +1134,7 @@ test("apply and record refuse a non-canonical path spelling — never a write, n
   kb(dir, "build");
   for (const spelling of ["./docs/a.md", "docs\\a.md", "docs//a.md"]) {
     const decisions = join(dir, "decisions.json");
-    writeFileSync(decisions, JSON.stringify({ entries: [{ path: spelling, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+    writeFileSync(decisions, JSON.stringify({ entries: [{ path: spelling, accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
     const applied = JSON.parse(weave(dir, "apply", decisions, "--write", "--json"));
     assert.deepEqual(applied.changes, [], spelling);
     assert.ok(applied.findings.some((f) => f.rule === "not-canonical"), spelling);
@@ -1153,7 +1155,7 @@ test("verify names reciprocal documents, quotes their diff and checks their link
   git("commit", "-m", "fixture");
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   const applied = join(dir, "apply.json");
   writeFileSync(applied, weave(dir, "apply", decisions, "--write", "--json"));
   weave(dir, "record", decisions, "--from-apply", applied, "--rebuild", "--json");
@@ -1177,7 +1179,7 @@ test("graph --html writes exactly where --out names, creates parents, and refuse
   const dir = project({ "docs/a.md": doc("A-1", "pallet dock"), "docs/b.md": doc("B-1", "pallet storage") });
   kb(dir, "build");
   const decisions = join(dir, "decisions.json");
-  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms" }] }] }));
+  writeFileSync(decisions, JSON.stringify({ entries: [{ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "shared pallet terms", evidence: { path: "docs/a.md", line: 1 } }] }] }));
   weave(dir, "apply", decisions, "--write");
   kb(dir, "build");
 

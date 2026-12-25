@@ -45,7 +45,9 @@ node "<skill-dir>/scripts/weave.mjs" plan --prefix docs/specs --limit 20 --json
 ```
 
 The working set is every canonical document without a recorded decision at its current
-hash; `--prefix <dir>` confines it to a subtree and `--limit <n>` bounds the run. Mirrors
+hash; `--prefix <dir>` confines it to a subtree and `--limit <n>` bounds the run. `--min-score <n>`
+raises the lexical candidate floor (default 0.3), and same-directory documents are offered as
+candidates only with `--siblings` — by default they flood the judge with package cliques. Mirrors
 and excluded documents never enter. Batches hold 10 to 20 documents by directory affinity,
 ordered by value: strict orphans, then hubs, then documents without a fresh digest, then
 the rest. Each document carries its face, its digest (when fresh), its candidate
@@ -66,7 +68,9 @@ Read the **face and the digest first** — the gist, the anchor, the frontmatter
 digest facts when fresh. Open the body **at the anchor**, never a linear read. A
 similarity score is a candidate, never an edge: pick from the closed vocabulary — `related`,
 `depends_on`, `supersedes`, `parent`/`children`, `decisions` — and write a one-line reason
-for every accepted edge and every rejected candidate. Typed tokens: the target's `id`
+**and an evidence reference (a path and a line)** for every accepted edge and every rejected
+candidate. An accepted edge without an evidence reference is refused, never written: the
+judgement must be re-checkable. Typed tokens: the target's `id`
 when it has one, else its slug (a path token resolves to nothing). The closed vocabulary, the reason rule and the digests
 are in [references/decisions.md](references/decisions.md).
 
@@ -94,7 +98,10 @@ Dry-run is the default and changes nothing. `--write` merges accepted metadata i
 frontmatter (key order, quoting, CRLF and the body preserved; a conflicting value is a
 finding, never an overwrite) and inserts or replaces the marked `## Related` region —
 markdown links relative to the document's directory, one line per accepted edge with its
-reason. A document under `docs/plans/**` or `docs/chains/**` is refused for every field,
+reason and its evidence reference under it. The link text is the target's title when it
+has one, else its id, else its slug; a destination holding a space or a bracket is wrapped
+in `<>`. The reciprocal side of a symmetric edge carries its evidence to the other
+document as well. A document under `docs/plans/**` or `docs/chains/**` is refused for every field,
 and a hand-written `## Related` section is left alone and reported.
 
 A decisions entry may carry `judgedHash` — the hash `plan --json` printed for the document.

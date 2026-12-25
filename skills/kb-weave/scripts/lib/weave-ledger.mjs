@@ -322,15 +322,17 @@ export function mergeDecisions({ previous = [], incoming = [], hashes = new Map(
  */
 /**
  * The findings of one accepted edge: the closed edge vocabulary, a mandatory
- * one-line reason, a listed provenance and a safe evidence reference. The one
+ * one-line reason, a listed provenance and a mandatory evidence reference. The one
  * rule the write gate and `entryFindings` share — an edge carrying a finding is
- * never written.
+ * never written. `evidenceDropped` marks an edge whose evidence reference
+ * normalization already dropped and reported as unsafe-evidence; the
+ * missing-evidence rule stays silent for it, so one edge yields one finding.
  *
  * @param {object} edge
- * @param {{ path?: string }} [meta]
+ * @param {{ path?: string, evidenceDropped?: boolean }} [meta]
  * @returns {Array<{ path: string, rule: string, field: string, detail: string }>}
  */
-export function edgeFindings(edge = {}, { path = "" } = {}) {
+export function edgeFindings(edge = {}, { path = "", evidenceDropped = false } = {}) {
   const findings = [];
   const item = edge && typeof edge === "object" ? edge : {};
   const field = String(item.target ?? "");
@@ -368,6 +370,16 @@ export function edgeFindings(edge = {}, { path = "" } = {}) {
     });
   }
   const evidence = item.evidence && typeof item.evidence === "object" ? item.evidence : null;
+  // Evidence is mandatory: a reference (path and line) is what lets a reader
+  // re-check the judgement. An edge without one is not written and not recorded.
+  if (!evidenceDropped && (!evidence || !String(evidence.path ?? "").trim() || !(Number(evidence.line) > 0))) {
+    findings.push({
+      path,
+      rule: "missing-evidence",
+      field,
+      detail: "an accepted edge carries an evidence reference (path and line) — this one has none, so it is not written",
+    });
+  }
   if (evidence && String(evidence.path ?? "")) {
     const rawPath = String(evidence.path ?? "");
     if (!isSafeEvidencePath(rawPath)) {
@@ -406,8 +418,11 @@ export function entryFindings(entry = {}, { docTypes = [], statuses = [] } = {})
       });
     }
   };
+  const droppedMarks = new Set(
+    (droppedEvidenceOf.get(entry) ?? []).map((item) => `${item.target}\u0000${item.type}`),
+  );
   for (const edge of entry.accepted ?? []) {
-    findings.push(...edgeFindings(edge, { path }));
+    findings.push(...edgeFindings(edge, { path, evidenceDropped: droppedMarks.has(`${edge.target}\u0000${edge.type}`) }));
   }
   for (const item of droppedEvidenceOf.get(entry) ?? []) {
     findings.push({

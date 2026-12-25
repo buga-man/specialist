@@ -58,7 +58,7 @@ function note(text) {
 }
 
 export function parseArgs(argv) {
-  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, out: null, ego: null, html: false, json: false, write: false, force: false, rebuild: false, help: false, error: null };
+  const args = { _: [], project: process.cwd(), limit: null, prefix: "", wave: null, fromApply: null, type: "", depth: null, candidates: null, minScore: null, siblings: false, out: null, ego: null, html: false, json: false, write: false, force: false, rebuild: false, help: false, error: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--project") {
@@ -95,6 +95,14 @@ export function parseArgs(argv) {
       const value = Number(argv[++i]);
       if (!Number.isInteger(value) || value < 1) args.error = "--candidates needs a positive integer";
       else args.candidates = value;
+    } else if (arg === "--min-score") {
+      const value = Number(argv[++i]);
+      if (!Number.isFinite(value) || value < 0) args.error = "--min-score needs a non-negative number";
+      else args.minScore = value;
+    } else if (arg === "--siblings") {
+      // Same-directory documents are offered as candidates only on request:
+      // by default they flood the judge with package cliques.
+      args.siblings = true;
     } else if (arg === "--type") {
       const value = argv[++i];
       if (!value) args.error = "--type needs an edge type";
@@ -297,8 +305,10 @@ function relatedHrefs(content) {
       continue;
     }
     if (!region) continue;
-    const match = /\[[^\]]*\]\(([^)]+)\)/.exec(line);
-    if (match) hrefs.push(match[1].trim().split("#")[0].trim());
+    // A destination wrapped in `<>` (a path holding a space or a bracket) is one
+    // destination; the angle brackets are not part of the path.
+    const match = /\[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)/.exec(line);
+    if (match) hrefs.push((match[1] !== undefined ? match[1] : match[2]).trim().split("#")[0].trim());
   }
   return hrefs.filter(Boolean);
 }
@@ -380,10 +390,10 @@ function cmdApply(projectDir, options = {}, source) {
     const record = byPath.get(resolved.path);
     if (!record) return null;
     // An excluded document is never read beyond its metadata, and no edge points at it.
-    if (isExcluded(record.path, config)) return { path: record.path, id: "", excluded: true };
+    if (isExcluded(record.path, config)) return { path: record.path, id: "", title: record.title || "", excluded: true };
     const anchor = fragment.trim();
-    if (anchor && !anchorsOf(resolved.path).has(anchor)) return { path: resolved.path, id: record.id || "", unknownAnchor: anchor };
-    return { path: resolved.path, id: record.id || "", anchor };
+    if (anchor && !anchorsOf(resolved.path).has(anchor)) return { path: resolved.path, id: record.id || "", title: record.title || "", unknownAnchor: anchor };
+    return { path: resolved.path, id: record.id || "", title: record.title || "", anchor };
   };
   /** The anchors a document's headings render as. */
   const anchorsOf = (path) => {
@@ -546,7 +556,17 @@ function cmdApply(projectDir, options = {}, source) {
           if (!SYMMETRIC_RELATION_FIELDS.includes(edge.type) || edge.target === path) continue;
           const targetRecord = byPath.get(edge.target);
           if (!targetRecord || targetRecord.mirrorOf || isExcluded(edge.target, config)) continue;
-          const item = { path: edge.target, from: path, type: edge.type, reason: edge.reason };
+          const item = {
+            path: edge.target,
+            from: path,
+            type: edge.type,
+            reason: edge.reason,
+            // The reciprocal side carries the evidence and the anchor with it:
+            // a symmetric edge is written on both documents, and neither side
+            // may lose the reference that lets a reader re-check the judgement.
+            ...(edge.evidence ? { evidence: edge.evidence } : {}),
+            ...(edge.anchor ? { anchor: edge.anchor } : {}),
+          };
           reciprocal.push(item);
           wantedReciprocals.push(item);
         }
@@ -576,11 +596,26 @@ function cmdApply(projectDir, options = {}, source) {
       continue;
     }
     const content = contents.has(item.path) ? contents.get(item.path) : readDoc(projectDir, item.path);
-    // One rendered line, appended to the target's existing region — the rest of
-    // the region (evidence, anchored edges) is never re-rendered.
-    const rendered = renderRelatedBlock([{ target: item.from, type: item.type, reason: item.reason }], resolve, item.path);
-    const edgeLine = rendered.split(/\r?\n/).find((line) => /^- [a-z_]+: \[/.test(line)) || "";
-    const result = appendRelatedLine(content, edgeLine, { path: item.path });
+    // One rendered edge line with its evidence lines, appended to the target's
+    // existing region — the rest of the region (anchored edges, prose) is never
+    // re-rendered.
+    const rendered = renderRelatedBlock(
+      [
+        {
+          target: item.from,
+          type: item.type,
+          reason: item.reason,
+          ...(item.evidence ? { evidence: item.evidence } : {}),
+          ...(item.anchor ? { anchor: item.anchor } : {}),
+        },
+      ],
+      resolve,
+      item.path,
+    );
+    const edgeLines = rendered
+      .split(/\r?\n/)
+      .filter((line) => /^- [a-z_]+: \[/.test(line) || /^\s+- evidence: /.test(line));
+    const result = appendRelatedLine(content, edgeLines, { path: item.path });
     findings.push(...result.findings);
     if (result.findings.length) {
       refusedSources.set(item.from, { target: item.path, rules: [...new Set(result.findings.map((finding) => finding.rule))] });
@@ -589,7 +624,7 @@ function cmdApply(projectDir, options = {}, source) {
     writtenReciprocal.push(item);
     if (!result.changed) continue;
     contents.set(item.path, result.content);
-    reciprocalChanges.push({ path: item.path, related: result.action, block: [edgeLine], reciprocal: true });
+    reciprocalChanges.push({ path: item.path, related: result.action, block: edgeLines, reciprocal: true });
   }
   const refusedPaths = new Set(refusedSources.keys());
   for (const plan of sourcePlans) {
@@ -1141,6 +1176,8 @@ function cmdLedger(projectDir, action, target, options = {}) {
         type: edge.type,
         reason: edge.reason,
         ...(edge.anchor ? { anchor: edge.anchor } : {}),
+        // The evidence reference the committed block carries under the edge.
+        ...(edge.evidence ? { evidence: edge.evidence } : {}),
       }));
       // A local entry at the same hash keeps its rejections and its wave.
       if (local && local.hash === record.hash) {
@@ -1269,6 +1306,8 @@ function cmdPlan(projectDir, options = {}) {
     decisions: decisionsMap(projectDir),
     entities: readEntities(projectDir)?.entities ?? [],
     candidates: options.candidates ?? 5,
+    minScore: options.minScore ?? undefined,
+    siblings: options.siblings === true,
     config,
     limit: options.limit ?? undefined,
     prefix: options.prefix ?? "",

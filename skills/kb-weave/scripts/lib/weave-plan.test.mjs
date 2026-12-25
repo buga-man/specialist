@@ -259,8 +259,13 @@ test("plan: entity and structural candidates ride beside the lexical ones", () =
     ],
     face: { title: "", gist: "a usable gist", anchor: { heading: "S", line: 1 }, docType: "", status: "" },
   });
+  // Same-directory siblings stay off by default — no structural candidate here.
+  assert.deepEqual(doc.candidates.filter((candidate) => candidate.kind === "structural"), []);
+  // `plan --siblings` offers them again.
+  const withSiblings = planWaves({ records, entities, siblings: true });
+  const siblingDoc = withSiblings.batches[0].documents.find((document) => document.path === "docs/inbox/signal.md");
   assert.deepEqual(
-    doc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
+    siblingDoc.candidates.filter((candidate) => candidate.kind === "structural").map((candidate) => [candidate.path, candidate.why]),
     [["docs/inbox/other.md", "sibling"]],
   );
 });
@@ -322,4 +327,20 @@ test("plan: an anchored ledger edge resolves its target document and keeps the a
   });
   const a = reopened.batches.flatMap((batch) => batch.documents).find((doc) => doc.path === "docs/a.md");
   assert.equal(a.previous.accepted[0].anchor, "04-phase");
+});
+
+test("plan: --min-score raises the lexical floor", () => {
+  const records = [
+    rec("docs/x/a.md", { hash: "h1" }),
+    rec("docs/y/b.md", { hash: "h2" }),
+  ];
+  const suggestions = [{ path: "docs/x/a.md", suggestions: [{ path: "docs/y/b.md", score: 0.2, shared: ["pallet"] }] }];
+  // The default floor (0.3) refuses a single weak term; a lower floor keeps it.
+  const strict = planWaves({ records, suggestions });
+  assert.deepEqual(strict.batches[0].documents.find((doc) => doc.path === "docs/x/a.md").candidates, []);
+  const lenient = planWaves({ records, suggestions, minScore: 0.1 });
+  assert.deepEqual(
+    lenient.batches[0].documents.find((doc) => doc.path === "docs/x/a.md").candidates.map((candidate) => [candidate.path, candidate.kind]),
+    [["docs/y/b.md", "lexical"]],
+  );
 });

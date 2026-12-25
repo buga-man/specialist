@@ -477,7 +477,9 @@ function linkTargets(body, fromPath, knownPaths) {
   // a link nor a broken one — the same rule the mention extractor follows.
   const lines = String(body ?? "").split("\n");
   const inside = fencedLines(lines);
-  const pattern = /\[[^\]]*\]\(([^)]+)\)/g;
+  // A destination wrapped in `<>` (a path holding a space or a bracket) is one
+  // destination; the angle brackets are stripped below.
+  const pattern = /\[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)/g;
 
   for (let i = 0; i < lines.length; i++) {
     if (inside[i]) continue;
@@ -485,7 +487,7 @@ function linkTargets(body, fromPath, knownPaths) {
     pattern.lastIndex = 0;
     let match = pattern.exec(text);
     while (match !== null) {
-      let target = match[1].trim();
+      let target = (match[1] !== undefined ? match[1] : match[2]).trim();
       if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1).trim();
       target = target.split("#")[0].trim();
       if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) {
@@ -522,7 +524,7 @@ export const WEAVE_REGION_END = "<!-- /kb-weave:related -->";
  * @param {string} fromPath — the path of the document, relative to the root.
  * @param {Set<string>} [knownPaths] — every path of the corpus; an edge to an
  *   unknown target is dropped, the way an unknown link is.
- * @returns {Array<{ target: string, type: string, reason: string, anchor: string }>} in document order.
+ * @returns {Array<{ target: string, type: string, reason: string, anchor: string, evidence?: { path: string, line: number } }>} in document order.
  */
 export function parseWeaveRegion(body, fromPath, knownPaths) {
   const lines = String(body ?? "").split("\n");
@@ -542,12 +544,21 @@ export function parseWeaveRegion(body, fromPath, knownPaths) {
       continue;
     }
     if (!region) continue;
-    const match = /^- ([a-z_]+): \[[^\]]*\]\(([^)]+)\)(?:\s+\u2014\s+(.*))?$/.exec(line);
+    // A destination wrapped in `<>` (a path holding a space or a bracket) is one
+    // destination; the angle brackets are not part of the path.
+    const match = /^- ([a-z_]+): \[[^\]]*\]\((?:<([^>]*)>|([^)]*))\)(?:\s+\u2014\s+(.*))?$/.exec(line);
     if (!match) continue;
-    const [rawPath, fragment = ""] = match[2].trim().split("#");
+    const [rawPath, fragment = ""] = (match[2] !== undefined ? match[2] : match[3]).trim().split("#");
     const target = posix.join(dir, rawPath.trim());
     if (knownPaths && !knownPaths.has(target)) continue;
-    edges.push({ target, type: match[1], reason: (match[3] || "").trim(), anchor: fragment.trim() });
+    // The evidence reference the renderer put under the edge, when it carries one:
+    // a ledger rebuilt from the committed block keeps it, so a later apply can
+    // re-check the judgement instead of refusing the edge for want of one.
+    let evidence;
+    const next = i + 1 < lines.length && !inside[i + 1] ? lines[i + 1].replace(/\r$/, "").trim() : "";
+    const evidenceMatch = /^- evidence:\s*(.+):(\d+)$/.exec(next);
+    if (evidenceMatch) evidence = { path: evidenceMatch[1].trim(), line: Number(evidenceMatch[2]) };
+    edges.push({ target, type: match[1], reason: (match[4] || "").trim(), anchor: fragment.trim(), ...(evidence ? { evidence } : {}) });
   }
   return edges;
 }

@@ -43,7 +43,7 @@ test("ledger: normalization keeps the declared fields, one-line reasons, sorted 
 test("ledger: the findings name an edge type outside the closed list, a bad field name and a value outside the taxonomy", () => {
   const entry = normalizeEntry({
     path: "docs/a.md",
-    accepted: [{ target: "B-1", type: "depends-on", reason: "hyphen" }],
+    accepted: [{ target: "B-1", type: "depends-on", reason: "hyphen", evidence: { path: "docs/a.md", line: 3 } }],
     metadata: { "doc-type": "invented", status: "approved", "evil\nstatus": "x", owner: "me" },
   });
   const unapproved = entryFindings(entry, {});
@@ -55,7 +55,7 @@ test("ledger: the findings name an edge type outside the closed list, a bad fiel
     ["unknown-doc-type", "doc-type"],
     ["unknown-status", "status"],
   ]);
-  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "r" }], metadata: { "doc-type": "spec" } }), { docTypes: ["spec"] }), []);
+  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "B-1", type: "related", reason: "r", evidence: { path: "docs/a.md", line: 3 } }], metadata: { "doc-type": "spec" } }), { docTypes: ["spec"] }), []);
 });
 
 test("ledger: a decision at the current hash is kept, the hash always comes from the index", () => {
@@ -127,9 +127,9 @@ test("ledger: a reason is mandatory and one line — an empty or over-long reaso
   const entry = normalizeEntry({
     path: "docs/a.md",
     accepted: [
-      { target: "docs/b.md", type: "related", reason: "  " },
-      { target: "docs/c.md", type: "related", reason: "x".repeat(REASON_MAX + 1) },
-      { target: "docs/d.md", type: "related", reason: "the one good edge" },
+      { target: "docs/b.md", type: "related", reason: "  ", evidence: { path: "docs/a.md", line: 3 } },
+      { target: "docs/c.md", type: "related", reason: "x".repeat(REASON_MAX + 1), evidence: { path: "docs/a.md", line: 4 } },
+      { target: "docs/d.md", type: "related", reason: "the one good edge", evidence: { path: "docs/a.md", line: 5 } },
     ],
     rejected: [{ target: "docs/e.md", reason: "" }],
   });
@@ -141,7 +141,7 @@ test("ledger: a reason is mandatory and one line — an empty or over-long reaso
       ["long-reason", "docs/c.md"],
     ],
   );
-  const atTheLimit = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "x".repeat(REASON_MAX) }] });
+  const atTheLimit = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "x".repeat(REASON_MAX), evidence: { path: "docs/a.md", line: 3 } }] });
   assert.deepEqual(entryFindings(atTheLimit, {}), []);
 });
 
@@ -181,7 +181,7 @@ test("ledger: the wider vocabulary, the provenance and the evidence reference", 
     path: "docs/a.md",
     accepted: [
       { target: "docs/b.md", type: "addresses", reason: "phase 0.4 answers the signal", provenance: "explicit", evidence: { path: "docs/a.md", line: 12 } },
-      { target: "docs/c.md", type: "governs", reason: "the protocol the signals follow", provenance: "protocol" },
+      { target: "docs/c.md", type: "governs", reason: "the protocol the signals follow", provenance: "protocol", evidence: { path: "docs/a.md", line: 13 } },
     ],
   });
   assert.deepEqual(entry.accepted[0], {
@@ -192,10 +192,10 @@ test("ledger: the wider vocabulary, the provenance and the evidence reference", 
     evidence: { path: "docs/a.md", line: 12 },
   });
   assert.deepEqual(entryFindings(entry, {}), []); // both types are in the closed list now
-  const invented = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r", provenance: "because" }] });
+  const invented = normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r", provenance: "because", evidence: { path: "docs/a.md", line: 12 } }] });
   assert.deepEqual(entryFindings(invented, {}).map((finding) => finding.rule), ["unknown-provenance"]);
-  // An edge without provenance or evidence is not a refusal — the report names it.
-  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r" }] }), {}), []);
+  // An edge without an evidence reference is a refusal — the judgement cannot be re-checked.
+  assert.deepEqual(entryFindings(normalizeEntry({ path: "docs/a.md", accepted: [{ target: "docs/b.md", type: "related", reason: "r" }] }), {}).map((finding) => finding.rule), ["missing-evidence"]);
 });
 
 test("ledger: parse reads a missing/an empty/corrupt ledger safely", () => {

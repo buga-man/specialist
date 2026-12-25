@@ -34,9 +34,10 @@ to; `governs` → the rules it follows; `amends` → what it changes; `copy_of`/
 index page every signal points at) — and an `evidence` reference `{ path, line }`:
 the line that proves it. The ledger keeps the reference, never a quote; `verify` reads
 the line from the file and prints it, and the `## Related` block carries it as a nested
-`  - evidence: <path>:<line>` line under its edge. An edge without provenance or evidence
-is named in the wave report — a finding for the reviewer, never a refusal. A provenance
-outside the list is a finding and the edge is not written.
+`  - evidence: <path>:<line>` line under its edge. An edge without an evidence
+reference is a `missing-evidence` finding: it is not written and not recorded — the
+judgement must be re-checkable. A provenance outside the list is a finding and the edge
+is not written; provenance itself stays optional.
 
 **Section anchors.** A target may name a heading: `path#heading-anchor`, rendered as the
 same fragment in the `## Related` href. `apply` refuses a fragment the target document
