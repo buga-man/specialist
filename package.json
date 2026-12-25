@@ -8,7 +8,21 @@
   "private": true,
   "scripts": {
     "test": "node scripts/test.mjs && node scripts/check-syntax.mjs && node scripts/check-extensions.mjs && node scripts/skill-size.mjs && node scripts/compliance.mjs",
-    "compliance": "node scripts/compliance.mjs"
+    "compliance": "node scripts/compliance.mjs",
+    "init": "node scripts/specialist-init.mjs",
+    "init:simple": "node scripts/specialist-init.mjs simple",
+    "init:standard": "node scripts/specialist-init.mjs standard",
+    "init:enterprise": "node scripts/specialist-init.mjs enterprise",
+    "config": "node scripts/specialist-config.mjs",
+    "config:show": "node scripts/specialist-config.mjs show",
+    "config:validate": "node scripts/specialist-config.mjs validate",
+    "config:migrate": "node scripts/specialist-config.mjs migrate",
+    "config:profiles": "node scripts/specialist-config.mjs list-profiles",
+    "perf": "node scripts/performance-monitor.mjs",
+    "perf:report": "node scripts/performance-monitor.mjs report",
+    "perf:watch": "node scripts/performance-monitor.mjs watch",
+    "perf:reset": "node scripts/performance-monitor.mjs reset",
+    "perf:cache-clear": "node scripts/performance-monitor.mjs cache-clear"
   },
   "pi": {
     "skills": [
