@@ -73,7 +73,11 @@ The dispatch skill will:
 
 ## Configuration
 
-All configuration lives in `.specialist/config.json`:
+The guards read the project's own steering files — `.spec-gate` (the gate mode, the
+`role:` pin, `mutation-guard`, `scouts`), `.suite-gate` (the project's test command),
+`.secrets-allow` and `.kbindex.json`. `npm run init` and `npm run config` also write
+`.specialist/config.json`, but no hook reads that file yet — it is a scaffold, not a
+second source of truth, and the profiles below are not enforced by anything.
 
 ```json
 {

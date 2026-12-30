@@ -2,16 +2,16 @@
 id: kb-weave-wave-followups
 children: []
 status: approved
-last-updated: 2026-12-25
+last-updated: 2026-12-30
 ---
 
-# kb-weave — the second wave: what the field report asks for (implementation plan, draft)
+# kb-weave — the second wave: what the field report asks for (implementation plan)
 
 - Date: 2026-12-24
-- Status: **approved** by the owner on 2026-12-24 — the tasks are open. Task 19 was added on 2026-12-25 at the owner's instruction (fix every finding of the second branch review) and is open with the rest; Task 18 is closed. Phases A and B are unblocked; Phase C waits for decisions 6 and 7, Phases D–F for the rest.
+- Status: **approved** by the owner on 2026-12-24 — 20 of 21 tasks are closed; Task 17 (the full-suite gate and the second measured wave on an external corpus) is still open. Task 19 was added on 2026-12-25 at the owner's instruction (fix every finding of the second branch review) and is closed with Task 18. Every phase has run; only Task 17 stays open.
 - Source of record: `docs/reviews/2026-12-24-kb-weave-wave-field-report.md` — §2 the evidence of the first large wave, §3 the proposals P1–P7, §4 the owner's open questions, §5 visibility and use, §6 the second pass (corrections C-1…C-6, observations O-17…O-31, proposals P8–P10).
 - Specs: none — the field report is the source of record; the same conscious deviation from the `implementation-plan` precondition the two 2026-12-23 plans take.
-- **Depends on:** `docs/plans/2026-12-23-kb-weave-specialist.md` (Task 11 open, in flight in the working tree) and `docs/plans/2026-12-23-kb-link-graph-specialist.md` (Task 16 open). Both are `approved`; this plan is a satellite of the first and edits the files it created.
+- **Depends on:** `docs/plans/2026-12-23-kb-weave-specialist.md` (Task 11 closed, merged in #74) and `docs/plans/2026-12-23-kb-link-graph-specialist.md` (Task 16 closed, merged in #74). Both are `approved`; this plan is a satellite of the first and edits the files it created.
 - Repository: specialist
 - Branch: from `feat/kb-weave` **after Task 11 is committed**, or from `main` once both branches are merged. The file lists below were read from the working tree of `feat/kb-weave` on 2026-12-24 — re-check them against the committed state before the first task.
 - Execution: one task = one commit, in phase order. Phases A and B need nothing but the approval of this plan; Phase C waits for decisions 6 and 7; Phases D–F wait for the rest.
@@ -52,7 +52,7 @@ Only what shapes the code. Sources: `CODESTYLE.md`, `docs/kb-index-design.md` §
 - Budgets: `skills/kb-weave/SKILL.md` ≤ 220 lines and 13 KB (143 lines today); the description ≤ 300 characters and no colon-space.
 - Tests: `node --test` with `node:assert/strict`, no mocks; adapters spawn the real script over a `mkdtempSync` repository cleaned on exit (CODESTYLE §6). New tests go into the test file of the module they cover.
 - Exit codes: 0 success, 2 usage, 1 runtime (CODESTYLE §5). A finding is in the output or the JSON, never in the exit code.
-- `.spec-gate`: this plan is a draft; once approved its open tasks define the editable scope, and a task closes with an explicit `- Done: <commit>` line — a checkbox is progress, not closure.
+- `.spec-gate`: this plan is approved; its open tasks define the editable scope, and a task closes with an explicit `- Done: <commit>` line — a checkbox is progress, not closure.
 - Commits: `type(scope): message` (CODESTYLE §8). Documents are English.
 
 ## Design — the contracts this plan builds

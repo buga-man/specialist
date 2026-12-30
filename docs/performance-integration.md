@@ -126,8 +126,8 @@ const calculateHash = memoize((content) => {
 
 | Приоритет | Файлы | Причина |
 |-----------|-------|---------|
-| P0 | config-manager.mjs | Уже интегрирован ✅ |
-| P0 | hook-kit.mjs | Уже интегрирован ✅ |
+| P0 | config-manager.mjs | Подключён только к CLI (`specialist-config.mjs`, `specialist-init.mjs`); ни один хук его не читает |
+| P0 | hook-kit.mjs | Импортирует `performance-optimizer.mjs`, но ни один адаптер не вызывает его API |
 | P1 | spec-core.mjs | Кэширование планов |
 | P1 | secrets-core.mjs | Async git operations |
 | P2 | extensions/*.ts | Мониторинг производительности |

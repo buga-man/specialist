@@ -31,6 +31,7 @@ not runtime entry skills. The detailed artifact geography is in
 | dev → architect | ruling candidates for forks the plan did not decide |
 | dev → writer | delivered range and executor report |
 | writer → qa | delivery report for the spec audit |
+| qa → writer | the accepted range and its verdict — the trigger for the delivery report |
 | qa → dev | findings with trigger scenarios and affected cases |
 | any → user | decisions only a human makes: changed intent, risk and scope |
 

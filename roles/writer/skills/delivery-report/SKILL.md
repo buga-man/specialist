@@ -113,6 +113,12 @@ renumbering). Behavior no criterion names is a finding for `test-design`'s analy
 protocol lives in `references/as-built-cases.md`; validate with `test-design`'s
 `scripts/cases.mjs`.
 
+## When this runs
+
+After `spec-review` accepts the range and the merge lands — the writer's entry point into
+the chain. `docs-audit` (audit mode) opens this report first, so a delivery with no report
+leaves the audit with no candidate list.
+
 ## Boundaries
 
 - **Can do autonomously** — read the range, read the repo, write the report file.

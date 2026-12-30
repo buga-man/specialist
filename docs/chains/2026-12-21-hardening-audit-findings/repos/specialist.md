@@ -2,11 +2,11 @@
 id: 2026-12-21-hardening-audit-findings-specialist
 parent: 2026-12-21-hardening-audit-findings-system
 children: [2026-12-21-hardening-audit-findings-specialist-plan]
-depends-on: []
+depends_on: []
 related: [2026-12-11-plugin-review]
 decisions: []
 status: draft
-last-updated: 2026-12-22
+last-updated: 2026-12-23
 ---
 
 # Hardening audit findings — specialist implementation spec

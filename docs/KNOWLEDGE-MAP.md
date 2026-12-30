@@ -7,7 +7,7 @@ Index state: 692 records, 285 canonical documents, shape 10.
 
 ## Edges
 
-Edges over canonical documents: 734 — typed 168 (link 144, relation 13, weave 11), mentions 566 (a mention is not a typed edge and never links a document).
+Edges over canonical documents: 737 — typed 169 (link 145, relation 13, weave 11), mentions 568 (a mention is not a typed edge and never links a document).
 
 ## Documents by directory
 
@@ -696,7 +696,7 @@ Edges over canonical documents: 734 — typed 168 (link 144, relation 13, weave 
 
 ## Orphans
 
-Strict orphans (nothing links to them or names them in a relation): 193
+Strict orphans (nothing links to them or names them in a relation): 192
 - docs/chains/2026-12-21-hardening-audit-findings/reports/gaps.md
 - docs/performance-integration.md
 - docs/plans/2026-12-09-qa-pack-optimization.md
@@ -728,7 +728,6 @@ Strict orphans (nothing links to them or names them in a relation): 193
 - skills/business-reports/references/business-case-format.md
 - skills/business-reports/references/launch-format.md
 - skills/docs-audit/references/sweep.md
-- skills/review-code/references/changelog-analysis.md
 - skills/spec-review/references/dependency-matrix.md
 - skills/spec-review/references/ears-patterns.md
 - skills/spec-review/references/health-checks.md
@@ -848,6 +847,7 @@ Weak orphans (strict orphans that only a mention reaches): 123
 - skills/refactor/references/candidates.md
 - skills/refactor/references/execution.md
 - skills/review-code/references/anti-patterns.md
+- skills/review-code/references/changelog-analysis.md
 - skills/review-code/references/git-analysis-patterns.md
 - skills/review-code/references/hunt.md
 - skills/review-code/references/impact-mapping.md
@@ -855,7 +855,6 @@ Weak orphans (strict orphans that only a mention reaches): 123
 - skills/review-code/references/review-checklist.md
 - skills/review-code/references/structure-lenses.md
 - skills/review-code/references/test-code-review.md
-- skills/sh-contracts/references/report-contract.md
 - skills/spec-implementation/references/final-report.md
 - skills/spec-implementation/references/receiving-findings.md
 - skills/spec-review/references/environment-readiness.md

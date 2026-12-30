@@ -50,6 +50,11 @@ Report core: Summary / Findings / Verdict / Next actions.
 
 Run `node scripts/check-report.mjs <report-path>` before handoff (exit 0 clean, 1 findings naming the heading).
 
+Run `node scripts/check-openapi.mjs <openapi.yaml|.json>` on the specification itself — a
+structural check of the `openapi` version, the `info` block and `paths` (exit 0 clean,
+1 findings, 2 usage/IO). It checks structure only, never the correctness of the
+contract's content.
+
 - **Summary** — the contract scope: which versions were compared, the paths and
   schemas covered.
 - **Findings** — one row per change: the change type, the affected path/schema, the
