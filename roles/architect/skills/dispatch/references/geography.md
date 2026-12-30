@@ -15,7 +15,6 @@ the legacy flat layout stays readable until a repository migrates chain by chain
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
 | `docs/product/` | analyst loop: brief, initiatives, roadmap, value/scan reviews; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `business-reports`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps (`YYYY-MM-DD-<process>.md`) and derived offline HTML views | `system-analysis` |
-| `.specialist/` | the task-graph store (untracked) | dispatch/tasks tooling |
 
 Split rule from `spec-review`: chain-scoped QA reports (gaps, triage) live in
 `docs/chains/<slug>/reports/`; cross-feature QA streams stay under `docs/qa/` — runs
