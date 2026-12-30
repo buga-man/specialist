@@ -317,7 +317,6 @@ contract is [docs/hooks.md](../hooks.md).
 | `docs/not-adopted.md` | the durable-rejection ledger | `retro`, `triage` (queue mode), `arch-review` |
 | `docs/product/` | product-layer artifacts at the product root: brief, initiatives, roadmap, value reviews, opportunity scans; subfolders `requirements/`, `research/`, `decisions/`, `reviews/`, `updates/`, `launches/`, `business-cases/`, `signoff/`; flat `glossary.md`, `assumptions.md`, `measurement-calendar.md` | `discovery` (brief mode), `discovery` (initiatives mode), `value-review`, `discovery` (initiatives mode), `intake`, `decision-record` (product mode), `product-glossary`, `value-review`, `business-reports`, `readiness-check` |
 | `docs/product/processes/` | canonical process maps and their derived offline HTML views | `system-analysis` |
-| `.specialist/` | the task-graph store (untracked) | dispatch/task tooling |
 
 The whole chain of one feature is one folder away: `docs/chains/<slug>/` (legacy flat trees: `ls docs/specs/*<topic>* docs/plans/*<topic>*`).
 

@@ -1,5 +1,11 @@
 # Улучшения плагина Specialist
 
+> **Статус на 2026-12-30: слой не подключён.** Ни один хук и ни одно расширение не читают
+> `.specialist/config.json`; `hook-kit-optimized.mjs`, `error-handler.mjs` и
+> `config-validator.mjs` не импортируются ничем. Слой попал в `main` коммитом `ba85569`
+> «as it stood in the working tree» — без спеки, плана и ревью. Guards по-прежнему читают
+> `.spec-gate`, `.suite-gate`, `.secrets-allow` и `.kbindex.json`.
+
 Документация всех улучшений, внесенных в рамках ревью и оптимизации плагина.
 
 ## 📋 Содержание
@@ -19,12 +25,12 @@
 
 | Улучшение | Файлы | Статус |
 |-----------|-------|--------|
-| Консолидированный config manager | `scripts/lib/config-manager.mjs` | ✅ |
+| Консолидированный config manager | `scripts/lib/config-manager.mjs` | ⚠️ только CLI |
 | CLI для конфигурации | `scripts/specialist-config.mjs` | ✅ |
 | Quick start script | `scripts/specialist-init.mjs` | ✅ |
-| Оптимизированный hook kit | `hooks/lib/hook-kit-optimized.mjs` | ✅ |
-| Error handler | `hooks/lib/error-handler.mjs` | ✅ |
-| Config validator | `hooks/lib/config-validator.mjs` | ✅ |
+| Оптимизированный hook kit | `hooks/lib/hook-kit-optimized.mjs` | ⚠️ не подключён |
+| Error handler | `hooks/lib/error-handler.mjs` | ⚠️ не подключён |
+| Config validator | `hooks/lib/config-validator.mjs` | ⚠️ не подключён |
 | Quick start guide | `docs/guides/quick-start.md` | ✅ |
 
 ---
@@ -42,7 +48,7 @@
 
 ### Стало
 
-Единый файл `.specialist/config.json`:
+Единый файл `.specialist/config.json` (пишется CLI; ни один хук его не читает):
 
 ```json
 {

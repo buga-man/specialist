@@ -2,7 +2,7 @@
 id: 2026-12-14-business-layer
 children: []
 status: draft
-last-updated: 2026-12-14
+last-updated: 2026-12-15
 ---
 
 # Бизнес-слой — план закрытия разрывов, входа ПМ/БА и визуализации процессов

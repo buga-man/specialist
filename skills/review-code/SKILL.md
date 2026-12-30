@@ -11,6 +11,8 @@ Two adversarial chairs over one diff, branch, or area — pick by the question:
 |---|---|---|
 | `quality` | how well the change is written — maintainability, needless work, stale impact | quality report (`*-quality.md`): findings with file-line evidence and severity |
 | `hunt` | what will break or be exploited — bugs and security holes | audit report (`*-audit.md`): trigger scenario, fix criteria, severity, deduplicated |
+| `test-code` (a `quality` sub-mode) | the object is test code — structure, assertion quality, TC/AC correspondence, stability | the same quality report, with `references/test-code-review.md` as the pass |
+| `regression-scope` (a `quality` sub-mode) | which existing tests a change puts at risk | the must-run / should-run / optional recommendation from `references/changelog-analysis.md` |
 
 Run in a fresh session when possible; the reviewer does not fix what it reviews.
 
@@ -19,7 +21,7 @@ Run in a fresh session when possible; the reviewer does not fix what it reviews.
 Apply `references/quality.md` — scope and context, the quality pass, the logic pass,
 the stale-impact pass, findings and report. Test code is reviewed with the
 anti-pattern catalog (`references/test-code-review.md`); regression scope comes from
-git history (`references/git-analysis-patterns.md`); the change map from
+git history (`references/git-analysis-patterns.md` and `references/changelog-analysis.md`); the change map from
 `references/impact-mapping.md`; checklist and lenses — `references/review-checklist.md`,
 `references/structure-lenses.md`, `references/anti-patterns.md`; report sections —
 `references/report-sections.md`.

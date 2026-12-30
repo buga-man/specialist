@@ -2,7 +2,7 @@
 id: 2026-12-11-kb-search-adoption
 children: [2026-12-11-kb-search-adoption-implementation]
 status: approved
-last-updated: 2026-12-11
+last-updated: 2026-12-15
 ---
 
 # Index search adoption — business specification

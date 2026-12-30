@@ -1,10 +1,15 @@
 # The business layer — analyst toolkit reference
 
-The analyst role ships ten skills that cover the product path around the business
-spec: external requirements, research evidence, shared vocabulary, decisions and
-assumptions, a readiness gate, portfolio reviews, launch plans, business cases,
-business sign-off, and stakeholder updates. `brainstorm` also gains two quality
-additions — an ambiguity lint for acceptance criteria and an NFR coverage checklist.
+The analyst role ships nine skills that cover the product path around the business
+spec: discovery (brief, ranked initiatives, opportunity scan), external requirements
+and research synthesis (`intake`), the as-is picture and process maps
+(`system-analysis`), the business spec itself (`brainstorm`), shared vocabulary
+(`product-glossary`), a readiness gate and business sign-off (`readiness-check`),
+value and portfolio reviews (`value-review`), launch plans, business cases and
+stakeholder updates (`business-reports`), and the product federation
+(`product-index`). Decisions and assumptions are `decision-record`, a shared skill.
+`brainstorm` also gains two quality additions — an ambiguity lint for acceptance
+criteria and an NFR coverage checklist.
 
 This page is the reference: what each skill owns, where its artifact lives, the
 format essentials, the checker command, and the rules and boundaries. Task-oriented

@@ -2,13 +2,13 @@
 id: kb-weave-specialist
 children: []
 status: approved
-last-updated: 2026-12-23
+last-updated: 2026-12-30
 ---
 
 # kb-weave — an agent weaves the documentation into a typed network (implementation plan, specialist)
 
 - Date: 2026-12-23
-- Status: **approved** by the owner on 2026-12-23, after the review of the same day — the tasks are open. Task 0 runs first and Tasks 1–8 wait for the owner's reading of its report.
+- Status: **approved** by the owner on 2026-12-23, after the review of the same day — all 12 tasks are closed (`- Done:` lines) and merged in #74. Task 0 ran first and Tasks 1–8 wait for the owner's reading of its report.
 - Specs: none — no spec chain exists; the Design section is this file. A conscious deviation from the `implementation-plan` precondition, by the owner's request of 2026-12-23.
 - **Depends on:** `docs/plans/2026-12-23-kb-link-graph-specialist.md` — its Tasks 1 (mentions), 2 (relation fields, the `depends-on` alias), 3 (mirrors), 4 (`suggest --all`), 7 (`lint`) and 10 (`pass`, `coverage`). Without them this skill has no way to narrow a corpus and would read documents linearly — the failure mode the deterministic layer exists to prevent. The shapes this plan consumes are contracts: `coverage --json`'s keys (`unprocessed`, `stale`, `pending`, `linked`, `mentioned`, `noSuggestions`, `verdict`) and `suggest --all --json`'s entries (path, score, shared).
 - Repository: specialist

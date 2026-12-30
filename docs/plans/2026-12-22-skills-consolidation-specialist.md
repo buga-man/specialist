@@ -2,7 +2,7 @@
 id: 2026-12-22-skills-consolidation-specialist
 children: []
 status: approved
-last-updated: 2026-12-22
+last-updated: 2026-12-23
 ---
 
 # Сокращение набора навыков (уровни 1–3) — implementation plan (specialist)

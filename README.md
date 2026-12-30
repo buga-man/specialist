@@ -20,10 +20,11 @@ work inside the promised scope; the three indexes keep the project's knowledge n
   reach for it.
 - [Starting without code — a guide for a PM or BA](docs/guides/pm-ba-start.md) — from an
   idea to a brief, ranked initiatives, and the roadmap without a repository.
-- [The business layer — analyst toolkit reference](docs/business-layer.md) — the ten analyst
-  skills around the spec: requirements intake, research synthesis, glossary, decision log,
-  readiness gate, portfolio review, launch plan, business case, business sign-off, and
-  stakeholder updates, plus `brainstorm`'s ambiguity and NFR checks.
+- [The business layer — analyst toolkit reference](docs/business-layer.md) — the nine analyst
+  skills around the spec: discovery, requirements intake and research synthesis, the as-is
+  picture, shared vocabulary, a readiness gate and business sign-off, value and portfolio
+  reviews, launch plans, business cases and stakeholder updates, and the product
+  federation — plus `brainstorm`'s ambiguity and NFR checks.
 - [The analyst's toolkit](docs/guides/analyst-toolkit.md) — a hands-on guide to the pre-spec
   analyst tools: requirements matrix, research synthesis, glossary, decisions and
   assumptions, the readiness gate, and sharper acceptance criteria.
@@ -151,7 +152,7 @@ omp/agents/                      OMP-only canonical agent definitions; scripts/i
 rules/ + prompts/                the omp-only layer, loaded by omp alone from an installed plugin (no other host scans these directory names): a plan-discipline rule for docs/chains, docs/specs and docs/plans, and /prompts: templates — vibe-plan, the review loop, a WATCHDOG.yml advisor roster
 omp/commands/                    one omp-only slash command (/dispatch) — TS command modules wired through the package.json omp key's commands list
 hooks/                           the hooks: hooks.json registers them in Claude Code and ZCode, hooks-codex.json in Codex, hooks-minimax.json in MiniMax Code (through the *-minimax.mjs bridge wrappers, minimax-kit.mjs); the shared cores and adapters live in hooks/lib/ — spec-gate (edits outside the plan — blocked), skill-gate (fast profile and role pin at skill invocation), bash-policy (the provably read-only commands are auto-approved), mutation-guard (agent-run pushes and history rewrites — blocked, opt-in), secrets-guard (secrets at the git boundary — blocked), vuln-guard (semgrep on commit), suite-gate (a red suite from .suite-gate blocks the commit — opt-in), config-guard (an edit of an existing linter/formatter config — blocked), edit-guard (after an edit: boundary notes, formatter, linter, opt-in semgrep — one adapter, one order), git-watch (a signal after tree-changing git operations), plan-context (plan context at session start), codestyle-reminder (stale CODESTYLE.md reminder), agents-block-reminder (the AGENTS.md managed-block state at session start — never blocks), product-gate (the product layer stamp — never blocks), kb-gate (a Stop block on a stale documentation index); docs and contract — docs/hooks.md
-extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, product-gate.ts, kb-gate.ts
+extensions/                      the same rules for pi agent and oh-my-pi (TypeScript): spec-gate.ts, secrets-guard.ts, vuln-guard.ts, suite-gate.ts, edit-guard.ts, plan-context.ts, git-watch.ts, codestyle-reminder.ts, product-gate.ts, kb-gate.ts, performance-monitor.ts
 plugins/opencode/                the OpenCode plugin (TypeScript, V2 API + a V1 server() fallback) — the same guards on the same cores
 docs/                           documentation: skills, hooks, installation; the guides in docs/guides/ (task flow, roles and skills, knowledge indexes, PM/BA start, analyst guides), the business-layer reference; design notes; the not-adopted ledger; the skill template
 scripts/                         helper scripts: copy-skills.sh (supports --role), install-omp-agents.sh (OMP-only agent profiles), install-minimax.mjs (assembles and installs the local MiniMax Code plugin — bundle or one role), roles.mjs (the roles map + the generator's source of truth), compliance.mjs — the self-audit (`npm run compliance`): strict SKILL.md frontmatter, docs parity, the router sync (dispatch names only real skills and every role entry), the fresh-context rule on every scout-dispatching skill, the generated docs/skill-index.md and roles/; check-extensions.mjs — the TypeScript-surface guard (part of npm test); skill CLIs live in the skill directories — skills/<name>/scripts/
@@ -224,7 +225,7 @@ capability matrix: [docs/hooks.md](docs/hooks.md#host-support).
   [from delivery to value](docs/guides/launch-and-portfolio.md), and
   [money and acceptance](docs/guides/business-case-and-signoff.md).
 - [The business layer](docs/business-layer.md) — the analyst toolkit reference:
-  artifacts, formats, checks, and boundaries of the ten business-layer skills.
+  artifacts, formats, checks, and boundaries of the nine business-layer skills.
 - [Installation and dependencies](docs/installation.md) — all seven hosts and skills-only;
   what is needed for full operation, project configuration files, verification after installation.
 - [Skills](docs/skills.md) — a human-readable description of all thirty-six skills: why they exist,

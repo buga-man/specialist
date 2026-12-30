@@ -178,6 +178,6 @@ accounts, config, tools and ports before a run.
 
 ## Next
 
-Passed → merge is the user's call. Unverifiable criteria → the stand mode on the
+Passed → merge is the user's call, then `delivery-report` records the range. Unverifiable criteria → the stand mode on the
 stand; a deeper quality pass → `review-code`; bugs and security → `review-code (hunt mode)`. Failed
 findings return to the plan and the executor.

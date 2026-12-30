@@ -3,7 +3,7 @@ id: 2026-12-21-hardening-audit-findings-specialist-plan
 parent: 2026-12-21-hardening-audit-findings-specialist
 children: []
 status: draft
-last-updated: 2026-12-22
+last-updated: 2026-12-23
 ---
 
 # Hardening audit findings — implementation plan (specialist)

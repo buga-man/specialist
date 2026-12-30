@@ -6,7 +6,7 @@ description: Shared traceability and tracker contracts — requirement-to-test c
 # Shared contracts
 
 This skill owns the cross-role contracts that must not be duplicated in role skills.
-Choose the mode from the task; each mode has one artifact and one reference.
+Choose the mode from the task; each mode has one artifact and one reference. The report contract v2 that every report-carrying skill runs — Summary / Findings / Verdict / Next actions — is [`references/report-contract.md`](references/report-contract.md).
 
 | Mode | Trigger | Artifact |
 |---|---|---|

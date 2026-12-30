@@ -40,8 +40,8 @@ out-of-role part as an artifact for the other role. No answer means stay.
 On hosts without the hook (pi, oh-my-pi, Codex CLI, OpenCode) `dispatch` is the only
 enforcement.
 
-**Installing.** The full `specialist` bundle carries all 35 skills and the guards; a role
-plugin carries only that role's skills plus the eight shared ones and no hooks. Do not
+**Installing.** The full `specialist` bundle carries all 36 skills and the guards; a role
+plugin carries only that role's skills plus the nine shared ones and no hooks. Do not
 combine a role plugin with the bundle — the skill names collide. Several roles together are
 fine. Details: [docs/installation.md](../installation.md).
 
@@ -55,7 +55,7 @@ fine. Details: [docs/installation.md](../installation.md).
 | writer | `specialist-writer` | the truthful as-built record and documentation that matches the code | 2 | the delivery report, the as-built cases, the audit and the manual |
 | qa | `specialist-qa` | a verdict the reader can trust without re-running the work | 5 | findings with trigger scenarios, verdicts with evidence |
 
-Every role plugin also carries the eight shared skills listed at the end of this guide.
+Every role plugin also carries the nine shared skills listed at the end of this guide.
 
 ## Analyst
 

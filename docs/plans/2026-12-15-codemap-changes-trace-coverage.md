@@ -2,7 +2,7 @@
 id: codemap-changes-trace-coverage
 children: []
 status: deferred
-last-updated: 2026-12-21
+last-updated: 2026-12-23
 ---
 
 # codemap v3 — change mapping, symbol trace, coverage honesty

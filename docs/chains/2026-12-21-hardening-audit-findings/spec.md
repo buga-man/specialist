@@ -3,7 +3,7 @@ id: 2026-12-21-hardening-audit-findings
 children: [2026-12-21-hardening-audit-findings-system]
 related: [2026-12-11-plugin-review]
 status: approved
-last-updated: 2026-12-21
+last-updated: 2026-12-23
 ---
 
 # Hardening audit findings — business specification

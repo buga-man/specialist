@@ -2,13 +2,13 @@
 id: kb-link-graph-specialist
 children: []
 status: approved
-last-updated: 2026-12-23
+last-updated: 2026-12-30
 ---
 
 # kb-index: the visible link graph — mentions, mirrors, suggestions, an exported map (implementation plan, specialist)
 
 - Date: 2026-12-23
-- Status: **approved** by the owner on 2026-12-23, after the review of the same day — the tasks are open. The measurements below are the record of why this work exists; they are reproducible with the commands in "Source of record".
+- Status: **approved** by the owner on 2026-12-23, after the review of the same day — all 16 tasks are closed (`- Done:` lines) and merged in #74. The measurements below are the record of why this work exists; they are reproducible with the commands in "Source of record".
 - Specs: none — no spec chain exists for this feature; the Design section of this file is the source of record. A conscious deviation from the `implementation-plan` precondition (a repo spec), by the owner's request of 2026-12-23 — the same shape as the 2026-12-07 and 2026-12-22 plans.
 - Repository: specialist
 - Branch: `feat/kb-link-graph` — from `main`, created before Task 1; one branch for the whole plan; spec-review diffs it against the base.

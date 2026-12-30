@@ -1,7 +1,7 @@
 ---
 id: 2026-12-14-shorten-checkout
 status: draft
-last-updated: 2026-12-14
+last-updated: 2026-12-15
 ---
 
 # Shorten checkout

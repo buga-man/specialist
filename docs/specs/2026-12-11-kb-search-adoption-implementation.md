@@ -2,10 +2,10 @@
 id: 2026-12-11-kb-search-adoption-implementation
 parent: 2026-12-11-kb-search-adoption
 children: [kb-search-adoption-specialist]
-depends-on: []
+depends_on: []
 decisions: []
 status: approved
-last-updated: 2026-12-11
+last-updated: 2026-12-15
 ---
 
 # Index search adoption — implementation specification
